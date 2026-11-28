@@ -440,6 +440,14 @@ and "Warn when another browser has newer changes"; both earlier designs re-read 
 8. **Not a goal: live two-way sync** (two machines editing at once, merged) — rejected 2026-09-22: it needs push
    infrastructure and a merge engine for folders, the case where a merge bug silently corrupts everything. One person
    moves between machines; catching up at the switch is the need.
+9. **"An older ReaderWrangler wrote this" stops the app** (Ron, 2026-11-28, outside review 2 item 16). The saved data
+   carries a **format stamp** that every save writes; on loading, if the stamp is missing or older than the last one
+   this app saw, older code has written since (a tab left open across a release, a stale cache, an old version served
+   at this address) → stop and say so, offering **Restore Backup**, instead of carrying on with damaged data. Detection,
+   not prevention — the prevention is the storage-renaming rule (`docs/design/DATA-DURABILITY.md`, "A breaking change…
+   gets a new storage name"). The same stamp this task already compares; the book store's `DB_VERSION` guards itself
+   (an older tab can't open an upgraded store), the saved organization (`readerwrangler-state` and its siblings) has no
+   guard today. Earned: the old version 4 pages shared `readerwrangler-state` and rewrote the live library.
 
 **Still to decide when building**
 1. **Undo after catching up:** the tab's older undo steps refer to the state before the other copy's changes — undoing
