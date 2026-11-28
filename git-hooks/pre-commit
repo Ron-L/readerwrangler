@@ -80,3 +80,11 @@ fi
 if git diff --cached --name-only --diff-filter=ACM | grep -qE '\.js$|^readerwrangler\.html$'; then
     python git-hooks/check-saved-reads.py || exit 1
 fi
+
+# 11. Nothing that can run code at the live address (2026-11-28, outside review 2 item 16): GitHub Pages publishes every
+#     file of the repository at readerwrangler.com, where any page can read the app's stored library and Cloud Sync Key
+#     (the old /v4/ pages did). Refuses a web page not on ALLOWED_PAGES, an SVG carrying code, an XML file naming a
+#     style sheet. Checks the STAGED copies. (git-hooks/check-page-files.py; tests: test/test_check_page_files.py)
+if git diff --cached --name-only --diff-filter=ACMR | grep -qiE '\.(html?|xhtml?|xht|shtml|mht|mhtml|svg|xml)$'; then
+    python git-hooks/check-page-files.py || exit 1
+fi

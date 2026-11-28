@@ -758,7 +758,8 @@ library. Found or confirmed by the cold review of this TODO (2026-11-19), every 
 11. **security.txt expires 2026-12-31** (`.well-known/security.txt`) — set it six months ahead; the relay's reminder
     email keeps it current from then on ("Relay worker: one release of changes", item 14). **Built 2026-11-27**
     (outside review 2 item 14): expires 2027-05-31, and the file is now reachable at all (`.nojekyll` — GitHub's
-    build had hidden `.well-known`, a 404 since 2025-12-31); live on dev, ✅ once production serves it.
+    build had hidden `.well-known`, a 404 since 2025-12-31). ✅ **Live on production 2026-11-27** (deploy checked:
+    readerwrangler.com/.well-known/security.txt answers 200).
 12. **"Not created or endorsed by Amazon"** in the app's About, as the site pages already say.
 13. **The LICENSE's "Affiliate Attribution Condition"** puts Ron's tag on sites not listed in his Associates account
     (which its rules forbid). Replace it: public hosting needs Ron's written permission; **except** that if
@@ -2293,7 +2294,8 @@ when he's ready: GitHub Mobile's tap-to-approve on the phone. Meanwhile, Ron's o
    2027-11-16 (registered 2025-11-16); the rules allow 10 years ahead — about 8 more at $11.81 a year (Porkbun's .com
    price, checked 2026-11-26). Covers the case auto-renew and the nightly check can't: Ron unable to act for a while.
    Ron: "It'd be a miracle if anyone is still using this in 10 years."
-5. **Refuse mail that pretends to be from readerwrangler.com** (outside review 2 item 15, Ron 2026-11-27) — in
+5. ✅ **Done 2026-11-27** (Ron; public DNS confirmed `v=DMARC1; p=quarantine;` the same evening). **Refuse mail that
+   pretends to be from readerwrangler.com** (outside review 2 item 15, Ron 2026-11-27) — in
    Porkbun's DNS, the TXT record `_dmarc`: `v=DMARC1; p=none;` → **`v=DMARC1; p=quarantine;`** (forgeries go to spam).
    **Safe since 2026-11-27:** every route that sends as readerwrangler.com is now signed by it — the relay (Resend),
    the Gmail web page ("Send mail as" through Resend), and Outlook.exe (a send-only account straight to Resend; a

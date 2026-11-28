@@ -164,6 +164,8 @@ git-hooks`; bypass is Ron's call only: `--no-verify`). Each one, what it refuses
 10. **Saved-value reads** — a bare `JSON.parse` of a saved setting where `readSaved` should be used.
 11. **No task leaves TODO.md silently** — a removed task needs a ✅, a "merged" mark, or `done <id>` / `dropped <id>` in
     the message.
+12. **Nothing that can run code at the live address** — a web page not on the allowed list, an SVG carrying code, an XML
+    file naming a style sheet (GitHub publishes every file at readerwrangler.com).
 
 ---
 

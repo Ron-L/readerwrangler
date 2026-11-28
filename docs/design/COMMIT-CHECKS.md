@@ -71,5 +71,12 @@ Bypass (Ron's call only): `git commit --no-verify`.
   report counts it done) or **`dropped <id>`** (and why). Squash and merge commits are skipped (each branch commit was
   checked). Earned 2026-11-10: a task filed 11-02 was deleted by accident 27 minutes later inside a big TODO edit.
   The backlog report also finds a task's ✅ on any branch (squashes hide it from main).
+- **Nothing that can run code at the live address** (`git-hooks/check-page-files.py`, pre-commit step 11; 2026-11-28,
+  outside review 2 item 16): GitHub Pages publishes every file of the repository at readerwrangler.com, and any page
+  there can read the app's stored library and Cloud Sync Key — the old `/v4/` pages rewrote the live library. Refuses a
+  web page (`.html`, `.htm`, `.xhtml`, `.shtml`, `.mht`…) not on its `ALLOWED_PAGES` list (adding a real page = adding
+  it there, on purpose), an SVG that carries code (a script, an `on…=` attribute, a `javascript:` link, embedded HTML),
+  and an XML file naming a style sheet. `--all` checks every tracked file. Old versions in git history are no risk:
+  only the current `main` is published, and a copy served elsewhere gets its own, empty storage (Ron + Claude).
 
 ---

@@ -80,6 +80,20 @@ Keep your **ReaderWrangler tab open** (it's slow to reload). Do all of these, in
 on Import from Relay and shows a dialog with a **Copy** button; a fetcher's error overlay shows the same text.
 _(Follow-up: a polished, formatted overlay + Copy button inside the bookmarklet fetchers — needs a dev push to test.)_
 
+## A breaking change to what the app stores gets a new storage name (Ron, 2026-11-28)
+
+_"We should have renamed our library when we broke backwards compatibility. Include a migration if V5+ sees no new
+library but sees a V4 library and Bob's your uncle."_ — outside review 2 item 16, about the old version 4 pages, which
+read the same storage as the current app and rewrote the library into their own shape.
+
+**The rule:** when a change to the stored data (the book store `ReaderWranglerDB`, the saved organization) means older
+code would misread it, the new code stores under a **new name** and, finding no data under it but data under the old
+name, **migrates once, one way**, leaving the old copy untouched. Then an older copy of the app — a tab left open, a
+stale cache, an old version served somewhere — finds only its own, older data and can't damage the new. Today's
+`DB_VERSION` bumps (storage.js) upgrade in place: the browser blocks an older tab from opening the upgraded store, but
+the saved organization (localStorage) has no such guard. The cloud library's twin is the **format number** ("Relay
+worker: one release…", item 18).
+
 ## Related
 - Root-cause fix: relay write redesign / **atomic commit-pointer** (TODO, "Relay / data robustness").
 - The recovery message is shown by the **wishlist bookmarklet on the Amazon page**, where the error surfaces.

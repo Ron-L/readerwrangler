@@ -9,14 +9,24 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from private_values import check_lines, git, json_problem, report  # noqa: E402
 
 
-def added_lines():
-    """("file:line", text) for every line the staged changes add."""
+HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@")
+
+
+def added_lines(diff_text=None):
+    """("file:line", text) for every line the staged changes add.
+    Split at real line ends only, and a section heading only by its exact form (2026-11-28): str.splitlines() also
+    breaks at bytes like \\x0c and \\x1c, so a deleted binary file's data could yield a fragment starting "@@" with no
+    "+N" — a crash, not a reason (test/test_check_private.py)."""
+    if diff_text is None:
+        diff_text = git("diff", "--cached", "--no-color", "--text", "-U0")
     path, n = None, 0
-    for ln in git("diff", "--cached", "--no-color", "--text", "-U0").splitlines():
+    for ln in diff_text.split("\n"):
+        ln = ln[:-1] if ln.endswith("\r") else ln
+        hunk = HUNK.match(ln)
         if ln.startswith("+++ "):
             path = ln[6:] if ln.startswith("+++ b/") else ln[4:]
-        elif ln.startswith("@@"):
-            n = int(re.search(r"\+(\d+)", ln).group(1))
+        elif hunk:
+            n = int(hunk.group(1))
         elif ln.startswith("+"):
             yield f"{path}:{n}", ln[1:]
             n += 1
