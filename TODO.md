@@ -2697,6 +2697,12 @@ library.
 #### Screen capture pass: the sizzle reel, the landing page's before / after, README's old video
 <!-- id 20261014-1030bc; merged 20261014-1030al -->
 
+**No real key on screen, ever** (Ron, 2026-11-29, outside review 4): the setup animation
+(`images/bookmarklet-install.gif`) showed a real Channel ID and the start of a passphrase in Chrome's status bar while
+the pointer hovered the bookmarklet (covered in 2026-11-29's fix). Every scripted take uses a throwaway key and keeps
+the status bar out of shot; re-record that animation with this pass, on the Cloud Sync Setup screen (its buttons are
+already out of date: "Generate keys", "Revoke keys & delete data").
+
 _Why it matters:_ What the public sees of the app is stale: the landing page's before / after pictures predate the
 redesign, and README links a walkthrough video (39 MB) of the old way of organizing. The sizzle reel (DEMO-LIBRARY-PLAN.md,
 "Video 0": 20–30 s, rapid cuts, music, no voiceover) was planned but **never made** — Ron: "I think the sizzle reel
