@@ -935,6 +935,10 @@ _Why it matters:_ Small fetcher fixes that are each too minor to stand alone.
    books' collections"* (amazon-collections-fetcher.js ~866, its `FILENAME` constant; the header comment's steps
    describe the old file too). Say what happened: the collections were sent to Cloud Sync. The wishlist and series
    fetchers only define the old name (`LIBRARY_FILENAME`, never used) — remove it ("Remove code left over…").
+5. **The fetch summary's enrichment percentage** (Ron's live fetch, 2026-11-29): "Successfully enriched: 149/75
+   (198.67%)", and "76/0 (Infinity%)" when nothing was new — the count includes the gap-fill of existing books but the
+   percentage divides by the new books only (amazon-library-fetcher.js ~2724). Show the two apart ("75 new books, 74
+   older ones gap-filled") or divide by what was attempted. The same family as item 1's "772%".
 
 **Decided** (Ron + UX, 2026-10-22): items 1–2 as listed (the "772%" ratio can't exceed 100% — fix the formula; the
 elapsed time redraws on a one-second tick while a fetch runs). **Item 3 comes first in "Fetcher work, in build
