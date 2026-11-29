@@ -16,6 +16,7 @@
       - [Words from outside never become code on Amazon's page: the fetchers' message boxes, and the key's shape](#words-from-outside-never-become-code-on-amazons-page-the-fetchers-message-boxes-and-the-keys-shape)
       - [A Cloud Sync Key never changes hands without asking: the bookmarklet stays on Amazon, keys arrive only when you say so](#a-cloud-sync-key-never-changes-hands-without-asking-the-bookmarklet-stays-on-amazon-keys-arrive-only-when-you-say-so)
       - [Enter credentials manually: accept only the app's shape of passphrase, and the Channel ID in lower case](#enter-credentials-manually-accept-only-the-apps-shape-of-passphrase-and-the-channel-id-in-lower-case)
+      - [Decide the host: stay on GitHub Pages or move to Cloudflare's page hosting — before launch](#decide-the-host-stay-on-github-pages-or-move-to-cloudflares-page-hosting--before-launch)
       - [What can reach production: a fresh review of Amazon-page changes, a daily foreign-push check, a production token kept off the PC](#what-can-reach-production-a-fresh-review-of-amazon-page-changes-a-daily-foreign-push-check-a-production-token-kept-off-the-pc)
       - [A one-day truth-and-safety release: small things that are false or unsafe today](#a-one-day-truth-and-safety-release-small-things-that-are-false-or-unsafe-today)
       - [Fetcher work, in build order](#fetcher-work-in-build-order)
@@ -684,6 +685,49 @@ upper-case ID silently opens a different, empty cloud library.
    are untouched — only what's typed from now on.
 4. Test first: an app-made mixed-case passphrase passes; `dog`, 31 characters, a space or punctuation are refused; an
    upper-case Channel ID opens the same library as its lower-case form. Words: GLOSSARY first; Ron's word on the copy.
+
+#### Decide the host: stay on GitHub Pages or move to Cloudflare's page hosting — before launch
+<!-- id 20261129-1125 -->
+
+_Why it matters:_ GitHub Pages can't send headers (outside review 2 item 18): no "always use the secure address", no
+"don't show this page inside another site" (a hostile site could frame ReaderWrangler and steer clicks onto Revoke,
+Reset or Restore), no full code policy. And it publishes **every file in the repository** (item 16 — guarded by commit
+check 12), with a deploy step that fails ~1 in 12 and isn't retried (item 14). Ron (2026-11-29): if we ever move, **now
+is the time — before launch, before users, before their bookmarklets.**
+
+**Decided** (Ron, 2026-11-29) — three steps, in order:
+1. **Decide whether to move** (Ron: "likely") — laid out for Ron from the facts below first (Law 24).
+2. **Test** (Ron: "too much of a diversion" today): gather the site's own files into one folder (the "what gets
+   published" list), upload with `wrangler pages deploy` to a **test project** (its own address, `….pages.dev`, like
+   github.io — no address-book change, nothing at readerwrangler.com, no mail, no users; its own empty storage); check
+   the pages, the app, the headers arriving, a framed copy refused; a test bookmarklet second; delete the project.
+   This PC's Cloudflare login already allows page hosting ("pages (write)", checked 2026-11-29). Ron's yes first — it
+   creates something on Cloudflare.
+3. **Move** (if decided): Cloudflare adds the domain and copies its address book → compare every record with what
+   Porkbun serves (mail forwarding MX, Resend's DKIM, SPF, DMARC, the GitHub verification TXT — **same values, nothing
+   changes in meaning**) → at Porkbun change **only the nameservers** to Cloudflare's (Porkbun stays the registrar) →
+   check everything from outside (site, mail arriving, Resend's mail passing DMARC). Keep the GitHub verification
+   record (it stops anyone claiming the name on GitHub's hosting).
+
+**Facts checked 2026-11-29 (Cloudflare's docs):** the bare domain needs the address book on Cloudflare (a `www.` name
+wouldn't, but everything uses the bare one); serving pages is **free and unlimited on both plans**; free-plan limits
+20,000 files, **25 MB per file**, 500 publishes a month; headers (a `_headers` file) and the address book are free —
+**no cost beyond the $5 plan** already intended for Cloud Sync. **Large files** (the 40 MB demo video, any bigger demo)
+→ Cloudflare's file storage (R2: free to 10 GB stored, downloads free), linked from e.g. `media.readerwrangler.com`;
+YouTube weighed (free, but it tracks visitors). **Gains:** all three headers; only the site's own files published (the
+repository stops being the website); an upload answers success or failure at once. **Costs:** the address-book move;
+site, Cloud Sync and the domain's records all on one Cloudflare account — which signs in through Ron's GitHub password
+(the second sign-in step weighs more; Ron's call, held).
+**Already done for it:** the menu script loads production scripts from readerwrangler.com, not GitHub's address
+(branch `fix/menu-domain`, c130d73 — ships with the next release + Ron's one-click check on Amazon).
+
+**The frame guard depends on this** (Ron, 2026-11-29): with the move, the "don't frame me" header does the job and
+**the guard task is skipped**. **If the move isn't happening soon** (or is decided against), build the guard as a
+**high-priority quick task** — a stop-gap until the move, or permanent if we stay: each page, finding itself inside
+another site's frame, shows only a short explanation instead of the app — *"ReaderWrangler won't open inside another
+website. A site that shows ReaderWrangler within its own page could trick your clicks into changing your library.
+Open readerwrangler.com directly."* — with a link that opens it in its own tab (wording Ron's, GLOSSARY first). (The
+known trick around such a guard, a "sandboxed" frame, also cuts the page off from the stored library.)
 
 #### What can reach production: a fresh review of Amazon-page changes, a daily foreign-push check, a production token kept off the PC
 <!-- id 20261126-1135 -->
