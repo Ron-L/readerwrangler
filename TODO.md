@@ -1825,6 +1825,10 @@ reopens a name, never a new argument.
    "temporary copy", "stays in your browser", "only in your browser", "just a relay" as retired phrases. "Relay"
    stays as the code's internal name.
 7. **Tests:** the round-trip (ID → key → ID, byte for byte) and the check-character test kept as permanent checks.
+   **And a real trial of "Make a new key" before launch** (Ron, 2026-11-29, outside review 2 question 14 — nobody else
+   holds a key to Ron's cloud library): a second browser profile, or a private window, given the current key (pasted
+   in) plays the second computer; make a new key in the main window; the second one must then be refused, saying so
+   plainly. A separate browser profile keeps its storage between runs; a private window throws it away on close.
 8. **The log hides the key by its shape** (Ron, 2026-11-11, building 7.28.0): the logging kit's cleaner finds a secret
    only by its exact value — today the current passphrase — so an OLD key (from before a "Make a new key") or one pasted
    into any text would reach the log and Copy diagnostics. With the key's shape fixed, add "secret patterns" to the kit
