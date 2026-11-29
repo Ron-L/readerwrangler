@@ -939,6 +939,18 @@ _Why it matters:_ Small fetcher fixes that are each too minor to stand alone.
    (198.67%)", and "76/0 (Infinity%)" when nothing was new — the count includes the gap-fill of existing books but the
    percentage divides by the new books only (amazon-library-fetcher.js ~2724). Show the two apart ("75 new books, 74
    older ones gap-filled") or divide by what was attempted. The same family as item 1's "772%".
+6. **"Recovering" becomes "Checking for missed books"** (Ron + Claude, 2026-11-29): the stage isn't a repair after an
+   error — it's the completeness check (counts differ → walk Amazon's whole list for owned books the quick pass never
+   reached or got without details, then fetch those one by one). Words decided: the stage **"Checking for missed
+   books"**; while checking **"Making sure no book has gone missing…"**; when some are found **"Fetching N books the
+   quick pass missed…"** (not "full fetch" — that's "Refresh all books from Amazon"). **Everywhere, not only the
+   screen** (Ron: "the code comments, function names and especially the console output"): the console's "🩹 Recovery
+   sweep" / "[Recovery] Fetching…" lines, the stats names (`recoveredBooks`, `unrecoverableBooks`,
+   `recoveryCandidates`), `recoveryTargets`, `RECOVERY_BATCH_SIZE` and the comments (amazon-library-fetcher.js ~124,
+   ~211-216, ~1760-1845) — a comb with the two pivots, site-map first. GLOSSARY gets the three phrases. **And skip it
+   when there's nothing to check:** it runs on every one of Ron's fetches (his library keeps samples and removed books,
+   so the counts never match) — remember "all books accounted for" (the code's own planned "Stage 2"), so the stage
+   only appears when it has work.
 
 **Decided** (Ron + UX, 2026-10-22): items 1–2 as listed (the "772%" ratio can't exceed 100% — fix the formula; the
 elapsed time redraws on a one-second tick while a fetch runs). **Item 3 comes first in "Fetcher work, in build
