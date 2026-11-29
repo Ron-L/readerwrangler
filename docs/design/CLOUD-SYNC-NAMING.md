@@ -229,6 +229,11 @@ and then the key simply fails to connect. Keep the test in the build as a perman
 3. A real wrapped email (the shown key is ~81 characters; Outlook wraps at 76) and a paste into chat apps (some turn
    `word.word` into links) — test once.
 4. The relay's nightly email: move the mailbox code from 4 to 6 characters (a worker change — Ron's yes before deploy).
+5. **Today's keys must carry over** (Ron, 2026-11-29, outside review 2 item 17): every existing passphrase was made
+   from **A–Z, a–z and 0–9 — mixed case** (Ron's included), while the new key's alphabet has one case (Crockford's
+   base32), so case-folding would break them. Decide before building how an existing key moves to the new kind (kept
+   working as it is, a guided "make a new key", or both) — and the tidy step must never fold an old-style passphrase.
+   Until then the small fix "Enter credentials manually: …" (TODO) checks a typed passphrase's shape, case kept.
 
 ## 7. How it was decided
 

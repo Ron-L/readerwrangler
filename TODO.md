@@ -15,6 +15,7 @@
       - [Restore Backup asks whenever there's an organization, and shows what it will replace](#restore-backup-asks-whenever-theres-an-organization-and-shows-what-it-will-replace)
       - [Words from outside never become code on Amazon's page: the fetchers' message boxes, and the key's shape](#words-from-outside-never-become-code-on-amazons-page-the-fetchers-message-boxes-and-the-keys-shape)
       - [A Cloud Sync Key never changes hands without asking: the bookmarklet stays on Amazon, keys arrive only when you say so](#a-cloud-sync-key-never-changes-hands-without-asking-the-bookmarklet-stays-on-amazon-keys-arrive-only-when-you-say-so)
+      - [Enter credentials manually: accept only the app's shape of passphrase, and the Channel ID in lower case](#enter-credentials-manually-accept-only-the-apps-shape-of-passphrase-and-the-channel-id-in-lower-case)
       - [What can reach production: a fresh review of Amazon-page changes, a daily foreign-push check, a production token kept off the PC](#what-can-reach-production-a-fresh-review-of-amazon-page-changes-a-daily-foreign-push-check-a-production-token-kept-off-the-pc)
       - [A one-day truth-and-safety release: small things that are false or unsafe today](#a-one-day-truth-and-safety-release-small-things-that-are-false-or-unsafe-today)
       - [Fetcher work, in build order](#fetcher-work-in-build-order)
@@ -132,6 +133,7 @@
       - [Clicking between books lags slightly while a filter is on](#clicking-between-books-lags-slightly-while-a-filter-is-on)
       - [Save only the changed book to this browser's book store](#save-only-the-changed-book-to-this-browsers-book-store)
     - [Relay and sync](#relay-and-sync)
+      - [The server keeps only half of each write key: a key pair](#the-server-keeps-only-half-of-each-write-key-a-key-pair)
       - [Edit Kindle collections from ReaderWrangler](#edit-kindle-collections-from-readerwrangler)
       - [Smaller organization syncs (send only what changed in your folders, tags and lists)](#smaller-organization-syncs-send-only-what-changed-in-your-folders-tags-and-lists)
       - [One copy instead of two: the Fetched Copy and the Complete Copy as one](#one-copy-instead-of-two-the-fetched-copy-and-the-complete-copy-as-one)
@@ -663,6 +665,25 @@ link opened there swaps the computer's key, and the status light stays green.
    can't silence the registry). It lives in the bookmarklet itself — the loaded code is what's in doubt. **Proven
    possible 2026-11-26** (Ron's live test: the registry answered from amazon.com/yourbooks and the collections page,
    with the date above). Built into the same new bookmarklet as item 1.
+
+#### Enter credentials manually: accept only the app's shape of passphrase, and the Channel ID in lower case
+<!-- id 20261129-1045 -->
+
+_Why it matters:_ "Enter credentials manually" (Relay Setup, and the phone) accepts any text as the passphrase — even
+`dog` — and a short typed passphrase is the one case where guessing it becomes possible (outside review 2 item 17).
+Typing was only ever meant for pasting or copying a key the app made (Ron, 2026-11-29: "Not really meant for someone
+to make up their own"). And the Channel ID is case-sensitive in the code but always made in lower case, so a typed
+upper-case ID silently opens a different, empty cloud library.
+
+**Decided** (Ron, 2026-11-29) — a small fix of its own, soon (not waiting for the Cloud Sync rename's full tidy step):
+1. **The passphrase:** accept only **32 letters and digits — upper and lower case kept exactly as typed** (the shape
+   the app makes: A–Z, a–z, 0–9 — readerwrangler.js ~11795). Anything else is refused in plain words. **Ron's mixed-case
+   passphrase must pass** — the test says so.
+2. **The Channel ID:** lower-cased before use (the app makes it from digits and a–f only, so case means nothing in it).
+3. **Both places:** Relay Setup's manual entry (readerwrangler.js ~11726) and the phone's (mobile.js ~2910). Saved keys
+   are untouched — only what's typed from now on.
+4. Test first: an app-made mixed-case passphrase passes; `dog`, 31 characters, a space or punctuation are refused; an
+   upper-case Channel ID opens the same library as its lower-case form. Words: GLOSSARY first; Ron's word on the copy.
 
 #### What can reach production: a fresh review of Amazon-page changes, a daily foreign-push check, a production token kept off the PC
 <!-- id 20261126-1135 -->
@@ -1485,6 +1506,15 @@ close this out").
    `relay/test-signed-writes.mjs` / the harness leaves small PERMANENT keys for its throwaway channels — a write key, a
    block record, a proof, a first-used record (dev 2026-10-31: 8 write keys, 10 blocked channels, mostly tests). Let
    revoke also delete the channel's write key (the block record is enough), and keep the rest out of the way.
+   **And the revoke "proof" goes entirely** (Ron, 2026-11-29, outside review 2 item 17): the app stops sending it
+   (relay-client.js ~594-597), the worker stops storing it (relay-worker.js ~861-862) and the stored ones (11 on prod)
+   are deleted; the nightly email counts owner-revoked blocks by the block record's own reason instead
+   (relay-worker.js ~1341, ~1385). Why: it was meant as "proof of ownership… for audit" but the server never had
+   anything to check it against — a receipt anyone could forge — and it is a one-scramble fingerprint of the
+   passphrase, the cheapest thing to guess against for anyone who could read the server's storage. Hardening it (100,000
+   rounds) was weighed and dropped: still useless, and the write key already is that hardened form. The write key's
+   signature authorizes a revoke; item 10 refuses revoke without one. Correct `docs/reference/SECURITY.md` ("Worker
+   verifies the proof") and RELAY-SECURITY-PLAN.md's revoke flow with it.
    **Run the tests locally by default** (`cd relay && npx wrangler dev --env dev --local`; `RELAY_URL=…`) and on dev only
    as a final check — the 10-31 release day's dev runs used 23.6% of the account's daily writes.
 6. **Once:** compare dev's storage figure in the daily email with the Cloudflare dashboard (open since 2026-10-15).
@@ -4178,6 +4208,19 @@ slow, or a save fails part-way); Law 23 — no evidence it costs anything today.
 ### Relay and sync
 
 _Formerly: Relay / data robustness_
+
+#### The server keeps only half of each write key: a key pair
+<!-- id 20261129-1046 -->
+
+_Why it matters:_ The server keeps each cloud library's write key in readable form, so someone who could read its
+storage (a leaked copy of it) could sign changes and deletions as anyone (outside review 2 item 17). A hash of the key
+wouldn't help: checking today's kind of signature needs the very key that made it.
+
+**Decided** (Ron, 2026-11-29): after launch — **a pair of keys**: the app makes a **private** half from the passphrase
+and signs with it; the server keeps only the **public** half, which can check signatures but can't make them (the same
+idea as signed code for the bookmarklet — "What can reach production…", item 6). **First, research:** making that pair
+from the passphrase in every browser we support, with nothing extra loaded. A change to the relay's data format —
+designed with Ron first; the format number (relay release item 18) moves.
 
 #### Edit Kindle collections from ReaderWrangler
 <!-- id 20261014-1030r -->
