@@ -15,7 +15,7 @@
 (function() {
     'use strict';
 
-    const NAV_HUB_VERSION = 'v2.2.0'; // v2.2.0 - author pages recognized on every tab (All Books / About drop the name from the address); v2.1.0 - logo (with emoji fallback) replaces the 📚 header; v2.1.1 - block+margin-auto centering (host pages that make img display:block — e.g. the app's own Tailwind preflight — defeated text-align)
+    const NAV_HUB_VERSION = 'v2.2.1-alpha.1'; // v2.2.1 - production scripts always load from readerwrangler.com (was GitHub's address); v2.2.0 - author pages recognized on every tab (All Books / About drop the name from the address); v2.1.0 - logo (with emoji fallback) replaces the 📚 header; v2.1.1 - block+margin-auto centering (host pages that make img display:block — e.g. the app's own Tailwind preflight — defeated text-align)
 
     // Read TARGET_ENV from window (injected by bookmarklet)
     // Default to 'PROD' for backwards compatibility with old bookmarklets
@@ -30,17 +30,15 @@
 
     const currentUrl = window.location.href;
 
-    // Calculate baseUrl from TARGET_ENV
-    const baseUrl = TARGET_ENV === 'LOCAL'
+    // Where the scripts this menu loads come from. v2.2.1 (2026-11-29, outside review 2 item 18): PROD is always the
+    // domain — it used GitHub's own address (ron-l.github.io/readerwrangler/, from before the domain existed) unless the
+    // page was already on readerwrangler.com, so every click on Amazon fetched through GitHub's redirect and a host
+    // move would have broken it. DEV has no domain of its own.
+    const finalBaseUrl = TARGET_ENV === 'LOCAL'
         ? 'http://localhost:8000/'
         : TARGET_ENV === 'DEV'
             ? 'https://ron-l.github.io/readerwranglerdev/'
-            : 'https://ron-l.github.io/readerwrangler/';
-
-    // For PROD, prefer readerwrangler.com if user is already on custom domain
-    const finalBaseUrl = TARGET_ENV === 'PROD' && window.location.hostname === 'readerwrangler.com'
-        ? 'https://readerwrangler.com/'
-        : baseUrl;
+            : 'https://readerwrangler.com/';
 
     // Cache-busting for non-PROD environments (developers get fresh code)
     const IS_DEV_MODE = TARGET_ENV !== 'PROD';
