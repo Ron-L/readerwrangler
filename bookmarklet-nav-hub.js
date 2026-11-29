@@ -15,7 +15,7 @@
 (function() {
     'use strict';
 
-    const NAV_HUB_VERSION = 'v2.2.1'; // v2.2.1 - production scripts always load from readerwrangler.com (was GitHub's address); v2.2.0 - author pages recognized on every tab (All Books / About drop the name from the address); v2.1.0 - logo (with emoji fallback) replaces the 📚 header; v2.1.1 - block+margin-auto centering (host pages that make img display:block — e.g. the app's own Tailwind preflight — defeated text-align)
+    const NAV_HUB_VERSION = 'v2.2.2-alpha.1'; // v2.2.2 - a PROD run clears a DEV run's dev-server note; the server named every run; DEV/LOCAL badge; v2.2.1 - production scripts always load from readerwrangler.com (was GitHub's address); v2.2.0 - author pages recognized on every tab (All Books / About drop the name from the address); v2.1.0 - logo (with emoji fallback) replaces the 📚 header; v2.1.1 - block+margin-auto centering (host pages that make img display:block — e.g. the app's own Tailwind preflight — defeated text-align)
 
     // Read TARGET_ENV from window (injected by bookmarklet)
     // Default to 'PROD' for backwards compatibility with old bookmarklets
@@ -46,16 +46,32 @@
     // v1.9.0 - Non-PROD bookmarklets talk to the DEV relay worker (isolated KV namespace),
     // so fetcher testing can never touch production relay data. relay-client.js reads this
     // override before falling back to its built-in production URL.
+    // v2.2.2 (Ron, 2026-11-29) - and a PROD run REMOVES that note: it lasts until the page reloads, so a DEV click then
+    // a PROD click in one Amazon tab sent production's fetch to the dev server (test/ui/test_nav_hub_env.py).
     if (IS_DEV_MODE) {
         window._RW_RELAY_WORKER_URL = 'https://readerwrangler-relay-dev.readerwrangler.workers.dev';
+    } else {
+        delete window._RW_RELAY_WORKER_URL;
     }
+
+    // v2.2.2 (Ron's idea, 2026-11-29) - the DEV and LOCAL menus say so in their title (the copies looked identical);
+    // production, all users ever see, has none. A fixed table, never the target's own text (it comes from the page).
+    const ENV_BADGES = {
+        DEV: { text: 'DEV', color: '#1976d2' },      // the colors of those bookmarklets' buttons in the app
+        LOCAL: { text: 'LOCAL', color: '#f7931e' },
+    };
+    const badge = Object.prototype.hasOwnProperty.call(ENV_BADGES, TARGET_ENV) ? ENV_BADGES[TARGET_ENV] : null;
+    const ENV_BADGE = badge ? `<span data-rw-env-badge style="display: inline-block; font-size: 12px; color: #fff; ` +
+        `background: ${badge.color}; border-radius: 4px; padding: 2px 6px; margin-right: 8px; vertical-align: middle;">` +
+        `${badge.text}</span>` : '';
 
     // Debug logging
     console.log(`📚 ReaderWrangler Nav Hub ${NAV_HUB_VERSION}`);
     console.log(`   TARGET_ENV: ${TARGET_ENV} (from ${window._READERWRANGLER_TARGET_ENV ? 'bookmarklet' : 'default'})`);
     console.log(`   baseUrl: ${finalBaseUrl}`);
     console.log(`   Cache-busting: ${IS_DEV_MODE}`);
-    if (IS_DEV_MODE) console.log(`   Relay worker: DEV (${window._RW_RELAY_WORKER_URL})`);
+    console.log(IS_DEV_MODE ? `   Relay worker: DEV (${window._RW_RELAY_WORKER_URL})`
+                            : `   Relay worker: PRODUCTION (relay-client.js's built-in address)`);   // v2.2.2 - every run
 
     // Detect current page type
     const onLibraryPage = currentUrl.includes('amazon.com/yourbooks') ||
@@ -189,7 +205,7 @@
         " onmouseover="this.style.color='#333'" onmouseout="this.style.color='#999'" onclick="this.parentElement.remove()">✕</button>
         <div style="margin-bottom: 15px;"><img src="${finalBaseUrl}icons/logo-transparent.png" alt="" style="width: 48px; height: auto; display: block; margin: 0 auto;" onerror="this.outerHTML='\u{1F4DA}'"></div>
         <div style="font-size: 20px; font-weight: bold; color: #333; margin-bottom: 25px;">
-            ReaderWrangler
+            ${ENV_BADGE}ReaderWrangler
         </div>
     `;
 
