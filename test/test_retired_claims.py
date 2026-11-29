@@ -1,0 +1,54 @@
+# Tests: no shipped file makes a claim we've found to be false.
+# tags: words, tier 1
+# covers: readerwrangler.js, mobile.js, index.html, features.html, tutorials.html, security.html, readerwrangler.html, bookmarklet-nav-hub.js, amazon-library-fetcher.js, amazon-collections-fetcher.js, amazon-wishlist-fetcher.js, author-bibliography-fetcher.js, series-page-fetcher.js
+# Run: python test/test_retired_claims.py
+#
+# 2026-11-29 (outside review 4 found it): 7.31.2 corrected the Regenerate confirmation and the security page, but two
+# more sentences in the app still said regenerating locks the old key out — the fix covered the one box, not every
+# place that said the same. And since "the cloud is a server, not a relay" (2026-11-29), its copy isn't "temporary".
+# A wording fix adds its false claim here, so every shipped file is searched — by this test, not by memory. Until the
+# planned "retired words" commit check (Cloud Sync rename) also holds claims, this list is where they live.
+import os
+import re
+import subprocess
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "git-hooks"))
+sys.path.insert(0, os.path.join(ROOT, "test", "ui"))
+from shipped_paths import is_shipped_source   # noqa: E402
+from harness import check, done, test   # noqa: E402
+
+# (the false claim as a pattern, why it's false, when it was retired)
+RETIRED_CLAIMS = [
+    (r"becomes inaccessible", "regenerating leaves the old key working (7.31.2, 7.31.3)"),
+    (r"invalidates? (the |your )?current bookmarklet", "regenerating leaves the old bookmarklet working (7.31.3)"),
+    (r"revokes? the old channel", "regenerating doesn't revoke anything (7.31.2)"),
+    (r"temporary copy", "the cloud keeps your library — a server, not a relay (2026-11-29, 7.31.3)"),
+]
+
+
+def shipped_files():
+    names = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True).stdout.splitlines()
+    return [n for n in names if is_shipped_source(n) and n.lower().endswith((".js", ".html", ".htm"))]
+
+
+def no_retired_claims():
+    hits = []
+    for name in shipped_files():
+        text = open(os.path.join(ROOT, name), encoding="utf-8", errors="replace").read()
+        for pattern, why in RETIRED_CLAIMS:
+            for m in re.finditer(pattern, text, re.I):
+                line = text.count("\n", 0, m.start()) + 1
+                hits.append(f"{name}:{line} says {m.group(0)!r} — {why}")
+    check(not hits, "retired claims still in shipped files:\n      " + "\n      ".join(hits))
+test("CLAIM-001", "no shipped file makes a claim retired as false", no_retired_claims)
+
+
+def list_is_scanned():
+    files = shipped_files()
+    check("readerwrangler.js" in files and "security.html" in files and "mobile.js" in files,
+          f"the scan covers the app, the phone page and the site's pages: {len(files)} files")
+test("CLAIM-002", "the scan reaches the app, the phone page and the site's pages", list_is_scanned)
+
+done()

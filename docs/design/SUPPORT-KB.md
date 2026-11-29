@@ -8,8 +8,9 @@ and page implies a question; (2) **real usage** — the working-session transcri
 **any support-shaped answer lands here (facts/fixes) or in WORKFLOW-PATTERNS.md (usage
 patterns) in the same breath as answering.** The Release Checklist backstops it._
 
-_**Up to date as of 2026-11-26 (through release 7.31.2)** — all sections human-reviewed (§1–21) except 7.31.2's one
-added passage (§2, "Regenerating doesn't shut out the old key").
+_**Up to date as of 2026-11-29 (through release 7.31.3)** — all sections human-reviewed (§1–21) except 7.31.2's one
+added passage (§2, "Regenerating doesn't shut out the old key"). 7.31.3 combed (regenerating, "temporary copy", the
+bookmarklet's server): nothing to change.
 7.31.1: Import from Relay takes another computer's edit (title, author, series…) when this computer never edited that
 field; the old version 4 page is gone from the site. Comb for "version 4", "v4", "edit", "two computers", "Import from
 Relay" keeping or dropping edits: no entry described either — nothing changed.
