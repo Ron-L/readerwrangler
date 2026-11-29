@@ -1839,7 +1839,13 @@ reopens a name, never a new argument.
    relay" (readerwrangler.js ~11857, ~11874 — the books are kept with no expiry), the security page's "Encrypted Cloud
    Sync, Not Readable Cloud Storage" (security.html ~114). Comb for the rest with the anti-glossary check (below):
    "temporary copy", "stays in your browser", "only in your browser", "just a relay" as retired phrases. "Relay"
-   stays as the code's internal name.
+   stays as the code's internal name — **but not in the console** (Ron, 2026-11-29: "it is just for us but it helps
+   to keep ME straight"): the console lines of the bookmarklet's menu and fetchers say Cloud Sync, too — "Relay
+   worker: PRODUCTION" (menu v2.2.2) → "Cloud Sync server: PRODUCTION", "[Relay] Sending…", "Sent N books to relay",
+   "sent through your encrypted relay", "Loading relay modules", "Relay credentials detected"… (a first count 2026-11-29:
+   at least 23 console lines saying "relay" — library fetcher 14, collections fetcher 5, the menu 4 — the comb finds
+   the rest; the app's own log lines too). The
+   same comb, the same release; GLOSSARY says which word.
 7. **Tests:** the round-trip (ID → key → ID, byte for byte) and the check-character test kept as permanent checks.
    **And a real trial of "Make a new key" before launch** (Ron, 2026-11-29, outside review 2 question 14 — nobody else
    holds a key to Ron's cloud library): a second browser profile, or a private window, given the current key (pasted
