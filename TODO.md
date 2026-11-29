@@ -1741,6 +1741,15 @@ reopens a name, never a new argument.
    and folders stay as they are."
 6. **Honest wording:** fix the "syncs automatically" message; the bar says what is true ("…ready — Import"); the help
    line about the bookmarklet containing the key; the security notes' statements (the record, "What we tell users").
+   **And the relay concept goes** (Ron + Claude, 2026-11-29 — GLOSSARY.md's concept line; why:
+   `docs/design/DATA-DURABILITY.md`, "The cloud is a server, not a relay"): Cloud Sync is an encrypted cloud store,
+   not a relay, so no words a person sees say the library stays only in the browser, that the cloud copy is
+   temporary, or that the service only passes things along. Found 2026-11-29: the home page's "Your data stays in your
+   browser" (index.html ~59; also truth-and-safety item 18), the Revoke box's "Erases the **temporary copy** on the
+   relay" (readerwrangler.js ~11857, ~11874 — the books are kept with no expiry), the security page's "Encrypted Cloud
+   Sync, Not Readable Cloud Storage" (security.html ~114). Comb for the rest with the anti-glossary check (below):
+   "temporary copy", "stays in your browser", "only in your browser", "just a relay" as retired phrases. "Relay"
+   stays as the code's internal name.
 7. **Tests:** the round-trip (ID → key → ID, byte for byte) and the check-character test kept as permanent checks.
 8. **The log hides the key by its shape** (Ron, 2026-11-11, building 7.28.0): the logging kit's cleaner finds a secret
    only by its exact value — today the current passphrase — so an OLD key (from before a "Make a new key") or one pasted

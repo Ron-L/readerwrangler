@@ -80,6 +80,31 @@ Keep your **ReaderWrangler tab open** (it's slow to reload). Do all of these, in
 on Import from Relay and shows a dialog with a **Copy** button; a fetcher's error overlay shows the same text.
 _(Follow-up: a polished, formatted overlay + Copy button inside the bookmarklet fetchers — needs a dev push to test.)_
 
+## The cloud is a server, not a relay (Ron + Claude, 2026-11-29 — a conceptual milestone)
+
+**Decided:** Cloud Sync is an **encrypted cloud store** — a server that keeps each person's library (the Fetched Copy,
+with no expiry; the Complete Copy, kept 90 days after the last change), readable only with their Cloud Sync Key — not
+a relay. We let go of the relay concept and its vestiges: "your data stays in your browser", "the temporary copy on
+the relay", "not cloud storage". The words follow (GLOSSARY.md, the concept line; the sweep is in TODO "Cloud Sync:
+rename Relay…"); "relay" stays only as the code's internal name.
+
+**How we got here (Ron):** "There never was a goal that the data live only on the browser. That was a side effect of
+[the fact] that I didn't want to host a server. But as the file picker friction pushed us away from using a download
+file into using CF and the $ cost seemed low and we began to lean on it to get additional benefits, we wound up here.
+And the benefits are too large to trade off for the minimal benefits."
+
+**What was weighed** — doubling down on a true relay (delete each copy once the app or phone has read it) instead:
+| | Encrypted cloud store (chosen) | True relay (rejected) |
+|---|---|---|
+| Fetching | An Import reads what's there | A full Amazon fetch before every Import — the slowest, most fragile step, and a risk of Amazon's human check each time |
+| Two computers, the phone | All read the same copy | The first reader deletes it; the second finds nothing; a second phone breaks |
+| Recovery | Restore from Cloud Sync rescues a library the browser threw away (eviction, private window, new PC) | None — a cleared browser is total loss without a backup |
+| Privacy | "Kept encrypted; we can't read it" + the metadata lines (outside review 2 item 12) | "Nothing kept" — but data still sits there until read, which can be indefinitely (Ron: "We just close the window some depending on user behavior. We don't close the window.") |
+| Decided work | The pointer keeper, Restore from Cloud Sync, review 3's fixes, the format number all fit | Undoes much of it |
+
+**What it commits us to:** a stated keep-and-delete policy (90 days for the Complete Copy; a cloud library nobody uses
+for a year is deleted — planned), the privacy page saying exactly what the server knows, and the paid plan's storage.
+
 ## A breaking change to what the app stores gets a new storage name (Ron, 2026-11-28)
 
 _"We should have renamed our library when we broke backwards compatibility. Include a migration if V5+ sees no new

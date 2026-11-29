@@ -20,6 +20,13 @@ post-mortem).
 
 ## Cloud Sync (decided 2026-10-23 — docs/design/CLOUD-SYNC-NAMING.md; building it: TODO "Cloud Sync: rename Relay…")
 
+**The concept (Ron, 2026-11-29): Cloud Sync is an encrypted cloud store — a server that keeps your library — not a
+relay that passes things along.** Your library lives in your browser **and**, encrypted, in your cloud library; only
+your Cloud Sync Key opens it, and we can't. So no words a person sees may say or imply that the data stays only in
+the browser, that the cloud copy is temporary, or that the service "just passes things along" ("stays in your
+browser", "temporary copy", "relay", "never leaves your device" for the library). Why, and what was weighed:
+`docs/design/DATA-DURABILITY.md`, "The cloud is a server, not a relay". ("Relay" stays as the code's internal name.)
+
 | Term | Meaning | Status |
 | --- | --- | --- |
 | **Cloud Sync** | The service that carries your library and organization between your computer, your phone and the bookmarklet, encrypted end to end. Replaces "Relay". | Decided |
@@ -31,7 +38,7 @@ post-mortem).
 | **Import** (from Cloud Sync) | The click that brings new data in — never "Sync now". | Decided |
 | **Send Library / Send Collections to ReaderWrangler** | The bookmarklet's buttons on Amazon's page. | Decided |
 | **the sync server** | The server, on the security and site pages (was "relay server"). | Decided |
-| **your cloud library** | What your Cloud Sync Key opens, held by Cloud Sync — **always encrypted**, readable only with your key in your ReaderWrangler or your bookmarklets. Two purposes: **(1) the relay** between your Amazon fetches and the app (and the phone); **(2) a backup** of your books and organization — *books today; your organization once the app can take it back (TODO "Keep your tabs and browsers in step…"); until then, Save Backup is your backup.* A **new key means a new cloud library** — no problem: your next fetch and your next change fill it (set up the bookmarklet and phone again — the old key is built into them); "Make a new key" deletes the old one right away, and a cloud library nobody uses for a year is deleted (planned). Inside it: two copies — the Fetched Copy and the Complete Copy (see "Our working names"). | Decided 2026-11-04 (Ron); **renamed 2026-11-23** (Ron) from "your cloud copy" — "copy" now means only one of its two parts |
+| **your cloud library** | What your Cloud Sync Key opens, held by Cloud Sync — **always encrypted**, readable only with your key in your ReaderWrangler or your bookmarklets. Two purposes: **(1) where your library is kept** besides your browser — the bookmarklet's fetches land there, the app and the phone read from it (a server, not a relay — the concept above, 2026-11-29); **(2) a backup** of your books and organization — *books today; your organization once the app can take it back (TODO "Keep your tabs and browsers in step…"); until then, Save Backup is your backup.* A **new key means a new cloud library** — no problem: your next fetch and your next change fill it (set up the bookmarklet and phone again — the old key is built into them); "Make a new key" deletes the old one right away, and a cloud library nobody uses for a year is deleted (planned). Inside it: two copies — the Fetched Copy and the Complete Copy (see "Our working names"). | Decided 2026-11-04 (Ron); **renamed 2026-11-23** (Ron) from "your cloud copy" — "copy" now means only one of its two parts |
 
 ## Backups
 
