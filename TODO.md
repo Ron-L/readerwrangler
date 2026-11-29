@@ -16,6 +16,7 @@
       - [Words from outside never become code on Amazon's page: the fetchers' message boxes, and the key's shape](#words-from-outside-never-become-code-on-amazons-page-the-fetchers-message-boxes-and-the-keys-shape)
       - [A Cloud Sync Key never changes hands without asking: the bookmarklet stays on Amazon, keys arrive only when you say so](#a-cloud-sync-key-never-changes-hands-without-asking-the-bookmarklet-stays-on-amazon-keys-arrive-only-when-you-say-so)
       - [Enter credentials manually: accept only the app's shape of passphrase, and the Channel ID in lower case](#enter-credentials-manually-accept-only-the-apps-shape-of-passphrase-and-the-channel-id-in-lower-case)
+      - [Rules that fire by themselves: retired claims, "which rule didn't fire?", a fresh reviewer for each change](#rules-that-fire-by-themselves-retired-claims-which-rule-didnt-fire-a-fresh-reviewer-for-each-change)
       - [Decide the host: stay on GitHub Pages or move to Cloudflare's page hosting — before launch](#decide-the-host-stay-on-github-pages-or-move-to-cloudflares-page-hosting--before-launch)
       - [What can reach production: a fresh review of Amazon-page changes, a daily foreign-push check, a production token kept off the PC](#what-can-reach-production-a-fresh-review-of-amazon-page-changes-a-daily-foreign-push-check-a-production-token-kept-off-the-pc)
       - [A one-day truth-and-safety release: small things that are false or unsafe today](#a-one-day-truth-and-safety-release-small-things-that-are-false-or-unsafe-today)
@@ -685,6 +686,36 @@ upper-case ID silently opens a different, empty cloud library.
    are untouched — only what's typed from now on.
 4. Test first: an app-made mixed-case passphrase passes; `dog`, 31 characters, a space or punctuation are refused; an
    upper-case Channel ID opens the same library as its lower-case form. Words: GLOSSARY first; Ron's word on the copy.
+
+#### Rules that fire by themselves: retired claims, "which rule didn't fire?", a fresh reviewer for each change
+<!-- id 20261129-1530 -->
+
+_Why it matters:_ 7.31.2 fixed a false sentence in one box while two more said the same — the class-of-sites comb
+existed (Law 5) and the pre-build checklist even asked about it; Claude answered the question and combed nothing
+(found by outside review 4). **A question I answer myself is a promise, not a mechanism** — what works *finds* the
+sites without me. And nothing made the 7.31.2 post-mortem ask "which existing rule didn't fire?" (Ron, 2026-11-29:
+"why did missing a rule not trigger you to ask why you missed it and what we can do so you don't miss it again?").
+This failure has recurred often (48 drifted sentences; Law 5's history), so it passes Law 23's brake.
+
+**Decided** (Ron, 2026-11-29):
+1. **Retired claims are searched, not remembered.** A fix to a false sentence adds its claim to
+   `test/test_retired_claims.py` (built in 7.31.3 — every shipped file searched; it found the five sites). When the
+   Cloud Sync rename's **retired-words commit check** is built, it holds **claims as well as words**, and this list
+   moves into it.
+2. **Every post-mortem answers "Rules that existed but didn't fire — and the mechanism that would have made them
+   fire"** (or "none"): a required section in `post-mortems/TEMPLATE-post-mortem.md`, and **a small commit check
+   refuses a new post-mortem without it, or with it empty**. A miss found later (by a reviewer, by Ron) goes into the
+   NEXT post-mortem's section — 7.31.3's is the first, with this very miss. (Enforcement code: Ron's word given.)
+3. **Ron's idea — a "subroutine" that runs the high-level rules with an AI** (to design with Ron before building;
+   it adds to 1–2, doesn't replace them — the cheap searches stay for the classes we know): a **fresh reviewer agent**
+   (no context of the work, so not anchored on what Claude meant to change) handed the change and the rules
+   (PRINCIPLES' checklist, CLAUDE.md's behaviors, GLOSSARY), told to *search* — every other place saying the same
+   thing, every caller of a changed function — and to answer with file:line findings. **Not per edit** (an edit is a
+   fragment, and it would cost a minute each); **per alpha and per release that touches shipped code**, where it sees
+   the whole change. Run by a tool (e.g. `tools/review_change.py`, through Claude Code's headless mode); its record
+   per commit is what the production-push guard checks, so a release can't skip it. **One mechanism with** "What can
+   reach production…" item 1 (the fresh reviewer for Amazon-page changes) — that becomes its first, strictest case.
+   Open for the design: its cost per run in Ron's usage, how its false alarms are answered, and what it may block.
 
 #### Decide the host: stay on GitHub Pages or move to Cloudflare's page hosting — before launch
 <!-- id 20261129-1125 -->
