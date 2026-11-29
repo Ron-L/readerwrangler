@@ -651,6 +651,28 @@ link opened there swaps the computer's key, and the status light stays green.
    same new bookmarklet as the Cloud Sync rename** (Ron, 2026-11-25: grouped — that release already makes everyone drag
    a new one; changing the bookmarklet later means every user dragging again). **Then update the Security & Privacy
    page:** the bookmarklet section says *"It does nothing on any other site."*
+   **How the new bookmarklet keeps the key from a bad page** (Ron + Claude, 2026-11-29 — Ron's "two phases" idea: a
+   page can't read a bookmarklet's own text, only what it does, so one bookmarklet whose first act is the check gives
+   phase 1 / phase 2 for free; a second bookmarklet couldn't work — page code can't click, read or call a bookmark):
+   1. **The check comes first and can't be fooled:** the page's real address (`location.hostname`, which the browser
+      locks) compared by **exact equality** with a fixed list (`www.amazon.com`, readerwrangler.com) — no "ends with",
+      no "contains", no call to anything a hostile page could have redefined. Fail → stop, having created nothing.
+   2. **The key goes straight to our code — never a page-wide variable, a function left on the page (a page can read
+      any function's source), a script tag's text, or any storage.** The bookmarklet downloads the menu script and runs
+      it as a function with the key as its argument (Thursday's live test proved Amazon's page allows that) — which
+      is also the shape signed code needs ("What can reach production…", item 6). Today's page-wide variables
+      (`window._RW_RELAY_CHANNEL` / `_PASSPHRASE`) stay until the page is left — this ends that.
+   3. **The key last in the link** — the status bar shows a link's beginning, cut off at the window's width (the setup
+      animation showed a Channel ID that way; covered 2026-11-29).
+   4. **Test: a hostile page learns nothing** — a hidden-Chrome page that watches for added scripts, wraps the
+      browser's built-in functions, reads every function's text and fakes helpers; the test bookmarklet must leak
+      nothing there and still work on an Amazon-shaped page.
+   5. **Considered and set aside (doubtful, not worth it — Ron and Claude):** a readerwrangler.com window receiving the
+      books so the key never touches Amazon's page (needs a live test of Amazon's "opener policy"; February's
+      CROSS-DOMAIN-TRANSFER.md weighed the same idea); a browser extension (the principled answer — its code is walled
+      off from the page — but an install, store review and attention we don't want; it's also outside review 4's
+      "extension vs bookmarklet" question); storing the key in Amazon's storage locked with the Amazon user ID (the
+      ID is readable by the same page scripts, and the first copy still has to come from the bookmarklet).
 2. **Always ask before a key arrives** from Restore Backup into a key-less browser, Load credentials from backup file,
    or the phone link — with the support code: *"Use the Cloud Sync Key in this file (support code …7Q2K9)? It replaces
    yours."* The same "never adopted silently" rule as the bookmarklet hand-back (TODO "Restore from Cloud Sync", item
@@ -2269,6 +2291,10 @@ decide later.
 12. **The counts sent from Amazon's page** — the GoatCounter row adds *"…and counts of what the bookmarklet did on
     Amazon's page (for example 'library sent'). Never a title, an author or a folder name."* (16 named counts; two
     carry a word from Amazon's answer — an ownership type, a page-part type.)
+    **Also: what the bookmarklet leaves in Amazon's own storage** (found by Ron, 2026-11-29): a random device ID,
+    `readerwrangler-relay-device` (Cloud Sync's "this browser" label, saved wherever its code runs — on Amazon's page,
+    in amazon.com's storage), readable by Amazon's scripts; and the demo filter's two settings when used. No key, no
+    books. Say so in one line — or move the label off Amazon's storage when the new bookmarklet is built.
 13. **Who sees your internet address** — a row: *"Like any website, the services that deliver our pages see it: [list,
     each linked to its policy]. Our own code keeps none."* At launch: Cloudflare (with your cloud library's ID — it
     could tie the two), GitHub (logs every visitor), the code hosts (until every script is served from our own site),
