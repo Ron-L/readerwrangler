@@ -2376,6 +2376,13 @@ whoever takes over the accounts behind the site could serve code there (outside 
 is protected today, and Ron's decisions about it, are in `.private/TODO.md` ("Accounts")** — moved 2026-11-29 (outside
 review 2, question 6: a public description of an account's protection is a map for an attacker).
 
+✅ **The second sign-in step is on everywhere** (Ron, 2026-11-29 — outside review 2, questions 3–4, after GitHub's
+forced password reset of 2026-11-28): every account behind the site now has one, directly or through another that
+does (the details: `.private/TODO.md`, "Accounts"). And the Cloudflare key the Cloud Sync server reads its nightly
+numbers with was trimmed to **Account Analytics: Read** on Ron's own account only (was four read permissions on all
+zones and accounts, incl. zone logs — visitor addresses after a host move); edited in place, the same key — **confirm
+from the next nightly email** that its usage table still arrives (not "USAGE COULD NOT BE READ").
+
 Ron's own steps:
 1. Save each service's recovery codes in the password manager.
 2. Check that Porkbun's domain lock (the block on moving the domain to another registrar) is on.
@@ -4726,6 +4733,12 @@ launch. The one before-launch piece is the LICENSE's continuity exception ("A on
 item 13). **The guide's first rule** (Ron, 2026-11-26, outside review 2 item 13): *"The domain must never lapse while
 bookmarklets exist — it is the one thing that can't be handed over late."* Every bookmarklet loads its code from it,
 and the browser hands this site's storage (each visitor's library and key) to whoever owns the name.
+**How a hand-over really happens** (Ron, 2026-11-29, outside review 2 question 5): if Ron can't continue, a successor
+**clones the repository and follows this guide under a domain of their own** (readerwrangler2.com or such); people
+hear of it and move. Their libraries come with them through **Save Backup → Restore Backup**, which works on any copy
+of the app; the old cloud libraries stay on Ron's Cloudflare account. The 10 years paid ahead keep readerwrangler.com —
+and its bookmarklets — out of a stranger's hands meanwhile. No one is named to take over today; that could change
+(a trusted partner some day). The guide should say this plainly, with a line users can be pointed to.
 
 #### Split the main code file into modules
 <!-- id 20261014-1030at -->
