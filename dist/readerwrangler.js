@@ -153,7 +153,7 @@ var MenuDivider = () => /*#__PURE__*/React.createElement("div", { className: "rw
 // Clear emergency reset timer — app code loaded successfully
 if (window._appMountTimer) {clearTimeout(window._appMountTimer);window._appMountTimer = null;}
 
-var ORGANIZER_VERSION = "7.31.2"; // Build version for this file
+var ORGANIZER_VERSION = "7.31.3-alpha.1"; // Build version for this file
 // The build line a copy of the diagnostics carries under its first line — Diagnostics' Copy and Help → Report a
 // problem… (7.29.0: one copy, so the two can't drift)
 var DIAGNOSTICS_HEADER = [`Desktop app ${ORGANIZER_VERSION} (page ${APP_VERSION})`];
@@ -11807,7 +11807,7 @@ function ReaderWrangler() {
         style: hasCreds ?
         { background: 'var(--bg-surface)', color: 'var(--text-primary)', border: '1px solid var(--border-default)', cursor: 'pointer', width: '100%' } :
         { background: 'linear-gradient(135deg, #667eea, #764ba2)', color: 'white', cursor: 'pointer', width: '100%' },
-        title: hasCreds ? 'Generate a new channel ID and passphrase — invalidates current bookmarklet and mobile pairing' : 'Generate a new channel ID and passphrase for encrypting relay data'
+        title: hasCreds ? 'Makes a new key for this browser — the old one keeps working (on your old bookmarklet and phone) until you revoke it' : 'Generate a new channel ID and passphrase for encrypting relay data'
       }, hasCreds ? 'Regenerate credentials' : 'Generate credentials'),
       React.createElement('button', {
         onClick: () => setRelayManualCreds(true),
@@ -11854,7 +11854,7 @@ function ReaderWrangler() {
         onClick: async () => {
           var confirmed = await showConfirmDialog(
             'SYNC', 'Revoke credentials & wipe relay',
-            'This will erase the temporary copy on the relay and block these credentials from future use. Your Amazon library and local ReaderWrangler data are not affected. You will need to generate new credentials to continue syncing.',
+            'This will erase the copy on the relay and block these credentials from future use. Your Amazon library and local ReaderWrangler data are not affected. You will need to generate new credentials to continue syncing.',
             'Revoke & delete',
             'Cancel'
           );
@@ -11871,7 +11871,7 @@ function ReaderWrangler() {
         },
         className: 'px-3 py-1.5 rounded text-sm',
         style: { background: 'var(--bg-surface)', color: 'var(--text-danger, #dc2626)', border: '1px solid var(--border-default)', cursor: 'pointer', width: '100%' },
-        title: 'Erases the temporary copy on the relay and blocks these credentials from future use'
+        title: 'Erases the copy on the relay and blocks these credentials from future use'
       }, 'Revoke credentials & wipe relay')
       )
       )
@@ -12031,8 +12031,8 @@ function ReaderWrangler() {
     React.createElement("div", { style: { padding: '12px', borderRadius: '6px', background: 'var(--bg-muted)', border: '1px solid var(--border-default)' } }, /*#__PURE__*/
     React.createElement("p", { style: { fontWeight: '600', color: 'var(--text-primary)', marginBottom: '6px' } }, "Keeping your credentials secure"), /*#__PURE__*/
     React.createElement("p", null, "Your credentials protect the library data stored on the relay \u2014 book titles, organization, and metadata. If someone obtained your credentials (for example, by accessing a shared backup file), they could read that data, or corrupt it so that your next relay import corrupts your Inbox."), /*#__PURE__*/
-    React.createElement("p", { style: { marginTop: '8px' } }, "However, they could ", /*#__PURE__*/React.createElement("strong", null, "not"), " access your Amazon account (these credentials are relay-only) or do anything persistent if you regenerate credentials (the old channel becomes inaccessible)."), /*#__PURE__*/
-    React.createElement("p", { style: { marginTop: '8px' } }, "If you think your credentials may have been exposed (e.g. shared a backup file or posted it publicly): open Relay Setup Step 1, use \"Revoke credentials & wipe relay\" to block the old credentials and erase the temporary copy on the relay. This does not affect your Amazon library or your local ReaderWrangler data \u2014 only the relay's copy is removed. You will need to generate fresh credentials, reinstall the bookmarklet, and re-pair your phone afterward.")
+    React.createElement("p", { style: { marginTop: '8px' } }, "However, they could ", /*#__PURE__*/React.createElement("strong", null, "not"), " reach your Amazon account \u2014 these credentials only open your cloud library. ", /*#__PURE__*/React.createElement("strong", null, "Making new credentials doesn't lock the old ones out"), "; to do that, use \"Revoke credentials & wipe relay\" first (below)."), /*#__PURE__*/
+    React.createElement("p", { style: { marginTop: '8px' } }, "If you think your credentials may have been exposed (e.g. shared a backup file or posted it publicly): open Relay Setup Step 1, use \"Revoke credentials & wipe relay\" to block the old credentials and erase the copy on the relay. This does not affect your Amazon library or your local ReaderWrangler data \u2014 only the relay's copy is removed. You will need to generate fresh credentials, reinstall the bookmarklet, and re-pair your phone afterward.")
     )
     )
     )
