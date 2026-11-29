@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [7.31.3] - 2026-11-29
+
+### Fixed
+- **Two more places no longer say a new key shuts out the old one.** The Regenerate button's hint and Relay Setup's
+  help window now say what 7.31.2 said in the Regenerate box: making new credentials leaves the old ones working until
+  you use **Revoke credentials & wipe relay**.
+- **Your library on the relay isn't "temporary"** — three messages called it that; they now just say "the copy on the
+  relay". (It's kept, encrypted, for as long as you use it.)
+- **The bookmarklet always talks to the right server.** Using the test and the regular bookmarklet one after the other
+  in the same Amazon tab could send the regular one's books to the test server. (Behind the scenes, too: the
+  bookmarklet now loads everything straight from readerwrangler.com.)
+
 ## [7.31.2] - 2026-11-26
 
 ### Fixed

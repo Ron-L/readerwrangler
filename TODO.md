@@ -706,7 +706,8 @@ This failure has recurred often (48 drifted sentences; Law 5's history), so it p
    fire"** (or "none"): a required section in `post-mortems/TEMPLATE-post-mortem.md`, and **a small commit check
    refuses a new post-mortem without it, or with it empty**. A miss found later (by a reviewer, by Ron) goes into the
    NEXT post-mortem's section — 7.31.3's is the first, with this very miss. (Enforcement code: Ron's word given.)
-3. **Ron's idea — a "subroutine" that runs the high-level rules with an AI** (to design with Ron before building;
+3. **HIGH PRIORITY** (Ron, 2026-11-29: "so that we benefit from it going forward") — **Ron's idea — a "subroutine" that
+   runs the high-level rules with an AI** (to design with Ron before building;
    it adds to 1–2, doesn't replace them — the cheap searches stay for the classes we know): a **fresh reviewer agent**
    (no context of the work, so not anchored on what Claude meant to change) handed the change and the rules
    (PRINCIPLES' checklist, CLAUDE.md's behaviors, GLOSSARY), told to *search* — every other place saying the same
