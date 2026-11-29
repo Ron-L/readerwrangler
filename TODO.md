@@ -2368,14 +2368,11 @@ month.
 <!-- id 20261120-1700c -->
 
 _Why it matters:_ The bookmarklet loads its code from readerwrangler.com into each person's signed-in Amazon tab, so
-whoever takes over the accounts behind the site could serve code there (outside review 1, Risk 6). Checked by Ron
-2026-11-20: GitHub (hosts the site) — password only; Porkbun (the domain) — a code by email; Cloudflare (Cloud Sync)
-and Resend (email) — both sign in **through GitHub**. So one GitHub password guards three of the four.
+whoever takes over the accounts behind the site could serve code there (outside review 1, Risk 6). **How each account
+is protected today, and Ron's decisions about it, are in `.private/TODO.md` ("Accounts")** — moved 2026-11-29 (outside
+review 2, question 6: a public description of an account's protection is a map for an attacker).
 
-**Decided** (Ron, 2026-11-20): no passkeys or hardware keys (a passkey adds nothing while the account still recovers
-by password). **Ron is holding off on a second step for now** — a slow text message at every sign-in is the cost; Claude
-may keep reminding him ("You can continue to bug me (really - I'm giving you permission)"). The least-fuss option
-when he's ready: GitHub Mobile's tap-to-approve on the phone. Meanwhile, Ron's own steps:
+Ron's own steps:
 1. Save each service's recovery codes in the password manager.
 2. Check that Porkbun's domain lock (the block on moving the domain to another registrar) is on.
 3. The email account the services send codes to is the real master key — keep it protected.
