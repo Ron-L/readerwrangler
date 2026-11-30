@@ -36,6 +36,10 @@ RETIRED_CLAIMS = [
     (r"No Amazon account\?", "the demo is for the hesitant Kindle owner — 'Not ready yet? Try the Demo Library first'"),
     (r"no account (needed|required)", "they need their Amazon account — say 'No sign-up' (GLOSSARY, 2026-11-30)"),
     (r"sample library", "'Sample' is Amazon's word for a Kindle sample — say 'Demo Library' (GLOSSARY, 2026-11-30)"),
+    # TODO "A one-day truth-and-safety release" item 9 (outside review 1, 2026-11-20), still live until 2026-11-30
+    (r"no cloud storage", "your cloud library IS stored — encrypted, readable only with your key (2026-11-29)"),
+    (r"no tracking", "a visit counter runs — say what's true: no cookies, nothing that identifies you"),
+    (r"no accounts\b", "they need their Amazon account — say 'No sign-up' (GLOSSARY, 2026-11-30)"),
 ]
 
 

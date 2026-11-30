@@ -880,14 +880,19 @@ library. Found or confirmed by the cold review of this TODO (2026-11-19), every 
 
 **Added by outside review 1** (Ron, 2026-11-20)
 8. **README says the domain is at FreeDNS** — it's at Porkbun.
-9. **"No cloud storage, no tracking"** — untrue since Cloud Sync and the visit counter; say what's true.
+9. ✅ **Done 2026-11-30 (7.31.4).** **"No cloud storage, no tracking"** — untrue since Cloud Sync and the visit counter; say what's true.
+   The landing page and Features now say the library is encrypted in your browser before it's kept in your cloud
+   library, only your key opens it, and visits are counted anonymously without cookies; the retired-claims test
+   refuses "no cloud storage", "no tracking" and "no accounts".
 10. **features.html's "the only tool…"** — drop the claim (Ron: "hyperbole but we can change it anyway").
 11. **security.txt expires 2026-12-31** (`.well-known/security.txt`) — set it six months ahead; the relay's reminder
     email keeps it current from then on ("Relay worker: one release of changes", item 14). **Built 2026-11-27**
     (outside review 2 item 14): expires 2027-05-31, and the file is now reachable at all (`.nojekyll` — GitHub's
     build had hidden `.well-known`, a 404 since 2025-12-31). ✅ **Live on production 2026-11-27** (deploy checked:
     readerwrangler.com/.well-known/security.txt answers 200).
-12. **"Not created or endorsed by Amazon"** in the app's About, as the site pages already say.
+12. ✅ **Done 2026-11-30 (7.31.4).** **"Not created or endorsed by Amazon"** in the app's About, as the site pages already say.
+    The trademark notice is in the About box, and now on the Security page and the Changelog too;
+    test/test_amazon_notice.py makes every shipped page carry it or be named with a reason.
 13. **The LICENSE's "Affiliate Attribution Condition"** puts Ron's tag on sites not listed in his Associates account
     (which its rules forbid). Replace it: public hosting needs Ron's written permission; **except** that if
     readerwrangler.com has been unavailable for 90 days, anyone may host a copy with their own services (so the app can
