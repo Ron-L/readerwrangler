@@ -56,6 +56,8 @@ browser", "temporary copy", "relay", "never leaves your device" for the library)
 | **All Books** | A **view** of every book, not a folder ("shortcut" / "Linked Copies" retired). | Decided (User Guide review, 2026-10-23) |
 | **Folders · Book Lists · Searches** | Where you organize: folders hold books; Book Lists are hand-picked lists; Searches are saved filters. | Decided (6.12) |
 | **Inbox · Trash** | Landmarks: new books arrive in the Inbox; deleted books wait in the Trash. | Decided |
+| **Demo Library** | The ready-made library of 100+ books anyone can download and open with File → Restore Backup… to look around before setting up. **Not "sample library"** — "Sample" is Amazon's word for a Kindle sample, and the app shows it as an ownership type. | Decided (Ron, 2026-11-30, outside review 4) |
+| **No sign-up** | What we promise: no account **with us** — no email, no password, no registration. Not "no account": people do need their Amazon account. | Decided (Ron, 2026-11-30: "perfect") |
 | **Tags** | Your own labels in ReaderWrangler. | Decided |
 | **Amazon tags** | Amazon's genre tags for a book ("Magical Realism", "Spine-Chilling Horror") — always prefixed "Amazon" so they're never confused with your tags. | Decided 2026-11-03 |
 | **Collections** | Your Kindle collections, brought in from Amazon (edited on your Kindle / Amazon, not in the app). | Decided |

@@ -183,18 +183,21 @@
         }
 
         /* Sizzle reel placeholder */
-        .sizzle-placeholder {
-            max-width: 720px;
+        .hero-line {
+            font-size: 0.95em;
+            color: #475569;
+            margin: 6px 0 0;
+        }
+
+        .hero-shot {
+            display: block;
+            width: 100%;
+            max-width: 960px;
+            height: auto;
             margin: 28px auto 0;
-            background: #e2e8f0;
             border-radius: 8px;
-            aspect-ratio: 16 / 9;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: #94a3b8;
-            font-size: 1.1em;
-            font-weight: 500;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
         }
 
         /* ===== Sticky Nav Bar ===== */
@@ -679,7 +682,7 @@
                 grid-template-columns: 1fr;
             }
 
-            .sizzle-placeholder {
+            .hero-shot {
                 margin-top: 20px;
             }
 
@@ -796,9 +799,12 @@
             filter: invert(1) hue-rotate(180deg);
         }
 
-        [data-theme="dark"] .sizzle-placeholder {
-            background: #1e293b;
-            color: #64748b;
+        [data-theme="dark"] .hero-line {
+            color: #cbd5e1;
+        }
+
+        [data-theme="dark"] .hero-shot {
+            border-color: #334155;
         }
 
         [data-theme="dark"] .nav-bar {
@@ -1095,9 +1101,12 @@
             filter: invert(1) hue-rotate(180deg);
         }
 
-        [data-theme="hc-dark"] .sizzle-placeholder {
-            background: #1a1a1a;
-            color: #999999;
+        [data-theme="hc-dark"] .hero-line {
+            color: #ffffff;
+        }
+
+        [data-theme="hc-dark"] .hero-shot {
+            border-color: #ffffff;
         }
 
         [data-theme="hc-dark"] .nav-bar {
@@ -1322,14 +1331,16 @@
         <p class="tagline">Wrangle your reader chaos &#8212; Your books, your order</p>
         <p class="sub-tagline">Import your Amazon Kindle library in minutes. Organize with drag-and-drop folders. Browse on your phone.</p>
         <div class="cta-buttons">
-            <a href="readerwrangler.html" class="btn btn-primary" title="The app walks you through setup &#8212; relay, bookmarklet, and first import">Get Started &#8212; It's Free!</a>
+            <a href="readerwrangler.html" class="btn btn-primary" title="The app walks you through setup &#8212; relay, bookmarklet, and first import">Get Started &#8212; Free</a>
         </div>
-        <p class="hero-demo-link">No Kindle library? <a href="#demo-library">Explore with a demo library</a></p>
+        <p class="hero-line"><strong>Always free</strong> &#183; No ads &#183; No sign-up</p>
+        <p class="hero-line">Ready in minutes on a computer with Chrome or Edge. Nothing on your Kindle changes.</p>
+        <p class="hero-demo-link">Not ready yet? <a href="#demo-library">Look around with the demo library first</a>.</p>
 
-        <!-- Sizzle reel placeholder (replace with video embed when ready) -->
-        <div class="sizzle-placeholder">
-            Video coming soon
-        </div>
+        <!-- 2026-11-30 (outside review 4): a picture of an organized library until the sizzle reel exists (the screen
+             capture pass) - the demo library, Auto-Organized, made in the hidden test browser -->
+        <img src="images/hero-organized.png" class="hero-shot" width="1366" height="768"
+             alt="ReaderWrangler with a library organized into author and series folders - the Jack Reacher series shown as covers">
     </div>
 
     <!-- Value Props -->
@@ -1396,12 +1407,12 @@
     <!-- Demo Library Section -->
     <div class="container" id="demo-library">
         <div class="demo-callout">
-            <h2>No Amazon account? Try the Demo Library</h2>
-            <p>Download a sample library of 100+ classic books. Load it into ReaderWrangler and explore every feature &#8212; folders, tags, filters, Auto-Organize &#8212; without connecting to Amazon.</p>
+            <h2>Not ready yet? Try the Demo Library first</h2>
+            <p>Download a ready-made library of 100+ classic books. Load it into ReaderWrangler and explore every feature &#8212; folders, tags, filters, Auto-Organize &#8212; without connecting to Amazon.</p>
             <div class="demo-buttons">
                 <div class="demo-step">
                     <div class="demo-step-label">Step 1</div>
-                    <a href="readerwrangler-demo-library.json" download="readerwrangler-demo-library.json" class="btn btn-primary" style="padding: 10px 24px; font-size: 1em;" title="Downloads a sample library file to your computer">Download Demo Library</a>
+                    <a href="readerwrangler-demo-library.json" download="readerwrangler-demo-library.json" class="btn btn-primary" style="padding: 10px 24px; font-size: 1em;" title="Downloads the Demo Library file to your computer">Download Demo Library</a>
                 </div>
                 <div class="demo-step">
                     <div class="demo-step-label">Step 2</div>
@@ -1420,7 +1431,7 @@
         <div class="trust-item" title="Your data is encrypted before it leaves your browser. Not even the relay server can read it."><span>&#128274;</span> End-to-end encrypted</div>
         <div class="trust-item" title="No backend servers processing your data. Everything happens locally in your browser tab."><span>&#127760;</span> Runs in your browser</div>
         <div class="trust-item" title="Runs right in your browser tab &#8212; no downloads, extensions, or app store required."><span>&#128736;&#65039;</span> No installation</div>
-        <div class="trust-item" title="No sign-up, no email, no password. Just open and use."><span>&#128100;</span> No account required</div>
+        <div class="trust-item" title="No sign-up, no email, no password with us. Just open and use."><span>&#128100;</span> No sign-up</div>
         <div class="trust-item" title="No subscriptions, no premium tiers. Supported by Amazon affiliate links &#8212; doesn't cost you a penny extra."><span>&#128578;</span> 100% free</div>
         <div class="trust-item" title="Full source code on GitHub. See exactly how it works."><span>&#128187;</span> <a href="https://github.com/Ron-L/readerwrangler" target="_blank" style="color: inherit; text-decoration: none;">Source on GitHub</a></div>
     </div>
