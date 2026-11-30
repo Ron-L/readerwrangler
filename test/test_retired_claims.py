@@ -31,6 +31,8 @@ RETIRED_CLAIMS = [
     (r"Refresh Library Data", "no such button — it's Download Library"),
     (r"Restore a backup</strong> \(Welcome screen", "a newcomer's Welcome screen has no such choice — File → Restore Backup…"),
     (r'class="video-embed-placeholder"', "an empty video box — no video exists until the screen capture pass"),
+    (r"Video coming soon", "the landing page's empty box — a picture of an organized library instead (2026-11-30)"),
+    (r"It's Free!", "the button says 'Get Started — Free', calmly (Ron, 2026-11-30)"),
 ]
 
 
