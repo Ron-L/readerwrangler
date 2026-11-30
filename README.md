@@ -45,7 +45,7 @@ Already set up? The app opens right to your library.
 
 ## See the Difference
 
-From chaos to control - slide to compare Amazon's view vs. ReaderWrangler
+From chaos to control - slide to compare one long list, newest first — much like Amazon's own view — with your library organized in ReaderWrangler
 
 <img src="images/before.png" alt="Before: Amazon's chaotic book list" width="49%"> <img src="images/after.png" alt="After: Organized ReaderWrangler folders" width="49%">
 

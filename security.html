@@ -113,7 +113,7 @@
                 <li><strong>Encrypted Data Transfer:</strong> When syncing between the bookmarklet and the app, your library data is encrypted end-to-end (AES-256-GCM) before it leaves your browser. The relay server stores and returns encrypted data it cannot read. Your encryption keys never leave your devices.</li>
                 <li><strong>Encrypted Cloud Sync, Not Readable Cloud Storage:</strong> The sync service holds only ciphertext it cannot decrypt. Your encrypted library persists there so your devices stay in sync; temporary transfer packets clean themselves up automatically. To lock out a key, use <strong>Revoke credentials &amp; wipe relay</strong> in Relay Setup <em>before</em> making new credentials — it deletes that key's data from the server and blocks it. Making new credentials on its own leaves the old key working, and the app then no longer has it to revoke.</li>
                 <li><strong>Privacy-Focused Analytics:</strong> We use <a href="https://www.goatcounter.com/" class="text-blue-600 hover:underline">GoatCounter</a> for basic traffic statistics (page views, referrers) and anonymous usage events (e.g., how often imports and backups occur) to improve the site. GoatCounter uses no cookies, collects no personal data, and does no cross-site tracking. Your book library data is never included in analytics.</li>
-                <li><strong>Open Source:</strong> All code is visible on <a href="https://github.com/Ron-L/ReaderWrangler" class="text-blue-600 hover:underline">GitHub</a>. Security rests on encryption, not obscurity.</li>
+                <li><strong>The source is public:</strong> All code is visible on <a href="https://github.com/Ron-L/ReaderWrangler" class="text-blue-600 hover:underline">GitHub</a>. Security rests on encryption, not obscurity.</li>
             </ul>
         </div>
 
@@ -124,7 +124,7 @@
             </p>
             <ol class="list-decimal list-inside text-gray-600 space-y-2">
                 <li>Shows a navigation dialog with options</li>
-                <li>When you click "Refresh Library Data", it loads the fetcher script</li>
+                <li>When you click "Download Library", it loads the fetcher script</li>
                 <li>The script gets your book data from Amazon.com, signed in as you: adding one book reads the page you're viewing; refreshing your library or collections, or adding a series or an author's books, asks Amazon.com for the data directly, the same way Amazon's own pages do. Those requests go only to Amazon.com.</li>
                 <li>Your data is encrypted in the browser using your personal encryption keys</li>
                 <li>The encrypted data is uploaded to the relay (a Cloudflare Worker)</li>
@@ -159,7 +159,7 @@
         <div class="bg-white rounded-lg shadow-md p-6 mb-6">
             <h2 class="text-xl font-semibold text-gray-800 mb-4">Run It Locally</h2>
             <p class="text-gray-600 mb-4">
-                Don't want to use our hosted version? ReaderWrangler is open source under the <a href="https://github.com/Ron-L/ReaderWrangler/blob/main/LICENSE" class="text-blue-600 hover:underline">MIT License with Commons Clause</a>. Download the source from <a href="https://github.com/Ron-L/ReaderWrangler" class="text-blue-600 hover:underline">GitHub</a> (Code &rarr; Download ZIP), unzip, and open <code class="bg-gray-100 px-1 rounded">readerwrangler.html</code> in your browser. No installation required.
+                Don't want to use our hosted version? ReaderWrangler's source is public, under the <a href="https://github.com/Ron-L/ReaderWrangler/blob/main/LICENSE" class="text-blue-600 hover:underline">MIT License with Commons Clause</a>. Download the source from <a href="https://github.com/Ron-L/ReaderWrangler" class="text-blue-600 hover:underline">GitHub</a> (Code &rarr; Download ZIP), unzip, and open <code class="bg-gray-100 px-1 rounded">readerwrangler.html</code> in your browser. No installation required.
             </p>
             <p class="text-gray-600 text-sm">
                 The app runs entirely from your machine. The only external dependency is the relay for syncing data between the bookmarklet and the app &mdash; self-hosted users still use our Cloudflare relay for this, or can deploy their own using the source in the <code class="bg-gray-100 px-1 rounded">relay/</code> directory.

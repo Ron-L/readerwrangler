@@ -25,6 +25,12 @@ RETIRED_CLAIMS = [
     (r"invalidates? (the |your )?current bookmarklet", "regenerating leaves the old bookmarklet working (7.31.3)"),
     (r"revokes? the old channel", "regenerating doesn't revoke anything (7.31.2)"),
     (r"temporary copy", "the cloud keeps your library — a server, not a relay (2026-11-29, 7.31.3)"),
+    # outside review 4, item 1 (Ron, 2026-11-30)
+    (r"open[\s-]source", "the license forbids selling copies (Commons Clause) — say 'the source is public'"),
+    (r"compare Amazon's view", "the picture is ReaderWrangler's own Inbox — 'much like Amazon's own view'"),
+    (r"Refresh Library Data", "no such button — it's Download Library"),
+    (r"Restore a backup</strong> \(Welcome screen", "a newcomer's Welcome screen has no such choice — File → Restore Backup…"),
+    (r'class="video-embed-placeholder"', "an empty video box — no video exists until the screen capture pass"),
 ]
 
 
@@ -41,7 +47,8 @@ def no_retired_claims():
             for m in re.finditer(pattern, text, re.I):
                 line = text.count("\n", 0, m.start()) + 1
                 hits.append(f"{name}:{line} says {m.group(0)!r} — {why}")
-    check(not hits, "retired claims still in shipped files:\n      " + "\n      ".join(hits))
+    # the count first: the harness shows only a failure's first lines, so a long list is cut off
+    check(not hits, f"{len(hits)} retired claim(s) still in shipped files:\n      " + "\n      ".join(hits))
 test("CLAIM-001", "no shipped file makes a claim retired as false", no_retired_claims)
 
 
