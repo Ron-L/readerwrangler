@@ -154,6 +154,7 @@
       - [Capture book ideas from your phone (Share → ReaderWrangler)](#capture-book-ideas-from-your-phone-share--readerwrangler)
       - [Notice when a Kindle edition appears for a print-only book](#notice-when-a-kindle-edition-appears-for-a-print-only-book)
       - [Phone: change Book Lists and tags](#phone-change-book-lists-and-tags)
+      - [One app, two layouts: the compact view as a set of switches on the full view (v8)](#one-app-two-layouts-the-compact-view-as-a-set-of-switches-on-the-full-view-v8)
     - [Technical clean-up](#technical-clean-up)
       - [A hand-over guide: how anyone can run ReaderWrangler on their own accounts](#a-hand-over-guide-how-anyone-can-run-readerwrangler-on-their-own-accounts)
       - [Split the main code file into modules](#split-the-main-code-file-into-modules)
@@ -4835,6 +4836,32 @@ writer"):
    through "One copy instead of two" (Relay and sync), where the phone writes the one copy like any browser.
 3. Undecided: which edits (Book Lists and tags first; folders?), and what the phone shows when the desktop changed the
    same book.
+
+#### One app, two layouts: the compact view as a set of switches on the full view (v8)
+<!-- id 20261201-1755 -->
+
+_Why it matters:_ Two programs — the full view (readerwrangler.js, ~20k lines) and the compact view (mobile.js) — mean
+every feature built twice and every rule drifting apart (2026-12-01: the view choice stuck in a tab; the phone's own
+words, "Desktop Mode", "Pair with your desktop"). Ron, 2026-12-01: "let's quit thinking of phone and desktop as so
+different" — the only real difference is room on the screen.
+
+**Ron's thinking (2026-12-01, to talk through — nothing decided beyond the split below)**
+1. **Names:** **Full** and **Compact** (decided for v7 too — "Switch to the full view" / "Switch to the compact view").
+   Compact exists only because the two panels don't fit; it may gain editing later, limited to what a small screen can
+   really do.
+2. **One app; compact = a finite set of switches** — the left panel hides itself unless opened; the right panel becomes
+   the linear list with group bars; and (Claude) big tap targets, no drag-and-drop / right-click / hover, menus as
+   sheets. Any browser can switch between the two; the start is only a default.
+3. **The data half is already decided and in the launch gate** — "Keep your tabs and browsers in step…": the Complete
+   Copy is the shared organization every browser reads to catch up and writes with compare-before-overwrite; "the phone
+   page is one more browser, not an exception"; Import from Cloud Sync stays the one-way path for books. A compact view
+   that edits is "a writer under the same rule" ("Phone: change Book Lists and tags", above).
+4. **Bookmarklets on a phone:** no browser lets a page detect them; the setup stays computer-shaped — a phone that can
+   run one (desktop mode?) is simply allowed to try (the v7 switch makes that testable).
+
+**Placement:** after launch, after the big component is split along its seams (commit a03450e's map) — to be confirmed
+at "Re-review the TODO's order after the outside reviews". **v7's answer** is TODO "One function decides the phone view
+or the full view…" (building 2026-12-01).
 
 ### Technical clean-up
 
