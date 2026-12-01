@@ -8,9 +8,10 @@ and page implies a question; (2) **real usage** — the working-session transcri
 **any support-shaped answer lands here (facts/fixes) or in WORKFLOW-PATTERNS.md (usage
 patterns) in the same breath as answering.** The Release Checklist backstops it._
 
-_**Up to date as of 2026-11-29 (through release 7.31.3)** — all sections human-reviewed (§1–21) except 7.31.2's one
-added passage (§2, "Regenerating doesn't shut out the old key"). 7.31.3 combed (regenerating, "temporary copy", the
-bookmarklet's server): nothing to change.
+_**Up to date as of 2026-11-30 (through release 7.31.4)** — all sections human-reviewed (§1–21) except 7.31.2's one
+added passage (§2, "Regenerating doesn't shut out the old key") and 7.31.4's one §19 row (a slow start when opened as
+a file). 7.31.3 combed (regenerating, "temporary copy", the bookmarklet's server): nothing to change. 7.31.4 combed
+(cloud storage, tracking, accounts, the trademark notice, opening the app as a file): the one row added.
 7.31.1: Import from Relay takes another computer's edit (title, author, series…) when this computer never edited that
 field; the old version 4 page is gone from the site. Comb for "version 4", "v4", "edit", "two computers", "Import from
 Relay" keeping or dropping edits: no entry described either — nothing changed.
@@ -920,6 +921,7 @@ record and in the copy) and has no **Turn off this banner**.
 
 | Symptom | Explanation | Fix |
 |---|---|---|
+| A copy downloaded from GitHub, opened as a file (readerwrangler.html double-clicked), sometimes takes 20–30 seconds to open on Windows, then opens instantly a few times (before 7.31.4) | The visit counter's address left out "https:", so opened as a file it became a Windows network-share address; Windows spent ~20 s trying to reach it, then remembered the failure for a few loads. The console's complaints about `manifest.json` and a blocked font are harmless when opened as a file (the headings fall back to Georgia). | Download the source again (7.31.4 or later). |
 | A line or red bar marked TEST: "A test message from Diagnostics — not a real problem" (UI-07-!TEST!) (7.28.0) | Someone pressed **Send a test message** in Help → Diagnostics — to check the record works. Nothing went wrong | Nothing to fix; **Dismiss** the bar. Lines marked TEST can be hidden with the **test entries** box at the top of Diagnostics |
 | A red bar at the top of the page with a code ("error · MOVE-03 · …") (7.26.0) | **Show a banner when something goes wrong** is on (Help → Diagnostics, or contributor mode since 7.31.0), and something failed | Press **Report this problem**, or **Copy** it (since 7.31.0 that copies your whole diagnostics) and send it to us; **Turn off this banner** if you don't want them |
 | A red bar: "'Dune' was in no folder — it's in the Inbox now. (That shouldn't happen; it's in the log.)" — or "3 books were in no folder — they're in the Inbox now…" (7.31.0) | Every book lives in a folder (the Inbox catches the rest). Something just done left a book in none; ReaderWrangler caught it at once — it checks every time it saves — and put the book in the **Inbox**, so nothing is lost. It notes what was done just before, which is how we find the cause. Shown to everyone, whatever the Diagnostics switch says | Already fixed — the book is in the Inbox; file it where it belongs. Press **Report this problem** on the bar (or **Copy**) and send it to us, so we can find the cause; then **Dismiss** |

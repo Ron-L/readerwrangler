@@ -10,15 +10,15 @@
 
 ## Overview
 
-ReaderWrangler is a client-side web application with no server-side accounts, no user authentication, and no telemetry. All user data lives in the browser. The only network component is an encrypted relay (Cloudflare Worker + KV) used to transfer data between the fetcher bookmarklet, the desktop app, and the mobile viewer.
+ReaderWrangler is a client-side web application with no sign-up: no server-side accounts and no user authentication. User data lives in the browser **and**, encrypted end to end, in the user's cloud library on the sync server (the relay: Cloudflare Worker + KV) — a server that stores what it cannot read, not a pass-through (2026-11-29, `docs/design/DATA-DURABILITY.md`). It carries data between the bookmarklet, the full view and the compact view. Anonymous, cookie-free visit and usage counts go to GoatCounter (Section 7).
 
 This document covers: what data exists, where it lives, how it's protected, and what the threat model looks like.
 
 ---
 
-## 1. Data Residency — What Stays in the Browser
+## 1. Data Residency — Where the Data Lives
 
-### Data that never leaves the device
+### Data kept in the browser — and, encrypted, in the cloud library
 
 | Data | Storage | Notes |
 |------|---------|-------|
@@ -29,7 +29,7 @@ This document covers: what data exists, where it lives, how it's protected, and 
 | Column widths, sort settings, explorer state | localStorage | Layout preferences |
 | Integrity check results | localStorage (`readerwrangler-integrity`) | Auto-repair audit log |
 
-This data is only transmitted via the **encrypted relay** (see Section 2), where it is AES-256-GCM encrypted before leaving the browser — the relay server stores and returns opaque blobs it cannot read. The app loads static files from GitHub Pages and runs entirely in the browser, with the relay as the sole network dependency for data transfer.
+This data leaves the browser only through the **encrypted relay** — Cloud Sync's server (see Section 2) — AES-256-GCM encrypted before it leaves; the server stores what it cannot read and keeps it as the user's cloud library (not a temporary pass-through). The app loads static files from GitHub Pages and runs entirely in the browser, with the relay as the sole network dependency for data transfer.
 
 **Analytics**: ReaderWrangler uses [GoatCounter](https://www.goatcounter.com/) for privacy-focused, cookie-free usage telemetry. See Section 7 for details on what GoatCounter collects.
 
@@ -388,9 +388,9 @@ Book titles and reading preferences are not financial or medical data. However, 
 
 ### "You have to trust GitHub Pages"
 
-You don't. ReaderWrangler is open source under the [MIT License with Commons Clause](../../LICENSE). You can download the entire repository (Code → Download ZIP on GitHub) and run the app locally by opening `readerwrangler.html` in your browser. No installation, no server, no command line required.
+You don't. ReaderWrangler's source is public, under the [MIT License with Commons Clause](../../LICENSE). You can download the entire repository (Code → Download ZIP on GitHub) and run the app locally by opening `readerwrangler.html` in your browser. No installation, no server, no command line required.
 
-**What runs locally:** The entire app — organizing, searching, filtering, tagging, backup/restore. All your data stays in your browser's local storage exactly as it does on readerwrangler.com.
+**What runs locally:** The entire app — organizing, searching, filtering, tagging, backup/restore. Your data is kept exactly as it is on readerwrangler.com: in your browser and, encrypted, in your cloud library. (Opened as a file, the app loads in about a second; before 7.31.4 a Windows PC sometimes took 20–30 seconds — the visit counter's address lacked "https:".)
 
 **What still uses our infrastructure:** The relay (bookmarklet↔app sync and mobile pairing) communicates through a Cloudflare Worker. Self-hosted users still use this relay for data transfer. To run a fully independent setup, you can deploy your own Cloudflare Worker using the source in the `relay/` directory (free tier is sufficient). The encryption works identically regardless of which relay you use.
 
