@@ -189,6 +189,45 @@
             margin: 6px 0 0;
         }
 
+        /* 2026-12-01 (outside review 4 item 3): on a phone, the setup happens on a computer first - shown only on a
+           small touch screen ("small screen and no mouse"); a narrow window on a computer doesn't see it */
+        .phone-first {
+            display: none;
+            max-width: 420px;
+            margin: 18px auto 0;
+            padding: 14px 16px;
+            border-radius: 10px;
+            background: #eef2ff;
+            border: 1px solid #c7d2fe;
+            color: #1e293b;
+            font-size: 0.95em;
+            line-height: 1.5;
+            text-align: left;
+        }
+
+        .phone-first p {
+            margin: 0 0 10px;
+        }
+
+        .phone-first button {
+            width: 100%;
+            padding: 10px 14px;
+            border: none;
+            border-radius: 8px;
+            background: #4f46e5;
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 0.95em;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        @media (max-width: 767px) and (pointer: coarse) {
+            .phone-first {
+                display: block;
+            }
+        }
+
         .hero-shot {
             display: block;
             width: 100%;
@@ -807,6 +846,12 @@
             border-color: #334155;
         }
 
+        [data-theme="dark"] .phone-first {
+            background: #1e293b;
+            border-color: #475569;
+            color: #e2e8f0;
+        }
+
         [data-theme="dark"] .nav-bar {
             background: rgba(15, 23, 42, 0.97);
             border-bottom-color: #334155;
@@ -1109,6 +1154,28 @@
             border-color: #ffffff;
         }
 
+        [data-theme="hc-light"] .phone-first {
+            background: #ffffff;
+            border: 2px solid #000000;
+            color: #000000;
+        }
+
+        [data-theme="hc-light"] .phone-first button {
+            background: #000000;
+            color: #ffffff;
+        }
+
+        [data-theme="hc-dark"] .phone-first {
+            background: #000000;
+            border: 2px solid #ffffff;
+            color: #ffffff;
+        }
+
+        [data-theme="hc-dark"] .phone-first button {
+            background: #ffffff;
+            color: #000000;
+        }
+
         [data-theme="hc-dark"] .nav-bar {
             background: rgba(0, 0, 0, 0.97);
             border-bottom: 2px solid #666666;
@@ -1333,6 +1400,10 @@
         <div class="cta-buttons">
             <a href="readerwrangler.html" class="btn btn-primary" title="The app walks you through setup &#8212; relay, bookmarklet, and first import">Get Started &#8212; Free</a>
         </div>
+        <div class="phone-first" data-phone-first>
+            <p><strong>On your phone?</strong> First set up ReaderWrangler and organize your library on a computer, in Chrome or Edge. Then your library is on your phone too, to browse.</p>
+            <button type="button" data-send-to-computer>Send this page to my computer</button>
+        </div>
         <p class="hero-line"><strong>Always free</strong> &#183; No ads &#183; No sign-up</p>
         <p class="hero-line">Ready in minutes on a computer with Chrome or Edge. Nothing on your Kindle changes.</p>
         <p class="hero-demo-link">Not ready yet? <a href="#demo-library">Look around with the demo library first</a>.</p>
@@ -1455,6 +1526,7 @@
     </footer>
 
     <!-- v7.9.0 - scroll-to-appear nav script removed: the bar is always visible now -->
+    <script src="sendToComputer.js?v=7.32.0"></script> <!-- 2026-12-01 - "Send this page to my computer" (the phone box) -->
     <script data-goatcounter="https://readerwrangler.goatcounter.com/count"
             async src="https://gc.zgo.at/count.js"></script>
 </body>
