@@ -4196,6 +4196,10 @@ cost for little gain.
 
 **What to look into**
 1. Time the phone's start with and without its copies (mobile.js's load reads them before showing covers?).
+   **First measurement** (Ron's phone, 2026-12-01, the dev site, 1.12.3-alpha.1 — the cloud no longer in the way):
+   **7–10 s from page start to the saved library on screen** with 3,270–3,279 books (20:31:36 → 20:31:46,
+   20:33:39 → 20:33:47, 20:34:30 → 20:34:38 UTC; Diagnostics). `showSaved` awaits `buildCoverUrlMap` before the
+   library shows — time that part first.
 2. Ron (2026-11-10): the copies were added in 4.14.0 for speed — "we were seeing speed issues and the cache helped" —
    and nobody remembers why the browser's own image cache wasn't enough then. Find out before removing them: the
    browser's cache is shared with every site and can drop images; Amazon's image server may ask the browser to check
