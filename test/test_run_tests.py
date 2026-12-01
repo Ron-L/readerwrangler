@@ -2145,7 +2145,7 @@ sys.exit(code)
         srcs = re.findall(r'<script[^>]*\ssrc="(https://[^"]+)"', html) \
             + re.findall(r'<link[^>]*href="(https://[^"]+)"[^>]*rel="stylesheet"', html) \
             + re.findall(r'<link[^>]*rel="stylesheet"[^>]*href="(https://[^"]+)"', html)
-        unknown_hosts = sorted({et.host_of(u) for u in srcs} - set(et.LIBRARY_HOSTS))
+        unknown_hosts = sorted({et.host_of(u) for u in srcs} - set(et.LIBRARY_HOSTS) - set(et.NOT_LIBRARY_HOSTS))
         unused = [g for g, part in et.LIBRARY_GLOBALS.items() if not any(part in u for u in srcs)]
     except Exception as e:      # noqa: BLE001 — not built yet
         fails, fine, said, unsaid, nd, unknown_hosts, unused = f"{type(e).__name__}: {e}", [], [], [], [], ["?"], ["?"]

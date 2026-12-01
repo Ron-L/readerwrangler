@@ -107,8 +107,10 @@ def tally(results, events, trouble="the machine's trouble", also=()):
 # --- a library the page loads, lost on the way (2026-11-17) -----------------------------------------------------------
 # The hosts the app's pages load scripts and stylesheets from (readerwrangler.html, reset.html — RUN-091 checks every
 # such host of theirs is here), and each library's global — the name the page uses once its script ran — with a piece of
-# its script's address. GoatCounter's script isn't here: the screen-test driver answers it itself.
+# its script's address. GoatCounter's script isn't here: the screen-test driver answers it itself (test/ui/rw.py) —
+# NOT_LIBRARY_HOSTS names it, so RUN-091 skips it (7.31.4: its address gained "https:", and the scan began to see it).
 LIBRARY_HOSTS = ("unpkg.com", "cdnjs.cloudflare.com", "cdn.jsdelivr.net", "fonts.googleapis.com")
+NOT_LIBRARY_HOSTS = ("gc.zgo.at",)
 LIBRARY_GLOBALS = {"React": "/react@", "ReactDOM": "/react-dom@", "QRCode": "/qrcodejs/"}
 # The browser's words for a request that was NOT lost by the network: cut short by a page change, refused by a test on
 # purpose (route.abort), or blocked by the browser itself.
