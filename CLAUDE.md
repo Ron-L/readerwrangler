@@ -80,6 +80,9 @@ record and history: `docs/design/DIALOG-DISMISSAL-AUDIT.md`.
 sees** (a message, a button, a help line, a page, the CHANGELOG), and name it in every agent brief that touches words.
 A new term, or a change, is proposed there first and decided by Ron.
 
+**A false claim goes into `test/test_retired_claims.py` the moment it's found** — the test then fails until every
+sentence saying it is fixed, so it can't wait in the TODO (Ron, 2026-11-30, after one waited ten days).
+
 ---
 
 ## Versioning — RW's constants
