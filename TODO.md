@@ -4,6 +4,9 @@
   - [🔝 Up next](#up-next)
     - [🚦 The launch gate — target: January 2027](#the-launch-gate--target-january-2027)
       - [Outside reviews before building: launch risks, security, data safety, a newcomer's first look](#outside-reviews-before-building-launch-risks-security-data-safety-a-newcomers-first-look)
+      - [The phone shows its saved library at once, then checks Cloud Sync — never a spinner with no end](#the-phone-shows-its-saved-library-at-once-then-checks-cloud-sync--never-a-spinner-with-no-end)
+      - [One function decides the phone view or the full view: small screen and no mouse, not width alone](#one-function-decides-the-phone-view-or-the-full-view-small-screen-and-no-mouse-not-width-alone)
+      - [The phone's record says "the same age", not "newer", when both copies match](#the-phones-record-says-the-same-age-not-newer-when-both-copies-match)
       - [Re-review the TODO's order after the outside reviews: priorities and grouping](#re-review-the-todos-order-after-the-outside-reviews-priorities-and-grouping)
       - [Know whether the browser will keep your library: a status light, what to do, and back up before you leave](#know-whether-the-browser-will-keep-your-library-a-status-light-what-to-do-and-back-up-before-you-leave)
       - [Keep your tabs and browsers in step: catch up quietly, never overwrite newer changes](#keep-your-tabs-and-browsers-in-step-catch-up-quietly-never-overwrite-newer-changes)
@@ -302,6 +305,57 @@ into that task, 2026-11-19 (Ron): it isn't needed for launch, so its review runs
    next nightly relay summary shows no writes it could have made.
 7. **After the last outside review (review 4): re-review the TODO's ORDER** — its own task, right after this one:
    "Re-review the TODO's order after the outside reviews".
+
+#### The phone shows its saved library at once, then checks Cloud Sync — never a spinner with no end
+<!-- id 20261201-1205 -->
+
+_Why it matters:_ The phone view shows nothing until it has downloaded the whole library from Cloud Sync — even when
+the phone already has a copy saved — with no time limit and no words. On 2026-12-01 Ron's phone sat on a spinner for
+minutes, twice (Diagnostics, times UTC: started 17:31:20, nothing for 4½ minutes until he reloaded; started 17:35:59,
+"Got the library from the relay: 3213 books" at 17:43:44 — **7¾ minutes**; later starts took 3–5 s). The likeliest
+cause of the long one: Android pauses a background tab's downloads, and with no time limit the wait never ends. The
+"didn't open" box never came either — the app counts as started. Law 18 (don't block the user). A newcomer sent to
+the phone by review 4 item 3 would meet this, so it goes first (Ron, 2026-12-01).
+
+**Decided** (Ron, 2026-12-01: "agreed to all")
+1. **A phone with a saved copy shows it at once**, then checks Cloud Sync in the background.
+2. **A visible note while it checks** (draft: "Checking the cloud for updates…" — GLOSSARY: plain "cloud" in prose
+   until the rename), replaced by the new library when it arrives.
+3. **A time limit** (about 20 s): then "Couldn't reach the cloud — showing the copy saved on this phone", with
+   **Try again**. Never a spinner with no end.
+4. **A phone with nothing saved yet** (just paired) still waits for the download — but with the note and the time
+   limit, and the same Try again.
+5. **Test first:** a phone-view screen test where the sync server never answers — the saved library shows at once, the
+   note appears, the time limit ends the wait with its message.
+
+#### One function decides the phone view or the full view: small screen and no mouse, not width alone
+<!-- id 20261201-1206 -->
+
+_Why it matters:_ Three things decide the view today, in readerwrangler.html (~236–271): a saved "desktop mode"
+choice, a note in the tab ("this tab is the phone view" / "the full view") that every refresh obeys, and the window's
+width (under 768 pixels = the phone view). So a narrow window on a computer gets the phone view and keeps it (outside
+review 4, item 4 of its "before launch" list), and on Ron's phone (2026-12-01) turning the browser's desktop mode off
+left the full view on after a refresh — and turning it on had left the phone view on. Only a new tab starts clean.
+
+**Decided** (Ron, 2026-12-01: "There should be a single function that decides which mode")
+1. **One function decides**; everything that needs the answer asks it — no other place reads width, the tab's note or
+   the saved choice.
+2. **The rule: small screen and no mouse = the phone view** — a fingertip screen (the browser's "coarse pointer, no
+   hover") under the width limit. A narrow window on a computer keeps the full view; a phone in the browser's desktop
+   mode gets the full view (it lays the page out ~980 pixels wide — to confirm on Ron's phone).
+3. **Your own choice wins** when you've made one (switching views from a menu), and it can be undone from either view.
+4. **No note that outlives a change:** a refresh asks again, so changing the window, or the phone's desktop mode, takes
+   effect at the next refresh.
+5. **The distinction behind it** (Ron, 2026-12-01): a full browser (mouse or trackpad, a bookmarks bar for the
+   bookmarklet, room for the full view) vs. a phone's browser. People read "computer" (GLOSSARY).
+
+#### The phone's record says "the same age", not "newer", when both copies match
+<!-- id 20261201-1207 -->
+
+_Why it matters:_ Ron's Diagnostics (2026-12-01): "Kept this browser's copy — it's newer than the relay's (the guest
+guard; relay 11/29/2026, 3:23:25 PM, here 11/29/2026, 3:23:25 PM)" — the same time on both, called "newer". A line
+someone reads to understand what happened has to be true. Say "the same age" when the times match (and check which
+copy is kept then). Test first.
 
 #### Re-review the TODO's order after the outside reviews: priorities and grouping
 <!-- id 20261125-1435 -->

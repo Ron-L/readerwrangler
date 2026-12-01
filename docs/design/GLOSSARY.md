@@ -58,7 +58,7 @@ browser", "temporary copy", "relay", "never leaves your device" for the library)
 | **Inbox · Trash** | Landmarks: new books arrive in the Inbox; deleted books wait in the Trash. | Decided |
 | **Demo Library** | The ready-made library of 100+ books anyone can download and open with File → Restore Backup… to look around before setting up. **Not "sample library"** — "Sample" is Amazon's word for a Kindle sample, and the app shows it as an ownership type. | Decided (Ron, 2026-11-30, outside review 4) |
 | **No sign-up** | What we promise: no account **with us** — no email, no password, no registration. Not "no account": people do need their Amazon account. | Decided (Ron, 2026-11-30: "perfect") |
-| **computer** | Where you set up and organize: a machine whose screen is big enough for ReaderWrangler's full view, with Chrome or Edge (for the bookmarklet). A **phone** is for browsing your library. The real line is big screen vs. small screen, but people don't say that — so say "computer", and let the sentence carry the why ("set up and organized on a computer… on your phone, to browse"). **Not "PC"** (reads as Windows-only — Mac owners think it isn't for them) and **not "desktop"** (reads as a tower, not a laptop) — both in "Words users never see". | Decided (Ron, 2026-12-01, outside review 4 item 3) |
+| **computer** | Where you set up and organize: a **full browser** — a mouse or trackpad, a bookmarks bar for the bookmarklet (Chrome or Edge), and room for ReaderWrangler's full view — as against a phone's browser (TODO "One function decides the phone view or the full view…"). A **phone** is for browsing your library. The real line is big screen vs. small screen, but people don't say that — so say "computer", and let the sentence carry the why ("set up and organized on a computer… on your phone, to browse"). **Not "PC"** (reads as Windows-only — Mac owners think it isn't for them) and **not "desktop"** (reads as a tower, not a laptop) — both in "Words users never see". | Decided (Ron, 2026-12-01, outside review 4 item 3) |
 | **Tags** | Your own labels in ReaderWrangler. | Decided |
 | **Amazon tags** | Amazon's genre tags for a book ("Magical Realism", "Spine-Chilling Horror") — always prefixed "Amazon" so they're never confused with your tags. | Decided 2026-11-03 |
 | **Collections** | Your Kindle collections, brought in from Amazon (edited on your Kindle / Amazon, not in the app). | Decided |
@@ -84,6 +84,10 @@ stay true if the writers change (the phone may edit one day)._
 | **full view** | ReaderWrangler on a wider screen — everything: `readerwrangler.js`. | "the desktop app", "desktop" (when it means the view) | Decided 2026-11-22 (Ron) |
 
 ## Words users never see
+
+**Claims we've found false** — whole sentences, not words ("no cloud storage", "open source", "temporary copy"…) —
+are listed in `test/test_retired_claims.py`, which refuses them in everything we ship; a false claim goes there the
+moment it's found (CLAUDE.md, 2026-11-30).
 
 Relay · Credentials · Channel ID · Passphrase (until the rename ships, they're still on screen) · "Sync now" ·
 "Import/Export" for backups · IndexedDB · JSON · localStorage · tombstone · mailbox · storage bucket · "your cloud copy"
