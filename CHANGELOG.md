@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [7.31.4] - 2026-11-30
+
+### Fixed
+- **The website no longer says "no cloud storage, no tracking."** Your library is stored, encrypted, in your cloud
+  library — only your key can open it — and we count visits, anonymously and without cookies. The home page and the
+  Features page now say exactly that.
+- **A copy you download and run on your own computer opens in about a second.** Opened as a file on Windows, it
+  sometimes took 20–30 seconds: the visit counter's address sent Windows looking for a shared folder on another
+  computer first.
+
+### Added
+- **Help → About, the Security & Privacy page and this Changelog now say ReaderWrangler isn't Amazon's** — Amazon and
+  Kindle are Amazon's trademarks, and ReaderWrangler isn't affiliated with, endorsed by, or sponsored by Amazon (as the
+  other pages already said).
+
 ## [7.31.3] - 2026-11-29
 
 ### Fixed
