@@ -1,6 +1,6 @@
 // mobile.js — ReaderWrangler Mobile Viewer
 // MOBILE_VERSION tracks mobile-specific iterations
-var MOBILE_VERSION = '1.12.3'; // suffix mirrors ORGANIZER_VERSION's -alpha.N in any alpha commit touching this file (Ron, 2026-08-30: invisible changes + no build marker = guaranteed mystery)
+var MOBILE_VERSION = '1.13.0-alpha.1'; // suffix mirrors ORGANIZER_VERSION's -alpha.N in any alpha commit touching this file (Ron, 2026-08-30: invisible changes + no build marker = guaranteed mystery)
 rwLog.log('info', 'BOOT', `Phone app ${MOBILE_VERSION} running (page ${APP_VERSION})`);
 
 // 1.12.3 (TODO 20261201-1205) - how long the phone waits for the cloud before saying so (a test may shorten it), and
@@ -3052,7 +3052,22 @@ function MobileApp() {
 
       pairingScreen === 'prompt' && /*#__PURE__*/
       React.createElement("div", { style: { width: '100%', maxWidth: '360px', marginTop: '24px' } }, /*#__PURE__*/
-      React.createElement("div", { style: { textAlign: 'center', color: 'var(--text-secondary, #475569)', fontSize: '0.95em', lineHeight: 1.6, marginBottom: '24px' } }, "Pair with your desktop to sync your library."
+
+
+
+      React.createElement("div", { style: { background: 'var(--bg-muted, #f1f5f9)', border: '1px solid var(--border-default, #e2e8f0)',
+          borderRadius: '12px', padding: '14px 16px', marginBottom: '20px',
+          color: 'var(--text-primary, #1e293b)', fontSize: '0.92em', lineHeight: 1.5 } }, /*#__PURE__*/
+      React.createElement("div", { style: { marginBottom: '10px' } }, /*#__PURE__*/
+      React.createElement("strong", null, "New here?"), " First set up ReaderWrangler and organize your library on a computer, in Chrome or Edge. Then your library is on your phone too, to browse."
+
+      ), /*#__PURE__*/
+      React.createElement("button", { "data-send-to-computer": true, style: {
+          display: 'block', width: '100%', padding: '10px 14px', background: '#4f46e5', color: '#fff',
+          border: 'none', borderRadius: '8px', fontSize: '0.95em', fontWeight: 600, cursor: 'pointer'
+        } }, "Send this link to my computer")
+      ), /*#__PURE__*/
+      React.createElement("div", { style: { textAlign: 'center', color: 'var(--text-secondary, #475569)', fontSize: '0.95em', lineHeight: 1.6, marginBottom: '16px' } }, "Already set up on your computer? Pair to bring your library here."
 
       ), /*#__PURE__*/
 

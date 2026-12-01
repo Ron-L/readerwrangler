@@ -28,7 +28,7 @@ Already set up? The app opens right to your library.
 
 **New to ReaderWrangler?** Start with the [Demo Library](https://raw.githubusercontent.com/Ron-L/readerwrangler/refs/heads/main/readerwrangler-demo-library.json) — more than 100 classic books waiting to be organized. Download the file, then use **File → Restore Backup** to load it.
 
-> **Tip:** Keep a `ReaderWrangler/` folder on your desktop for the demo file and your backups. Your organizational backup also contains your relay encryption keys — no separate credentials file needed.
+> **Tip:** Keep a `ReaderWrangler/` folder on your computer for the demo file and your backups. Your organizational backup also contains your relay encryption keys — no separate credentials file needed.
 
 ---
 
@@ -59,7 +59,7 @@ From chaos to control - slide to compare one long list, newest first — much li
 |---|---|
 | **Works With Your Amazon Library** | **Library Management** |
 | • See all your Kindle books in one visual dashboard<br>• Covers, ratings, reviews, and descriptions all in one place<br>• No manual CSV exports or local ebook files required | • View your entire ebook library with titles, authors, covers, descriptions, and ratings<br>• Advanced filtering by author, series, genre, and reading status<br>• Smart search across titles and authors<br>• **Wishlist** - Add books from Amazon to track what you want to buy |
-| **Organization (Desktop)** | **Data & Privacy** |
+| **Organization (on your computer)** | **Data & Privacy** |
 | • Drag-and-drop interface for organizing books into folders<br>• Multi-select with Ctrl/Shift for bulk operations<br>• Nested folder hierarchy with Auto-Organize<br>• **Tags & Tag Views** - Label books across folders; pin tags as virtual folders<br>• **Hide books** - Soft-delete books you don't want to see<br>• **Context menu** - Right-click for quick actions (Open in Amazon, Copy Title) | • End-to-end encrypted relay keeps your data secure<br>• Your library saves automatically in your browser<br>• Export a backup file to save your organization<br>• Or [run it locally](https://readerwrangler.com/security.html) — download the source and open in your browser |
 | **Mobile Viewer** | |
 | • Browse your organized library on any phone<br>• Dashboard shelves, folder navigation, tag views<br>• Search, sort, and view full book details<br>• Add to home screen for app-like experience | |
@@ -94,7 +94,7 @@ Pair your phone by scanning a QR code in the app. Your folders, tags, and organi
 
 📱 Add to your home screen for an app-like experience
 
-🖥️ All organizing happens on desktop. Mobile is your read-only companion for browsing.
+🖥️ All organizing happens on your computer. Your phone is for browsing — it doesn't change anything.
 
 **💡 Smart Recovery:** Sometimes a few book details get missed during the initial import. No worries! Every time you refresh your library, ReaderWrangler re-attempts any missing descriptions or reviews. Your library gets more complete with each update.
 
@@ -115,7 +115,7 @@ ReaderWrangler is the **only tool specifically designed for Amazon Kindle librar
 | | |
 |---|---|
 | **The Only Tool for Amazon Kindle Libraries** | **Zero Installation Required** |
-| All other ebook organizers require local files. ReaderWrangler works with your Amazon library directly—no files to download, no exports to manage. | While competitors require Docker, Python, CLI tools, or desktop applications, ReaderWrangler is just a bookmarklet and a webpage. Visit, drag, click, organize. That's it. |
+| All other ebook organizers require local files. ReaderWrangler works with your Amazon library directly—no files to download, no exports to manage. | While competitors require Docker, Python, command-line tools, or installed programs, ReaderWrangler is just a bookmarklet and a webpage. Visit, drag, click, organize. That's it. |
 | **Your Data Stays Secure** | **No Technical Knowledge Needed** |
 | Your library is encrypted end-to-end and transferred through a secure relay. Your encryption keys never leave your devices—no accounts, no cloud storage, no tracking. | No command line. No configuration files. No server setup. If you can drag a bookmark and click a button, you can use ReaderWrangler. |
 | **Complementary, Not Competitive** | |
