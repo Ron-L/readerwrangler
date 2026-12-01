@@ -1,6 +1,6 @@
 // mobile.js — ReaderWrangler Mobile Viewer
 // MOBILE_VERSION tracks mobile-specific iterations
-var MOBILE_VERSION = '1.12.3-alpha.1'; // suffix mirrors ORGANIZER_VERSION's -alpha.N in any alpha commit touching this file (Ron, 2026-08-30: invisible changes + no build marker = guaranteed mystery)
+var MOBILE_VERSION = '1.12.3-alpha.2'; // suffix mirrors ORGANIZER_VERSION's -alpha.N in any alpha commit touching this file (Ron, 2026-08-30: invisible changes + no build marker = guaranteed mystery)
 rwLog.log('info', 'BOOT', `Phone app ${MOBILE_VERSION} running (page ${APP_VERSION})`);
 
 // 1.12.3 (TODO 20261201-1205) - how long the phone waits for the cloud before saying so (a test may shorten it), and
@@ -2540,7 +2540,7 @@ function MobileApp() {
   var dismissedGenRef = useRef(null);
   var lastFreshCheckRef = useRef(0);
   // 1.12.3 (TODO 20261201-1205) - the cloud check's note: null | 'checking' | 'unreachable'. cloudRunRef numbers the
-  // checks, so only the newest one (Try again) owns the note; cloudCheckingRef keeps the freshness banner quiet meanwhile.
+  // checks, so only the newest one (Check the cloud) owns the note; cloudCheckingRef keeps the freshness banner quiet meanwhile.
   var [cloudNote, setCloudNote] = useState(null);
   var cloudRunRef = useRef(0);
   var cloudCheckingRef = useRef(false);
@@ -2654,7 +2654,8 @@ function MobileApp() {
   };
 
   // 1.12.3 - the cloud check with its time limit. The note says "checking"; past the limit it says the cloud
-  // couldn't be reached, with Try again (the download goes on, and its library is shown if it lands later).
+  // couldn't be reached, with Check the cloud (the download goes on, and its library is shown if it lands later).
+  // (Not "Try again": Ron, 2026-12-01 — someone looking at a working library wouldn't know what it tries.)
   // showWhenDone: a saved library is already on screen, so show the new one when it's saved.
   var runCloudCheck = async (showWhenDone) => {
     var run = ++cloudRunRef.current;
@@ -2668,12 +2669,12 @@ function MobileApp() {
     var first = await Promise.race([pull, limit]);
     clearTimeout(timer);
     if (first === 'timeout') {
-      unreachable(`no answer in ${Math.round(CLOUD_CHECK_LIMIT_MS / 1000)} s (Try again checks again)`);
+      unreachable(`no answer in ${Math.round(CLOUD_CHECK_LIMIT_MS / 1000)} s (Check the cloud tries again)`);
       pull.then((late) => {
         if (late === 'saved' && run === cloudRunRef.current) showSaved().then(() => setCloudNote(null));
       });
     }
-    if (run !== cloudRunRef.current) return first; // a newer check (Try again) owns the note now
+    if (run !== cloudRunRef.current) return first; // a newer check (Check the cloud) owns the note now
     cloudCheckingRef.current = false;
     if (first === 'timeout' || first === 'failed') {setCloudNote('unreachable');return first;}
     if (first === 'saved' && showWhenDone) {await showSaved();setNewerAvailable(null);}
@@ -3155,7 +3156,7 @@ function MobileApp() {
     React.createElement("button", { onClick: () => runCloudCheck(true), style: {
         background: '#4f46e5', color: '#fff', border: 'none', borderRadius: '8px',
         padding: '6px 12px', fontSize: '13px', whiteSpace: 'nowrap', touchAction: 'manipulation'
-      } }, "Try again")
+      } }, "Check the cloud")
 
     ),
 

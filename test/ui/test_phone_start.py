@@ -85,17 +85,17 @@ with App(relay=True) as app:
         phone.wait_log(r"Phone app loaded: [1-9]\d* books", since=n0, timeout_ms=LIMIT_FOR_TEST_MS)
         phone.page.get_by_text(CHECKING).wait_for(timeout=LIMIT_MS)
         phone.page.get_by_text(UNREACHABLE_SAVED).wait_for(timeout=LIMIT_FOR_TEST_MS + LIMIT_MS)
-        check(phone.page.get_by_role("button", name="Try again").is_visible(), "no Try again beside the message")
+        check(phone.page.get_by_role("button", name="Check the cloud").is_visible(), "no Check the cloud beside the message")
         check([x for x in phone.log[n0:] if "PHONE-02" in x], "the time limit isn't in the record (PHONE-02)")
     test("PHONESTART-001", "a phone with a saved library shows it at once; a cloud that doesn't answer ends in a "
-         "message with Try again, never an endless spinner", saved_copy_first)
+         "message with Check the cloud, never an endless spinner", saved_copy_first)
 
     def try_again_clears():
         phone.relay_up()
-        phone.page.get_by_role("button", name="Try again").click()
+        phone.page.get_by_role("button", name="Check the cloud").click()
         phone.page.get_by_text(UNREACHABLE_SAVED).wait_for(state="detached", timeout=LIMIT_MS)
         phone.page.get_by_text(CHECKING).wait_for(state="detached", timeout=LIMIT_MS)
-    test("PHONESTART-002", "Try again, with the cloud answering, checks again and the message goes", try_again_clears)
+    test("PHONESTART-002", "Check the cloud, with the cloud answering, checks again and the message goes", try_again_clears)
 
     # A phone with nothing saved: a fresh browser profile, given only the test key (as pairing would)
     fresh = app.browser.new_context(viewport={"width": 390, "height": 844})
@@ -112,14 +112,14 @@ with App(relay=True) as app:
         new_phone = Phone(fresh, app.page.url, relay_host, relay_down_first=True)
         new_phone.page.get_by_text(CHECKING).wait_for(timeout=LIMIT_MS)
         new_phone.page.get_by_text(UNREACHABLE, exact=True).wait_for(timeout=LIMIT_FOR_TEST_MS + LIMIT_MS)
-        check(new_phone.page.get_by_role("button", name="Try again").is_visible(), "no Try again beside the message")
+        check(new_phone.page.get_by_role("button", name="Check the cloud").is_visible(), "no Check the cloud beside the message")
         new_phone.relay_up()
         n0 = len(new_phone.log)
-        new_phone.page.get_by_role("button", name="Try again").click()
+        new_phone.page.get_by_role("button", name="Check the cloud").click()
         new_phone.wait_log(r"Saved the relay's copy on this phone", since=n0)
         new_phone.wait_log(r"Phone app loaded: [1-9]\d* books", since=n0)
-    test("PHONESTART-003", "a phone with nothing saved waits for the cloud with the note and the time limit; Try "
-         "again then brings the library in", nothing_saved_waits_with_limit)
+    test("PHONESTART-003", "a phone with nothing saved waits for the cloud with the note and the time limit; "
+         "Check the cloud then brings the library in", nothing_saved_waits_with_limit)
 
     def same_age_words():
         n0 = len(new_phone.log)
