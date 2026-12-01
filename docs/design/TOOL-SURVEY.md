@@ -1,5 +1,5 @@
-Surveyed: 2026-11-03
-Next due: 2026-12-01
+Surveyed: 2026-12-01
+Next due: 2026-12-29
 
 # Tools for Claude worth using in ReaderWrangler — survey
 
@@ -8,28 +8,101 @@ this survey is re-run every 4 weeks (Ron, 2026-11-03). The two lines above are t
 `survey-check.py` hook (local tooling) raises a refresh once "Next due" is reached; `/tool-survey` re-runs it; "not now"
 moves "Next due". Installing anything is Ron's call — read it and pin an exact version first._
 
-**First run, 2026-11-03** — written by a research agent; Claude spot-checked the key claims against primary sources:
-Playwright's own advice to prefer its command-line tool over its tool server for coding agents (consistent across
-sources), the `page.screencast` video recording added in 1.59 (its release notes), Chrome DevTools MCP's two privacy
-switches (its official repo), and Earshot (its repo: ~3.8k stars, version 0.4, MIT, Gemini upload only with your own
-key plus `--yes-upload`, ~1.1 GB of models on first use; its creation date isn't shown there — UNVERIFIED). Anything
-the agent couldn't confirm is marked UNVERIFIED below.
+**Second run, 2026-12-01** — written by a research agent from the registries, the GitHub API and each tool's own pages;
+two new sections this run (8: a fresh AI reviewer per change; 9: word-list checks). **Claude checked against primary
+sources:** the versions and dates of @playwright/cli, Playwright (PyPI), axe-core, @axe-core/playwright, ESLint,
+eslint-plugin-react-hooks, typescript, typescript-language-server, @cspell/eslint-plugin and both Cloudflare Vitest
+packages (npm/PyPI registries), Vale v3.29.0 and Earshot v1.0.0 (GitHub releases); that TypeScript 7.0.2 ships only a
+`tsc` command (no server for the language plugin — so pin 6.0.3); Anthropic's headless docs on `--bare` (skips CLAUDE.md,
+hooks and memory; **doesn't use the subscription — needs an API key**; without it, a scripted run in the RW folder runs
+RW's hooks); Vale's README ("Nothing leaves your machine"; the repository moved to `vale-cli/vale`); the cspell plugin's
+`checkStrings` / `checkJSXText` / `flagWords` with suggestions. **Not checked (UNVERIFIED):** `/security-review` failing
+without an `origin` remote, ultrareview's prices, Earshot's and HyperFrames' own claims.
+
+**RW's decision on section 9 (2026-12-01):** keep RW's own anti-glossary test (`test/visible_text.py` + a word list) —
+cspell flags single words only (RW's list is mostly phrases: "Channel ID", "open source", "no cloud storage"), and
+neither tool has a count that can only go down (Retiring) or a record of reviewed sentences (Watched).
 
 ---
 
+## Changed since 2026-11-03
 
-# Tools that extend Claude Code: a survey for ReaderWrangler
+**New tools worth listing**
+1. **`/code-review` is now an effort-levelled bundled skill.** It runs in your own session (`low`…`max`), takes
+   `--fix`, `--comment` and `--max-findings`, and runs in the foreground under `claude -p`. Its `ultra` level is a paid
+   cloud review. `/simplify` now means "cleanup only"; it was renamed in v2.1.147. This matters for the new section 8.
+2. **`claude-security` plugin** (official, v0.13.1, 2026-11-25). It is an in-session multi-agent security scanner with
+   "scan changes", triage and patch suggestions. Its scans are long and use many tokens, and it reports usage counts
+   through Claude Code telemetry.
+3. **Vale's own "AI review" guide** and **`@cspell/eslint-plugin`**, both for section 9. Vale checks comments only in
+   JS. The cspell ESLint plugin checks **string literals, template strings and JSX text**, and its `flagWords` take a
+   suggested replacement (`word->replacement`).
+4. **HyperFrames** (HeyGen, 0.10.4) turns HTML into MP4 with Claude skills. It has 93.9k stars in under 9 months, which
+   is a hype signal, and telemetry on by default (opt-out exists, and it has had opt-out leaks). **WATCH** only.
+5. **Platform:** "Skills over MCP" is in beta (Claude Code 2.1.332, 2026-11-25, per third-party coverage, UNVERIFIED).
+   Bundled `/verify` and `/run` skills drive your app to confirm a change.
 
-## Summary: top recommendations
+**New versions (material ones)**
+- Playwright CLI 0.1.23 → **0.1.25** (2026-11-18). Video now records the whole viewport in headless Chrome and Edge. It
+  adds `attach --extension` to drive your **logged-in** browser, which RW should not use.
+- Playwright Python 1.64.1 → **1.65.2** (2026-11-14).
+- Chrome DevTools MCP 1.12.0 → **1.14.0** (2026-11-24). It adds network mocks and logpoints. Telemetry now sends startup
+  events "directly from the server process", and the opt-outs are unchanged.
+- Earshot 0.4.0 → **1.0.0** (2026-11-20). `earshot make` renders sounds from words with **no model and no network**,
+  from public-domain/CC0 recordings that are credited per file. This answers the baseline's UNVERIFIED sound-bank
+  license question.
+- FFmpeg 9.0.2 → **9.0.3** (2026-11-28) on the 9.0 line; **9.1 "Gauss"** came out 2026-11-20.
+- axe-core and `@axe-core/playwright` 4.14.0 → **4.14.1**. ESLint 10.14 → **10.16.0**. ast-grep 0.51.1 → **0.51.3**.
+  Remotion 4.0.540 → **4.0.548**. whisper.cpp 1.9.5 → **1.9.6**. agent-browser → **0.45.0** (adds a Firefox engine).
+  knip → 6.49.0. Wrangler → 4.170.0.
 
-1. **Browser driver: Playwright CLI + its skills** (`@playwright/cli` 0.1.23, Microsoft). It covers real clicks, drags, keys and hover, plus screenshots, traces and **video** (`video-start`, chapters, action overlays). Microsoft now recommends it over its own Playwright MCP for coding agents because it uses fewer tokens. **USE NOW.**
-2. **Scripted video takes: Playwright (Python) 1.64.1 `page.screencast`.** It records WebM with chapter cards, HTML overlays, an animated cursor and an fps setting, and it can drive the installed Edge (`channel="msedge"`). This is the cleanest way to make sizzle-reel takes, and it runs in Python. **USE WHEN** shooting the reel.
-3. **Accessibility: axe-core 4.14 through `@axe-core/playwright`**, run from the same driver. It is local, free and open source (MPL-2.0), and finds about 57% of WCAG issues automatically by the vendor's own claim. Keyboard focus order still needs scripted Tab walks plus screenshots. **USE NOW** as part of the driver.
-4. **Code quality on the 20k-line file:** ESLint 10.14 with `no-use-before-define` + `eslint-plugin-react-hooks` 7.1.1, run from the commit hooks. This catches the "name read before it's declared" class from TODO e0e3c05. Add the official **typescript-lsp** plugin so the agent gets go-to-definition and find-references in a 20k-line file. **USE NOW.**
-5. **Video assembly: Remotion 4.0.540 + its official skills, or plain FFmpeg 9.0.2.** Remotion is free for individuals. A local CLI render sends no telemetry unless a license key is set, but browser-side rendering always reports. **Earshot** (sound timing, CPU-only) is three weeks old with hype-level stars, so vet it and pin a commit. **USE WHEN** making the reel.
-6. **Chrome DevTools MCP 1.12.0** adds Lighthouse audits, performance traces and a screencast. Google usage statistics are **on by default**, and performance tools send URLs to the CrUX API. Start it with `--no-usage-statistics --no-performance-crux`. **USE WHEN** working on load-time or performance.
-7. **Cloudflare's official `cloudflare/skills`** (wrangler, workers-best-practices, durable-objects…) plus the local Workers Vitest plugin. Take the skills, not the remote account MCP. Turn off Wrangler telemetry. **USE WHEN** doing the relay worker release.
-8. **One caution applies to every agent tool:** whatever the agent sees (screenshots, page snapshots, console output) goes to Anthropic as part of the conversation. Drive the app only with the **demo library**, never Ron's real library or an amazon.com tab.
+**Verdicts or notes that moved**
+- **typescript-lsp: pin `typescript@6.0.3`, not `latest`.** npm `latest` is now **7.0.2**, the native compiler, and its
+  package has **no `main` (API) entry**. typescript-language-server 6.x added a notice for "typescript with no tsserver
+  API found". The baseline's install line (`npm i -g typescript-language-server typescript`) would now pull 7.0.2. That
+  failure is my inference from the package metadata and the changelog; confirm it on install.
+- **Workers Vitest:** `@cloudflare/vitest-pool-workers` is now formally **deprecated on npm**. Use
+  `@cloudflare/vitest-plugin` 1.10.2.
+- **Wrangler telemetry** now also reports *whether an AI coding agent ran the command and whether Cloudflare skills are
+  installed*. Until 4.128.0, opting out still triggered a GitHub lookup for that field. Wrangler also offers to
+  **update** skills it installed (`WRANGLER_NO_SKILLS_UPDATE_PROMPTS=true` stops it). The opt-out advice stands; pin ≥
+  4.128.0.
+- **Earshot** stays **USE WHEN**, now with more confidence: version 1.0, a clear license for what it renders, and
+  `make` works offline. Still young (created 2026-10-15, 6.2k stars).
+- **security-guidance** stays **USE WHEN**, but its README now spells out the cost and the data. Each Stop-hook review
+  sends the diff hunks and the diff's file contents to the newest Opus. Its own example costs ~$0.19 per review. **With
+  a claude.ai sign-in, setting `DISABLE_TELEMETRY` or `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` silently turns its LLM
+  reviews off.**
+- **`eslint-plugin-jsx-a11y`** was considered and rejected (**SKIP**). Its last release is 6.10.2 (2024-10) and its peer
+  range stops at ESLint 9.
+
+**Gone or deprecated**
+- `@cloudflare/vitest-pool-workers` (deprecated, see above).
+- `alex` (prose linter) has had no release since 2023-08-18 and no push since 2024-11. Listed in section 9 as SKIP.
+- The `anthropics/claude-code-security-review` GitHub Action still pins `claude-opus-4-1-20250805` by default, a model
+  now retired on the first-party API (pricing page), and its last push was 2026-02-11. Treat it as unmaintained.
+
+---
+
+## Summary: top recommendations (updated)
+
+1. **Browser driver: Playwright CLI 0.1.25 + its skills.** **USE NOW** (unchanged). Never `attach --extension` to the
+   real signed-in browser.
+2. **Scripted video takes: Playwright Python 1.65.2 `page.screencast`.** **USE WHEN** shooting the reel (unchanged).
+3. **Accessibility: axe-core 4.14.1** via Python Playwright, plus scripted keyboard walks. **USE NOW** (unchanged).
+4. **Code quality: ESLint 10.16 + react-hooks 7.1.1**, plus **typescript-lsp with `typescript@6.0.3` pinned**. **USE
+   NOW**.
+5. **NEW: a fresh AI reviewer per alpha/release.** Recommended: a Python `tools/` script that runs **`claude -p
+   "/code-review <level> <range>" --output-format json`** at the **alpha commit and at release** (not in pre-commit, as
+   it takes minutes). It runs locally on Windows, uses the subscription, and sends the diff plus the files it reads to
+   Anthropic, the same as a normal session. Keep **ultrareview** (cloud, $5–25 after 3 free runs) for big relay/crypto
+   releases, Ron's call each time.
+6. **NEW: retiring-words check.** **`@cspell/eslint-plugin`** with `flagWords: ["old->new"]` on JS string literals and
+   JSX text (fits the ESLint chokepoint). **Vale 3.29** with a `reject.txt` vocabulary or `substitution` rules on
+   HTML/Markdown, **and on the output of RW's own `test/visible_text` extractor through stdin**. Both are local-only.
+7. **Video: Remotion 4.0.548 or FFmpeg 9.0.3**, plus **Earshot 1.0** for sound. **USE WHEN** making the reel.
+8. **The caution for every agent tool still holds.** Whatever the agent sees goes to the model. Use the demo library
+   only, never the real library or an amazon.com tab.
 
 ---
 
@@ -37,149 +110,192 @@ the agent couldn't confirm is marked UNVERIFIED below.
 
 | Tool | What it does | Maturity | License | Data off the PC | Windows footprint | Verdict |
 |---|---|---|---|---|---|---|
-| **Playwright CLI + skills**: https://github.com/microsoft/playwright-cli (npm `@playwright/cli`) | A shell command set (`open`, `click`, `drag`, `hover`, `press`, `mousemove/down/up/wheel`, `snapshot`, `screenshot --hires`, `pdf`, `tracing-start/stop`, `video-start --cursor --fps=60`, `video-chapter`, `video-show-actions`, `video-stop`, `recording-start` to write Playwright code). `playwright-cli install --skills` drops a SKILL.md (plus a video-recording guide) into `.claude/skills`. `show` opens a dashboard where you can watch or take over a background session. | npm package first published 2026-01-26; latest **0.1.23 (2026-10-31)**; repo ~14.9k stars, pushed today. Still 0.x. | Apache-2.0 | No telemetry is documented. Snapshots and screenshots go to the model you use. Browsers download from Microsoft's CDN unless you use installed Edge or Chrome. | Node 18+, a global npm install, browser binaries (or the installed Edge/Chrome channel). Headless by default, `--headed` to watch; named sessions; profiles live in memory unless `--persistent`. | **USE NOW**: the "browser driver" in the order of work. It uses fewer tokens than MCP, records video, and drag/hover/keys are first-class. Pin the exact version. |
-| **Playwright library (Python)**: https://playwright.dev/python/docs/api/class-screencast (PyPI `playwright`) | The full scripting library. `page.screencast.start(path, size, fps)` plus `show_chapter`, `show_overlay(html)` and `show_actions(cursor=…, style=…)` produce narrated, annotated WebM takes. `recordVideo` and tracing are also available. | Screencast API added in **v1.59 (Apr 2026)**; fps and style in v1.64; latest **1.64.1 (14 Oct 2026)**; v1.64 switched video to VP9 and is tested against Edge 155. Very mature project. | Apache-2.0 | No telemetry is documented. | `pip install playwright==1.64.1`; `playwright install` or use `channel="msedge"`. | **USE WHEN** shooting sizzle-reel takes or writing repeatable test scripts. It is Python (Ron's preference) and deterministic: the scripted take is the source of truth, not the agent's improvisation. |
-| **Playwright MCP**: https://github.com/microsoft/playwright-mcp | The same engine exposed as MCP tools, driven by accessibility snapshots. Opt-in `--caps=devtools` adds `browser_start_video/stop_video`, tracing, chapters and overlays; `vision` adds coordinate mouse; `pdf` adds PDF save. | Since Mar 2025; **v0.0.84 (31 Oct 2026)**; ~39k stars. | Apache-2.0 | No telemetry is documented. The README says it "is **not** a security boundary". | `claude mcp add playwright npx @playwright/mcp@<pinned>` | **SKIP** while the CLI exists. Its own README now recommends the CLI for coding agents. Keep it as a fallback if the CLI skill misbehaves. |
-| **Chrome DevTools MCP**: https://github.com/ChromeDevTools/chrome-devtools-mcp | Google's agent bridge to a live Chrome. 10 input tools (click, drag, hover, press_key, type_text, fill_form, upload_file…), screenshot/snapshot, console with source-mapped stacks, network, performance traces with insights, **`lighthouse_audit`**, and **`screencast_start/stop`** (built in, no ffmpeg needed, since v1.11). Also available as a CLI and as a Claude Code plugin. | Since Sep 2025; **v1.12.0 (22 Oct 2026)**; ~54.7k stars; very active. | Apache-2.0 | **Yes, by default.** Google usage statistics are on (`--no-usage-statistics` or `CHROME_DEVTOOLS_MCP_NO_USAGE_STATISTICS`). Performance tools send trace URLs to Google's CrUX API (`--no-performance-crux`). An npm update check runs (`CHROME_DEVTOOLS_MCP_NO_UPDATE_CHECKS`). | Node LTS + npm + stable Chrome. | **USE WHEN** chasing load-time or performance (the "faster loading" TODO) or running a Lighthouse pass. Always start it with the opt-out flags. Use Playwright for everyday driving. |
-| **Claude in Chrome** (`claude --chrome`): https://code.claude.com/docs/en/chrome | Anthropic's extension. It acts in Ron's **real** Chrome or Edge profile with his sign-ins: clicks, typing, console reading, GIF recording, screenshots to disk. | Shipping; extension 1.0.36+; Windows supported (named-pipe caveats). | Proprietary (Anthropic) | It goes through Anthropic's bridge (`bridge.claudeusercontent.com`). Recordings capture everything visible, including signed-in account details. | Browser extension + native messaging host. | **SKIP for RW testing.** It shares the profile that is signed in to Amazon and holds the real library, which conflicts with the privacy rules. Fine for one-off non-RW web chores. |
-| **agent-browser** (Vercel Labs): https://github.com/vercel-labs/agent-browser | A Rust CLI over the Chrome DevTools Protocol with compact `@e1`-style element refs, plus `screenshot` and `record` commands. Native Windows x64 binary. | ~45k stars, 790 commits; release dates not shown; recording details and telemetry **UNVERIFIED** (README is silent). | Apache-2.0 | Telemetry not mentioned; optional cloud-browser providers. | npm + downloads Chrome for Testing. | **WATCH**: it overlaps Playwright CLI and adds nothing RW needs. The star count reads like hype relative to its documentation. |
-| **Anthropic `webapp-testing` skill**: https://github.com/anthropics/skills/tree/main/skills/webapp-testing | Teaches Claude to write Python Playwright scripts (reconnaissance first, then action) plus a `with_server.py` helper that starts and stops your dev server around a test. | In the official skills repo (~187k stars repo-wide). | Apache-2.0 (per-skill LICENSE.txt) | None beyond the model. | Python Playwright. | **SKIP as a dependency**. The Playwright CLI skill supersedes it. The `with_server.py` pattern is worth copying into RW's driver: start `serve.py`, run, tear down. |
+| **Playwright CLI + skills**: https://github.com/microsoft/playwright-cli (npm `@playwright/cli`) | Shell commands for click/drag/hover/keys, `snapshot`, `screenshot`, tracing, **`video-start --cursor --fps`**, `video-chapter`, `video-show-actions`, `show --annotate`. `playwright-cli install --skills` writes `.claude/skills`. New in 0.1.24/0.1.25: full-viewport video in new headless mode, `locateOnlyVisible`, `attach --extension=chrome` to drive your signed-in browser, `redactUrlParams`. | First npm 2026-01-26; **0.1.25 (2026-11-18)**; repo 15.6k stars, pushed 2026-11-30; still 0.x. | Apache-2.0 | No telemetry documented (README). An npm update check runs (it now honors npm registry config). Snapshots and screenshots go to the model. | Node + global npm; browsers or installed Chrome/Edge; `install-browser ffmpeg` for video. | **USE NOW**. Pin `0.1.25`. **Never use `attach --extension`**: it reaches the signed-in Amazon profile. |
+| **Playwright library (Python)**: https://playwright.dev/python/docs/api/class-screencast (PyPI `playwright`) | The full scripting library. `page.screencast` (chapters, HTML overlays, cursor, fps) makes WebM takes. RW already uses it for screen tests. | **1.65.2 (2026-11-14)**. 1.65 adds Bun support, the `failures` reporter and test locks (mostly test-runner features). Chromium 159. | Apache-2.0 | None documented. | Already installed in RW. | **USE WHEN** shooting reel takes. Bump the pin deliberately (1.65 changes `test.skip()` signatures in the JS runner only). |
+| **Chrome DevTools MCP**: https://github.com/ChromeDevTools/chrome-devtools-mcp | Agent bridge to Chrome: input tools, console, network (now including service workers), **network mocks**, **logpoints**, performance traces, `lighthouse_audit`, screencast; ships a Claude plugin and an `inspect-in-devtools` skill. | **1.14.0 (2026-11-24)**; 60k stars; releases about every 2 weeks. | Apache-2.0 | **Yes, by default:** Google usage statistics (`--no-usage-statistics`, or `CHROME_DEVTOOLS_MCP_NO_USAGE_STATISTICS` / `CI` set); CrUX URL lookups (`--no-performance-crux`); update check (`CHROME_DEVTOOLS_MCP_NO_UPDATE_CHECKS`). | Node + Chrome. | **USE WHEN** chasing load time or running a Lighthouse pass, always with the three opt-outs (unchanged). |
+| **agent-browser** (Vercel Labs): https://github.com/vercel-labs/agent-browser | A Rust CLI over CDP, now also Firefox via WebDriver BiDi (0.45), with `@eN` refs, screenshots, `record`, a dashboard live view. Native Windows x64 binary. | npm first 2026-01-11; **0.45.0 (2026-11-25)**; 54.9k stars in 11 months. | Apache-2.0 | README doesn't mention telemetry (UNVERIFIED either way). | npm + Chrome for Testing. | **WATCH**. It overlaps Playwright CLI, and its star growth still outruns its docs. |
 
-**Notes**
-- "CLI killed MCP" posts are mostly an echo of Microsoft's own token-cost argument. The argument is sound for coding agents, but MCP still suits long exploratory sessions.
-- For the Delete-key fix (TODO "The Delete key deletes the folder you're in…"), Playwright gives real `keydown`/`keyup` events. Synthetic `dispatchEvent` would not reproduce the actual browser key path.
+_Also checked, verdict unchanged:_ **Playwright MCP** 0.0.86 (2026-11-18): **SKIP** while the CLI exists. **Claude in
+Chrome**: **SKIP for RW**, since it uses the real signed-in profile. **Anthropic `webapp-testing` skill**: **SKIP**,
+though its `with_server.py` start/stop pattern is still worth copying.
 
 ## 2. Video assembly and sound (20–30 s sizzle reel)
 
 | Tool | What it does | Maturity | License | Data off the PC | Windows footprint | Verdict |
 |---|---|---|---|---|---|---|
-| **Remotion** + **Remotion Agent Skills**: https://www.remotion.dev/docs/ai/skills (skills in `remotion-dev/remotion/packages/skills`) | Video written as React components and rendered to MP4. The skills (`/remotion-best-practices`, plus render, captions and Mediabunny media skills…) teach Claude the framework. Install: `npx skills add remotion-dev/skills`. | Mature (v4 line); **4.0.540, published ~2026-11-02** (npm). License "will change in Remotion 5.0" (details not published). | Remotion License: **free for individuals**, non-profits, and for-profits with ≤3 employees; others need a paid Company License. | **CLI/server-side rendering sends telemetry only when a `licenseKey` is set. Client-side (in-browser) rendering always sends events** (IP, still/video, domain). No video content is sent, per its docs. | Node + npm project, plus a headless Chrome Remotion downloads. Heavyweight for 25 s. | **USE WHEN** the reel needs animated titles, zooms or captions over the Playwright takes. Render with the CLI and no key. Fits RW's React skills. For a simple cut, FFmpeg alone may be enough, so decide after the takes exist. |
-| **FFmpeg 9.0.2** ("Lei", 2026-09-18): https://ffmpeg.org/download.html; Windows builds from https://www.gyan.dev/ffmpeg/builds/ or BtbN | Trimming, concatenating, crossfades, the WebM→MP4 conversion (the Playwright guide doesn't cover it), music ducking, burned-in captions (libass). Claude drives it well with no extra skill. | Decades mature. | LGPL/GPL (build-dependent) | None. | A single folder of exes on PATH. Needed by Earshot and whisper.cpp anyway. | **USE WHEN** assembling the reel. Pin a specific gyan.dev release build, not "git master". |
-| **claude-code-video-toolkit** (Digital Samba): https://github.com/digitalsamba/claude-code-video-toolkit | A Claude Code workspace: Remotion + FFmpeg + Playwright-recording + MoviePy skills, `/video`, `/record-demo`, `/generate-voiceover` commands, templates (product-demo…). | Created 2025-12-09; ~2.4k stars; pushed today; no tagged releases. | MIT | **Leans on cloud**: ElevenLabs (voice and music), Modal/RunPod cloud GPU tools, R2, YouTube upload. A no-key local hello-world render works. | Node 22+, uv/Python, optional FFmpeg. | **WATCH / borrow ideas** (its product-demo template and `/record-demo` flow). Don't adopt it wholesale: it is cloud-first, and RW needs one 25 s reel, not a pipeline. (The similarly named `wilwaldon/Claude-Code-Video-Toolkit` is only a link list.) |
-| **Earshot**: https://github.com/Leonxlnx/earshot | "Ears for coding agents": a CLI, Python API and MCP server that describes and ranks audio (local CLAP + AST AudioSet models, loudness/timing/spectra), checks sound against video timing, and makes SFX from code (`forge`) or from a shipped bank of 252 sounds (`sfx`, `kit`). | **Created 2026-10-15**; v0.4.0 on 2026-10-22; 40 commits; ~3.75k stars in under 3 weeks (hype signal); last push 2026-10-22. | MIT code; CLAP Apache-2.0, AST BSD-3. License of the shipped sound bank **UNVERIFIED**. | Local by default. **The `llm` command uploads audio to Google Gemini**, but only with your own key **and** `--yes-upload`. The first run downloads ~1.1 GB of models from Hugging Face; `EARSHOT_OFFLINE=1` afterwards. | git clone + venv + CPU PyTorch + ffmpeg; ~1.1 GB model cache. Windows paths shown in its docs but not explicitly claimed as supported. | **USE WHEN** syncing music hits to cuts, as the TODO note already plans. Vet it first, pin a commit hash, never set a Gemini key. It is young enough that it could stall. |
-| **whisper.cpp**: https://github.com/ggml-org/whisper.cpp (or via Remotion's `@remotion/install-whisper-cpp`) | Local speech-to-text with experimental word timestamps (`-ml 1`). Remotion's wrapper turns the output into a `captions.json` for animated captions. | ~54.9k stars; **v1.9.5 (6 Oct 2026)**. Windows prebuilt x64 zip **UNVERIFIED** (assets not visible); building with MSVC is supported. | MIT | None (models download once). | Small binary + a model file. | **USE WHEN** the reel has a voice-over. A music-only reel with typed titles needs no transcription, so this is likely **not needed**. |
-| **faster-whisper**: https://github.com/SYSTRAN/faster-whisper | A Python Whisper with `word_timestamps=True`; its GPU path needs CUDA/cuDNN. | ~26.5k stars. | MIT | Model download from Hugging Face on first run. | Python + CTranslate2. | **SKIP**: whisper.cpp (or nothing) covers RW's needs. |
-| **Music and SFX sources**: Pixabay https://pixabay.com/service/license-summary/ and Freesound https://freesound.org/help/faq/ | Pixabay: free commercial use, no attribution required; can't redistribute stand-alone or use in trademarks. Freesound: a per-sound **CC0 / CC-BY / CC-BY-NC** license with a search filter. | — | As stated per item. | Download only. | — | **USE WHEN**. Prefer **Freesound CC0** (or CC-BY with a credits line) and record each track's URL and license in the repo. On Pixabay, YouTube Content ID false-claims on its music are a commonly reported nuisance (**UNVERIFIED**; the license summary doesn't address it). Avoid CC-BY-NC. |
+| **Remotion** + agent skills: https://www.remotion.dev/docs/ai/skills | React components rendered to MP4, with official skills. | **4.0.548 (2026-11-30)**; 77k stars. LICENSE still says "In Remotion 5.0, the license will slightly change" (no date). | Remotion License: free for individuals and ≤3-employee companies. | Unchanged: server/CLI rendering reports **only when a license key is set**; client-side rendering always reports (telemetry page re-read). | Node project + headless Chrome download. | **USE WHEN** the reel needs animated titles or zooms. Render with the CLI and no key. |
+| **FFmpeg**: https://ffmpeg.org/download.html (Windows builds: gyan.dev) | Trim, concat, crossfades, WebM→MP4, music ducking, burned-in captions. | **9.1 "Gauss" (2026-11-20)**; **9.0.3 "Lei" (2026-11-28)**. Ron's PATH already has a winget gyan.dev 9.0.2 build (and an older 8.1.1). | LGPL/GPL | None. | Folder of exes. | **USE WHEN** assembling. Stay on the 9.0.x point release (9.0.3) unless 9.1 is needed. |
+| **Earshot**: https://github.com/Leonxlnx/earshot | "Ears for coding agents": describe, rank and check sound against cuts. **1.0 adds `earshot make "<words>"`** (922 designs, rendered on CPU with no audio model and no network), `earshot build` (recipes from recorded parts) and `--set ui\|film`; the 0.4 `launch` kit is kept. | Created 2026-10-15; **v1.0.0 (2026-11-20)**; 6.2k stars; last push 2026-11-22. Install: `uv tool install "earshot[mcp] @ git+…"` (from git, not PyPI). | MIT code. **What you render is yours, "free for any use, commercial too, without credit".** The learned sounds come from CC0/public-domain recordings, credited in `CREDITS.md`. | `make`/`sfx`/`kit`: none. The `listen` features download ~1.1 GB of models from Hugging Face once (`EARSHOT_OFFLINE=1` after). **`llm` uploads audio to Gemini** only with your own key + `--yes-upload`. | git install + venv + CPU torch (Windows path shown in its README); 2.2 GB on disk for the listening models. | **USE WHEN** syncing sound to cuts. Pin the `v1.0.0` tag or a commit, and never set a Gemini key. |
+| **HyperFrames** (HeyGen): https://github.com/heygen-com/hyperframes (npm `hyperframes`) **NEW** | HTML/CSS/JS turned into deterministic MP4 by a CLI, with Claude skills (`npx skills add heygen-com/hyperframes`) and a `/remotion-to-hyperframes` skill. Optional cloud render and share. | npm first 2026-03-23; **0.10.4 (2026-11-30)**; **93.9k stars in under 9 months** (hype signal). | Apache-2.0 | **Telemetry on by default.** Opt out with `hyperframes telemetry disable` / `HYPERFRAMES_NO_TELEMETRY=1` / `DO_NOT_TRACK=1`. PRs #4500 and #5490 fixed cases where the opt-out was ignored (Studio, media-use). After `auth login` usage is tied to your HeyGen account. Telemetry details are from search snippets and PR titles: UNVERIFIED in docs. | Node 22.19+ + FFmpeg. | **WATCH**. It overlaps Remotion, telemetry is on by default and its opt-out has leaked before. Revisit only if Remotion proves too heavy. |
+| **whisper.cpp**: https://github.com/ggml-org/whisper.cpp | Local speech-to-text with word timestamps. | **v1.9.6 (2026-11-23)**; 55.7k stars. The v1.9.6 release lists **no prebuilt assets** (API). | MIT | None after the model download. | Build with MSVC or use Remotion's installer. | **USE WHEN** the reel has a voice-over; likely not needed (unchanged). |
+| **Music and SFX sources**: Pixabay / Freesound | As in the baseline: prefer Freesound CC0 (or CC-BY with credits), avoid CC-BY-NC, and record the URL and license per track. Earshot 1.0 now covers most UI and foley SFX without downloads. | — | Per item | Download only. | — | **USE WHEN** (unchanged). |
+
+_Also checked:_ **claude-code-video-toolkit** (Digital Samba): now versioned (**v0.31.0, 2026-11-29**), 2.9k stars, MIT,
+still cloud-first (ElevenLabs, Modal/RunPod). **WATCH / borrow ideas** only. **faster-whisper** 1.2.1 (2025-10-31):
+**SKIP**.
 
 ## 3. Accessibility checking an agent can run
 
 | Tool | What it does | Maturity | License | Data off the PC | Footprint | Verdict |
 |---|---|---|---|---|---|---|
-| **axe-core 4.14.0** + **`@axe-core/playwright` 4.14.0**: https://github.com/dequelabs/axe-core | A rules engine injected into the page: contrast, names/labels, ARIA, landmarks. Reports "incomplete" items for manual review. Its own claim: finds "on average 57% of WCAG issues". | Industry standard; 4.14.0 released 5 Oct 2026; ~7.7k stars. | MPL-2.0 | None documented; runs in the page. | Small npm packages, or inject the axe.min.js file from Python Playwright. | **USE NOW**. Add an "axe pass" to the browser driver over each main screen and dialog: library, book dialog, menus, Relay Setup, phone view. |
-| **Keyboard-focus checks (scripted with Playwright)** | Tab/Shift+Tab walks that screenshot focus rings and assert focus order and Esc behavior. This fits the overlay system's Esc and fence rules. | — | — | None. | — | **USE NOW**. No tool automates focus order well (axe and Lighthouse both leave it to manual review), so script it. |
-| **Lighthouse 13.6.0** (2026-10-27): https://github.com/GoogleChrome/lighthouse | Accessibility, performance and best-practice scores. Its accessibility audits are weighted by axe impact and link to axe-core 4.11 rules (axe underneath). Reachable as `lighthouse_audit` in Chrome DevTools MCP or as its own CLI. | Very mature. | Apache-2.0 | The CLI has an opt-in `--enable-error-reporting` flag (error reporting is off in the Node module). Details of what it sends are **UNVERIFIED**. | npm CLI, or none if used through DevTools MCP. | **USE WHEN** doing performance or a pre-launch audit. For accessibility it mostly repeats axe, but gives a score Ron can track. |
-| **Deque Axe MCP Server**: https://www.deque.com/blog/axe-devtools-for-web-now-includes-axe-mcp-server-for-earlier-fixes-and-faster-delivery/ | An agent tool that tests, suggests and validates fixes through "a direct connection to the Axe Platform". | GA Feb 2026 (vendor post). | Commercial; part of the paid Axe DevTools for Web bundle. | Connects to Deque's platform; what is sent is **UNVERIFIED**. | — | **SKIP**: paid, cloud-tied, and free axe-core covers RW. |
+| **axe-core** + **`@axe-core/playwright`**: https://github.com/dequelabs/axe-core | An in-page rules engine (contrast, names, ARIA, landmarks). Vendor claim: about 57% of WCAG issues found automatically. | **4.14.1** (axe-core 2026-11-16; `@axe-core/playwright` 2026-11-24, now needs Node ≥22.12); 7.9k stars. | MPL-2.0 | None documented. | Inject `axe.min.js` from Python Playwright (no Node needed). | **USE NOW** (unchanged): an axe pass over each main screen and dialog of the demo library. |
+| **Keyboard-focus checks** (scripted Playwright) | Tab/Shift+Tab walks with focus screenshots, plus focus-order and Esc assertions. | — | — | None. | — | **USE NOW** (unchanged): no tool automates focus order. |
+| **Lighthouse**: https://github.com/GoogleChrome/lighthouse | Accessibility, performance and best-practice scores. Axe is underneath for accessibility. | **13.6.0 (2026-10-27)**, unchanged; 31k stars. `@lhci/cli` 0.16.1. | Apache-2.0 | Opt-in error reporting only (baseline; not re-read). | npm, or via DevTools MCP. | **USE WHEN** doing performance or a pre-launch audit (unchanged). |
+
+_Also checked:_ **Deque Axe MCP Server**: paid and cloud-tied. **SKIP** (unchanged). **`eslint-plugin-jsx-a11y`**
+6.10.2: last release 2024-10, peer range ESLint ≤9, so it can't join an ESLint 10 setup. **SKIP**. **html-validate**
+11.24.0 (2026-11-29, MIT, Node 22.22+): an offline HTML validator with accessibility rules for the static pages
+(`index.html`, `security.html`). **WATCH**: README not read, so its rules and telemetry are UNVERIFIED. **pa11y**
+10.0.0 (LGPL-3.0): another axe/htmlcs runner. **SKIP**, since axe via Playwright covers it.
 
 ## 4. Screenshots and user-guide generation
 
 | Tool | What it does | Verdict |
 |---|---|---|
-| **Playwright** (CLI `screenshot --hires`, or a Python script) + **`screencast.show_overlay(html)`** / injected CSS callouts | Element or full-page shots at 2× scale. Annotate by injecting an overlay (arrows, numbered badges, a highlight ring) before the shot, which keeps annotations in code and re-shootable each release. `playwright-cli show --annotate` is a human UI-review mode. | **USE WHEN** writing the user guide. Keep one Python "shot list" script so every guide image regenerates from the demo library after UI changes. This is the mechanism that keeps docs from going stale. |
-| **shot-scraper**: https://github.com/simonw/shot-scraper (Apache-2.0, ~2.6k stars) | A Playwright-based screenshot CLI: `--javascript` before the shot, `--selector` + `--padding` crops, `--retina`, multi-shot files, video recording. | **SKIP**: it is a thin layer over Playwright, which RW will already have. It would be useful only if a no-code YAML shot list were wanted. |
-| **Chrome DevTools MCP** `take_screenshot` / **Claude in Chrome** saves screenshots to disk | Ad-hoc screenshots. | Ad-hoc only; not reproducible enough for a guide. |
+| **Playwright** (Python shot-list script, or CLI `screenshot`) + injected overlay or `screencast.show_overlay(html)` | Element or full-page shots at 2×, annotated by injected callouts, regenerated from the demo library each release. Chrome DevTools MCP 1.14 adds transparent screenshots, which is handy for guide art. | **USE WHEN** writing the user guide (unchanged). One shot-list script is the anti-staleness mechanism. |
+
+_Also checked:_ **shot-scraper** 1.12 (2026-09-14): **SKIP**, a thin layer over Playwright (unchanged).
 
 ## 5. Code quality on a 20k-line single JS file
 
 | Tool | What it does | Maturity | License | Data off the PC | Verdict |
 |---|---|---|---|---|---|
-| **ESLint 10.14.0** (2026-10-30): https://eslint.org, rule **`no-use-before-define`** https://eslint.org/docs/latest/rules/no-use-before-define | Flags same-scope `let`/`const` reads before declaration (the temporal dead zone). Per the rule's definition this covers a hook dependency array that names a later `const`, but test that case on RW's file first: the docs don't show it. Also `no-undef` and `no-unused-vars` for dead locals. | Very mature. | MIT | None. | **USE NOW** as a commit-hook check (the chokepoint for TODO e0e3c05). Needs a JSX parser config; RW already installs `@babel/core` + `@babel/preset-react` for check-names. Expect a large first-run backlog, so use a ratchet (no new warnings) rather than fixing all at once. |
-| **`eslint-plugin-react-hooks` 7.1.1**: https://www.npmjs.com/package/eslint-plugin-react-hooks | `rules-of-hooks`, `exhaustive-deps`, and (in recent majors) React Compiler-derived rules. | Official React team. | MIT | None. | **USE NOW**, alongside ESLint. The compiler-derived rules' exact names in 7.x are **UNVERIFIED**; check the README when pinning. |
-| **ESLint MCP** (`@eslint/mcp`): https://eslint.org/docs/latest/use/mcp | Lets the agent lint and explain via MCP. The docs cover VS Code, Cursor and Windsurf only, not Claude Code. | Official. | MIT | None. | **SKIP**: Claude can run `npx eslint` directly, and the commit hook is the real enforcement. |
-| **typescript-lsp plugin** (official): https://github.com/anthropics/claude-plugins-official/tree/main/plugins/typescript-lsp | Gives Claude Code go-to-definition, find-references and diagnostics for `.js/.jsx/.ts`. | In Anthropic's official plugin directory. | Apache-2.0 | None. | **USE NOW**. In a 20k-line file, find-references beats grep for "who calls this". Needs `npm i -g typescript-language-server typescript` (pin versions). |
-| **ast-grep 0.51.1** (2026-11-02): https://github.com/ast-grep/ast-grep, plus the experimental **ast-grep MCP** https://github.com/ast-grep/ast-grep-mcp | Structural search and rewrite by syntax pattern (e.g. "every `useEffect` whose deps include X", "every `setState` call inside handler Y"). The MCP adds `find_code`, `find_code_by_rule`, `dump_syntax_tree`. | CLI mature; MCP labeled "experimental", ~486 stars. | MIT | None. | **USE WHEN** lifting pieces out of the giant component (the seam map in commit a03450e) or doing class-of-sites combs. It makes `/sitemap`'s "two pivots" more mechanical than grep. Use the CLI; skip the MCP. |
-| **code-modernization plugin** (official): https://github.com/anthropics/claude-plugins-official/tree/main/plugins/code-modernization | Assess, map, extract business rules, approve a brief, then rebuild module by module with a per-module verdict. Never edits the original source. | Official. | Apache-2.0 | None beyond the model. **Some steps start dozens to hundreds of agents** (its README). | **WATCH**: built for legacy-system migrations. Its `modernize-map` might help draw seams, but the cost is out of proportion for "lift pieces out as work touches them". |
-| **knip**: https://github.com/webpro-nl/knip | Finds unused files, exports and dependencies (has `@knip/mcp`). | ~12.6k stars. | ISC | None. | **SKIP for now**: RW has no exports or modules graph to prune. Revisit after the build step and module split. |
+| **ESLint** (`no-use-before-define`, `no-undef`, `no-unused-vars`) + **`eslint-plugin-react-hooks`**: https://eslint.org | Same-scope temporal-dead-zone reads, undefined names, dead locals, plus rules-of-hooks and exhaustive-deps. | ESLint **10.16.0 (2026-11-27)**; react-hooks **7.1.1 (2026-04-17)**, unchanged, with a peer range that includes ESLint 10. | MIT | None. | **USE NOW** as a commit-hook ratchet (unchanged). It's also the natural home for the section-9 string checks. |
+| **typescript-lsp plugin** (official): https://github.com/anthropics/claude-plugins-official/tree/main/plugins/typescript-lsp | Go-to-definition, find-references and diagnostics for `.js/.jsx`. | Official. The README still says `npm install -g typescript-language-server typescript`. | Apache-2.0 | None. | **USE NOW, with a changed install:** `typescript-language-server@6.1.0` (needs Node ≥22.22.2) **+ `typescript@6.0.3`**. npm `latest` is 7.0.2 (the native compiler, no `main` API entry), so the bare command above would likely break the server. That is inferred: verify on install. |
+| **ast-grep**: https://github.com/ast-grep/ast-grep | Structural search and rewrite by syntax pattern. | **0.51.3 (2026-11-16)**; 16.8k stars. ast-grep MCP still experimental (503 stars). | MIT | None. | **USE WHEN** lifting pieces out of the giant component or doing class-of-sites combs (unchanged). CLI, not MCP. |
+
+_Also checked:_ **ESLint MCP** 0.3.17: **SKIP** (unchanged). **code-modernization** plugin: **WATCH** (unchanged; it
+fans out to many agents). **knip** 6.49.0: **SKIP** until there's a module graph.
 
 ## 6. Cloudflare Workers, bookmarklets and extensions
 
 | Tool | What it does | License | Data off the PC | Verdict |
 |---|---|---|---|---|
-| **Cloudflare Skills** (official): https://github.com/cloudflare/skills | 19 skills (wrangler, workers-best-practices, workers-profiling, durable-objects, web-perf…). The Claude Code plugin (`/plugin marketplace add cloudflare/skills`) **also registers Cloudflare's remote API MCP server**. ~3.3k stars. | Apache-2.0 | The skills are local text. The bundled MCP server talks to Cloudflare's API on your account (OAuth). | **USE WHEN** doing "Relay worker: one release of changes". Install the `wrangler` and `workers-best-practices` skills by copying folders or `npx skills add`, not the plugin with its account MCP, so deploys stay Ron's manual, asked-each-time step. |
-| **Workers Vitest plugin** (`@cloudflare/vitest-plugin`, successor to `vitest-pool-workers`): https://developers.cloudflare.com/workers/testing/vitest-integration/ | Runs tests inside the Workers runtime locally (Miniflare), with isolated storage per test file. | MIT/Apache (workers-sdk) | None (local). | **USE WHEN** in the relay release. It would let the nightly-cleanup and signed-write rules be tested locally against KV instead of on the dev relay. KV-specific details are **UNVERIFIED** from that page. |
-| **Wrangler telemetry**: https://github.com/cloudflare/workers-sdk/blob/main/packages/wrangler/telemetry.md | Wrangler sends usage metrics (command, OS, whether an AI agent ran it, IP). | — | **Yes, apparently on by default.** | Opt out once: `npx wrangler telemetry disable`, or `WRANGLER_SEND_METRICS=false` / `DO_NOT_TRACK=1`. |
-| **Cloudflare MCP servers**: https://github.com/cloudflare/mcp-server-cloudflare | Hosted MCPs (API, docs, browser rendering…). Many older ones (bindings, observability, builds) are now marked deprecated in favor of the single API server. | Apache-2.0 | Remote, on Cloudflare. | **SKIP**, except perhaps the docs server (`docs.mcp.cloudflare.com`), which sends only search queries. |
-| **Bookmarklets / extensions** | Nothing notable found that targets bookmarklets specifically. Playwright can test the fetcher's parsing against **saved, private local fixture pages** (kept with the TODO notes, never in the repo), never live amazon.com. | — | — | No new tool needed. Note it for the fetcher tests. |
+| **Cloudflare Skills**: https://github.com/cloudflare/skills | Agent skills (wrangler, workers-best-practices, durable-objects, agents-sdk…). The plugin route (`/plugin install cloudflare@cloudflare`) **still installs Cloudflare's MCP server too**. 3.6k stars, pushed 2026-11-25. | Apache-2.0 | The skills are local text. The bundled MCP talks to your account (OAuth). | **USE WHEN** doing the relay worker release (unchanged): copy the skill folders or use `npx skills add`, not the plugin. |
+| **Workers Vitest plugin**: `@cloudflare/vitest-plugin` https://developers.cloudflare.com/workers/testing/vitest-integration/ | Tests run inside the Workers runtime locally (Miniflare). | MIT | None (local). | **USE WHEN** in the relay release. **Use `@cloudflare/vitest-plugin` 1.10.2.** `@cloudflare/vitest-pool-workers` is now deprecated on npm. |
+| **Wrangler telemetry**: https://github.com/cloudflare/workers-sdk/blob/main/packages/wrangler/telemetry.md | Sends command, OS, IP, **whether an AI agent ran it and which one, and whether Cloudflare skills are installed**. Offers to update skills it installed. | — | **Yes, on by default.** | Opt out once (`npx wrangler telemetry disable` or `DO_NOT_TRACK=1`, which wins over everything); pin **≥ 4.128.0** (opt-out GitHub-lookup leak fixed); set `WRANGLER_NO_SKILLS_UPDATE_PROMPTS=true`. Latest 4.170.0. |
+
+_Also checked:_ **Cloudflare MCP servers**: **SKIP** (unchanged; last push 2026-10-22). **Bookmarklets**: still nothing
+bookmarklet-specific. Test fetcher parsing against saved private fixture pages, never live amazon.com.
 
 ## 7. Official Anthropic skills and plugins a solo developer might miss
 
-Sources: https://github.com/anthropics/skills (19 skills) and https://github.com/anthropics/claude-plugins-official (~40 first-party plugins under `/plugins`).
+Sources: `anthropics/skills` (19 skills; the Office skills moved to Apache-2.0 on 2026-11-06) and
+`anthropics/claude-plugins-official` (43 plugin folders on 2026-12-01).
 
 | Item | What it does | Data off the PC | Verdict |
 |---|---|---|---|
-| **typescript-lsp** | See section 5. | None | **USE NOW** |
-| **hookify** | `/hookify <rule>` (or with no argument, it proposes rules from what you corrected in the conversation). It writes markdown rules (`.claude/hookify.<name>.local.md`) that warn on or block bash, file edits, prompts or stop events. | None | **WATCH**. RW already has hand-built hooks with a single-source checklist. Hookify could be a quick way to try a new rule before writing a real hook, but don't run both systems for the same rule. |
-| **security-guidance** | Three layers: regex warnings on ~25 risky patterns (raw `innerHTML`, hardcoded secrets…), an **LLM review of every turn's diff** (Stop hook), and an agentic review on `git commit`. Each layer has an off switch. | Diffs go to your configured model endpoint, the same place as normal use. | **USE WHEN** the relay or crypto work is active, perhaps with only the pattern rules on (`ENABLE_CODE_SECURITY_REVIEW=0`). The per-turn LLM review costs usage on every turn. |
-| **claude-md-management** | `claude-md-improver` audits CLAUDE.md against the code; `/revise-claude-md` captures session lessons into it. | None | **WATCH**. RW's PM → PRINCIPLES → memory pipeline is more deliberate. An occasional audit could catch stale CLAUDE.md lines. |
-| **frontend-design** (skill and plugin), **skill-creator**, **mcp-builder**, **webapp-testing** | Design guidance for UI, a skill authoring and eval kit, an MCP-server scaffolder, a Playwright testing skill. | None | skill-creator is already available in this session. frontend-design is **WATCH** (RW's look is settled). webapp-testing: see section 1. |
-| **Built-ins already present**: `/code-review`, `/simplify`, `/security-review`, `/sitemap` (RW's own) | — | — | Already available. No install needed. |
+| **claude-security** **NEW** (v0.13.1, 2026-11-25) | `/claude-security`: scan the codebase or **scan changes** (branch diff/PR), triage a SARIF list, suggest patches as patch files. Multi-agent, with each finding independently verified. Asks once to confirm the time and token cost. A full attack-surface run takes "one to two and a half hours". The `claude-security` shell command's sandbox is Linux-only; on Windows it runs only with `--no-sandbox`. | Code and diffs go to the model. **Reports usage counts through Claude Code telemetry** (off with `DISABLE_TELEMETRY=1`). | **USE WHEN** before releasing relay/crypto/Cloud Sync changes, as "scan changes" at `high`. Ron's call each time, since it is long and costly. |
+| **security-guidance** (updated) | Layer 1 regex warnings; layer 2 an Opus review of every turn's diff (Stop hook); layer 3 an agentic review on `git commit`/push (max 20/hour). On Windows the commit reviewer runs through `claude.exe` (`SG_AGENTIC_CLI_PATH`). | **Each review sends changed paths, diff hunks and the diff's file contents; the commit review adds whatever it Reads/Greps.** Its README example costs ~$0.19 per diff review. **With a claude.ai sign-in, `DISABLE_TELEMETRY`/`NONESSENTIAL_TRAFFIC` silently disable its LLM reviews** (the patterns still run). | **USE WHEN** relay/crypto work is active (unchanged). Consider `ENABLE_STOP_REVIEW=0` to keep only the commit review. |
+| **hookify**, **claude-md-management**, **pr-review-toolkit**, **code-review** plugin | hookify: markdown rules that warn or block. claude-md-management: audit CLAUDE.md. pr-review-toolkit: 6 review agents (comments, tests, silent failures, types…). code-review plugin: 4 agents with an 80-confidence filter, built for GitHub PRs. | None beyond the model. | **WATCH** (unchanged). For RW, the bundled `/code-review` (section 8) replaces the plugin; pr-review-toolkit's `silent-failure-hunter` is worth an occasional run. |
+
+_Built-ins, no install:_ `/code-review` (see section 8), `/simplify` (now **cleanup only**, applies its fixes), `/security-review`
+(see section 8 for the `origin` problem), **`/verify`** and **`/run`** (new: build, run and drive the app to confirm a
+change; useful alongside RW's own screen tests), `/sitemap` (RW's own). **Skills over MCP** (beta) lets an MCP server
+ship its own skills. Coverage of it is secondary only (UNVERIFIED), and it isn't needed for RW.
+
+## 8. NEW: a fresh AI reviewer on each commit, alpha or release
+
+**What leaves the PC is the same for every local option below.** The prompt, the diff, every file the reviewer reads
+with its tools, and (without `--bare`) CLAUDE.md, auto memory and the git status snapshot all go to Anthropic over TLS.
+Retention for a Pro/Max/Ultra sign-in is **30 days if "help improve Claude" is off, 5 years if on**. Check the setting
+at claude.ai/settings/data-privacy-controls. Separately, Claude Code sends **metrics** (no code, prompts or paths;
+`DISABLE_TELEMETRY=1`) and, for subscription sign-ins, **error reports** (redacted; `DISABLE_ERROR_REPORTING=1`). The
+transcript also stays on disk in `~/.claude/projects/` for 30 days (`cleanupPeriodDays`). Source: Claude Code data-usage
+docs.
+
+**Cost yardstick** (API list prices, 2026-12-01): Opus 5.5 $4/$20 per MTok in/out; Sonnet 5.5 $2/$10; Haiku 5.5
+$0.10/$0.50 (under 100k-token prompts). One review of ~30k tokens in and ~3k out costs about **$0.18 on Opus 5.5, $0.09
+on Sonnet 5.5, under $0.01 on Haiku 5.5**. That matches security-guidance's logged $0.193. Multi-agent reviews
+(`/code-review` at higher levels, `/simplify`) multiply it by roughly the agent count; per-level agent counts aren't
+published (UNVERIFIED). On a subscription, local runs count against plan usage limits instead. Max, Ultra and Team plans
+also include monthly API credits (pricing FAQ).
+
+| Option | What it does | Maturity | Runs locally on Windows / from a hook or Python? | Cost | Data off the PC | Verdict |
+|---|---|---|---|---|---|---|
+| **Claude Code headless (`claude -p`)**: https://code.claude.com/docs/en/headless | Any prompt or skill non-interactively: `--output-format json` (includes `total_cost_usd`), `--json-schema` for structured findings, `--allowedTools`, `--max-budget-usd`, `--permission-prompts none`. Pipe the diff in (stdin cap 10 MB) so it needs no Bash access. | Claude Code **2.1.333** (2026-11-30); `stable` tag 2.1.330. | **Yes.** It's a plain subprocess call from Python. **Trade-off:** `--bare` (recommended for scripts; skips hooks, plugins, CLAUDE.md, memory) **does not use the subscription login and needs `ANTHROPIC_API_KEY`**. Without `--bare`, a `-p` run in the RW folder **runs RW's project hooks** (pre-build gate, discussion-mode, stamp) and loads CLAUDE.md. Test that the hooks don't block a read-only review. | Subscription usage (non-bare) or API tokens (bare). | Diff + files read (+ CLAUDE.md/memory if not bare). | **USE NOW as the chokepoint.** A `tools/ai_review.py` that runs `claude -p "/code-review medium <base>..HEAD" --output-format json --max-budget-usd <cap>` **at each alpha commit and at release** (post-commit or on demand, **not pre-commit**: reviews take minutes). Write the findings to a file Ron reads. |
+| **Bundled `/code-review`**: https://code.claude.com/docs/en/code-review-local | Correctness-bug review of the branch, a revision range (`HEAD~15..HEAD`, `abc^..abc`), a branch or a path; levels `low` (fewest, most confident) to `max`; `--fix`, `--max-findings`. **Follows CLAUDE.md** (so RW's rules get checked); doesn't read REVIEW.md. | Bundled in Claude Code. | **Yes.** Under `-p` it runs in the foreground and returns the findings as text/JSON. A level passed in `-p` isn't remembered. | Normal session usage; higher levels cost more. | As above. | **USE NOW** as the reviewer the script above calls. `medium` per alpha, `high` at release. Never `max` without Ron asking (the skill's own rule). |
+| **Ultrareview** (`/code-review ultra`, `claude ultrareview`): https://code.claude.com/docs/en/ultrareview | A multi-agent fleet in a **cloud sandbox**; every finding independently reproduced. 5–15 minutes. Branch diff up to 500 files / 8,000 lines. | Research preview. | `claude ultrareview [base]` blocks and prints the findings (`--json`, `--timeout`); `claude -p` does **not** wait. Needs a claude.ai sign-in. | **3 free runs per account (one-time), then ~$5–25 per review as usage credits.** | **Uploads a bundle of the repository** (branch mode; uncommitted `.env`-style files follow special rules) to Anthropic's cloud, or clones the PR from GitHub. | **USE WHEN** releasing a substantial relay/crypto/Cloud Sync change. Ron's call per run. Check first that `.private/` isn't in the bundle (it's a separate repo, but verify). |
+| **`/security-review`** (built-in) | Security review of the branch diff against `origin/HEAD`. | Built-in. | Yes, but **it fails in RW**: it diffs against `origin/HEAD`, and RW has no `origin` remote (only `dev`/`prod`). Per the docs' error page, the fix is `git remote add origin …` + `set-head`, which clashes with RW's no-`origin` rule. The alternative is a project copy of the command, which is a `.claude/` change and so Ron's call. | Session usage. | As above. | **USE WHEN**, after Ron chooses a workaround. Until then, `claude-security`'s "scan changes" covers it. |
+| **Claude Agent SDK (Python)**: https://code.claude.com/docs/en/agent-sdk/overview (PyPI `claude-agent-sdk`) | Claude Code's agent loop as a Python library (hooks, permissions, structured output). It runs the Claude Code binary. | **0.2.189 (2026-11-25)**; repo 8.7k stars; MIT package, but use is under Anthropic's Commercial Terms. | Yes (Python). The docs point SDK users to **API-key auth**; the claude.ai-login restriction is aimed at third-party products. | API tokens. | Same as the CLI. | **SKIP for now.** `claude -p` from Python does the same job with no new dependency and can use the subscription. Revisit if the review script needs tool-approval callbacks. |
+| **claude-code-action** (GitHub Actions): https://github.com/anthropics/claude-code-action | Runs Claude Code on GitHub's runners on PR/push events; can run the `code-review` plugin with `--comment`. Auth by API key, a **subscription OAuth token** (`claude setup-token`), or OIDC federation. | **v1.0.291 (2026-11-30)**; 10.2k stars; very active. | Not local; GitHub-hosted runners. | Actions minutes (free on public repos) + tokens or subscription. | Runs where the code already is (GitHub). **The Claude GitHub App requests broad permissions** (Workflows, Repository hooks, Repository creation: write); a custom app can narrow them. | **SKIP**. RW reviews locally before anything is pushed, prod pushes deploy, and the app's permission set is wide. |
+
+_Also checked:_ **Managed Code Review** (inline PR comments on Anthropic infrastructure): **Team/Enterprise plans only**.
+**SKIP**. **`anthropics/claude-code-security-review`** Action: API key only, defaults to the retired
+`claude-opus-4-1-20250805`, "not hardened against prompt injection", last push 2026-02-11. **SKIP**.
+
+## 9. NEW: prose and terminology linting with a custom word list
+
+**The RW-specific fact that decides this section:** Vale reads **comments only** in JS source (its docs say so). The
+words people see in RW live in **string literals, template strings and JSX text**. RW's new `test/visible_text.{py,js}`
+already extracts exactly that text with the build's Babel. So there are two clean routes: lint the JS strings through
+ESLint (cspell plugin), or pipe the extractor's output into Vale via stdin. Both are local-only.
+
+| Tool | What it does | Maturity | License | Data off the PC | Windows footprint | Verdict |
+|---|---|---|---|---|---|---|
+| **cspell** + **`@cspell/eslint-plugin`**: https://github.com/streetsidesoftware/cspell | Spell checker with **forbidden words**: `flagWords`, or `!word` in a word list. The ESLint plugin's `flagWords` take **a replacement suggestion: `word:suggestion` or `word->suggestion`**, and its options choose what to check: `checkStrings`, `checkStringTemplates`, `checkJSXText`, `checkComments`, `checkIdentifiers` (so a banned word used as a variable name needn't fire). The CLI checks whole files (HTML, Markdown, JS) with `includeRegExp` to narrow. | **10.6.0 (2026-11-28)** for both; 1.7k stars; very active (pushed today). Plugin peer: ESLint 8/9/10. | MIT | None documented (README); runs offline. | Node ≥22 (plugin ≥22.18). | **USE NOW for JS strings**, inside the ESLint chokepoint: `flagWords: ["old->new", …]` from GLOSSARY.md's retiring list, with `checkIdentifiers: false, checkComments: false`. Limit: entries are **single words**. Multi-word phrases need Vale or the ESLint rule below (phrase support is UNVERIFIED). |
+| **Vale**: https://github.com/errata-ai/vale | Prose linter. **`substitution`** rules (`swap:` map with regex keys, capture groups, `ignorecase`/`matchcase`), **`existence`** rules, and **Vocabularies**: `reject.txt` (regex per line, flagged by `Vale.Avoid`), `accept.txt` (enforced casing via `Vale.Terms`). Markdown and HTML natively; code = comments only; tree-sitter **Views** can capture other syntax nodes (string-node capture is untested, UNVERIFIED); **stdin** with `--ext=.md`; `--output=JSON`. | Since 2017; **v3.29.0 (2026-11-26)**, weekly releases; 6.5k stars. | MIT | **None at lint time.** Vale's own docs: "Text leaves the machine: No". `vale sync` downloads packages/grammars only when configured. | One Go binary: `winget install -e --id errata-ai.Vale`, choco, scoop, or PyPI `vale` (downloads the same binary; PyPI is at 3.29.0.0, while npm `@vvago/vale` lags at 3.25.1). | **USE NOW for HTML/Markdown** (README, USER-GUIDE, the site pages, CHANGELOG) and **for `visible_text` output via stdin**. One `reject.txt`/substitution style generated from GLOSSARY.md is the single source. Python-friendly (PyPI pin). |
+| **ESLint `no-restricted-syntax`** (built-in rule): https://eslint.org | AST selectors with regex on `Literal`/`TemplateElement`/`JSXText`, e.g. flag any string matching `/\bpassphrase\b/i` with a custom message. Handles phrases. | Part of ESLint 10.16. | MIT | None. | Nothing new once ESLint is in. | **USE WHEN** a retiring term is a **phrase** or needs a context-specific message. The config can be generated from the glossary to keep one source. |
+
+_Also checked:_ **textlint** 16.1.4 (MIT, Node 22.12+): Markdown/text built in, HTML via a plugin last released
+2024-08. No JS string-literal support was found. **SKIP**: Vale + cspell cover RW with less setup.
+`textlint-rule-prh` (substitution dictionaries, 6.1.1) is good but needs textlint. **alex** 11.0.1: no release since
+2023-08. **SKIP**. **codespell** 2.4.3 (PyPI, GPL-2.0): typo-only, no banned-word suggestions worth the extra tool.
+**SKIP**.
 
 ---
 
 ## Sources
 
-- https://github.com/microsoft/playwright-mcp
-- https://github.com/microsoft/playwright-mcp/releases
-- https://api.github.com/repos/microsoft/playwright-mcp
-- https://github.com/microsoft/playwright-cli
-- https://api.github.com/repos/microsoft/playwright-cli
-- https://registry.npmjs.org/@playwright/cli
-- https://playwright.dev/agent-cli/skills
-- https://raw.githubusercontent.com/microsoft/playwright-cli/main/skills/playwright-cli/references/video-recording.md
-- https://github.com/microsoft/playwright/releases
-- https://playwright.dev/docs/api/class-screencast
-- https://playwright.dev/python/docs/api/class-screencast
-- https://pypi.org/pypi/playwright/json
-- https://github.com/ChromeDevTools/chrome-devtools-mcp
-- https://github.com/ChromeDevTools/chrome-devtools-mcp/releases
-- https://github.com/ChromeDevTools/chrome-devtools-mcp/blob/main/docs/tool-reference.md
-- https://api.github.com/repos/ChromeDevTools/chrome-devtools-mcp
-- https://code.claude.com/docs/en/chrome
-- https://github.com/vercel-labs/agent-browser
+Registries and GitHub API (all read 2026-12-01):
+- https://registry.npmjs.org/@playwright/cli, /@playwright/mcp, /chrome-devtools-mcp, /agent-browser, /remotion, /@remotion/cli, /axe-core, /@axe-core/playwright, /lighthouse, /@lhci/cli, /eslint, /eslint-plugin-react-hooks, /eslint-plugin-jsx-a11y, /@eslint/mcp, /@ast-grep/cli, /knip, /wrangler, /@cloudflare/vitest-pool-workers, /@cloudflare/vitest-plugin, /typescript, /typescript-language-server, /@anthropic-ai/claude-code, /@anthropic-ai/claude-agent-sdk, /alex, /textlint, /textlint-rule-prh, /textlint-plugin-html, /cspell, /@cspell/eslint-plugin, /@vvago/vale, /pa11y, /html-validate, /hyperframes
+- https://pypi.org/pypi/playwright/json, /shot-scraper/json, /faster-whisper/json, /claude-agent-sdk/json, /vale/json, /anthropic/json, /codespell/json, /proselint/json
+- https://api.github.com/repos/ (microsoft/playwright-cli, microsoft/playwright-mcp, microsoft/playwright, ChromeDevTools/chrome-devtools-mcp, vercel-labs/agent-browser, anthropics/skills, anthropics/claude-plugins-official, remotion-dev/remotion, digitalsamba/claude-code-video-toolkit, Leonxlnx/earshot, ggml-org/whisper.cpp, dequelabs/axe-core, simonw/shot-scraper, ast-grep/ast-grep, ast-grep/ast-grep-mcp, webpro-nl/knip, cloudflare/skills, cloudflare/mcp-server-cloudflare, anthropics/claude-code-action, anthropics/claude-code-security-review, anthropics/claude-agent-sdk-python, errata-ai/vale, get-alex/alex, textlint/textlint, streetsidesoftware/cspell, pa11y/pa11y, eslint/eslint, FFmpeg/FFmpeg, GoogleChrome/lighthouse, heygen-com/hyperframes), plus their `/releases` for earshot, whisper.cpp, ast-grep, vale, claude-code-action, chrome-devtools-mcp, agent-browser, playwright, playwright-cli, claude-code-video-toolkit
+- https://api.github.com/repos/anthropics/claude-plugins-official/contents/plugins and /commits; https://api.github.com/repos/anthropics/skills/contents/skills and /commits
+
+Docs, READMEs and release notes:
+- https://code.claude.com/docs/en/headless
+- https://code.claude.com/docs/en/code-review
+- https://code.claude.com/docs/en/code-review-local
+- https://code.claude.com/docs/en/ultrareview
+- https://code.claude.com/docs/en/github-actions
+- https://code.claude.com/docs/en/commands
+- https://code.claude.com/docs/en/errors.md (section "/security-review fails without origin/HEAD")
+- https://code.claude.com/docs/en/data-usage
+- https://code.claude.com/docs/en/agent-sdk/overview
+- https://platform.claude.com/docs/en/about-claude/pricing
+- https://github.com/anthropics/claude-code-security-review
+- https://raw.githubusercontent.com/anthropics/claude-plugins-official/main/plugins/{claude-security,code-review,pr-review-toolkit,security-guidance,receipts,project-artifact,typescript-lsp}/README.md
+- https://raw.githubusercontent.com/microsoft/playwright-cli/main/README.md
+- https://raw.githubusercontent.com/ChromeDevTools/chrome-devtools-mcp/main/README.md
 - https://raw.githubusercontent.com/vercel-labs/agent-browser/main/README.md
-- https://github.com/anthropics/skills
-- https://github.com/anthropics/skills/tree/main/skills
-- https://raw.githubusercontent.com/anthropics/skills/main/skills/webapp-testing/SKILL.md
-- https://github.com/anthropics/claude-plugins-official
-- https://github.com/anthropics/claude-plugins-official/tree/main/plugins
-- https://github.com/anthropics/claude-plugins-official/tree/main/plugins/typescript-lsp
-- https://github.com/anthropics/claude-plugins-official/tree/main/plugins/code-modernization
-- https://github.com/anthropics/claude-plugins-official/tree/main/plugins/security-guidance
-- https://github.com/anthropics/claude-plugins-official/tree/main/plugins/hookify
-- https://github.com/anthropics/claude-plugins-official/tree/main/plugins/claude-md-management
-- https://www.remotion.dev/docs/ai/skills
-- https://github.com/remotion-dev/remotion/blob/main/LICENSE.md
-- https://github.com/remotion-dev/remotion/releases
-- https://registry.npmjs.org/remotion/latest
+- https://raw.githubusercontent.com/Leonxlnx/earshot/main/README.md
+- https://raw.githubusercontent.com/remotion-dev/remotion/main/LICENSE.md
 - https://www.remotion.dev/docs/telemetry
-- https://www.remotion.dev/docs/install-whisper-cpp/
-- https://github.com/digitalsamba/claude-code-video-toolkit
-- https://api.github.com/repos/digitalsamba/claude-code-video-toolkit
-- https://github.com/Leonxlnx/earshot
-- https://github.com/Leonxlnx/earshot/commits/main
-- https://api.github.com/repos/Leonxlnx/earshot
-- https://github.com/ggml-org/whisper.cpp
-- https://github.com/ggml-org/whisper.cpp/releases
-- https://github.com/SYSTRAN/faster-whisper
+- https://raw.githubusercontent.com/cloudflare/skills/main/README.md
+- https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/wrangler/telemetry.md
+- https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/wrangler/CHANGELOG.md
+- https://raw.githubusercontent.com/typescript-language-server/typescript-language-server/master/CHANGELOG.md
+- https://raw.githubusercontent.com/heygen-com/hyperframes/main/README.md
 - https://ffmpeg.org/download.html
-- https://pixabay.com/service/license-summary/
-- https://freesound.org/help/faq/
-- https://github.com/dequelabs/axe-core
-- https://github.com/dequelabs/axe-core/releases
-- https://registry.npmjs.org/@axe-core/playwright/latest
-- https://github.com/GoogleChrome/lighthouse/releases
-- https://github.com/GoogleChrome/lighthouse/blob/main/docs/readme.md
-- https://developer.chrome.com/docs/lighthouse/accessibility/scoring
-- https://www.deque.com/blog/axe-devtools-for-web-now-includes-axe-mcp-server-for-earlier-fixes-and-faster-delivery/
-- https://github.com/simonw/shot-scraper
-- https://shot-scraper.datasette.io/en/stable/screenshots.html
-- https://eslint.org/docs/latest/use/mcp
-- https://eslint.org/docs/latest/rules/no-use-before-define
-- https://github.com/eslint/eslint/releases
-- https://registry.npmjs.org/eslint-plugin-react-hooks/latest
-- https://github.com/ast-grep/ast-grep-mcp
-- https://github.com/ast-grep/ast-grep/releases
-- https://github.com/webpro-nl/knip
-- https://github.com/cloudflare/skills
-- https://developers.cloudflare.com/workers/testing/vitest-integration/
-- https://github.com/cloudflare/workers-sdk/blob/main/packages/wrangler/telemetry.md
-- https://github.com/cloudflare/mcp-server-cloudflare
+- https://docs.vale.sh/formats/code
+- https://docs.vale.sh/topics/views
+- https://docs.vale.sh/topics/installation
+- https://docs.vale.sh/checks/substitution.md
+- https://docs.vale.sh/keys/vocabularies.md
+- https://docs.vale.sh/topics/cli.md
+- https://docs.vale.sh/guides/ai-review.md
+- https://cspell.org/docs/forbidden-words
+- https://cspell.org/docs/dictionaries/custom-dictionaries
+- https://cspell.org/docs/getting-started
+- https://raw.githubusercontent.com/streetsidesoftware/cspell/main/packages/cspell/README.md
+- https://raw.githubusercontent.com/streetsidesoftware/cspell/main/packages/cspell-eslint-plugin/README.md
+- https://github.com/textlint/textlint
+
+Secondary (search results, used only where marked UNVERIFIED):
+- https://dataconomy.com/2026/11/26/anthropic-adds-skills-over-mcp-to-claude-and-claude-code/
+- https://aiparabellum.com/whats-new-in-claude-code-nov-23-29/
+- https://github.com/heygen-com/hyperframes/pull/4500
+- https://github.com/heygen-com/hyperframes/pull/5490
+- https://hyperframes.heygen.com/packages/cli
+- https://github.com/bowenlabs/louise-toolkit/pull/514 (the "extract strings, then lint with Vale" pattern)
