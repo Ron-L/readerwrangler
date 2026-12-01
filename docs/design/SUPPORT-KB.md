@@ -8,10 +8,12 @@ and page implies a question; (2) **real usage** — the working-session transcri
 **any support-shaped answer lands here (facts/fixes) or in WORKFLOW-PATTERNS.md (usage
 patterns) in the same breath as answering.** The Release Checklist backstops it._
 
-_**Up to date as of 2026-11-30 (through release 7.31.4)** — all sections human-reviewed (§1–21) except 7.31.2's one
-added passage (§2, "Regenerating doesn't shut out the old key") and 7.31.4's one §19 row (a slow start when opened as
-a file). 7.31.3 combed (regenerating, "temporary copy", the bookmarklet's server): nothing to change. 7.31.4 combed
-(cloud storage, tracking, accounts, the trademark notice, opening the app as a file): the one row added.
+_**Up to date as of 2026-12-01 (through release 7.31.5)** — all sections human-reviewed (§1–21) except 7.31.2's one
+added passage (§2, "Regenerating doesn't shut out the old key"), 7.31.4's one §19 row (a slow start when opened as
+a file) and 7.31.5's §17 passages (the phone's start). 7.31.3 combed (regenerating, "temporary copy", the bookmarklet's
+server): nothing to change. 7.31.4 combed (cloud storage, tracking, accounts, the trademark notice, opening the app as a
+file): the one row added. 7.31.5 combed (the phone's start, its waiting, "Try again"): §17's older-data answer updated,
+one answer added.
 7.31.1: Import from Relay takes another computer's edit (title, author, series…) when this computer never edited that
 field; the old version 4 page is gone from the site. Comb for "version 4", "v4", "edit", "two computers", "Import from
 Relay" keeping or dropping edits: no entry described either — nothing changed.
@@ -854,9 +856,16 @@ pins included (the desktop is the ordering authority; there's no reordering on t
 The drawer (hamburger) is the sidebar's twin for jumping between sections; sections collapse;
 color spines mark Searches / Book Lists / Folders.
 
-**Why is my phone showing older data?** It shows the library as of the phone's last refresh — a
-banner nudges when the relay holds something newer; refresh to pull it. Desktop-side changes
-reach the relay shortly after you make them.
+**Why is my phone showing older data?** It opens with the copy saved on the phone and, since 7.31.5, checks the cloud
+right away while you look — a newer library replaces it on its own a few seconds later. After that, a banner nudges when
+the relay holds something newer; refresh to pull it. Desktop-side changes reach the relay shortly after you make them.
+
+**What do "Checking the cloud for updates…" and "Couldn't reach the cloud" mean?** (7.31.5) The phone shows the copy
+saved on it at once and checks the cloud in the background — that's the first note, at the top. If the cloud doesn't
+answer within 20 seconds (no signal, or a download the phone paused), it says "Couldn't reach the cloud — showing the
+copy saved on this phone." with **Check the cloud** to try again; a phone with nothing saved yet says "Couldn't reach the
+cloud." Before 7.31.5 the phone waited for the whole download first and could sit on a spinner for minutes, or for good
+(Ron's phone, 2026-12-01) — close it and open it again on an older version; update to fix it.
 
 **How do I filter on mobile?** You don't — you *pre-filter on desktop into Book Lists* and
 read the lists on the phone ("Book Lists as mobile filters", WORKFLOW-PATTERNS). Sorting

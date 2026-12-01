@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [7.31.5] - 2026-12-01
+
+### Fixed
+- **Your phone opens straight to your library.** It used to wait until it had downloaded your whole library from the
+  cloud — sometimes for minutes, and sometimes it never finished. Now it shows the copy saved on your phone at once and
+  checks the cloud while you look; if the cloud doesn't answer within 20 seconds, it says so, with **Check the cloud**
+  to try again.
+
 ## [7.31.4] - 2026-11-30
 
 ### Fixed
