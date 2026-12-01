@@ -528,6 +528,33 @@ A test that fails sometimes teaches everyone to ignore failures (Law 12: an alar
 - **Taste** — how it looks and reads.
 - **A real phone** (Android, and an iPhone — Ron has access to one) until device testing is automated.
 
+### 8.1 Testing on a real phone — what it can reach (read before writing phone test steps)
+
+_Ron, 2026-12-01 (7.31.5 post-mortem): three rounds of phone steps failed on facts the code already held. Look them up
+here, not from memory._
+
+1. **Test a phone on the dev site:** `https://ron-l.github.io/readerwranglerdev/readerwrangler.html`. It is https, the
+   sync servers allow it, and it uses the **dev** server by itself. An alpha gets there by **squashing onto main and
+   pushing main to dev** — never a branch pushed over dev's `main` (undoing that needs a force-push). Prod is
+   untouched until "push to prod".
+2. **The PC's home-network address (`http://192.168.x.x:8000`) can't test sync,** for three reasons:
+   - **Not a secure page:** the browser offers the encryption (`crypto.subtle`) and the camera (QR pairing) only on
+     https or `localhost`. Chrome's `chrome://flags` → "Insecure origins treated as secure" can list the address to get
+     both.
+   - **Not on the sync servers' allowed list** (`relay/wrangler.toml` `ALLOWED_ORIGINS`: www.amazon.com,
+     readerwrangler.com, ron-l.github.io, `http://localhost:8000`) — every request is refused ("Failed to fetch" →
+     "Couldn't reach the cloud"), flag or not.
+   - **The production server:** a local copy uses the dev server only in contributor mode (`mobile.js` ~42), which is
+     set per address.
+   It's fine for looks and layout with nothing to sync.
+3. **Check the build first:** ⋮ → **Copy diagnostics** names it ("Phone app 1.12.3-alpha.2"). Scripts are cached up to
+   10 minutes and the page's version only moves at release, so a phone can run the previous alpha for a while.
+4. **"No connection" can't be shown on a real phone:** the app keeps no offline copy of its page, so with no connection
+   a reload fails before the app starts. The "Couldn't reach the cloud" states are proven by
+   `test/ui/test_phone_start.py`. (No connection means airplane mode **and** Wi-Fi off — airplane mode can leave Wi-Fi
+   on.)
+5. **Typing an address:** Chrome may turn `http://` into `https://` when you edit it — check the start of the address.
+
 ## 9. Where it starts
 
 - **Before 2026-11-04:** five function-test files (~87 checks), each run by hand with `node test/<file>`, each with its
