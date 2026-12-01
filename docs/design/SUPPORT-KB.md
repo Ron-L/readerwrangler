@@ -8,12 +8,13 @@ and page implies a question; (2) **real usage** — the working-session transcri
 **any support-shaped answer lands here (facts/fixes) or in WORKFLOW-PATTERNS.md (usage
 patterns) in the same breath as answering.** The Release Checklist backstops it._
 
-_**Up to date as of 2026-12-01 (through release 7.31.5)** — all sections human-reviewed (§1–21) except 7.31.2's one
+_**Up to date as of 2026-12-01 (through release 7.32.0)** — all sections human-reviewed (§1–21) except 7.31.2's one
 added passage (§2, "Regenerating doesn't shut out the old key"), 7.31.4's one §19 row (a slow start when opened as
 a file) and 7.31.5's §17 passages (the phone's start). 7.31.3 combed (regenerating, "temporary copy", the bookmarklet's
 server): nothing to change. 7.31.4 combed (cloud storage, tracking, accounts, the trademark notice, opening the app as a
 file): the one row added. 7.31.5 combed (the phone's start, its waiting, "Try again"): §17's older-data answer updated,
-one answer added.
+one answer added. 7.32.0 combed (a phone as the starting point, "desktop", sending the link): one
+answer added to section 17.
 7.31.1: Import from Relay takes another computer's edit (title, author, series…) when this computer never edited that
 field; the old version 4 page is gone from the site. Comb for "version 4", "v4", "edit", "two computers", "Import from
 Relay" keeping or dropping edits: no entry described either — nothing changed.
@@ -841,6 +842,11 @@ folders, Book Lists, and Searches; it deliberately doesn't edit or organize (tha
 work). **There's nothing to install from an app store** — just open **readerwrangler.com in
 your phone's browser** (Safari or Chrome). You can then add it to your home screen so it opens
 like an app.
+
+**I found ReaderWrangler on my phone — can I start there?** (7.32) No — the setup (the bookmarklet on Amazon's page) and
+the organizing happen on a computer, in Chrome or Edge; the phone is for browsing afterwards. The home page (on a phone)
+and the phone's first screen say so, with **Send this page / link to my computer** — it opens the phone's share menu
+(or its email) with the link, so you can pick it up at the computer. We send nothing.
 
 **How do I set it up?** Relay Setup on desktop → pair your phone with the **QR code**. Your
 desktop **publishes your organized library** — books, folders, Book Lists, Searches, and order —

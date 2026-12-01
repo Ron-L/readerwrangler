@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [7.32.0] - 2026-12-01
+
+### Added
+- **On a phone, ReaderWrangler tells you where to start.** The home page and the phone's first screen now say that you
+  set up ReaderWrangler and organize your library on a computer, in Chrome or Edge — and a button sends the link to
+  your computer through your phone's share menu or your email. We send nothing ourselves.
+
+### Changed
+- **The phone's pairing screen says "computer", not "desktop":** "Already set up on your computer? Pair to bring your
+  library here."
+
 ## [7.31.5] - 2026-12-01
 
 ### Fixed
