@@ -153,7 +153,7 @@
         // Clear emergency reset timer — app code loaded successfully
         if (window._appMountTimer) { clearTimeout(window._appMountTimer); window._appMountTimer = null; }
 
-        const ORGANIZER_VERSION = "7.31.3";  // Build version for this file
+        const ORGANIZER_VERSION = "7.31.4";  // Build version for this file
         // The build line a copy of the diagnostics carries under its first line — Diagnostics' Copy and Help → Report a
         // problem… (7.29.0: one copy, so the two can't drift)
         const DIAGNOSTICS_HEADER = [`Desktop app ${ORGANIZER_VERSION} (page ${APP_VERSION})`];
@@ -12160,6 +12160,11 @@
                                     </div>
                                     <div className="text-sm text-gray-600 border-t border-gray-200 pt-4 text-left">
                                         <p>ReaderWrangler is a powerful organizer for your Kindle library. Import your library from Amazon, organize books into folders and collections, and filter by status/rating/tags.</p>
+                                    </div>
+                                    {/* 7.31.4 - the trademark notice every page carries (test/test_amazon_notice.py) */}
+                                    <div className="text-xs text-gray-500 border-t border-gray-200 pt-4">
+                                        <p>Amazon, Kindle, and Amazon Kindle are trademarks of Amazon.com, Inc.</p>
+                                        <p>ReaderWrangler™ is not affiliated with, endorsed by, or sponsored by Amazon.</p>
                                     </div>
                                 </div>
                         </Dialog>
