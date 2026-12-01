@@ -46,7 +46,7 @@ _Written by `py tools/message_codes.py` from every `rwLog.log(…)` call in the 
 | MOVE-11 | error | … | readerwrangler.js |
 | MOVE-12 | warning | … | readerwrangler.js |
 | PHONE-01 | warning | The pairing link couldn't be read — pair again from the computer | mobile.js |
-| PHONE-02 | warning | Couldn't get the library from the relay — showing what's on this phone: … | mobile.js |
+| PHONE-02 | warning | Couldn't get the library from the cloud — showing what's on this phone: … | mobile.js |
 | PHONE-03 | critical | Your library couldn't be loaded on this phone. | mobile.js |
 | PHONE-04 | warning | The scanned code isn't a ReaderWrangler pairing code | mobile.js |
 | PHONE-05 | warning | The camera couldn't start for scanning (permission refused?): … | mobile.js |

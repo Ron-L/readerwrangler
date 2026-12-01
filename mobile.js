@@ -1,7 +1,19 @@
 // mobile.js — ReaderWrangler Mobile Viewer
 // MOBILE_VERSION tracks mobile-specific iterations
-const MOBILE_VERSION = '1.12.2'; // suffix mirrors ORGANIZER_VERSION's -alpha.N in any alpha commit touching this file (Ron, 2026-08-30: invisible changes + no build marker = guaranteed mystery)
+const MOBILE_VERSION = '1.12.3-alpha.1'; // suffix mirrors ORGANIZER_VERSION's -alpha.N in any alpha commit touching this file (Ron, 2026-08-30: invisible changes + no build marker = guaranteed mystery)
 rwLog.log('info', 'BOOT', `Phone app ${MOBILE_VERSION} running (page ${APP_VERSION})`);
+
+// 1.12.3 (TODO 20261201-1205) - how long the phone waits for the cloud before saying so (a test may shorten it), and
+// the note's words while it checks (GLOSSARY: plain "cloud" in prose until the Cloud Sync rename).
+const CLOUD_CHECK_LIMIT_MS = window._rwCloudLimitMs || 20000;
+const CLOUD_CHECKING_WORDS = 'Checking the cloud for updates…';
+
+// 1.12.3 (TODO 20261201-1207) - the guest guard's record line: the same time on both copies is "the same age", never
+// "newer" (Ron's Diagnostics, 2026-12-01, showed "newer" with 3:23:25 PM on both sides).
+function keptCopyWords(payloadSavedAt, localSavedAt) {
+    const how = payloadSavedAt === localSavedAt ? "the same age as the relay's" : "it's newer than the relay's";
+    return `Kept this browser's copy — ${how} (the guest guard; relay ${payloadSavedAt ? new Date(payloadSavedAt).toLocaleString() : 'unstamped'}, here ${new Date(localSavedAt).toLocaleString()})`;
+}
 
 // v1.7.0 - Which server is this copy talking to? Derived from the page's own address, so an
 // installed app inherits the answer from wherever it was installed — which is the whole point
@@ -2527,6 +2539,11 @@ function MobileApp() {
     const [newerAvailable, setNewerAvailable] = useState(null);
     const dismissedGenRef = useRef(null);
     const lastFreshCheckRef = useRef(0);
+    // 1.12.3 (TODO 20261201-1205) - the cloud check's note: null | 'checking' | 'unreachable'. cloudRunRef numbers the
+    // checks, so only the newest one (Try again) owns the note; cloudCheckingRef keeps the freshness banner quiet meanwhile.
+    const [cloudNote, setCloudNote] = useState(null);
+    const cloudRunRef = useRef(0);
+    const cloudCheckingRef = useRef(false);
 
     // v1.7.0-alpha.24 - Freshness check: on load + every tab-return (60s dedupe), ONE KV read of
     // the device-state pointer; the gen id's prefix is its commit time, compared against the
@@ -2539,6 +2556,7 @@ function MobileApp() {
         const check = async () => {
             try {
                 if (!readSaved(RELAY_KEY, null, 'object')?.channelId || !window.RWRelay) return;
+                if (cloudCheckingRef.current) return;   // 1.12.3 - the cloud check is getting the library right now
                 if (Date.now() - lastFreshCheckRef.current < 60000) return;
                 lastFreshCheckRef.current = Date.now();
                 window.RWRelay.initFromStorage();
@@ -2584,11 +2602,10 @@ function MobileApp() {
         }
     };
 
-    const loadAllData = async () => {
-        // v6.0.0 Phase 2 - Pull device-state from relay before loading local data
-        if (readSaved(RELAY_KEY, null, 'object')?.channelId && window.RWRelay) {
-            try {
-                setLoadingMessage('Syncing with desktop...');
+    // 1.12.3 (TODO 20261201-1205, Ron's phone 2026-12-01: a start that waited 7¾ minutes on this download, and one that
+    // never finished) - the download from the cloud (v6.0.0 Phase 2), on its own: saves the cloud's copy on this phone
+    // when it's newer. Answers 'saved' | 'kept' | 'none'; throws when the cloud can't be reached.
+    const pullFromCloud = async () => {
                 window.RWRelay.initFromStorage();
                 const jsonString = await window.RWRelay.getDeviceState();
                 if (jsonString) {
@@ -2625,19 +2642,63 @@ function MobileApp() {
                             restoreOrganization(data.organization, mappedBooks.map(b => b.id), payloadSavedAt,
                                 window.RWRelay.lastDeviceStateGen ? window.RWRelay.lastDeviceStateGen() : null); // v1.7.1
                             rwLog.log('info', 'PHONE', "Saved the relay's copy on this phone");
-                        } else {
-                            rwLog.log('info', 'PHONE', `Kept this browser's copy — it's newer than the relay's (the guest guard; relay ${payloadSavedAt ? new Date(payloadSavedAt).toLocaleString() : 'unstamped'}, here ${new Date(localSavedAt).toLocaleString()})`);
+                            return 'saved';
                         }
+                        rwLog.log('info', 'PHONE', keptCopyWords(payloadSavedAt, localSavedAt));
+                        return 'kept';
                     }
-                } else {
-                    rwLog.log('info', 'PHONE', "No library on the relay yet — showing what's on this phone");
+                    return 'none';
                 }
-            } catch (err) {
-                rwLog.log('warning', 'PHONE-02', `Couldn't get the library from the relay — showing what's on this phone: ${err && err.message}`);
+                rwLog.log('info', 'PHONE', "No library on the relay yet — showing what's on this phone");
+                return 'none';
+    };
+
+    // 1.12.3 - the cloud check with its time limit. The note says "checking"; past the limit it says the cloud
+    // couldn't be reached, with Try again (the download goes on, and its library is shown if it lands later).
+    // showWhenDone: a saved library is already on screen, so show the new one when it's saved.
+    const runCloudCheck = async (showWhenDone) => {
+        const run = ++cloudRunRef.current;
+        cloudCheckingRef.current = true;
+        setCloudNote('checking');
+        // PHONE-02, said in one place: the cloud failed, or didn't answer within the limit
+        const unreachable = (why) => rwLog.log('warning', 'PHONE-02', `Couldn't get the library from the cloud — showing what's on this phone: ${why}`);
+        const pull = pullFromCloud().catch(err => { unreachable(err && err.message); return 'failed'; });
+        let timer;
+        const limit = new Promise(resolve => { timer = setTimeout(() => resolve('timeout'), CLOUD_CHECK_LIMIT_MS); });
+        const first = await Promise.race([pull, limit]);
+        clearTimeout(timer);
+        if (first === 'timeout') {
+            unreachable(`no answer in ${Math.round(CLOUD_CHECK_LIMIT_MS / 1000)} s (Try again checks again)`);
+            pull.then(late => {
+                if (late === 'saved' && run === cloudRunRef.current) showSaved().then(() => setCloudNote(null));
+            });
+        }
+        if (run !== cloudRunRef.current) return first;      // a newer check (Try again) owns the note now
+        cloudCheckingRef.current = false;
+        if (first === 'timeout' || first === 'failed') { setCloudNote('unreachable'); return first; }
+        if (first === 'saved' && showWhenDone) { await showSaved(); setNewerAvailable(null); }
+        setCloudNote(null);
+        return first;
+    };
+
+    // 1.12.3 - a phone with a saved library shows it at once and checks the cloud in the background (Law 18); a phone
+    // with nothing saved yet waits for the cloud — with the note and the time limit, never a spinner with no end.
+    const loadAllData = async () => {
+        if (readSaved(RELAY_KEY, null, 'object')?.channelId && window.RWRelay) {
+            if (readSaved(STORAGE_KEY, {}, 'object').savedAt) {
+                const loaded = await showSaved();
+                runCloudCheck(true);
+                return loaded;
             }
+            setLoadingMessage(CLOUD_CHECKING_WORDS);
+            await runCloudCheck(false);
         }
         setLoadingMessage('Loading...');
+        return showSaved();
+    };
 
+    // What's saved on this phone, onto the screen (the start's local half, before 1.12.3 inside loadAllData).
+    const showSaved = async () => {
         const loadedBooks = await loadBooksFromIndexedDB();
         setBooks(loadedBooks);
 
@@ -3076,6 +3137,26 @@ function MobileApp() {
                             </div>
                         )}
                     </div>
+                </div>
+            )}
+            {/* 1.12.3 (TODO 20261201-1205) - the cloud check's note: while it checks, and when the cloud didn't answer */}
+            {cloudNote && (
+                <div data-cloud-note role="status" style={{
+                    position: 'fixed', top: '48px', left: 0, right: 0, zIndex: 36,
+                    background: 'var(--bg-muted, #f1f5f9)', borderBottom: '1px solid var(--border-default, #e2e8f0)',
+                    padding: '8px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px',
+                    fontSize: '13px'
+                }}>
+                    <span style={{ color: 'var(--text-secondary, #475569)' }}>
+                        {cloudNote === 'checking' ? CLOUD_CHECKING_WORDS
+                            : books.length ? "Couldn't reach the cloud — showing the copy saved on this phone." : "Couldn't reach the cloud."}
+                    </span>
+                    {cloudNote === 'unreachable' && (
+                        <button onClick={() => runCloudCheck(true)} style={{
+                            background: '#4f46e5', color: '#fff', border: 'none', borderRadius: '8px',
+                            padding: '6px 12px', fontSize: '13px', whiteSpace: 'nowrap', touchAction: 'manipulation'
+                        }}>Try again</button>
+                    )}
                 </div>
             )}
             {/* v1.7.0-alpha.24 - Freshness banner (mobile twin of desktop's 📡 strip) */}
