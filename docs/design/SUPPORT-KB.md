@@ -153,7 +153,8 @@ lock out a key that got out: **Revoke credentials & wipe relay** first, then reg
 **What are my credentials?** A **Channel ID** and a **Passphrase** (File → Relay Setup). The
 Channel ID is your private channel through the Cloudflare relay; the Passphrase is the key that
 encrypts everything the fetcher and the app exchange on that channel — so the relay only ever
-holds **encrypted** data it can't decipher. Both live only in this browser. When you make a
+holds **encrypted** data it can't decipher. They live in this browser, your bookmarklets and your paired phone —
+never on the relay. When you make a
 bookmarklet, your credentials are copied into it ("baked in") so the fetcher can encrypt your
 library with your passphrase before sending it through the relay — which is why regenerating your
 credentials means dragging a fresh bookmarklet. **Since 7.25.0 the passphrase also signs every change**
@@ -162,10 +163,28 @@ devices), and the relay refuses an unsigned change once your channel has started
 Channel ID alone no longer lets anyone change or delete your cloud library. Nothing to set up: an
 existing channel switches over by itself at its next save.
 
+**I've lost my credentials — how do I get them back?** (Ron, 2026-12-01) Losing them never touches the books and
+organization in this browser. Look for a copy, in this order:
+1. **A backup file:** File → Relay Setup → **Load credentials from backup file** — it takes only the credentials from
+   the file; your library isn't touched (unlike Restore Backup, which replaces everything in this browser).
+2. **Your phone**, if it's paired: ⋮ → Sync → **▸ Show credentials** → **Copy**. Then on the computer: File → Relay
+   Setup → **Enter credentials manually**.
+3. **A copy you saved** (for example with the Copy in Relay Setup's phone pairing): File → Relay Setup → **Enter
+   credentials manually**.
+4. **Another computer or browser** where you set up ReaderWrangler: its File → Relay Setup shows them.
+5. **None of those — make new ones:** File → Relay Setup → **Regenerate credentials**, then drag a fresh bookmarklet and
+   pair your phone again. The new credentials open a new, empty cloud library: your next update from Amazon and your
+   next change fill it. The old one stays unreadable without the old credentials.
+
+If this browser's data is gone too — no backup, no copy of the credentials anywhere — your organization can't be
+recovered; your books come back with your next update from Amazon. **Lost isn't compromised:** if someone else may have
+your credentials, you still have them, so you can lock that copy out — see "Regenerating doesn't shut out the old key"
+in §2.
+
 **Do I need an Amazon account to try it? (The Demo Library.)** No — download the demo library
-(100+ classic books) from the home or Tutorials page, open ReaderWrangler, and load the file:
-on a fresh install the Welcome screen offers **Restore a backup** — choose the downloaded
-`readerwrangler-demo-library.json`. (Same path later: File → Restore Backup….) Every feature
+(100+ classic books) from the home or Tutorials page, open ReaderWrangler, and load the file with
+**File → Restore Backup…** — choose the downloaded `readerwrangler-demo-library.json`. (Until 2026-12-01 this said the
+Welcome screen offers "Restore a backup" — it doesn't; that claim was retired on 2026-11-30.) Every feature
 works on it: folders, tags, filters, Auto-Organize.
 
 **What's the Welcome screen telling me?** It appears when the app finds no books. If you're

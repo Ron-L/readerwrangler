@@ -437,7 +437,17 @@ A: If you have a backup file, restore it on the new computer (**File > Restore B
 If you don't have a backup but have your relay credentials, enter them in **File > Relay Setup** and **File > Import from Relay** to get your books back (organization will need to be rebuilt).
 
 **Q: What if I lose my relay credentials?**
-A: Just generate a new set from **File > Relay Setup**. You'll need to reinstall the bookmarklet and re-pair your phone, but your local library and organization are unaffected.
+A: Losing them never touches the books and organization in this browser. Look for a copy, in this order:
+1. **A backup file:** **File > Relay Setup > Load credentials from backup file** takes only the credentials from it — your library isn't touched.
+2. **Your phone**, if it's paired: ⋮ → Sync → **Show credentials** → **Copy**. On the computer, enter them with **File > Relay Setup > Enter credentials manually**.
+3. **A copy you saved:** enter it with **File > Relay Setup > Enter credentials manually**.
+4. **Another computer or browser** where you set up ReaderWrangler: its **File > Relay Setup** shows them.
+5. **None of those?** Make new ones with **File > Relay Setup > Regenerate credentials**, then drag a fresh bookmarklet and pair your phone again. Your cloud library starts empty; your next update from Amazon and your next change fill it.
+
+If someone else may have your credentials, they're not lost but *compromised* — see the next question.
+
+**Q: What if someone else may have my credentials?**
+A: Lock that copy out: **File > Relay Setup > Revoke credentials & wipe relay** first, then **Regenerate credentials**, drag a fresh bookmarklet and pair your phone again. Making new credentials alone leaves the old ones working for whoever has them.
 
 **Q: What if I accidentally reset the app?**
 A: If you have a backup file, restore it. Otherwise, set up the relay again and re-import from Amazon — your books are still on Amazon, so you'll get them back. Your organization would need to be rebuilt unless you have a backup.
