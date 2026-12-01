@@ -1,7 +1,19 @@
 // mobile.js — ReaderWrangler Mobile Viewer
 // MOBILE_VERSION tracks mobile-specific iterations
-var MOBILE_VERSION = '1.12.2'; // suffix mirrors ORGANIZER_VERSION's -alpha.N in any alpha commit touching this file (Ron, 2026-08-30: invisible changes + no build marker = guaranteed mystery)
+var MOBILE_VERSION = '1.12.3-alpha.1'; // suffix mirrors ORGANIZER_VERSION's -alpha.N in any alpha commit touching this file (Ron, 2026-08-30: invisible changes + no build marker = guaranteed mystery)
 rwLog.log('info', 'BOOT', `Phone app ${MOBILE_VERSION} running (page ${APP_VERSION})`);
+
+// 1.12.3 (TODO 20261201-1205) - how long the phone waits for the cloud before saying so (a test may shorten it), and
+// the note's words while it checks (GLOSSARY: plain "cloud" in prose until the Cloud Sync rename).
+var CLOUD_CHECK_LIMIT_MS = window._rwCloudLimitMs || 20000;
+var CLOUD_CHECKING_WORDS = 'Checking the cloud for updates…';
+
+// 1.12.3 (TODO 20261201-1207) - the guest guard's record line: the same time on both copies is "the same age", never
+// "newer" (Ron's Diagnostics, 2026-12-01, showed "newer" with 3:23:25 PM on both sides).
+function keptCopyWords(payloadSavedAt, localSavedAt) {
+  var how = payloadSavedAt === localSavedAt ? "the same age as the relay's" : "it's newer than the relay's";
+  return `Kept this browser's copy — ${how} (the guest guard; relay ${payloadSavedAt ? new Date(payloadSavedAt).toLocaleString() : 'unstamped'}, here ${new Date(localSavedAt).toLocaleString()})`;
+}
 
 // v1.7.0 - Which server is this copy talking to? Derived from the page's own address, so an
 // installed app inherits the answer from wherever it was installed — which is the whole point
@@ -2527,6 +2539,11 @@ function MobileApp() {
   var [newerAvailable, setNewerAvailable] = useState(null);
   var dismissedGenRef = useRef(null);
   var lastFreshCheckRef = useRef(0);
+  // 1.12.3 (TODO 20261201-1205) - the cloud check's note: null | 'checking' | 'unreachable'. cloudRunRef numbers the
+  // checks, so only the newest one (Try again) owns the note; cloudCheckingRef keeps the freshness banner quiet meanwhile.
+  var [cloudNote, setCloudNote] = useState(null);
+  var cloudRunRef = useRef(0);
+  var cloudCheckingRef = useRef(false);
 
   // v1.7.0-alpha.24 - Freshness check: on load + every tab-return (60s dedupe), ONE KV read of
   // the device-state pointer; the gen id's prefix is its commit time, compared against the
@@ -2539,6 +2556,7 @@ function MobileApp() {
     var check = async () => {
       try {
         if (!readSaved(RELAY_KEY, null, 'object')?.channelId || !window.RWRelay) return;
+        if (cloudCheckingRef.current) return; // 1.12.3 - the cloud check is getting the library right now
         if (Date.now() - lastFreshCheckRef.current < 60000) return;
         lastFreshCheckRef.current = Date.now();
         window.RWRelay.initFromStorage();
@@ -2584,60 +2602,103 @@ function MobileApp() {
     }
   };
 
-  var loadAllData = async () => {
-    // v6.0.0 Phase 2 - Pull device-state from relay before loading local data
-    if (readSaved(RELAY_KEY, null, 'object')?.channelId && window.RWRelay) {
-      try {
-        setLoadingMessage('Syncing with desktop...');
-        window.RWRelay.initFromStorage();
-        var jsonString = await window.RWRelay.getDeviceState();
-        if (jsonString) {
-          var data = JSON.parse(jsonString);
-          if (data.isBackup && data.books?.items?.length) {
-            rwLog.log('info', 'PHONE', `Got the library from the relay: ${data.books.items.length} books`);
-            setLoadingMessage(`Loading ${data.books.items.length.toLocaleString()} books...`);
-            // v1.9.0 (one-table 7.17.0) - deserialize wire items through the shared unpacker
-            // (bookFields.js), with mobile safe-defaults so rendering never hits undefined.
-            var mappedBooks = data.books.items.map((item) => unpackBook(item, { safeDefaults: true }));
-            // v6.12.0 Phase 8b - Read Status + Collections ride in a separate collections section
-            // (set together on the Kindle), keyed by asin. They're NOT on the book wire item, so
-            // unpackBook doesn't set them — default them for EVERY book (READ badge / collection
-            // count / Search matcher / filters all read these), then override from the section.
-            var collById = {};
-            (data.collections?.items || []).forEach((c) => {collById[c.asin] = c;});
-            mappedBooks.forEach((b) => {
-              var c = collById[b.asin];
-              b.readStatus = c && c.readStatus || 'UNKNOWN';
-              b.collections = c && c.collections || [];
-            });
-            // v1.7.0-alpha.6 - Guest guard (MULTI-INSTANCE.md §3): cache the payload (org keys
-            // AND IndexedDB books — gated together) only when it's NEWER than this browser's
-            // own organization blob. Phone: mobile is the only resident, a fresh push always
-            // wins — unchanged. Dev machine sharing the address with desktop: local truth is
-            // newer, the write would clobber it (the folder-order scrambler). Mobile renders
-            // from the cache either way, so a skip DISPLAYS the fresher local data.
-            // Transition: unstamped payload (pre-alpha.6 push) = stamp 0 → never overwrites an
-            // existing blob; a truly empty universe (new phone pairing) accepts it anyway.
-            var localSavedAt = readSaved(STORAGE_KEY, {}, 'object').savedAt || 0;
-            var payloadSavedAt = data.organization?.savedAt || 0;
-            if (payloadSavedAt > localSavedAt || !localSavedAt) {
-              await saveBooksToIndexedDB(mappedBooks, false);
-              restoreOrganization(data.organization, mappedBooks.map((b) => b.id), payloadSavedAt,
-              window.RWRelay.lastDeviceStateGen ? window.RWRelay.lastDeviceStateGen() : null); // v1.7.1
-              rwLog.log('info', 'PHONE', "Saved the relay's copy on this phone");
-            } else {
-              rwLog.log('info', 'PHONE', `Kept this browser's copy — it's newer than the relay's (the guest guard; relay ${payloadSavedAt ? new Date(payloadSavedAt).toLocaleString() : 'unstamped'}, here ${new Date(localSavedAt).toLocaleString()})`);
-            }
-          }
-        } else {
-          rwLog.log('info', 'PHONE', "No library on the relay yet — showing what's on this phone");
+  // 1.12.3 (TODO 20261201-1205, Ron's phone 2026-12-01: a start that waited 7¾ minutes on this download, and one that
+  // never finished) - the download from the cloud (v6.0.0 Phase 2), on its own: saves the cloud's copy on this phone
+  // when it's newer. Answers 'saved' | 'kept' | 'none'; throws when the cloud can't be reached.
+  var pullFromCloud = async () => {
+    window.RWRelay.initFromStorage();
+    var jsonString = await window.RWRelay.getDeviceState();
+    if (jsonString) {
+      var data = JSON.parse(jsonString);
+      if (data.isBackup && data.books?.items?.length) {
+        rwLog.log('info', 'PHONE', `Got the library from the relay: ${data.books.items.length} books`);
+        setLoadingMessage(`Loading ${data.books.items.length.toLocaleString()} books...`);
+        // v1.9.0 (one-table 7.17.0) - deserialize wire items through the shared unpacker
+        // (bookFields.js), with mobile safe-defaults so rendering never hits undefined.
+        var mappedBooks = data.books.items.map((item) => unpackBook(item, { safeDefaults: true }));
+        // v6.12.0 Phase 8b - Read Status + Collections ride in a separate collections section
+        // (set together on the Kindle), keyed by asin. They're NOT on the book wire item, so
+        // unpackBook doesn't set them — default them for EVERY book (READ badge / collection
+        // count / Search matcher / filters all read these), then override from the section.
+        var collById = {};
+        (data.collections?.items || []).forEach((c) => {collById[c.asin] = c;});
+        mappedBooks.forEach((b) => {
+          var c = collById[b.asin];
+          b.readStatus = c && c.readStatus || 'UNKNOWN';
+          b.collections = c && c.collections || [];
+        });
+        // v1.7.0-alpha.6 - Guest guard (MULTI-INSTANCE.md §3): cache the payload (org keys
+        // AND IndexedDB books — gated together) only when it's NEWER than this browser's
+        // own organization blob. Phone: mobile is the only resident, a fresh push always
+        // wins — unchanged. Dev machine sharing the address with desktop: local truth is
+        // newer, the write would clobber it (the folder-order scrambler). Mobile renders
+        // from the cache either way, so a skip DISPLAYS the fresher local data.
+        // Transition: unstamped payload (pre-alpha.6 push) = stamp 0 → never overwrites an
+        // existing blob; a truly empty universe (new phone pairing) accepts it anyway.
+        var localSavedAt = readSaved(STORAGE_KEY, {}, 'object').savedAt || 0;
+        var payloadSavedAt = data.organization?.savedAt || 0;
+        if (payloadSavedAt > localSavedAt || !localSavedAt) {
+          await saveBooksToIndexedDB(mappedBooks, false);
+          restoreOrganization(data.organization, mappedBooks.map((b) => b.id), payloadSavedAt,
+          window.RWRelay.lastDeviceStateGen ? window.RWRelay.lastDeviceStateGen() : null); // v1.7.1
+          rwLog.log('info', 'PHONE', "Saved the relay's copy on this phone");
+          return 'saved';
         }
-      } catch (err) {
-        rwLog.log('warning', 'PHONE-02', `Couldn't get the library from the relay — showing what's on this phone: ${err && err.message}`);
+        rwLog.log('info', 'PHONE', keptCopyWords(payloadSavedAt, localSavedAt));
+        return 'kept';
       }
+      return 'none';
+    }
+    rwLog.log('info', 'PHONE', "No library on the relay yet — showing what's on this phone");
+    return 'none';
+  };
+
+  // 1.12.3 - the cloud check with its time limit. The note says "checking"; past the limit it says the cloud
+  // couldn't be reached, with Try again (the download goes on, and its library is shown if it lands later).
+  // showWhenDone: a saved library is already on screen, so show the new one when it's saved.
+  var runCloudCheck = async (showWhenDone) => {
+    var run = ++cloudRunRef.current;
+    cloudCheckingRef.current = true;
+    setCloudNote('checking');
+    // PHONE-02, said in one place: the cloud failed, or didn't answer within the limit
+    var unreachable = (why) => rwLog.log('warning', 'PHONE-02', `Couldn't get the library from the cloud — showing what's on this phone: ${why}`);
+    var pull = pullFromCloud().catch((err) => {unreachable(err && err.message);return 'failed';});
+    var timer;
+    var limit = new Promise((resolve) => {timer = setTimeout(() => resolve('timeout'), CLOUD_CHECK_LIMIT_MS);});
+    var first = await Promise.race([pull, limit]);
+    clearTimeout(timer);
+    if (first === 'timeout') {
+      unreachable(`no answer in ${Math.round(CLOUD_CHECK_LIMIT_MS / 1000)} s (Try again checks again)`);
+      pull.then((late) => {
+        if (late === 'saved' && run === cloudRunRef.current) showSaved().then(() => setCloudNote(null));
+      });
+    }
+    if (run !== cloudRunRef.current) return first; // a newer check (Try again) owns the note now
+    cloudCheckingRef.current = false;
+    if (first === 'timeout' || first === 'failed') {setCloudNote('unreachable');return first;}
+    if (first === 'saved' && showWhenDone) {await showSaved();setNewerAvailable(null);}
+    setCloudNote(null);
+    return first;
+  };
+
+  // 1.12.3 - a phone with a saved library shows it at once and checks the cloud in the background (Law 18); a phone
+  // with nothing saved yet waits for the cloud — with the note and the time limit, never a spinner with no end.
+  var loadAllData = async () => {
+    if (readSaved(RELAY_KEY, null, 'object')?.channelId && window.RWRelay) {
+      if (readSaved(STORAGE_KEY, {}, 'object').savedAt) {
+        var loaded = await showSaved();
+        runCloudCheck(true);
+        return loaded;
+      }
+      setLoadingMessage(CLOUD_CHECKING_WORDS);
+      await runCloudCheck(false);
     }
     setLoadingMessage('Loading...');
+    return showSaved();
+  };
 
+  // What's saved on this phone, onto the screen (the start's local half, before 1.12.3 inside loadAllData).
+  var showSaved = async () => {
     var loadedBooks = await loadBooksFromIndexedDB();
     setBooks(loadedBooks);
 
@@ -3076,6 +3137,26 @@ function MobileApp() {
     )
 
     )
+    ),
+
+
+    cloudNote && /*#__PURE__*/
+    React.createElement("div", { "data-cloud-note": true, role: "status", style: {
+        position: 'fixed', top: '48px', left: 0, right: 0, zIndex: 36,
+        background: 'var(--bg-muted, #f1f5f9)', borderBottom: '1px solid var(--border-default, #e2e8f0)',
+        padding: '8px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px',
+        fontSize: '13px'
+      } }, /*#__PURE__*/
+    React.createElement("span", { style: { color: 'var(--text-secondary, #475569)' } },
+    cloudNote === 'checking' ? CLOUD_CHECKING_WORDS :
+    books.length ? "Couldn't reach the cloud — showing the copy saved on this phone." : "Couldn't reach the cloud."
+    ),
+    cloudNote === 'unreachable' && /*#__PURE__*/
+    React.createElement("button", { onClick: () => runCloudCheck(true), style: {
+        background: '#4f46e5', color: '#fff', border: 'none', borderRadius: '8px',
+        padding: '6px 12px', fontSize: '13px', whiteSpace: 'nowrap', touchAction: 'manipulation'
+      } }, "Try again")
+
     ),
 
 
