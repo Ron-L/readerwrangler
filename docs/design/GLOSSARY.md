@@ -58,6 +58,7 @@ browser", "temporary copy", "relay", "never leaves your device" for the library)
 | **Inbox · Trash** | Landmarks: new books arrive in the Inbox; deleted books wait in the Trash. | Decided |
 | **Demo Library** | The ready-made library of 100+ books anyone can download and open with File → Restore Backup… to look around before setting up. **Not "sample library"** — "Sample" is Amazon's word for a Kindle sample, and the app shows it as an ownership type. | Decided (Ron, 2026-11-30, outside review 4) |
 | **No sign-up** | What we promise: no account **with us** — no email, no password, no registration. Not "no account": people do need their Amazon account. | Decided (Ron, 2026-11-30: "perfect") |
+| **computer** | Where you set up and organize: a machine whose screen is big enough for ReaderWrangler's full view, with Chrome or Edge (for the bookmarklet). A **phone** is for browsing your library. The real line is big screen vs. small screen, but people don't say that — so say "computer", and let the sentence carry the why ("set up and organized on a computer… on your phone, to browse"). **Not "PC"** (reads as Windows-only — Mac owners think it isn't for them) and **not "desktop"** (reads as a tower, not a laptop) — both in "Words users never see". | Decided (Ron, 2026-12-01, outside review 4 item 3) |
 | **Tags** | Your own labels in ReaderWrangler. | Decided |
 | **Amazon tags** | Amazon's genre tags for a book ("Magical Realism", "Spine-Chilling Horror") — always prefixed "Amazon" so they're never confused with your tags. | Decided 2026-11-03 |
 | **Collections** | Your Kindle collections, brought in from Amazon (edited on your Kindle / Amazon, not in the app). | Decided |
@@ -86,4 +87,6 @@ stay true if the writers change (the phone may edit one day)._
 
 Relay · Credentials · Channel ID · Passphrase (until the rename ships, they're still on screen) · "Sync now" ·
 "Import/Export" for backups · IndexedDB · JSON · localStorage · tombstone · mailbox · storage bucket · "your cloud copy"
-(now "your cloud library", 2026-11-23).
+(now "your cloud library", 2026-11-23) · **PC** and **desktop** for the machine — say "computer" (Ron, 2026-12-01; on
+2026-12-01 "desktop" was on screen 47 times — USER-GUIDE, the phone view, the app page, README — and "PC" once, in
+SECURITY.md: both start as Retiring words in the anti-glossary).
