@@ -721,7 +721,10 @@ This failure has recurred often (48 drifted sentences; Law 5's history), so it p
 
 **Decided** (Ron, 2026-11-29):
 1. **Retired claims are searched, not remembered.** A fix to a false sentence adds its claim to
-   `test/test_retired_claims.py` (built in 7.31.3 — every shipped file searched; it found the five sites). When the
+   `test/test_retired_claims.py` (built in 7.31.3 — every shipped file searched; it found the five sites). **Found, not
+   fixed, is the moment** (Ron, 2026-11-30, after "no cloud storage, no tracking" waited ten days in this TODO — 7.31.4
+   post-mortem): a false claim goes into the test the moment it's found, so the test fails until every sentence saying
+   it is fixed — it can't be parked; filing becomes fixing. When the
    Cloud Sync rename's **retired-words commit check** is built, it holds **claims as well as words**, and this list
    moves into it.
 2. **Every post-mortem answers "Rules that existed but didn't fire — and the mechanism that would have made them

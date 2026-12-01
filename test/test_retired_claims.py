@@ -8,6 +8,8 @@
 # place that said the same. And since "the cloud is a server, not a relay" (2026-11-29), its copy isn't "temporary".
 # A wording fix adds its false claim here, so every shipped file is searched — by this test, not by memory. Until the
 # planned "retired words" commit check (Cloud Sync rename) also holds claims, this list is where they live.
+# 2026-11-30 (Ron, 7.31.4 post-mortem): a claim goes in the moment it's FOUND, not when it's fixed — "no cloud storage,
+# no tracking" waited ten days in the TODO. The test then fails until every sentence saying it is fixed: filing is fixing.
 import os
 import re
 import subprocess
