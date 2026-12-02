@@ -681,14 +681,15 @@ class App:
             return { runId: res.runId, parts: res.seqCount };
         }""", items)
 
-    def import_from_relay(self):
-        """File → Import from Relay through the real menu; returns the finished dialog's text and closes it."""
+    def import_from_relay(self, choose=None):
+        """File → Import from Relay through the real menu; returns the finished dialog's text and closes it — with its
+        main button (OK; "Look around first" after a first import, 7.33.2), or the button named `choose`."""
         self.menu("File", "Import from Relay").click()
-        # The progress box (readerwrangler.js showProgressDialog) gains its OK button only when the import has finished.
-        ok = self.page.locator(".rw-imperative-overlay").get_by_role("button", name="OK", exact=True)
+        # The progress box (readerwrangler.js progressBox) gains its main button only when the import has finished.
+        ok = self.page.locator(".rw-imperative-overlay [data-progress-ok]")
         ok.wait_for(timeout=120_000)
         text = ok.locator("xpath=ancestor::div[contains(@class, 'rw-imperative-overlay')]").inner_text()
-        ok.click()
+        (self.page.locator(".rw-imperative-overlay").get_by_role("button", name=choose) if choose else ok).click()
         return text
 
     # --- reaching things the way a person would (PRINCIPLES Law 8, from the utilities project's Law 21) -------------

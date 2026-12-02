@@ -9,6 +9,7 @@
 # Inbox and logs a repair on every normal Import. Written to fail before the fix (Ron's rule: a bug fix starts with a
 # failing test). IMPORT-006 runs first, while the channel is still empty; IMPORT-007 is the task's part 2.
 import os
+import re
 import sys
 import time
 
@@ -137,7 +138,10 @@ with App(relay=True) as app:
     def first_import_fills_inbox():
         app.upload_fetch(FIRST_BOOKS)
         text = app.import_from_relay()
-        check("2 books imported" in text, "the Import's report: " + text)
+        # 7.33.2 (outside review 4 item 5): the first import hands over the next step
+        check("2 books are in your Inbox." in text, "the Import's report: " + text)
+        check("Auto-Organize by author and series…" in text and "Look around first" in text,
+              "the first import's box should offer Auto-Organize and Look around first: " + text)
         got = {k: app.left_count(k) for k in ("All Books", "Inbox")}
         check(got == {"All Books": 2, "Inbox": 2}, f"left pane {got} — expected both books in All Books and the Inbox")
         check(not app.console_matching(REPAIR), "a repair was reported: " + str(app.console_matching(REPAIR)))
@@ -170,5 +174,30 @@ with App(relay=True) as app:
              delete s.organization; localStorage.setItem('readerwrangler-state', JSON.stringify(s)); }""",
              lambda lines: check(any("No saved organization" in x for x in lines),
                                  "the Import found a saved organization — it didn't take the no-organization path")))
+
+# 7.33.2 (outside review 4 item 5; Ron 2026-12-02): a newcomer's first minutes — no red before they've done anything,
+# the first import's box hands over Auto-Organize, and Collections not brought in yet aren't "Must act" (they're optional).
+def data_status(app):
+    app.page.get_by_role("button", name=re.compile(r"^\s*File")).first.click()
+    line = app.page.get_by_text(re.compile(r"Data Status:")).first
+    line.wait_for(timeout=30_000)
+    text = line.inner_text()
+    app.page.keyboard.press("Escape")
+    return text
+
+with App(relay=True) as app:
+    def first_minutes():
+        before = data_status(app)
+        check("No books yet" in before and "🔴" not in before and "Must act" not in before,
+              f"an empty app should say 'No books yet', not red: {before!r}")
+        app.upload_fetch(FIRST_BOOKS)
+        app.import_from_relay(choose="Auto-Organize by author and series…")
+        app.page.locator("#modal-wizard").wait_for(timeout=30_000)
+        app.page.keyboard.press("Escape")
+        after = data_status(app)
+        check("No Collections yet" in after and "🔴" not in after and "Must act" not in after,
+              f"a fresh library with no Collections should say 'No Collections yet', not red: {after!r}")
+    test("IMPORT-011", "a newcomer's first minutes: 'No books yet' (not red), the first import's Auto-Organize button "
+         "opens Auto-Organize, then 'No Collections yet' (not red)", first_minutes)
 
 done()
