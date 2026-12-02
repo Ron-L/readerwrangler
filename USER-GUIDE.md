@@ -249,6 +249,8 @@ Keep backups in cloud storage (Google Drive, Dropbox, OneDrive) for safekeeping.
 
 ## Keyboard Shortcuts
 
+On a Mac, use **⌘ (Command)** wherever this says **Ctrl** — the app shows ⌘ itself.
+
 ### Selection & Clipboard
 
 | Shortcut | Action |

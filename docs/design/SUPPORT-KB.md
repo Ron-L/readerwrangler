@@ -8,14 +8,15 @@ and page implies a question; (2) **real usage** — the working-session transcri
 **any support-shaped answer lands here (facts/fixes) or in WORKFLOW-PATTERNS.md (usage
 patterns) in the same breath as answering.** The Release Checklist backstops it._
 
-_**Up to date as of 2026-12-02 (through release 7.33.0)** — all sections human-reviewed (§1–21) except 7.31.2's one
+_**Up to date as of 2026-12-02 (through release 7.33.1)** — all sections human-reviewed (§1–21) except 7.31.2's one
 added passage (§2, "Regenerating doesn't shut out the old key"), 7.31.4's one §19 row (a slow start when opened as
 a file) and 7.31.5's §17 passages (the phone's start). 7.31.3 combed (regenerating, "temporary copy", the bookmarklet's
 server): nothing to change. 7.31.4 combed (cloud storage, tracking, accounts, the trademark notice, opening the app as a
 file): the one row added. 7.31.5 combed (the phone's start, its waiting, "Try again"): §17's older-data answer updated,
 one answer added. 7.32.0 combed (a phone as the starting point, "desktop", sending the link): one
 answer added to section 17. 7.33.0 combed (Desktop Mode, phone width, the view choice): nothing
-described the old switch; one answer added to section 17.
+described the old switch; one answer added to section 17. 7.33.1 combed (Ctrl/⌘, the tab that stayed open,
+themes): section 18's Mac line updated, one answer added to section 14.
 7.31.1: Import from Relay takes another computer's edit (title, author, series…) when this computer never edited that
 field; the old version 4 page is gone from the site. Comb for "version 4", "v4", "edit", "two computers", "Import from
 Relay" keeping or dropping edits: no entry described either — nothing changed.
@@ -697,6 +698,10 @@ your credentials — so the relay only ever holds encrypted data, and only *your
 read it. A fetch brings in each book's title, author, series, cover, format, current & list price,
 description, ratings & reviews, genres, and publication date.
 
+**I fetched in another tab and came back — nothing happened?** (7.33.1) Fixed: coming back to the ReaderWrangler tab
+checks for waiting books at once and shows the "New library data available" bar. Before 7.33.1 a tab where the key had
+just been made never checked until it was reloaded — reload, or use File → Import from Relay.
+
 **Two Amazon pages, one bookmarklet.** Your library comes from amazon.com/yourbooks — run the
 bookmarklet there and choose **Download Library**. Your Kindle Collections (and read status) live on a
 different page, Manage Your Content & Devices (amazon.com/hz/mycd/digital-console) — run the same
@@ -914,7 +919,8 @@ app and open it again — your library on the computer isn't affected.
 ReaderWrangler uses the **standard shortcuts your operating system already knows** — the same
 Ctrl+Z, Ctrl+C, and so on you use everywhere else — so there's little RW-specific to memorize; it
 just recognizes them. On a **Mac**, use **⌘ (Command)** wherever the table shows **Ctrl** — RW
-accepts both.
+accepts both, and since 7.33.1 the app itself shows ⌘ on a Mac (Help → Keyboard Shortcuts, the right-click menus,
+the setup's "Show your bookmarks bar (⌘+Shift+B)").
 
 The app's own list: Help → **Keyboard Shortcuts**. The core set:
 

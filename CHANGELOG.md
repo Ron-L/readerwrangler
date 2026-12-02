@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [7.33.1] - 2026-12-02
+
+### Fixed
+- **Fetched in another tab? Coming back now brings your books.** If you made your key and then used Amazon in another
+  tab, coming back to ReaderWrangler showed nothing until you reloaded; now the "New library data available" bar
+  appears right away.
+- **Readable in every theme:** the home page's "Launch ReaderWrangler" and "Download Demo Library" buttons were blank
+  in dark and high-contrast themes, and Relay Setup's open step had an invisible title in dark.
+- **On a Mac, ReaderWrangler shows ⌘ instead of Ctrl** — in Help → Keyboard Shortcuts, the right-click menus, and the
+  setup's "Show your bookmarks bar (⌘+Shift+B)".
+- **The home and Tutorials pages no longer say your books just pass through to your browser** or that "everything
+  stays on your device": they're encrypted before they leave Amazon's page, and stored in your cloud library.
+
 ## [7.33.0] - 2026-12-02
 
 ### Changed
