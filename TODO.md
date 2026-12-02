@@ -602,6 +602,11 @@ before fetching the library. Outside review 3, ranked item 3 (one of its two sil
 2. **Say it in the Import's message:** how many books the cloud didn't have (kept).
 3. No question needed. **Before launch, and before "make a new key"** ships (it makes the case ordinary).
 4. Test first: an Import whose Fetched Copy lacks an owned book keeps it, its fields and its folder places.
+5. **And a browser holding the Demo Library** (outside review 4, §2.5 item 7 — "not filed in either task"; Ron,
+   2026-12-02): once Import keeps the books the incoming set lacks, someone who looked at the demo and then set up for
+   real would get the demo's books mixed into their own library as if they owned them. The demo must be marked as the
+   demo and cleared when real setup begins — or the person told plainly to start fresh (the public demo library task,
+   "a clear way to leave the demo"). One more test case: an Import into a browser holding the demo.
 
 #### The "Something went wrong" screen: when the app didn't load, say so — never recommend a reset
 <!-- id 20261125-1431 -->
@@ -2779,6 +2784,24 @@ library.
    (2026-11-04): fair use as he sees it, and he accepts the risk of a cease-and-desist; listed for outside review 1 so
    it sees the whole picture.
 - **Built before "Screen capture pass…"** (just below), which records with it.
+
+**From outside review 4, item 8** (`.private/OUTSIDE-REVIEW-NEWCOMER-REPORT.md` §2.5 and §2.2 item 8; filed by Ron,
+2026-12-02 — nothing decided yet beyond the first point):
+1. ✅ **No maker's window sizes in the published file** — done 2026-12-02 (`test/test_demo_library.py`: no left-pane
+   width, cover size or column widths; cover view and sort orders kept; no key). The new file must pass the same test.
+2. **The Demo Library in one click, before any setup:** today it's four steps (download, open the app — leaving the
+   page with the instructions — find File → Restore Backup…, find the file). The app could fetch its own demo from its
+   own site into the same Restore path: one link on the landing page, and a second button on the Welcome screen,
+   "Look around with the Demo Library". Ron's question first (the report's question 11): may it load in one click inside
+   the app?
+3. **A clear way to leave the demo and start with your own books** (the report's "way out"): a line across the top,
+   "Demo Library — Set up with my own Kindle library", that clears it — or a plain instruction to use Reset App. Ron's
+   call; it also decides what the Import fix does with demo books ("Import from Relay keeps the books…", item 5).
+4. **The demo marked as the demo**, so the app can treat it as one: no "Set up cloud sync to keep your library in sync"
+   in its Restore box; no red "Obsolete" for its old fetch date.
+5. **A demo that organizes cleanly** — today Auto-Organize leaves three "Miscellaneous" folders and co-author folders
+   ("Larry Niven, Jerry Pournelle") beside "Larry Niven": true to the data, odd as a first impression. The best-seller
+   lists above are the chance to choose books that show the feature at its best.
 
 #### Screen capture pass: the sizzle reel, the landing page's before / after, README's old video
 <!-- id 20261014-1030bc; merged 20261014-1030al -->
