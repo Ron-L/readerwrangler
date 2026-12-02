@@ -42,6 +42,7 @@
       - [Relay worker: one release of changes (backup alerter, clearer daily email, strict ID check)](#relay-worker-one-release-of-changes-backup-alerter-clearer-daily-email-strict-id-check)
       - [Cloud Sync: rename Relay, show one Cloud Sync Key, and 'make a new key' retires the old one](#cloud-sync-rename-relay-show-one-cloud-sync-key-and-make-a-new-key-retires-the-old-one)
         - [An anti-glossary: the words we don't show people, kept in a list and enforced at every commit](#an-anti-glossary-the-words-we-dont-show-people-kept-in-a-list-and-enforced-at-every-commit)
+        - [The Welcome screen and the setup window, redesigned in the rename's one pass (outside review 4, item 7)](#the-welcome-screen-and-the-setup-window-redesigned-in-the-renames-one-pass-outside-review-4-item-7)
         - [Relay Setup: smoother sections and clearer Esc / Help behavior](#relay-setup-smoother-sections-and-clearer-esc--help-behavior)
         - [Relay Setup: disconnect, or reset credentials](#relay-setup-disconnect-or-reset-credentials)
       - [Reset App: one honest message in all four places (what's cleared, what's kept, how to come back)](#reset-app-one-honest-message-in-all-four-places-whats-cleared-whats-kept-how-to-come-back)
@@ -2009,6 +2010,30 @@ visible list that a commit check reads does, and adding a word to it takes secon
    CHANGELOG's history, post-mortems, design notes and tests. The exclusions live in the same file, also visible.
 4. **A commit check** (git-hooks/, like the others; tests first) reads the file — and refuses a malformed row, so the
    list can't silently stop working.
+
+##### The Welcome screen and the setup window, redesigned in the rename's one pass (outside review 4, item 7)
+<!-- id 20261202-1540 -->
+
+_Why it matters:_ The newcomer report's stage 2 (`.private/OUTSIDE-REVIEW-NEWCOMER-REPORT.md` §2.2, the "cheapest
+changes" list): thirteen lines to read on the Welcome screen, the one thing to click is the faintest, rows that close
+on their own, three ways to make "credentials", and a "Done" button that isn't the end. A stranger meets four new ideas
+at once (a key, a bookmarklet, a bookmarks bar, an import). Filed, not built (Ron, 2026-12-02): the Cloud Sync rename
+rebuilds this window around the one Cloud Sync Key anyway — design both together, one pass, not two.
+
+**The report's proposals — to design with Ron (nothing decided yet)**
+1. **Make the key for them.** One real button on the Welcome screen opens setup straight at the bookmarklet; the
+   three-way choice shrinks to one quiet line, "Already have a Cloud Sync Key? Enter it." (Making a key touches no
+   server today; when the "are you human" check ships — "Relay worker…", item 11 — this click is where it opens.) The
+   least version: open the right row by itself; the bottom button says "Next: the bookmarklet" until row 2 is opened.
+2. **"Open my Amazon library"** — an ordinary button in the setup window (a link in a new tab) with one instruction:
+   "There, click ReaderWrangler on your bookmarks bar." Removes the first bookmarklet click and "Go to Amazon Library
+   Page". (Fits the decided rule that the bookmarklet works only on Amazon's pages and ours; needs the tab that stays
+   open to notice the books — done in 7.33.1.)
+3. **The rows in order; the bookmarks bar first** (how to show it — with ⌘ on a Mac, 7.33.1); **a new short picture**
+   (the setup animation teaches yesterday's screen — the screen capture pass); **the three sentences about trust**
+   up front ("They are NOT your Amazon password" is the best sentence and appears only after row 1 opens).
+4. Related, decided elsewhere: the phone out of first-run setup (offer pairing after the first import — report item 7
+   of §2.2's list); the first import's next step (done, 7.33.2).
 
 ##### Relay Setup: smoother sections and clearer Esc / Help behavior
 <!-- id 20260928-0000a -->
