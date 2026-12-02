@@ -234,45 +234,37 @@
             } catch (e) { /* storage blocked: the badge will show plain LOCAL — the fail-safe */ }
         })();
 
-        // Viewport detection: load mobile.js on phone-width screens
-        // Session guard: once desktop loads in a tab, it stays desktop for that session
-        // (prevents accidental mobile switch on browser resize + reload)
-        const forceDesktop = localStorage.getItem('readerwrangler-desktopMode') === 'true';
-        const sessionMode = sessionStorage.getItem('readerwrangler-sessionMode');
-        const isMobileViewport = window.matchMedia('(max-width: 767px)').matches;
-
-        // Interstitial: mobile viewport + desktopMode flag → ask user before loading
-        if (forceDesktop && isMobileViewport && sessionMode !== 'desktop') {
-            var splash = document.getElementById('splash');
-            if (splash) {
-                splash.innerHTML =
-                    '<div style="text-align:center; padding:40px 20px; max-width:360px;">' +
-                        '<img src="icons/logo-transparent.png" alt="" style="width:64px; height:64px; margin-bottom:16px;">' +
-                        '<div style="font-family:\'Libre Baskerville\',Georgia,serif; font-size:1.5em; font-weight:700; color:var(--text-primary,#1e293b); margin-bottom:24px;">ReaderWrangler\u2122</div>' +
-                        '<div style="color:var(--text-secondary,#475569); font-size:0.95em; line-height:1.6; margin-bottom:28px;">' +
-                            'You previously switched to desktop mode on this device.' +
-                        '</div>' +
-                        '<button id="revertMobileBtn" style="display:block; width:100%; padding:14px; margin-bottom:12px; background:linear-gradient(135deg,#667eea,#764ba2); color:white; border:none; border-radius:12px; font-size:1.05em; font-weight:600; cursor:pointer;">Return to Mobile Mode</button>' +
-                        '<button id="continueDesktopBtn" style="display:block; width:100%; padding:14px; background:var(--bg-muted,#f1f5f9); color:var(--text-primary,#1e293b); border:1px solid var(--border-default,#e2e8f0); border-radius:12px; font-size:1em; cursor:pointer;">Continue in Desktop Mode</button>' +
-                    '</div>';
-                document.getElementById('revertMobileBtn').addEventListener('click', function() {
+        // 7.33.0 (TODO 20261201-1206; Ron, 2026-12-01: "There should be a single function that decides which mode") -
+        // THE one place that picks the view; everything else asks it or calls chooseView. Your own choice wins, once
+        // made (from either view's menu); until then, the compact view for a small touch screen - judged by its SHORTER
+        // side, so turning a phone sideways doesn't switch it - and the full view for everything else (a narrow window
+        // on a computer included). No note in the tab: every refresh asks again. Replaced: a saved "desktop mode" flag,
+        // a per-tab note every refresh obeyed, the width alone, and a one-time "Return to Mobile Mode" question.
+        var VIEW_KEY = 'readerwrangler-view';               // 'full' | 'compact' - your own choice, once made
+        function whichView() {
+            var choice = null;
+            try {
+                choice = localStorage.getItem(VIEW_KEY);
+                if (!choice && localStorage.getItem('readerwrangler-desktopMode') === 'true') {   // the old choice carries over
+                    choice = 'full';
+                    localStorage.setItem(VIEW_KEY, choice);
                     localStorage.removeItem('readerwrangler-desktopMode');
-                    sessionStorage.removeItem('readerwrangler-sessionMode');
-                    location.reload();
-                });
-                document.getElementById('continueDesktopBtn').addEventListener('click', function() {
-                    sessionStorage.setItem('readerwrangler-sessionMode', 'desktop');
-                    location.reload();
-                });
-            }
-        } else {
-            // Normal flow: determine mode and load app
-            // Priority: forceDesktop flag > session lock > viewport detection
-            var isMobile = !forceDesktop && (sessionMode === 'mobile' || (sessionMode !== 'desktop' && isMobileViewport));
-
-            // Lock mode for this session (prevents resize+reload from switching)
-            sessionStorage.setItem('readerwrangler-sessionMode', isMobile ? 'mobile' : 'desktop');
-
+                }
+                sessionStorage.removeItem('readerwrangler-sessionMode');   // the old tab note, gone for good
+            } catch (e) { /* storage refused: the default below */ }
+            if (choice === 'full' || choice === 'compact') return { view: choice, why: 'your choice' };
+            var touchOnly = window.matchMedia('(pointer: coarse)').matches;
+            if (touchOnly && Math.min(window.innerWidth, window.innerHeight) < 768) return { view: 'compact', why: 'a small touch screen' };
+            return { view: 'full', why: touchOnly ? 'a large touch screen' : 'a mouse or trackpad' };
+        }
+        function chooseView(view) {
+            try { localStorage.setItem(VIEW_KEY, view); } catch (e) { /* not saved: this load only */ }
+            location.reload();
+        }
+        var viewDecision = whichView();
+        var isMobile = viewDecision.view === 'compact';     // the name this page has always used for the compact view
+        rwLog.log('info', 'BOOT', 'View: ' + viewDecision.view + ' (' + viewDecision.why + ')');
+        {
             // Dynamically load the appropriate app with version-based cache busting
             window._appLoading = true; // Signal to emergency reset timer
             window._appTimeout = isMobile ? 45000 : 15000; // phones are slower (set when the page compiled in the browser)
@@ -287,19 +279,17 @@
             script.src = 'dist/' + (isMobile ? 'mobile.js' : 'readerwrangler.js') + '?v=' + (isLocalServer() ? Date.now() : APP_VERSION);
             document.body.appendChild(script);
 
-            // Dev-only mode indicator (localhost / file:// only — never ships to users). The desktop/mobile
-            // switch has sticky session + desktopMode state, so on a phone-width viewport you can be looking
-            // at desktop without realizing it. This chip flashes the current mode on vertical scroll, then
-            // fades — visible when you move, out of the way when visualizing the actual UI at rest.
-            // TAP it to toggle to the other mode (desktop<->mobile) — also the escape hatch from a stuck mode.
+            // Dev-only view indicator (contributors only — never ships to users). This chip flashes the current view on
+            // vertical scroll, then fades — visible when you move, out of the way when visualizing the actual UI at rest.
+            // TAP it to switch to the other view — the same chooseView as the menus (7.33.0).
             (function () {
                 if (!isContributor()) return; // v7.21.0 - developer aid → contributors only (was: localhost / file://)
                 var narrow = window.matchMedia('(max-width: 767px)').matches;
-                var modeLabel = isMobile ? 'MOBILE' : ('DESKTOP' + (narrow ? ' · phone width' : ''));
-                var target = isMobile ? 'DESKTOP' : 'MOBILE'; // tapping toggles to the other mode
-                var chipBg = narrow ? 'rgba(220,38,38,0.95)' : 'rgba(15,23,42,0.85)'; // red on any phone-width viewport
+                var modeLabel = (isMobile ? 'COMPACT' : 'FULL') + ' · ' + viewDecision.why + (narrow && !isMobile ? ' · narrow' : '');
+                var target = isMobile ? 'FULL' : 'COMPACT'; // tapping switches to the other view
+                var chipBg = narrow ? 'rgba(220,38,38,0.95)' : 'rgba(15,23,42,0.85)'; // red on any narrow window
                 var chip = document.createElement('div');
-                chip.title = 'Tap to switch to ' + target + ' mode';
+                chip.title = 'Tap to switch to the ' + target.toLowerCase() + ' view';
                 // position:absolute + manual placement (not fixed): the desktop app overflows a phone-width
                 // viewport, and fixed/left:50% resolves against that wide layout width, parking the chip
                 // off-screen. Placing it in document coords centered on the *visible* area, updated on scroll,
@@ -337,17 +327,12 @@
                 window.addEventListener('scroll', show, true); // capture: catches inner-container scrolls (desktop) + window (mobile); also re-centers the chip
                 chip.addEventListener('pointerenter', function () { clearTimeout(hideTimer); chip.style.opacity = '1'; chip.style.pointerEvents = 'auto'; });
                 chip.addEventListener('pointerleave', show); // restart the fade once you move off
-                chip.addEventListener('click', function () {
-                    // Toggle to the other mode: force it via sessionMode, clear the persistent desktop flag.
-                    localStorage.removeItem('readerwrangler-desktopMode');
-                    sessionStorage.setItem('readerwrangler-sessionMode', isMobile ? 'desktop' : 'mobile');
-                    location.reload();
-                });
+                chip.addEventListener('click', function () { chooseView(isMobile ? 'full' : 'compact'); });
             })();
         }
     </script>
     <!-- Emergency reset fallback: offer reset if app fails to mount -->
-    <!-- Skip timer if interstitial shown (no app code loaded) -->
+    <!-- (7.33.0: the "desktop mode" interstitial that could skip this timer is gone - the app always loads) -->
     <script>
         if (window._appLoading) window._appMountTimer = setTimeout(function() {
             var splash = document.getElementById('splash');

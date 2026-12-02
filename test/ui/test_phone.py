@@ -20,7 +20,7 @@ CRITICAL = "#rw-log-critical"
 
 # with test credentials and the local relay: without credentials the phone shows its pairing screen (which reuses the
 # loading screen's id, so the app never looks "up")
-with App(relay=True, size=(390, 844)) as app:
+with App(relay=True, size=(390, 844), touch=True) as app:     # a phone: small and touch (7.33.0's rule)
     page = app.page
 
     def build_line():

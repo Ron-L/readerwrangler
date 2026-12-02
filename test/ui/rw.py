@@ -129,7 +129,10 @@ TEST_PASSPHRASE = "screen-test-passphrase"
 
 
 class App:
-    def __init__(self, headed=None, relay=False, zoom=1.0, size=(1400, 900), log=True, before_load=None):
+    def __init__(self, headed=None, relay=False, zoom=1.0, size=(1400, 900), log=True, before_load=None, touch=False):
+        # touch=True: a phone's browser (a fingertip, no mouse). Since 7.33.0 the compact view is picked for a small
+        # TOUCH screen — a narrow window with a mouse gets the full view — so a phone test asks for touch.
+        self.touch = touch
         self.headed = os.environ.get("RW_HEADED") == "1" if headed is None else headed
         self.want_relay = relay
         self.relay = None
@@ -201,7 +204,7 @@ class App:
         self.browser.on("disconnected", self._disconnected)
         w, h = self.size
         self.ctx = self.browser.new_context(viewport={"width": round(w / self.zoom), "height": round(h / self.zoom)},
-                                            device_scale_factor=self.zoom)
+                                            device_scale_factor=self.zoom, is_mobile=self.touch, has_touch=self.touch)
         self.ctx.route(lambda u: "goatcounter" in u or "gc.zgo.at" in u,
                        lambda r: r.fulfill(status=204, body=""))
         # Ron's rule — screen tests never touch Amazon or a real relay — is ENFORCED here, not just recorded
