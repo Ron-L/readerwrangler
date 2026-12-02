@@ -2592,6 +2592,11 @@ rules, so any color it misses stays wrong in some theme — and two pages have n
 3. **The Dark theme task's commit-time color check covers the site pages too**, so a new fixed color on a site page
    is refused just like one in the app.
 
+**Measured 2026-12-02** (outside review 4 item 4; `test/ui/test_newcomer_breakages.py` measures it): white on the
+site's main blue (`#3b82f6`, the start buttons) is **3.68 to 1 in the light theme** — enough for large bold text (WCAG
+AA 3 to 1), short of 4.5 for normal text. A slightly darker blue would fix it everywhere — a design call for Ron when
+the named colors are chosen. (7.33.1 fixed the two buttons that were blue on blue in dark and high contrast.)
+
 **What's there today** (checked 2026-10-22)
 - index, features and tutorials: all four themes, each through its own page's override rules.
 - security: Dark and High-contrast dark only (override rules); High-contrast light is missing.
