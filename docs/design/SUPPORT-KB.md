@@ -8,13 +8,14 @@ and page implies a question; (2) **real usage** — the working-session transcri
 **any support-shaped answer lands here (facts/fixes) or in WORKFLOW-PATTERNS.md (usage
 patterns) in the same breath as answering.** The Release Checklist backstops it._
 
-_**Up to date as of 2026-12-01 (through release 7.32.0)** — all sections human-reviewed (§1–21) except 7.31.2's one
+_**Up to date as of 2026-12-02 (through release 7.33.0)** — all sections human-reviewed (§1–21) except 7.31.2's one
 added passage (§2, "Regenerating doesn't shut out the old key"), 7.31.4's one §19 row (a slow start when opened as
 a file) and 7.31.5's §17 passages (the phone's start). 7.31.3 combed (regenerating, "temporary copy", the bookmarklet's
 server): nothing to change. 7.31.4 combed (cloud storage, tracking, accounts, the trademark notice, opening the app as a
 file): the one row added. 7.31.5 combed (the phone's start, its waiting, "Try again"): §17's older-data answer updated,
 one answer added. 7.32.0 combed (a phone as the starting point, "desktop", sending the link): one
-answer added to section 17.
+answer added to section 17. 7.33.0 combed (Desktop Mode, phone width, the view choice): nothing
+described the old switch; one answer added to section 17.
 7.31.1: Import from Relay takes another computer's edit (title, author, series…) when this computer never edited that
 field; the old version 4 page is gone from the site. Comb for "version 4", "v4", "edit", "two computers", "Import from
 Relay" keeping or dropping edits: no entry described either — nothing changed.
@@ -861,6 +862,13 @@ folders, Book Lists, and Searches; it deliberately doesn't edit or organize (tha
 work). **There's nothing to install from an app store** — just open **readerwrangler.com in
 your phone's browser** (Safari or Chrome). You can then add it to your home screen so it opens
 like an app.
+
+**Can I switch between the compact view and the full view?** (7.33) Yes, either way, on any device: in the full
+view **View → Switch to the compact view**; in the compact view **⋮ → Switch to the full view** (was "Desktop Mode").
+Your choice sticks in that browser until you switch back. Until you choose, a small touch screen (a phone, either way
+round) starts compact and everything else full — **a narrow window on a computer stays in the full view** (before 7.33
+it got the phone layout, and a tab kept whichever view it had first, even after a refresh). A phone's old "Desktop
+Mode" choice carries over as the full view.
 
 **I found ReaderWrangler on my phone — can I start there?** (7.32) No — the setup (the bookmarklet on Amazon's page) and
 the organizing happen on a computer, in Chrome or Edge; the phone is for browsing afterwards. The home page (on a phone)

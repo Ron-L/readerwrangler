@@ -153,7 +153,7 @@ var MenuDivider = () => /*#__PURE__*/React.createElement("div", { className: "rw
 // Clear emergency reset timer — app code loaded successfully
 if (window._appMountTimer) {clearTimeout(window._appMountTimer);window._appMountTimer = null;}
 
-var ORGANIZER_VERSION = "7.32.0"; // Build version for this file
+var ORGANIZER_VERSION = "7.33.0"; // Build version for this file
 // The build line a copy of the diagnostics carries under its first line — Diagnostics' Copy and Help → Report a
 // problem… (7.29.0: one copy, so the two can't drift)
 var DIAGNOSTICS_HEADER = [`Desktop app ${ORGANIZER_VERSION} (page ${APP_VERSION})`];
@@ -9801,6 +9801,9 @@ function ReaderWrangler() {
     React.createElement(MenuDivider, null), /*#__PURE__*/
     React.createElement(MenuBarItem, { checked: !!showHidden, onClick: menuAction(() => setShowHidden(!showHidden)) }, "Show Hidden"), /*#__PURE__*/
     React.createElement(MenuBarItem, { checked: !!dealsFilterActive, onClick: menuAction(() => setDealsFilterActive(!dealsFilterActive)) }, "Goal Met"), /*#__PURE__*/
+    React.createElement(MenuDivider, null), /*#__PURE__*/
+
+    React.createElement(MenuBarItem, { onClick: menuAction(() => chooseView('compact')) }, "Switch to the compact view"), /*#__PURE__*/
     React.createElement(MenuDivider, null), /*#__PURE__*/
 
     React.createElement("div", { style: { position: 'relative' },

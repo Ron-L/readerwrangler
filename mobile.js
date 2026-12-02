@@ -1,6 +1,6 @@
 // mobile.js — ReaderWrangler Mobile Viewer
 // MOBILE_VERSION tracks mobile-specific iterations
-const MOBILE_VERSION = '1.13.0'; // suffix mirrors ORGANIZER_VERSION's -alpha.N in any alpha commit touching this file (Ron, 2026-08-30: invisible changes + no build marker = guaranteed mystery)
+const MOBILE_VERSION = '1.14.0'; // suffix mirrors ORGANIZER_VERSION's -alpha.N in any alpha commit touching this file (Ron, 2026-08-30: invisible changes + no build marker = guaranteed mystery)
 rwLog.log('info', 'BOOT', `Phone app ${MOBILE_VERSION} running (page ${APP_VERSION})`);
 
 // 1.12.3 (TODO 20261201-1205) - how long the phone waits for the cloud before saying so (a test may shorten it), and
@@ -979,11 +979,11 @@ function AppMenu({ themePreference, viewMode, showDealsOnly, showHidden, onApply
                     {showHidden && <IconCheck />}
                 </button>
 
-                {/* Desktop Mode */}
+                {/* 1.14.0 (TODO 20261201-1206) - was "Desktop Mode": the same chooseView as the full view's View menu */}
                 <button onClick={onDesktopMode}
                     className="w-full text-left py-3 px-4 text-sm"
                     style={{ touchAction: 'manipulation' }}>
-                    Desktop Mode
+                    Switch to the full view
                 </button>
 
                 {/* Separator */}
@@ -2868,10 +2868,7 @@ function MobileApp() {
         setShowHidden(next);
         savePhonePrefs({ showHidden: next });
     };
-    const handleDesktopMode = () => {
-        localStorage.setItem('readerwrangler-desktopMode', 'true');
-        location.reload();
-    };
+    const handleDesktopMode = () => chooseView('full');   // 1.14.0 - readerwrangler.html's one view chooser
 
     // v6.0.0 Phase 2 - Unpair: clear relay credentials and return to pairing screen
     const handleUnpair = () => {

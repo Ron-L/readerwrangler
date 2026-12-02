@@ -33,7 +33,11 @@ class Phone:
             self.relay_down()
         self.page = ctx.new_page()
         self.page.set_viewport_size({"width": 390, "height": 844})
-        self.page.add_init_script(f"window._rwCloudLimitMs = {LIMIT_FOR_TEST_MS};")
+        # 7.33.0: the compact view starts by itself only on a TOUCH screen, and a browser's touch is fixed for all its
+        # tabs — this tab shares the computer view's browser (and its library), so it CHOOSES the compact view, as a
+        # person can from View → Switch to the compact view
+        self.page.add_init_script(f"window._rwCloudLimitMs = {LIMIT_FOR_TEST_MS};"
+                                  "try { localStorage.setItem('readerwrangler-view', 'compact'); } catch (e) {}")
         self.page.on("console", lambda m: self.log.append(m.text))
         self.page.goto(url)
 
@@ -98,7 +102,7 @@ with App(relay=True) as app:
     test("PHONESTART-002", "Check the cloud, with the cloud answering, checks again and the message goes", try_again_clears)
 
     # A phone with nothing saved: a fresh browser profile, given only the test key (as pairing would)
-    fresh = app.browser.new_context(viewport={"width": 390, "height": 844})
+    fresh = app.browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
     fresh.route(lambda u: "goatcounter" in u or "gc.zgo.at" in u, lambda r: r.fulfill(status=204, body=""))
     fresh.route(lambda u: bool(FORBIDDEN_HOSTS.search(u.split("/")[2] if "://" in u else "")), App._block)
     creds = json.dumps({"channelId": TEST_CHANNEL, "passphrase": TEST_PASSPHRASE})

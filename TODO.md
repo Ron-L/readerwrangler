@@ -4,7 +4,6 @@
   - [🔝 Up next](#up-next)
     - [🚦 The launch gate — target: January 2027](#the-launch-gate--target-january-2027)
       - [Outside reviews before building: launch risks, security, data safety, a newcomer's first look](#outside-reviews-before-building-launch-risks-security-data-safety-a-newcomers-first-look)
-      - [One function decides the phone view or the full view: small screen and no mouse, not width alone](#one-function-decides-the-phone-view-or-the-full-view-small-screen-and-no-mouse-not-width-alone)
       - [Cloud downloads that can't hang: a time limit on every request, skip what you already have, record every slow one](#cloud-downloads-that-cant-hang-a-time-limit-on-every-request-skip-what-you-already-have-record-every-slow-one)
       - [Re-review the TODO's order after the outside reviews: priorities and grouping](#re-review-the-todos-order-after-the-outside-reviews-priorities-and-grouping)
       - [Know whether the browser will keep your library: a status light, what to do, and back up before you leave](#know-whether-the-browser-will-keep-your-library-a-status-light-what-to-do-and-back-up-before-you-leave)
@@ -155,6 +154,7 @@
       - [Capture book ideas from your phone (Share → ReaderWrangler)](#capture-book-ideas-from-your-phone-share--readerwrangler)
       - [Notice when a Kindle edition appears for a print-only book](#notice-when-a-kindle-edition-appears-for-a-print-only-book)
       - [Phone: change Book Lists and tags](#phone-change-book-lists-and-tags)
+      - [One app, two layouts: the compact view as a set of switches on the full view (v8)](#one-app-two-layouts-the-compact-view-as-a-set-of-switches-on-the-full-view-v8)
     - [Technical clean-up](#technical-clean-up)
       - [A hand-over guide: how anyone can run ReaderWrangler on their own accounts](#a-hand-over-guide-how-anyone-can-run-readerwrangler-on-their-own-accounts)
       - [Split the main code file into modules](#split-the-main-code-file-into-modules)
@@ -304,27 +304,6 @@ into that task, 2026-11-19 (Ron): it isn't needed for launch, so its review runs
    next nightly relay summary shows no writes it could have made.
 7. **After the last outside review (review 4): re-review the TODO's ORDER** — its own task, right after this one:
    "Re-review the TODO's order after the outside reviews".
-
-#### One function decides the phone view or the full view: small screen and no mouse, not width alone
-<!-- id 20261201-1206 -->
-
-_Why it matters:_ Three things decide the view today, in readerwrangler.html (~236–271): a saved "desktop mode"
-choice, a note in the tab ("this tab is the phone view" / "the full view") that every refresh obeys, and the window's
-width (under 768 pixels = the phone view). So a narrow window on a computer gets the phone view and keeps it (outside
-review 4, item 4 of its "before launch" list), and on Ron's phone (2026-12-01) turning the browser's desktop mode off
-left the full view on after a refresh — and turning it on had left the phone view on. Only a new tab starts clean.
-
-**Decided** (Ron, 2026-12-01: "There should be a single function that decides which mode")
-1. **One function decides**; everything that needs the answer asks it — no other place reads width, the tab's note or
-   the saved choice.
-2. **The rule: small screen and no mouse = the phone view** — a fingertip screen (the browser's "coarse pointer, no
-   hover") under the width limit. A narrow window on a computer keeps the full view; a phone in the browser's desktop
-   mode gets the full view (it lays the page out ~980 pixels wide — to confirm on Ron's phone).
-3. **Your own choice wins** when you've made one (switching views from a menu), and it can be undone from either view.
-4. **No note that outlives a change:** a refresh asks again, so changing the window, or the phone's desktop mode, takes
-   effect at the next refresh.
-5. **The distinction behind it** (Ron, 2026-12-01): a full browser (mouse or trackpad, a bookmarks bar for the
-   bookmarklet, room for the full view) vs. a phone's browser. People read "computer" (GLOSSARY).
 
 #### Cloud downloads that can't hang: a time limit on every request, skip what you already have, record every slow one
 <!-- id 20261201-1830 -->
@@ -4882,6 +4861,32 @@ writer"):
    through "One copy instead of two" (Relay and sync), where the phone writes the one copy like any browser.
 3. Undecided: which edits (Book Lists and tags first; folders?), and what the phone shows when the desktop changed the
    same book.
+
+#### One app, two layouts: the compact view as a set of switches on the full view (v8)
+<!-- id 20261201-1755 -->
+
+_Why it matters:_ Two programs — the full view (readerwrangler.js, ~20k lines) and the compact view (mobile.js) — mean
+every feature built twice and every rule drifting apart (2026-12-01: the view choice stuck in a tab; the phone's own
+words, "Desktop Mode", "Pair with your desktop"). Ron, 2026-12-01: "let's quit thinking of phone and desktop as so
+different" — the only real difference is room on the screen.
+
+**Ron's thinking (2026-12-01, to talk through — nothing decided beyond the split below)**
+1. **Names:** **Full** and **Compact** (decided for v7 too — "Switch to the full view" / "Switch to the compact view").
+   Compact exists only because the two panels don't fit; it may gain editing later, limited to what a small screen can
+   really do.
+2. **One app; compact = a finite set of switches** — the left panel hides itself unless opened; the right panel becomes
+   the linear list with group bars; and (Claude) big tap targets, no drag-and-drop / right-click / hover, menus as
+   sheets. Any browser can switch between the two; the start is only a default.
+3. **The data half is already decided and in the launch gate** — "Keep your tabs and browsers in step…": the Complete
+   Copy is the shared organization every browser reads to catch up and writes with compare-before-overwrite; "the phone
+   page is one more browser, not an exception"; Import from Cloud Sync stays the one-way path for books. A compact view
+   that edits is "a writer under the same rule" ("Phone: change Book Lists and tags", above).
+4. **Bookmarklets on a phone:** no browser lets a page detect them; the setup stays computer-shaped — a phone that can
+   run one (desktop mode?) is simply allowed to try (the v7 switch makes that testable).
+
+**Placement:** after launch, after the big component is split along its seams (commit a03450e's map) — to be confirmed
+at "Re-review the TODO's order after the outside reviews". **v7's answer** shipped in 7.33.0 (2026-12-02): one function
+(`whichView()` in readerwrangler.html) picks the starting view; View / ⋮ switch both ways; your choice sticks.
 
 ### Technical clean-up
 
