@@ -5,6 +5,7 @@
     - [🚦 The launch gate — target: January 2027](#the-launch-gate--target-january-2027)
       - [Outside reviews before building: launch risks, security, data safety, a newcomer's first look](#outside-reviews-before-building-launch-risks-security-data-safety-a-newcomers-first-look)
       - [One function decides the phone view or the full view: small screen and no mouse, not width alone](#one-function-decides-the-phone-view-or-the-full-view-small-screen-and-no-mouse-not-width-alone)
+      - [Cloud downloads that can't hang: a time limit on every request, skip what you already have, record every slow one](#cloud-downloads-that-cant-hang-a-time-limit-on-every-request-skip-what-you-already-have-record-every-slow-one)
       - [Re-review the TODO's order after the outside reviews: priorities and grouping](#re-review-the-todos-order-after-the-outside-reviews-priorities-and-grouping)
       - [Know whether the browser will keep your library: a status light, what to do, and back up before you leave](#know-whether-the-browser-will-keep-your-library-a-status-light-what-to-do-and-back-up-before-you-leave)
       - [Keep your tabs and browsers in step: catch up quietly, never overwrite newer changes](#keep-your-tabs-and-browsers-in-step-catch-up-quietly-never-overwrite-newer-changes)
@@ -324,6 +325,52 @@ left the full view on after a refresh — and turning it on had left the phone v
    effect at the next refresh.
 5. **The distinction behind it** (Ron, 2026-12-01): a full browser (mouse or trackpad, a bookmarks bar for the
    bookmarklet, room for the full view) vs. a phone's browser. People read "computer" (GLOSSARY).
+
+#### Cloud downloads that can't hang: a time limit on every request, skip what you already have, record every slow one
+<!-- id 20261201-1830 -->
+
+_Why it matters:_ On 2026-12-01 Ron's phone waited 7¾ minutes for the Complete Copy (start 17:35:59 UTC, "Got the
+library" 17:43:44), and an earlier start never finished — on the charger, screen dimmed and repeatedly woken, so the
+page was in front and running. 7.31.5 stopped the *wait* (the saved library shows first; 20 s, then "Couldn't reach the
+cloud"), but the download itself can still sit for minutes, and the record had nothing between "start" and "Got the
+library" to say why. **The likeliest cause** (Claude, after Ron ruled out a frozen tab): a dead network connection the
+browser didn't notice for minutes — all ~22 requests of the download go one after another to one server, and nothing in
+our code gives up on a request (`relay-client.js` getDeviceState; its pieces don't even go through `relayFetch`).
+
+**Decided** (Ron + Claude, 2026-12-01 — the discussion: BETTER-IDEAS / this task)
+1. **A time limit on every cloud request, in one place** (~15 s, then one retry — a retry opens a fresh connection), for
+   every request the app and the phone make, the pieces included: one request function, no bare `fetch` to the cloud.
+2. **Record it — always one summary line per download**, with the full detail written whenever anything is slow (over
+   ~5 s) or fails, so a rare event is caught without filling the record (Ron: "better to record too much than too
+   little"). Never a key, a full Channel ID or a book title. What to record:
+   1. **Each request** (in the detail): what it was (pointer / table of contents / piece i of n), bytes, status, time to
+      the first byte and in all, retries — and, from the browser's own timing, whether it opened a new connection and
+      over which protocol (needs the server to allow the timing details — a worker change, so with a relay release).
+   2. **Each download** (the summary): which version was wanted and which was used, versions downloaded, total bytes
+      and time, the slowest request and how long, any fallback and why.
+   3. **The start, step by step** (both views): page loaded, app script running, saved library read (books, ms), covers
+      prepared (ms), first screen drawn, the cloud check's result — so "the phone took 10 s" says *where*.
+   4. **The setting, once per start:** network type and speed estimate (where the browser gives them), online or
+      offline, the view chosen and why (the one-function task), screen size and pointer type, the browser's storage
+      used and allowed, and whether it promised to keep it.
+   5. **What happened meanwhile:** the page hidden or shown, frozen or resumed, the network dropping or returning — each
+      with its time — and any time the page itself froze for over a second.
+3. **Don't download what you already have:** read the pointer first (one small read — the freshness check already does
+   it); if it names the version this phone holds, stop. Today every start downloads the whole ~17 MB and then keeps
+   its own copy ("the same age").
+4. **The fallback to older versions** — only when the newest is damaged or not yet arrived (Cloudflare's storage is
+   eventually consistent), only when this phone has nothing newer, labeled ("showing your library as of …"), and never
+   because of a timeout (retry the newest instead). Today it walks every listed version, each a full download.
+5. **A few pieces at a time** (4–6) instead of one after another — mostly waiting on round trips today; the server
+   limits writes only. With item 1 in place first.
+6. **Optional, if small:** restart a stalled download when the page comes back to the front.
+7. **Asked while discussing, open:** tonight's production email counted 12 Complete Copy versions across 3 cloud
+   libraries (keep-2 says at most ~6) while its nightly sweep said "Nothing to delete (2 channel(s) checked)" — look
+   with `.private/relay_inventory.py` (read-only) before building. Ron: cleanup belongs to the server (it is — the
+   nightly sweep mirrors keep-2; the planned pointer keeper should delete at the pointer's move).
+8. **Not here — v8:** download only what changed, by pieces cut *before* encryption and named by a keyed fingerprint
+   (Ron's idea; today's pieces are slices of one encrypted blob, so all of them change every save) — in "One app, two
+   layouts…" with the Complete Copy's rework.
 
 #### Re-review the TODO's order after the outside reviews: priorities and grouping
 <!-- id 20261125-1435 -->
