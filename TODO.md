@@ -727,6 +727,12 @@ link opened there swaps the computer's key, and the status light stays green.
       off from the page — but an install, store review and attention we don't want; it's also outside review 4's
       "extension vs bookmarklet" question); storing the key in Amazon's storage locked with the Amazon user ID (the
       ID is readable by the same page scripts, and the first copy still has to come from the bookmarklet).
+   **And page by page** (Ron, 2026-12-02, outside review 4 item 9): beyond the site check, **each script runs only on
+   the page it's for** — your books, Collections, a product page, a series page, an author page — and anywhere else
+   stops with a short note on how to use it. **Checked in both places:** the menu may open on any Amazon page (it offers
+   "Go to Library page"), but **each script checks its own page before doing anything**, because the scripts are
+   fetched separately and could be run without the menu. (Ron: a script that only runs where it's meant to is easier to
+   believe than a promise about what it doesn't read.)
 2. **Always ask before a key arrives** from Restore Backup into a key-less browser, Load credentials from backup file,
    or the phone link — with the support code: *"Use the Cloud Sync Key in this file (support code …7Q2K9)? It replaces
    yours."* The same "never adopted silently" rule as the bookmarklet hand-back (TODO "Restore from Cloud Sync", item
@@ -2411,6 +2417,29 @@ comb (CLAUDE.md) is the backstop:
 | "A Cloud Sync Key never changes hands…" item 1 | the bookmarklet section: *"It does nothing on any other site."* |
 | "Lock the Cloud Sync Key in backups with an optional key password" | the key row: "inside your backup files — locked with your key password, if you set one" |
 | "Phone: remove Save Credentials to File" | the key row stops naming any other file |
+
+**From outside review 4, item 9** (Ron, 2026-12-02 — discussed point by point, filed when settled; the reviewer's
+report `.private/OUTSIDE-REVIEW-NEWCOMER-REPORT.md` §2.4)
+15. **In the order a careful stranger asks** (the reviewer's suggestion; Ron agreed): what does it read? does it change
+    anything at Amazon? do I give it my Amazon password? who makes it? — and "Why Security Scanners Flag This Site"
+    lower down (a look-it-up question, not a first worry).
+16. **The plain sentences, short and true** (beside the bookmarklet, on the landing page, and here): *"It only reads —
+    it never buys, changes or deletes anything at Amazon, and you never give ReaderWrangler your Amazon password."*
+    *"It reads only your books and their details — nothing else from your Amazon account."* *"Your books travel
+    locked with a key only you hold; we can't read them."* (Not "it doesn't look at your payment details or address":
+    every Amazon page carries a "Deliver to …" header, and the two scripts that read whole pages — Add Book / Series —
+    receive it while taking only the book details. Ron, 2026-12-02: no need to go there; the detailed version — a
+    session token, then calls that return only the purchased books; one product or series page read for the wishlist
+    buttons — is material for a legal page if one is ever needed.)
+17. **Who makes it, why, and how it's paid for** (Ron's wording, 2026-12-02): *"ReaderWrangler began with one Kindle
+    reader's frustration: Amazon's library page has no way to put your books in your own order. So Alloid Labs was
+    born, to build ReaderWrangler and fix that. It's free — its costs are covered by Amazon's affiliate program when
+    you buy a book after following one of ReaderWrangler's links to Amazon."* "Alloid Labs" links to alloidlabs.com
+    (Ron stays anonymous: build Alloid Labs' name, not a person's).
+18. **No affiliate tag on the menu's own links** ("Go to Library page", "Go to Collections page") — they lead to your
+    own library, not a product; tagging them would look like the referral-stuffing some add-ons were caught doing, and
+    is very likely against the Associates rules. Verified 2026-12-02: none of the six Amazon-page scripts carries a tag;
+    the only one is ReaderWrangler's book links (`uiHelpers.js` `getAmazonUrl`).
 
 #### An accessibility page: what works, and how to tell us what doesn't
 <!-- id 20261120-1700a -->
