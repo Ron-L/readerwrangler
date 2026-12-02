@@ -13142,8 +13142,6 @@
         ]
       },
       "explorerView": "covers",
-      "explorerCoverCols": 150,
-      "leftPaneWidth": 600,
       "visibleColumns": {
         "author": true,
         "series": true,
@@ -13155,19 +13153,6 @@
         "delta": true,
         "amazon": true,
         "myRating": false
-      },
-      "columnWidths": {
-        "title": 365,
-        "author": 308,
-        "series": 150,
-        "seriesNum": 50,
-        "rating": 97,
-        "myRating": 100,
-        "dateAdded": 137,
-        "price": 80,
-        "priceGoal": 80,
-        "delta": 72,
-        "amazon": 70
       }
     },
     "exportDate": "2026-03-19T18:47:12.717Z",
