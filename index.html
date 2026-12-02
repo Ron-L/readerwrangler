@@ -59,7 +59,7 @@
         "Your data stays in your browser",
         "No installation required"
       ],
-      "softwareVersion": "7.33.0",
+      "softwareVersion": "7.33.1",
       "author": {
         "@type": "Person",
         "name": "Ron L"
@@ -954,7 +954,7 @@
             color: #64748b;
         }
 
-        [data-theme="dark"] .container a {
+        [data-theme="dark"] .container a:not(.btn) { /* 2026-12-02 (outside review 4): not the buttons - it turned their words blue on blue */
             color: #60a5fa;
         }
 
@@ -1084,7 +1084,7 @@
             color: #0044cc;
         }
 
-        [data-theme="hc-light"] .container a {
+        [data-theme="hc-light"] .container a:not(.btn) { /* 2026-12-02 (outside review 4): not the buttons - it turned their words blue on blue */
             color: #0044cc;
         }
 
@@ -1323,7 +1323,7 @@
             border-color: #4da6ff;
         }
 
-        [data-theme="hc-dark"] .container a {
+        [data-theme="hc-dark"] .container a:not(.btn) { /* 2026-12-02 (outside review 4): not the buttons - it turned their words blue on blue */
             color: #4da6ff;
         }
 
@@ -1443,12 +1443,12 @@
                 <div class="workflow-step">
                     <div class="step-number">1</div>
                     <h4>Import</h4>
-                    <p>Add a bookmarklet to your browser, then click it. It takes you to your Amazon library page&#8212;click it again to download your books. Covers, ratings, reviews, descriptions&#8212;all transferred through an encrypted relay to your local browser.</p>
+                    <p>Add a bookmarklet to your browser, then click it. It takes you to your Amazon library page&#8212;click it again to download your books. Covers, ratings, reviews, descriptions&#8212;all encrypted before they leave Amazon's page, and stored in your cloud library.</p>
                 </div>
                 <div class="workflow-step">
                     <div class="step-number">2</div>
                     <h4>Organize</h4>
-                    <p>In the app, drag books into folders, add tags, and sort your way. Everything stays on your device&#8212;your library, your rules.</p>
+                    <p>In the app, drag books into folders, add tags, and sort your way&#8212;your library, your rules.</p>
                 </div>
                 <div class="workflow-step">
                     <div class="step-number">3</div>
