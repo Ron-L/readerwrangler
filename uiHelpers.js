@@ -14,6 +14,12 @@ const BOOKLISTS_KEY = "readerwrangler-booklists"; // v6.12.0 - Book Lists (curat
 const WIZARD_KEY = "readerwrangler-wizard"; // v5.1.0-alpha.23 - Wizard settings
 const SEARCH_HISTORY_KEY = "readerwrangler-search-history"; // v5.4.9 - Search history
 const THEME_KEY = "readerwrangler-theme"; // v5.5.7 - Theme preference
+
+// 7.33.1 (outside review 4; Ron, 2026-12-02: "all 16 through 1 function") - THE name of the shortcut key people see: ⌘ on
+// a Mac, Ctrl elsewhere. The app already accepts both (e.ctrlKey || e.metaKey); only the words were Windows-only.
+// keyLabel('Ctrl+Shift+B') → '⌘+Shift+B' on a Mac.
+const IS_MAC = /Mac|iPhone|iPad|iPod/i.test((typeof navigator !== 'undefined' && navigator.platform) || '');
+function keyLabel(text) { return IS_MAC ? text.replace(/\bCtrl\+/g, '⌘+') : text; }
 const RELAY_KEY = "readerwrangler-relay"; // v6.0.0 - Relay credentials (channelId, passphrase)
 const RELAY_STATUS_KEY = "readerwrangler-relay-status"; // v6.9.0 - Persisted relay key status ('ok'|'revoked'|null)
 const DESKTOP_COVERS_CLEARED_KEY = "readerwrangler-desktop-covers-cleared"; // 7.27.0 - the desktop's old cover copies removed (once)

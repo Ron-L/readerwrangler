@@ -153,7 +153,7 @@
         // Clear emergency reset timer — app code loaded successfully
         if (window._appMountTimer) { clearTimeout(window._appMountTimer); window._appMountTimer = null; }
 
-        const ORGANIZER_VERSION = "7.33.0";  // Build version for this file
+        const ORGANIZER_VERSION = "7.33.1-alpha.1";  // Build version for this file
         // The build line a copy of the diagnostics carries under its first line — Diagnostics' Copy and Help → Report a
         // problem… (7.29.0: one copy, so the two can't drift)
         const DIAGNOSTICS_HEADER = [`Desktop app ${ORGANIZER_VERSION} (page ${APP_VERSION})`];
@@ -1873,6 +1873,10 @@
             // v6.0.0 - Relay state
             const [relayManifest, setRelayManifest] = useState(null); // manifest object from relay status check (null = no data or not configured)
             const [relaySetupOpen, setRelaySetupOpen] = useState(false); // Relay Setup modal
+            // 7.33.1 (outside review 4, "the tab that stayed open") - does this browser have a key? Set by relayOp (the one
+            // gateway), so the watch for waiting books starts the moment a key is made — not only at the next page load.
+            const [relayKeyed, setRelayKeyed] = useState(() => { try { return !!localStorage.getItem(RELAY_KEY); } catch { return false; } });
+            const relayKeyedAtLoadRef = useRef(relayKeyed);
             const [relayImporting, setRelayImporting] = useState(false); // true while importing from relay
             const [relayManualCreds, setRelayManualCreds] = useState(false); // show manual credential entry in Relay Setup
             const [relayTestRan, setRelayTestRan] = useState(false); // v6.9.0 - true after user clicks Test in current dialog session
@@ -1921,6 +1925,7 @@
                         // Footer = green (keys will work), but Test button = untested (no relay contact yet)
                         localStorage.setItem(RELAY_KEY, JSON.stringify(data));
                         if (window.RWRelay) window.RWRelay.initFromStorage();
+                        setRelayKeyed(true);   // 7.33.1 - starts the watch for waiting books in THIS tab
                         localStorage.removeItem(RELAY_STATUS_KEY);
                         setRelayTestStatus(null);
                         setDeviceStateSynced(true);
@@ -1931,6 +1936,7 @@
                         // data = { channelId, passphrase } — loaded/entered, unverified
                         localStorage.setItem(RELAY_KEY, JSON.stringify(data));
                         if (window.RWRelay) window.RWRelay.initFromStorage();
+                        setRelayKeyed(true);   // 7.33.1 - starts the watch for waiting books in THIS tab
                         localStorage.removeItem(RELAY_STATUS_KEY);
                         setRelayTestStatus(null);
                         setDeviceStateSynced(false);
@@ -1939,6 +1945,7 @@
                     }
                     case 'clearKeys': {
                         // After revoke — keys already removed by RWRelay.revokeChannel()
+                        setRelayKeyed(false);   // 7.33.1 - the watch stops with the key
                         localStorage.removeItem(RELAY_STATUS_KEY);
                         setRelayTestStatus(null);
                         setDeviceStateSynced(true);
@@ -4715,12 +4722,14 @@
             // when the window isn't focused (glanceable second-monitor tab keeps working).
             // Net: ~144 list ops/day/user → ~10-30, with FASTER perceived updates.
             React.useEffect(() => {
-                if (!window.RWRelay || !window.RWRelay.isConfigured()) return;
+                if (!relayKeyed || !window.RWRelay || !window.RWRelay.isConfigured()) return;
 
                 const FOCUSED_POLL_MS = 20 * 60 * 1000;   // visible + focused heartbeat
                 const UNFOCUSED_POLL_MS = 60 * 60 * 1000; // visible, window unfocused (2nd monitor)
                 const RETURN_DEDUPE_MS = 90 * 1000;       // rapid tab-flipping guard
-                const lastPollAt = { current: Date.now() }; // mount-effect just checked; start from now
+                // The mount-effect just checked when the key existed at load: start from now. A key made in THIS tab
+                // (7.33.1) was never checked: start from zero, so the first return from the Amazon tab checks at once.
+                const lastPollAt = { current: relayKeyedAtLoadRef.current ? Date.now() : 0 };
 
                 const pollRelay = async () => {
                     try {
@@ -4774,7 +4783,7 @@
                     document.removeEventListener('visibilitychange', onReturn);
                     window.removeEventListener('focus', onReturn);
                 };
-            }, [libraryStatus.loadDate]);
+            }, [libraryStatus.loadDate, relayKeyed]);
 
             // Save filters to localStorage whenever they change (v3.8.0.f, updated v3.8.0.k, v4.1.0.d, v4.15.6)
             React.useEffect(() => {
@@ -11669,10 +11678,13 @@
                                             const isOpen = activeSection === id;
                                             return React.createElement('button', {
                                                 onClick: () => { if (!isLocked) setRelaySetupSection(isOpen ? 'none' : id); },
+                                                'data-setup-section': id, 'aria-expanded': isOpen,
                                                 style: {
                                                     width: '100%', display: 'flex', alignItems: 'center', gap: '10px',
                                                     padding: '12px 16px', border: 'none', borderBottom: '1px solid var(--border-default)',
-                                                    background: isOpen ? '#f5f3ff' : 'var(--bg-surface)',
+                                                    // 7.33.1 (outside review 4) - the theme's selected color: a fixed light purple made the open
+                                                    // row's title invisible in dark (1.12 to 1)
+                                                    background: isOpen ? 'var(--bg-selected)' : 'var(--bg-surface)',
                                                     cursor: isLocked ? 'not-allowed' : 'pointer', opacity: isLocked ? 0.5 : 1,
                                                     textAlign: 'left', fontSize: '14px', fontWeight: '600',
                                                     color: 'var(--text-primary)', transition: 'background 0.15s'
@@ -11690,7 +11702,8 @@
 
                                         return React.createElement(React.Fragment, null,
                                             // Security banner
-                                            React.createElement('div', { className: 'text-xs', style: { padding: '8px 16px', background: 'var(--bg-info, #eff6ff)', borderBottom: '1px solid var(--border-info, #93c5fd)', color: 'var(--text-secondary)' } },
+                                            // 7.33.1 (outside review 4) - '--bg-info' was never defined, so this was always light blue (1.95 to 1 in dark)
+                                            React.createElement('div', { className: 'text-xs', 'data-setup-strip': true, style: { padding: '8px 16px', background: 'var(--bg-selected)', borderBottom: '1px solid var(--border-accent)', color: 'var(--text-secondary)' } },
                                                 React.createElement('p', null, '🔒 Your data is encrypted in your browser before it leaves. The Cloudflare relay transfers encrypted data between your Amazon fetcher, this app, and your mobile device — the relay can never read your data.'),
                                                 React.createElement('p', { style: { marginTop: '5px' } }, 'Use the steps below to configure your relay.')
                                             ),
@@ -11909,7 +11922,7 @@
                                                 React.createElement('div', { className: 'mt-3 p-3 rounded text-sm', style: { background: 'var(--bg-surface)', border: '1px solid var(--border-default)' } },
                                                     React.createElement('p', { className: 'font-semibold text-xs mb-1' }, 'How to use:'),
                                                     React.createElement('ul', { className: 'text-xs', style: { color: 'var(--text-secondary)', paddingLeft: '16px', margin: 0, lineHeight: '1.6', listStyleType: 'disc' } },
-                                                        React.createElement('li', null, 'Show your bookmarks bar (Ctrl+Shift+B)'),
+                                                        React.createElement('li', null, 'Show your bookmarks bar (' + keyLabel('Ctrl+Shift+B') + ')'),
                                                         React.createElement('li', null, 'Drag the button above to your bookmarks bar'),
                                                         React.createElement('li', null, 'Use the bookmarklet to go to Amazon Library and Collections pages'),
                                                         React.createElement('li', null, 'Follow the prompts to fetch your library and collections or add books to your wishlists. Then use the bookmarklet to launch the app and organize your books, your way.')
@@ -12182,22 +12195,22 @@
                                 </div>
                                 <div data-select-text data-dialog-body className="p-6 space-y-3">
                                     <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-                                        <div className="font-semibold text-gray-700">Ctrl+Z</div>
+                                        <div className="font-semibold text-gray-700">{keyLabel('Ctrl+Z')}</div>
                                         <div className="text-gray-600">Undo last action</div>
 
-                                        <div className="font-semibold text-gray-700">Ctrl+Y</div>
+                                        <div className="font-semibold text-gray-700">{keyLabel('Ctrl+Y')}</div>
                                         <div className="text-gray-600">Redo action</div>
 
-                                        <div className="font-semibold text-gray-700">Ctrl+A</div>
+                                        <div className="font-semibold text-gray-700">{keyLabel('Ctrl+A')}</div>
                                         <div className="text-gray-600">Select all books</div>
 
-                                        <div className="font-semibold text-gray-700">Ctrl+X</div>
+                                        <div className="font-semibold text-gray-700">{keyLabel('Ctrl+X')}</div>
                                         <div className="text-gray-600">Cut selected books</div>
 
-                                        <div className="font-semibold text-gray-700">Ctrl+C</div>
+                                        <div className="font-semibold text-gray-700">{keyLabel('Ctrl+C')}</div>
                                         <div className="text-gray-600">Copy selected books</div>
 
-                                        <div className="font-semibold text-gray-700">Ctrl+V</div>
+                                        <div className="font-semibold text-gray-700">{keyLabel('Ctrl+V')}</div>
                                         <div className="text-gray-600">Paste books</div>
 
                                         <div className="font-semibold text-gray-700">↑ / ↓ Arrows</div>
@@ -12206,7 +12219,7 @@
                                         <div className="font-semibold text-gray-700">Shift+Click</div>
                                         <div className="text-gray-600">Select range of books</div>
 
-                                        <div className="font-semibold text-gray-700">Ctrl+Click</div>
+                                        <div className="font-semibold text-gray-700">{keyLabel('Ctrl+Click')}</div>
                                         <div className="text-gray-600">Multi-select books</div>
 
                                         <div className="font-semibold text-gray-700">ESC</div>
@@ -18848,7 +18861,7 @@
                                         }}>
                                         <span>✂️</span>
                                         <span>Cut</span>
-                                        <span className="ml-auto text-xs">Ctrl+X</span>
+                                        <span className="ml-auto text-xs">{keyLabel('Ctrl+X')}</span>
                                     </div>
                                 )}
 
@@ -18862,7 +18875,7 @@
                                         }}>
                                         <span>📋</span>
                                         <span>Copy</span>
-                                        <span className="ml-auto text-xs">Ctrl+C</span>
+                                        <span className="ml-auto text-xs">{keyLabel('Ctrl+C')}</span>
                                     </div>
                                 )}
 
@@ -18885,7 +18898,7 @@
                                             }}>
                                             <span>📌</span>
                                             <span>Paste</span>
-                                            <span className="ml-auto text-xs">Ctrl+V</span>
+                                            <span className="ml-auto text-xs">{keyLabel('Ctrl+V')}</span>
                                         </div>
                                     );
                                 })()}
@@ -19391,7 +19404,7 @@
                                         }}>
                                         <span>✂️</span>
                                         <span>Cut</span>
-                                        <span className="ml-auto text-xs text-gray-400">Ctrl+X</span>
+                                        <span className="ml-auto text-xs text-gray-400">{keyLabel('Ctrl+X')}</span>
                                     </div>
                                 )}
 
@@ -19406,7 +19419,7 @@
                                     }}>
                                     <span>📋</span>
                                     <span>Copy</span>
-                                    <span className="ml-auto text-xs text-gray-400">Ctrl+C</span>
+                                    <span className="ml-auto text-xs text-gray-400">{keyLabel('Ctrl+C')}</span>
                                 </div>
 
                                 {/* Paste - always visible, grayed when there's nothing to paste or books can't be pasted here.
@@ -19419,7 +19432,7 @@
                                         title={pasteRefusal(selectedFolderId) || "Nothing to paste"}>
                                         <span>📥</span>
                                         <span>Paste</span>
-                                        <span className="ml-auto text-xs">Ctrl+V</span>
+                                        <span className="ml-auto text-xs">{keyLabel('Ctrl+V')}</span>
                                     </div>
                                 ) : (
                                     <div
@@ -19431,7 +19444,7 @@
                                         }}>
                                         <span>📥</span>
                                         <span>Paste ({clipboardCount()})</span>
-                                        <span className="ml-auto text-xs text-gray-400">Ctrl+V</span>
+                                        <span className="ml-auto text-xs text-gray-400">{keyLabel('Ctrl+V')}</span>
                                     </div>
                                 )}
 
