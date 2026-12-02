@@ -42,6 +42,9 @@ RETIRED_CLAIMS = [
     (r"no cloud storage", "your cloud library IS stored — encrypted, readable only with your key (2026-11-29)"),
     (r"no tracking", "a visit counter runs — say what's true: no cookies, nothing that identifies you"),
     (r"no accounts\b", "they need their Amazon account — say 'No sign-up' (GLOSSARY, 2026-11-30)"),
+    # found 2026-12-02 in the landing page's "how it works" cards (a picture for outside review 4 item 4)
+    (r"Everything stays on your device", "your cloud library keeps an encrypted copy — a server, not a relay (2026-11-29)"),
+    (r"encrypted relay to your local browser", "the library is stored in your cloud library, not passed through"),
 ]
 
 
