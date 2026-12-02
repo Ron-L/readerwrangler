@@ -94,4 +94,7 @@ Relay · Credentials · Channel ID · Passphrase (until the rename ships, they'r
 "Import/Export" for backups · IndexedDB · JSON · localStorage · tombstone · mailbox · storage bucket · "your cloud copy"
 (now "your cloud library", 2026-11-23) · **PC** and **desktop** for the machine — say "computer" (Ron, 2026-12-01; on
 2026-12-01 "desktop" was on screen 47 times — USER-GUIDE, the phone view, the app page, README — and "PC" once, in
-SECURITY.md: both start as Retiring words in the anti-glossary).
+SECURITY.md: both start as Retiring words in the anti-glossary) · **the first fetch's words** (outside review 4 item 6;
+Ron, 2026-12-02: into the anti-glossary, not fixed one by one): "relay data expired", "orphans", "Enriching Data",
+"Validating APIs", "unified file", "Check console for details", "Production", "baked in" — engineering words a
+newcomer meets during their first fetch; Retiring until the anti-glossary's sweep replaces them.

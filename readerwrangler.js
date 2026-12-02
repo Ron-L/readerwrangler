@@ -153,7 +153,7 @@
         // Clear emergency reset timer — app code loaded successfully
         if (window._appMountTimer) { clearTimeout(window._appMountTimer); window._appMountTimer = null; }
 
-        const ORGANIZER_VERSION = "7.33.1";  // Build version for this file
+        const ORGANIZER_VERSION = "7.33.2";  // Build version for this file
         // The build line a copy of the diagnostics carries under its first line — Diagnostics' Copy and Help → Report a
         // problem… (7.29.0: one copy, so the two can't drift)
         const DIAGNOSTICS_HEADER = [`Desktop app ${ORGANIZER_VERSION} (page ${APP_VERSION})`];
@@ -341,9 +341,9 @@
             const box = progressBox(title, message);
             return {
                 ...box,
-                finish(newTitle, msg, extras) {
+                finish(newTitle, msg, extras, okLabel) {   // 7.33.2 - okLabel passed through (it was dropped here)
                     dialogShown(area, newTitle, msg);
-                    return box.finish(newTitle, msg, extras).then((key) => {
+                    return box.finish(newTitle, msg, extras, okLabel).then((key) => {
                         if (key) dialogAnswered(area, newTitle, ((extras || []).find(x => x.key === key) || {}).label || key);
                         return key;
                     });
@@ -487,26 +487,39 @@
                 },
                 // v7.19.0-alpha.6/11 - optional extras = [{ key, label }]: buttons left of OK (e.g. "Clear 2 goals", "Review…").
                 // Resolves with the clicked one's key, else undefined (OK / Esc / background — unchanged for every existing caller).
-                finish(newTitle, msg, extras) {
+                // 7.33.2 - okLabel names the main button (default OK; "Look around first" after a first import); an extra
+                // marked primary takes the accent color — Enter/Esc still mean the main button, the one that changes nothing.
+                finish(newTitle, msg, extras, okLabel = 'OK') {
                     return new Promise((resolve) => {
                         titleEl.textContent = newTitle;
                         messageEl.textContent = msg;
                         barTrack.style.display = 'none';
                         const button = document.createElement('button');
-                        button.textContent = 'OK';
-                        button.style.cssText = `
+                        button.textContent = okLabel;
+                        button.setAttribute('data-progress-ok', '');
+                        // 7.33.2 - when an extra is the highlighted one, the main button steps back to the plain style
+                        const plain = (extras || []).some(x => x.primary);
+                        button.style.cssText = plain ? `
+                            background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-strong);
+                            border-radius: 4px; padding: 10px 24px; font-size: 14px; cursor: pointer;
+                        ` : `
                             background: var(--bg-accent); color: var(--text-on-accent); border: none;
                             border-radius: 4px; padding: 10px 24px; font-size: 14px; font-weight: 500; cursor: pointer;
                         `;
-                        button.onmouseover = () => button.style.background = 'var(--bg-accent-hover)';
-                        button.onmouseout = () => button.style.background = 'var(--bg-accent)';
+                        if (!plain) {
+                            button.onmouseover = () => button.style.background = 'var(--bg-accent-hover)';
+                            button.onmouseout = () => button.style.background = 'var(--bg-accent)';
+                        }
                         const ok = () => { remove(); resolve(); };
                         button.onclick = ok;
                         onEscAfterFinish = ok; // from here on, Esc = OK
-                        (extras || []).forEach(({ key, label }) => {
+                        (extras || []).forEach(({ key, label, primary }) => {
                             const xb = document.createElement('button');
                             xb.textContent = label;
-                            xb.style.cssText = `
+                            xb.style.cssText = primary ? `
+                                background: var(--bg-accent); color: var(--text-on-accent); border: none;
+                                border-radius: 4px; padding: 10px 18px; font-size: 14px; font-weight: 500; cursor: pointer; margin-right: 8px;
+                            ` : `
                                 background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-strong);
                                 border-radius: 4px; padding: 10px 18px; font-size: 14px; cursor: pointer; margin-right: 8px;
                             `;
@@ -6117,8 +6130,11 @@
                     // checked — a book added seconds ago can still be in transit (sync listings can
                     // lag up to ~a minute), and "found nothing" stays true in that window while
                     // "up to date" reads as a settled fact.
-                    const message = booksBefore === 0
-                        ? `${totalBooks} books imported.`
+                    // 7.33.2 (outside review 4 item 5; Ron 2026-12-02: the first import only) - a first import hands over
+                    // the next step: every book is in the Inbox, and Auto-Organize is the product's best first minute.
+                    const firstImport = booksBefore === 0;
+                    const message = firstImport
+                        ? `${totalBooks.toLocaleString()} books are in your Inbox.`
                         : parts.length > 0
                             ? `Library updated: ${totalBooks} books (${parts.join(', ')}).`
                             : `No new books found (${totalBooks} books).`;
@@ -6133,7 +6149,9 @@
                     const extras = [];
                     if (goalIds.length > 0) extras.push({ key: 'clear-goals', label: `Clear ${goalIds.length === 1 ? 'that goal' : `those ${goalIds.length} goals`}` });
                     if (removedN > 0) extras.push({ key: 'review', label: 'Review…' });
-                    const choice = await progress.finish('Relay Import', message + removedLine, extras);
+                    if (firstImport) extras.push({ key: 'auto-organize', label: 'Auto-Organize by author and series…', primary: true });
+                    const choice = await progress.finish('Relay Import', message + removedLine, extras, firstImport ? 'Look around first' : 'OK');
+                    if (choice === 'auto-organize') setWizardModalOpen(true);   // the same window as Tools → Auto-Organize…
                     if (choice === 'review') openRemovedBooks();
                     if (choice === 'clear-goals') { applyPriceGoal(goalIds, null); rwLog.log('info', 'IMPORT', `Cleared ${goalIds.length === 1 ? 'the price goal' : `${goalIds.length} price goals`} on books you now own`, null, { toast: true }); }
                 } catch (err) {
@@ -9085,6 +9103,16 @@
                 const libLoad = libraryStatus.loadStatus;
                 const colLoad = collectionsStatus.loadStatus;
 
+                // 7.33.2 (outside review 4 item 5; Ron 2026-12-02) - no red for someone who has done nothing wrong: an app
+                // with no books yet isn't "Must act" (the Welcome screen says what to do), and Collections never brought
+                // in are optional — the library alone decides, and a fresh one says what's missing, in grey.
+                if (libLoad === 'empty') {
+                    return { icon: '⚪', text: 'No books yet', color: 'text-gray-500', tooltip: "Nothing here yet — the Welcome screen shows how to bring in your library from Amazon" };
+                }
+                if (colLoad === 'empty' && (libLoad === 'fresh' || libLoad === 'unknown')) {
+                    return { icon: '⚪', text: 'No Collections yet', color: 'text-gray-500', tooltip: "Collections bring in read and unread, and your Kindle collections — optional. Run the bookmarklet on Amazon's Collections page." };
+                }
+
                 // Priority: empty/obsolete > stale > unknown > fresh
                 const urgencyOrder = { empty: 4, obsolete: 3, stale: 2, unknown: 1, fresh: 0 };
                 const worstStatus = urgencyOrder[libLoad] >= urgencyOrder[colLoad] ? libLoad : colLoad;
@@ -9130,6 +9158,8 @@
                 if (syncStatus === 'loading') return '⏳';
                 const urgency = getUrgencyInfo();
                 const ballMap = {
+                    'No books yet': '⚪',            // 7.33.2
+                    'No Collections yet': '⚪',      // 7.33.2
                     'Must act': '🔴',
                     'Obsolete': '🔴',
                     'Stale': '🟡',

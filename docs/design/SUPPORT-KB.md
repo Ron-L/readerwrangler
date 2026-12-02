@@ -8,7 +8,7 @@ and page implies a question; (2) **real usage** — the working-session transcri
 **any support-shaped answer lands here (facts/fixes) or in WORKFLOW-PATTERNS.md (usage
 patterns) in the same breath as answering.** The Release Checklist backstops it._
 
-_**Up to date as of 2026-12-02 (through release 7.33.1)** — all sections human-reviewed (§1–21) except 7.31.2's one
+_**Up to date as of 2026-12-02 (through release 7.33.2)** — all sections human-reviewed (§1–21) except 7.31.2's one
 added passage (§2, "Regenerating doesn't shut out the old key"), 7.31.4's one §19 row (a slow start when opened as
 a file) and 7.31.5's §17 passages (the phone's start). 7.31.3 combed (regenerating, "temporary copy", the bookmarklet's
 server): nothing to change. 7.31.4 combed (cloud storage, tracking, accounts, the trademark notice, opening the app as a
@@ -16,7 +16,8 @@ file): the one row added. 7.31.5 combed (the phone's start, its waiting, "Try ag
 one answer added. 7.32.0 combed (a phone as the starting point, "desktop", sending the link): one
 answer added to section 17. 7.33.0 combed (Desktop Mode, phone width, the view choice): nothing
 described the old switch; one answer added to section 17. 7.33.1 combed (Ctrl/⌘, the tab that stayed open,
-themes): section 18's Mac line updated, one answer added to section 14.
+themes): section 18's Mac line updated, one answer added to section 14. 7.33.2 combed (Data Status, the first
+import): section 14's Data Status line corrected (it said red for newer relay data - never true).
 7.31.1: Import from Relay takes another computer's edit (title, author, series…) when this computer never edited that
 field; the old version 4 page is gone from the site. Comb for "version 4", "v4", "edit", "two computers", "Import from
 Relay" keeping or dropping edits: no entry described either — nothing changed.
@@ -739,8 +740,11 @@ for a change to reach the Relay before Import can read it.
    **Just bought part of a series? Add-Series-to-Wishlist is still safe** — it skips books the
    Amazon page shows as owned (which includes purchases made seconds ago), so only the ones
    you don't own become wishlist entries. Order doesn't matter; one import reconciles all.
-5. **The Data Status ball** (File menu / status bar) tracks freshness; it turns red when the
-   relay holds newer data than you've imported.
+5. **The Data Status ball** (File menu / status bar) tracks freshness: 🟢 Fresh, 🟡 Stale, 🔴 Obsolete (an old
+   library); **📡 Update available** (grey ball) when the relay holds newer data than you've imported; and since 7.33.2
+   **⚪ No books yet** for an empty app and **⚪ No Collections yet** when the library is fresh but Collections were never
+   brought in (they're optional) — before 7.33.2 both said 🔴 "Must act". (Until 2026-12-02 this line said the ball
+   turns red when the relay has newer data — it never did.)
 6. **A "channel revoked" notice** means relay credentials were revoked (usually deliberately,
    in **File → Relay Setup**; see §2). Regenerate credentials and remake bookmarklets to resume
    syncing.

@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [7.33.2] - 2026-12-02
+
+### Changed
+- **After your first import, ReaderWrangler offers the next step.** The box says how many books are in your Inbox and
+  offers **Auto-Organize by author and series…** — a preview first, nothing moves until you say so — or **Look around
+  first**.
+- **No red alarm when nothing is wrong.** Before your first import, Data Status says "No books yet"; with your library
+  in but Collections not yet brought in (they're optional), it says "No Collections yet" — both in grey, not a red
+  "Must act".
+
 ## [7.33.1] - 2026-12-02
 
 ### Fixed
