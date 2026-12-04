@@ -386,8 +386,14 @@ _Why it matters:_ Every fetch uploads, even one that found nothing — and the a
 2. **If nothing:** the fetcher sends a tiny encrypted note — "checked on this date, nothing changed" — instead of the
    whole library; the app updates Data Status quietly, with no window and no strip.
 3. **It changes what the fetcher sends to the cloud** — a design Ron sees first (a format change is a hard stop).
-4. **A UX expert's design opinion on Data Status** (Ron): what "fresh" should mean when a fetch found nothing, and how
-   the app should say so — an outside review before building.
+4. **Data Status — the direction** (Ron + Claude, 2026-12-04, "in violent agreement"): after a fetch that found
+   nothing, Data Status must not say Stale — Stale says "import", and an import would accomplish nothing. "Fresh" means
+   **last confirmed against Amazon**, not last imported: the fetch's note is a confirmation, and so is an import that
+   found nothing. No new checking is needed — the app already checks the cloud when it opens, when you come back to the
+   tab and every 20 minutes; that same check sees the note and turns Data Status fresh, with no window, no strip and no
+   import. Guard: "fresh" only ever comes from a real fetch on Amazon's page, never from the app guessing.
+5. **A UX expert's design opinion on Data Status** (Ron): checks item 4 and how the app should say it — an outside
+   review before building.
 
 #### Buttons in the same order everywhere: the way out first, the main action last
 <!-- id 20261204-1642 -->
@@ -4015,10 +4021,16 @@ behind it, you can't see where the keyboard is, and right-click menus have no ar
    move through every type-ahead list" share it; whichever is built first builds it.
 3. **Tested with the browser driver:** open a window, press Tab twenty times — focus never leaves it; right-click a
    book, Down, Down, Enter — the right item runs; the focus outline shows on Tab, not on a mouse click.
+4. **Focus starts on the default button, and you can always SEE where focus is** (Ron, 2026-12-04, testing the
+   waiting-books window): a window opens with focus on its default button, so Enter takes it — not on its first control.
+   The focus outline must be unmistakable at a glance — a clear ring, not a button "a fraction bigger" (Ron's Apple TV
+   complaint: you can't tell what's selected except by moving it). With Tab kept inside the window, one press of Tab in
+   a two-button window shows where focus was — the way people check, and it must work. Which button is the default is
+   the "Buttons in the same order everywhere" task's Enter rule.
 - Screen-reader labels for icon-only buttons come with the tooltips task ("Tooltips where they help…").
 
 **How (technical)**
-- Focus trap in `<Dialog>` and `attachDialogDismiss` (focus the first control on open, return focus on close);
+- Focus trap in `<Dialog>` and `attachDialogDismiss` (focus the default button on open — item 4 — and return focus on close);
   `:focus-visible` (outline on keyboard focus only); arrow keys in `<Popover>` (menu, list).
 - **After "Rebuild the old-style message boxes as standard dialogs"** (High priority), the focus trap is one change in
   `<Dialog>` only — so build this after it.
