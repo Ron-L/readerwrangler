@@ -153,7 +153,7 @@ var MenuDivider = () => /*#__PURE__*/React.createElement("div", { className: "rw
 // Clear emergency reset timer — app code loaded successfully
 if (window._appMountTimer) {clearTimeout(window._appMountTimer);window._appMountTimer = null;}
 
-var ORGANIZER_VERSION = "7.34.0-alpha.3"; // Build version for this file
+var ORGANIZER_VERSION = "7.34.0-alpha.4"; // Build version for this file
 // The build line a copy of the diagnostics carries under its first line — Diagnostics' Copy and Help → Report a
 // problem… (7.29.0: one copy, so the two can't drift)
 var DIAGNOSTICS_HEADER = [`Desktop app ${ORGANIZER_VERSION} (page ${APP_VERSION})`];
@@ -1893,7 +1893,6 @@ function ReaderWrangler() {
   var [relayImporting, setRelayImporting] = useState(false); // true while importing from relay
   var [relayManualCreds, setRelayManualCreds] = useState(false); // show manual credential entry in Relay Setup
   var [relayTestRan, setRelayTestRan] = useState(false); // v6.9.0 - true after user clicks Test in current dialog session
-  var dismissedRelayTimestampRef = useRef(null); // v6.10.0-alpha.29 - Track dismissed relay banner timestamp (Option B: dismiss until new data)
   // 7.34.0 (Ron, 2026-12-04: "I never notice it") - books waiting in the cloud library: a window asks when you
   // ARRIVE (the page opens, or you come back to the tab), never on top of another window and never twice about
   // the same upload (remembered across reloads); the blue strip carries every other find, and "Not now".
@@ -1901,7 +1900,15 @@ function ReaderWrangler() {
   // upload waiting, so a value left over can never pop the window for a different one.
   var [askingAbout, setAskingAbout] = useState(null);
   var WAITING_ASKED_KEY = 'readerwrangler-waiting-asked'; // the upload last asked about, across reloads
+  // alpha.4 (Ron, 2026-12-04) - the strip's Hide lasts for THAT upload, across reloads (it replaces v6.10's
+  // in-memory "dismissed" note, which a reload forgot); a new upload shows again. Checked here, the one gate.
+  var WAITING_HIDDEN_KEY = 'readerwrangler-waiting-hidden';
+  var hideWaitingBooks = () => {
+    try {localStorage.setItem(WAITING_HIDDEN_KEY, relayManifest.timestamp);} catch {/* hidden for this visit */}
+    setRelayManifest(null);
+  };
   var showWaitingBooks = (manifest, arrival) => {
+    try {if (localStorage.getItem(WAITING_HIDDEN_KEY) === manifest.timestamp) return;} catch {/* show it */}
     setRelayManifest(manifest);
     if (!arrival || overlayRegistry.hasModal() || dataOpInProgressRef.current) return;
     try {
@@ -4777,7 +4784,7 @@ function ReaderWrangler() {
           var appTime = libraryStatus.loadDate ?
           new Date(libraryStatus.loadDate).getTime() :
           0;
-          if ((isPending || relayTime > appTime) && manifest.timestamp !== dismissedRelayTimestampRef.current) {
+          if (isPending || relayTime > appTime) {// (a hidden upload: showWaitingBooks keeps it hidden)
             showWaitingBooks(manifest, arrival);
           }
         }
@@ -9952,8 +9959,10 @@ function ReaderWrangler() {
 
     React.createElement("div", { style: { display: 'flex', gap: '8px', visibility: waitingAskShowing ? 'hidden' : 'visible' } }, /*#__PURE__*/
 
-    React.createElement("button", { onClick: () => {dismissedRelayTimestampRef.current = relayManifest.timestamp;setRelayManifest(null);},
-      className: "rw-waiting-later" }, "Not now"), /*#__PURE__*/
+
+
+    React.createElement("button", { onClick: hideWaitingBooks, className: "rw-waiting-later",
+      title: "Hide until you send more books. File \u2192 Import from Relay any time." }, "Hide"), /*#__PURE__*/
 
     React.createElement("button", { "data-waiting-import": true, onClick: importFromRelay, className: "rw-waiting-import" }, "Import them")
     )

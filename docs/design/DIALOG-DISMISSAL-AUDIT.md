@@ -406,3 +406,40 @@ action — the one in the accent color — sits at the **right end**, where the 
 (`[Review] [Not now]`) and the first import's box (Auto-Organize before Look around first) put the accent button first.
 TODO "Buttons in the same order everywhere" is the audit: a site map of every row (/sitemap, two pivots), each fixed,
 then one shared button row so a new one can't be born in the other order — with a test.
+
+## 12. The ✕ and Esc — every way out, and the deliberate exceptions (Ron + Claude, 2026-12-04)
+
+Ron, testing 7.34.0: the waiting-books window has a ✕, but Import's progress box has none — neither while it runs nor
+on its finished result — and nor do the fetcher's panels on Amazon's page. The rules, and why:
+
+1. **Anything that is a message or a finished result closes every way:** its ✕, Esc, and its own button. (Every
+   `<Dialog>` has the ✕ by construction; the old-style boxes get it from `attachDialogDismiss`.)
+2. **A step that is running and can't be stopped (Import) has no ✕, and Esc does nothing.** A ✕ there would lie —
+   closing the box doesn't stop the import. This was decided in 7.10.1 (`attachDialogDismiss`'s comment:
+   "showProgressDialog deliberately opts out — a running import must not be Esc-dismissed") and is now written here.
+3. **A long step that CAN be stopped gets a Stop button that says what it does** — never a ✕ that might or might not
+   stop it.
+4. **The bookmarklet's panels on Amazon's page follow the same rules.**
+
+**Not yet true everywhere** (2026-12-04): the progress box's FINISHED result has Esc and Enter but no ✕ — rule 1
+(TODO "Rebuild the old-style message boxes as standard dialogs", item filed there); the fetcher's panels are unchecked,
+including whether a running fetch can be stopped (TODO "The bookmarklet's panels on Amazon's page: every way out, by
+the rules").
+
+## 13. A question when you arrive, a reminder after "Not now" (Ron + Claude, 2026-12-04 — an explicit choice)
+
+The pattern for news the person wants but may not want *this second* — first used for books waiting in the cloud
+library (7.34.0):
+
+1. **A window asks at the moment of arrival** (the page opens, or you come back to the tab) — when the news is
+   expected, so it's welcome, not an interruption. Never in the middle of work, never on top of another window, never
+   twice about the same news.
+2. **"Not now" in the window means "don't interrupt me — remind me"**: a reminder strip stays at the top of the page,
+   because "not now" almost always means "after I finish this", and the reminder is how "later" happens. The window
+   says so in its own words.
+3. **The strip's button says what IT does — "Hide" (until there's new news)** — not a second "Not now": the same words
+   meaning two things is what made the pair feel redundant (Ron). Hide lasts for that news, across reloads; new news
+   shows again.
+4. **Doing it (Import them) clears both** — nothing is waiting any more.
+5. **While the window asks, the strip shows only its words, its buttons held invisible:** its colours can't contradict
+   the window's, and closing the window moves nothing on the page (Ron: content that suddenly shifts is confusing).

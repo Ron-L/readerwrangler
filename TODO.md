@@ -8,6 +8,7 @@
       - [Import says what changed — and nothing asks when nothing changed](#import-says-what-changed--and-nothing-asks-when-nothing-changed)
       - [A fetch that found nothing sends a small note, not the whole library — and Data Status stays right](#a-fetch-that-found-nothing-sends-a-small-note-not-the-whole-library--and-data-status-stays-right)
       - [Buttons in the same order everywhere: the way out first, the main action last](#buttons-in-the-same-order-everywhere-the-way-out-first-the-main-action-last)
+      - [The bookmarklet's panels on Amazon's page: every way out, by the rules](#the-bookmarklets-panels-on-amazons-page-every-way-out-by-the-rules)
       - [Re-review the TODO's order after the outside reviews: priorities and grouping](#re-review-the-todos-order-after-the-outside-reviews-priorities-and-grouping)
       - [Know whether the browser will keep your library: a status light, what to do, and back up before you leave](#know-whether-the-browser-will-keep-your-library-a-status-light-what-to-do-and-back-up-before-you-leave)
       - [Keep your tabs and browsers in step: catch up quietly, never overwrite newer changes](#keep-your-tabs-and-browsers-in-step-catch-up-quietly-never-overwrite-newer-changes)
@@ -394,6 +395,9 @@ _Why it matters:_ Every fetch uploads, even one that found nothing — and the a
    import. Guard: "fresh" only ever comes from a real fetch on Amazon's page, never from the app guessing.
 5. **A UX expert's design opinion on Data Status** (Ron): checks item 4 and how the app should say it — an outside
    review before building.
+6. **Data Status tells the truth while books wait, even after Hide** (found 2026-12-04 building 7.34.0's Hide): the
+   strip and the blue ball come from one value today, so hiding the strip also turns the ball back from blue
+   ("Update available") — while the books are still waiting. Hide should hide the strip only.
 
 #### Buttons in the same order everywhere: the way out first, the main action last
 <!-- id 20261204-1642 -->
@@ -413,6 +417,21 @@ put it first — so the button you reach for moves from place to place.
 4. **Then one shared button row** (the React rows and the imperative boxes' builder), so a new row can't be born in the
    other order, and a test that every row ends with its accent button. Its cost is small: the yes/no boxes already
    share one builder.
+
+#### The bookmarklet's panels on Amazon's page: every way out, by the rules
+<!-- id 20261204-1745 -->
+
+_Why it matters:_ Ron, 2026-12-04: the fetcher's panel on Amazon's page has no ✕ — not while it runs, not after it
+finishes (only a Close button then). The bookmarklet's panels are separate code from the app's dialogs, and nothing had
+ever checked them against the app's rules.
+
+**Decided** (Ron, 2026-12-04) — the rules are `docs/design/DIALOG-DISMISSAL-AUDIT.md` §12:
+1. **Check every panel** the bookmarklet and the fetchers show on Amazon's page (the menu, each fetcher's progress and
+   result, the error and reminder boxes): ✕, Esc, its own buttons — while running and when finished.
+2. **Find out whether a running fetch can be stopped today**, and what closing the panel does to it (not verified).
+3. **Then apply the rules:** a finished result or a message closes every way; a running step that can't be stopped
+   has no ✕; a long step that can be stopped gets a **Stop** button that says what it does.
+4. With "Buttons in the same order everywhere" — the same panels, so check button order in the same pass.
 
 #### Re-review the TODO's order after the outside reviews: priorities and grouping
 <!-- id 20261125-1435 -->
@@ -3134,7 +3153,8 @@ built and maintained twice (Law 5); done first, once, for everything. And every 
 **What's there** (counted 2026-11-02)
 - The message boxes — OK/Cancel, type-a-name, progress, choice, "Owned Book" — are hand-built page elements, used in
   about 47 places (info 19, confirm 16, type-a-name 8, progress 5, choice 3, delete-warning 2).
-- Since 7.18.0 they behave like every other dialog (Esc, ✕, key blocking), but keep their own hand-built look.
+- Since 7.18.0 they behave like every other dialog (Esc, ✕, key blocking), but keep their own hand-built look — **except
+  the progress box, which has no ✕** (deliberate while it runs; an accident once finished — item 4 below).
 
 **Decided** (Ron + Claude, 2026-11-02, in the TODO review — moved up from After launch / Dialog look)
 1. **Option A:** one shared piece shows each request as a standard dialog; the ~47 call sites stay unchanged; removes
@@ -3142,6 +3162,10 @@ built and maintained twice (Law 5); done first, once, for everything. And every 
 2. **Before "Drag any dialog out of the way"**, and before the new boxes being designed (the Cloud Sync task's "Make a
    new Cloud Sync Key?", the Disconnect window, the Reset App message) — so they're standard dialogs from day one.
 3. When it ships, update CLAUDE.md's dialog rule (it calls this "a low-priority TODO").
+4. **The progress box's finished result gets a ✕** (Ron, 2026-12-04, testing 7.34.0: Import's final status had only its
+   button). By the rules in `docs/design/DIALOG-DISMISSAL-AUDIT.md` §12: while an import runs, no ✕ and no Esc (closing
+   wouldn't stop it — the 7.10.1 decision); once it's a finished result, a ✕ like every message (Esc and Enter already
+   work). Ron: file, not build now.
 
 **How (technical)**
 - `showInfoDialog`, `showConfirmDialog`, `showInputDialog`, `showProgressDialog`, `showChoiceDialog`, `showDeleteWarningDialog`, rendered as `<Dialog>`s by a React "dialog service"; callers keep `await showConfirmDialog(…)`.

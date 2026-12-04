@@ -116,6 +116,25 @@ with App(relay=True) as app:
     test("WAIT-004", "never asked twice about the same upload — a reload or a tab return shows the strip only",
          asked_once_per_upload)
 
+    def hide_lasts_for_that_upload():
+        # alpha.4 (Ron, 2026-12-04): the strip's button is "Hide" — not a second "Not now", which means something else
+        # in the window — and it lasts for that upload: a reload doesn't bring the strip back; a NEW upload asks again
+        hide = strip.get_by_role("button", name="Hide")
+        check("until you send more books" in (hide.get_attribute("title") or ""), "Hide's tip should say how long it lasts")
+        hide.click()
+        strip.wait_for(state="detached")
+        app.reload()
+        page.wait_for_timeout(3000)    # the app's check of the cloud library has had time to answer
+        check(strip.count() == 0 and ask.count() == 0, "after Hide, a reload brought back the strip or the window")
+        app.upload_fetch(new_books())
+        back_to_tab()
+        ask.wait_for(timeout=LIMIT_S * 1000)
+        ask.get_by_role("button", name="Not now").click()
+        ask.wait_for(state="detached")
+        check(strip.is_visible(), "a new upload after Hide should bring the strip back")
+    test("WAIT-006", "the strip's Hide lasts for that upload — a reload keeps it hidden; a new upload asks again",
+         hide_lasts_for_that_upload)
+
     def readable_in_every_theme():
         for theme in ("light", "dark", "hc-light", "hc-dark"):
             page.evaluate(f"() => localStorage.setItem('readerwrangler-theme', '{theme}')")

@@ -153,7 +153,7 @@
         // Clear emergency reset timer — app code loaded successfully
         if (window._appMountTimer) { clearTimeout(window._appMountTimer); window._appMountTimer = null; }
 
-        const ORGANIZER_VERSION = "7.34.0-alpha.3";  // Build version for this file
+        const ORGANIZER_VERSION = "7.34.0-alpha.4";  // Build version for this file
         // The build line a copy of the diagnostics carries under its first line — Diagnostics' Copy and Help → Report a
         // problem… (7.29.0: one copy, so the two can't drift)
         const DIAGNOSTICS_HEADER = [`Desktop app ${ORGANIZER_VERSION} (page ${APP_VERSION})`];
@@ -1893,7 +1893,6 @@
             const [relayImporting, setRelayImporting] = useState(false); // true while importing from relay
             const [relayManualCreds, setRelayManualCreds] = useState(false); // show manual credential entry in Relay Setup
             const [relayTestRan, setRelayTestRan] = useState(false); // v6.9.0 - true after user clicks Test in current dialog session
-            const dismissedRelayTimestampRef = useRef(null); // v6.10.0-alpha.29 - Track dismissed relay banner timestamp (Option B: dismiss until new data)
             // 7.34.0 (Ron, 2026-12-04: "I never notice it") - books waiting in the cloud library: a window asks when you
             // ARRIVE (the page opens, or you come back to the tab), never on top of another window and never twice about
             // the same upload (remembered across reloads); the blue strip carries every other find, and "Not now".
@@ -1901,7 +1900,15 @@
             // upload waiting, so a value left over can never pop the window for a different one.
             const [askingAbout, setAskingAbout] = useState(null);
             const WAITING_ASKED_KEY = 'readerwrangler-waiting-asked';   // the upload last asked about, across reloads
+            // alpha.4 (Ron, 2026-12-04) - the strip's Hide lasts for THAT upload, across reloads (it replaces v6.10's
+            // in-memory "dismissed" note, which a reload forgot); a new upload shows again. Checked here, the one gate.
+            const WAITING_HIDDEN_KEY = 'readerwrangler-waiting-hidden';
+            const hideWaitingBooks = () => {
+                try { localStorage.setItem(WAITING_HIDDEN_KEY, relayManifest.timestamp); } catch { /* hidden for this visit */ }
+                setRelayManifest(null);
+            };
             const showWaitingBooks = (manifest, arrival) => {
+                try { if (localStorage.getItem(WAITING_HIDDEN_KEY) === manifest.timestamp) return; } catch { /* show it */ }
                 setRelayManifest(manifest);
                 if (!arrival || overlayRegistry.hasModal() || dataOpInProgressRef.current) return;
                 try {
@@ -4777,7 +4784,7 @@
                             const appTime = libraryStatus.loadDate
                                 ? new Date(libraryStatus.loadDate).getTime()
                                 : 0;
-                            if ((isPending || relayTime > appTime) && manifest.timestamp !== dismissedRelayTimestampRef.current) {
+                            if (isPending || relayTime > appTime) {   // (a hidden upload: showWaitingBooks keeps it hidden)
                                 showWaitingBooks(manifest, arrival);
                             }
                         }
@@ -9952,8 +9959,10 @@
                                 or reached with Tab. */}
                             <div style={{ display: 'flex', gap: '8px', visibility: waitingAskShowing ? 'hidden' : 'visible' }}>
                                 {/* the way out first, the main action last — docs/design/DIALOG-DISMISSAL-AUDIT.md "Button order" */}
-                                <button onClick={() => { dismissedRelayTimestampRef.current = relayManifest.timestamp; setRelayManifest(null); }}
-                                    className="rw-waiting-later">Not now</button>
+                                {/* alpha.4 (Ron, 2026-12-04) - "Hide", not a second "Not now": the window's Not now means "remind
+                                    me"; this one means "stop reminding me about these books" */}
+                                <button onClick={hideWaitingBooks} className="rw-waiting-later"
+                                    title="Hide until you send more books. File → Import from Relay any time.">Hide</button>
                                 {/* data-waiting-import: the bookmarklet's menu, opened here, offers the same button (menu v2.3.0) */}
                                 <button data-waiting-import onClick={importFromRelay} className="rw-waiting-import">Import them</button>
                             </div>

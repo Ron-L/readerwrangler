@@ -709,7 +709,8 @@ description, ratings & reviews, genres, and publication date.
 **I fetched in another tab and came back — nothing happened?** (7.33.1) Fixed: coming back to the ReaderWrangler tab
 checks for waiting books at once. Since 7.34.0 a window asks **"Your books from Amazon are ready"** [Import them] the
 moment you open the app or come back to its tab (once per upload, never on top of another window); after **Not now**, a
-blue strip under the menu bar says **"Books you sent from Amazon are ready."** (Before 7.34.0 a pale bar, "New library
+blue strip under the menu bar says **"Books you sent from Amazon are ready."** (its **Hide** hides it until you send more
+books, even across reloads; File → Import from Relay any time) (Before 7.34.0 a pale bar, "New library
 data available" — easy to miss, and its words were invisible in the dark theme.) Before 7.33.1 a tab where the key had
 just been made never checked until it was reloaded — reload, or use File → Import from Relay.
 
