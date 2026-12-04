@@ -64,6 +64,10 @@ with App(relay=True) as app:
         ask.wait_for(timeout=LIMIT_S * 1000)
         for words in ("Bring them into your library now?", "a reminder stays at the top of the page"):
             check(words in ask.inner_text(), f"the window should say {words!r}: {ask.inner_text()!r}")
+        # alpha.3 (Ron, 2026-12-04): the strip stays put (closing the window shifts nothing) but shows only its words while
+        # the window asks — its white "Import them" would contradict the window's white "Not now"
+        check(strip.is_visible() and STRIP_WORDS in strip.inner_text(), "the strip should stay in place behind the window")
+        check(strip.locator("button:visible").count() == 0, "while the window asks, the strip should show no buttons")
         ask.get_by_role("button", name="Import them").click()
         ok = page.locator(".rw-imperative-overlay [data-progress-ok]")
         ok.wait_for(timeout=120_000)
@@ -89,8 +93,12 @@ with App(relay=True) as app:
     def asks_on_return():
         back_to_tab()
         ask.wait_for(timeout=LIMIT_S * 1000)
+        height_while_asking = strip.bounding_box()["height"]
         ask.get_by_role("button", name="Not now").click()
         ask.wait_for(state="detached")
+        # (Ron, 2026-12-04: "close the dialog and the app content suddenly shifts seems confusing") — nothing moves
+        check(strip.bounding_box()["height"] == height_while_asking,
+              f"the strip changed height when its buttons appeared: {height_while_asking} → {strip.bounding_box()['height']}")
         check(strip.is_visible(), "after Not now, the strip should stay")
         check(STRIP_WORDS in strip.inner_text() and "Import them" in strip.inner_text(),
               f"the strip's words: {strip.inner_text()!r}")

@@ -153,7 +153,7 @@ var MenuDivider = () => /*#__PURE__*/React.createElement("div", { className: "rw
 // Clear emergency reset timer — app code loaded successfully
 if (window._appMountTimer) {clearTimeout(window._appMountTimer);window._appMountTimer = null;}
 
-var ORGANIZER_VERSION = "7.34.0-alpha.2"; // Build version for this file
+var ORGANIZER_VERSION = "7.34.0-alpha.3"; // Build version for this file
 // The build line a copy of the diagnostics carries under its first line — Diagnostics' Copy and Help → Report a
 // problem… (7.29.0: one copy, so the two can't drift)
 var DIAGNOSTICS_HEADER = [`Desktop app ${ORGANIZER_VERSION} (page ${APP_VERSION})`];
@@ -9119,6 +9119,10 @@ function ReaderWrangler() {
     localStorage.setItem('readerwrangler-show-all-folders', String(showAllFoldersOverride));
   }, [showAllFoldersOverride]);
 
+  // 7.34.0 - is the "books are ready" window asking about the upload waiting NOW? (One answer for the window and the
+  // strip: the strip hides its buttons while the window asks — alpha.3, Ron 2026-12-04.)
+  var waitingAskShowing = !!relayManifest && !relayImporting && askingAbout === relayManifest.timestamp;
+
   // Calculate combined urgency from Library and Collections status
   // v6.10.0-alpha.29: Two-level freshness — relay data trumps age-based when newer data exists
   var getUrgencyInfo = () => {
@@ -9941,7 +9945,12 @@ function ReaderWrangler() {
     relayManifest && !relayImporting && /*#__PURE__*/
     React.createElement("div", { "data-waiting-strip": true, className: "rw-waiting-strip" }, /*#__PURE__*/
     React.createElement("span", { "data-waiting-words": true }, "\uD83D\uDCDA ", /*#__PURE__*/React.createElement("strong", null, "Books you sent from Amazon are ready.")), /*#__PURE__*/
-    React.createElement("div", { style: { display: 'flex', gap: '8px' } }, /*#__PURE__*/
+
+
+
+
+
+    React.createElement("div", { style: { display: 'flex', gap: '8px', visibility: waitingAskShowing ? 'hidden' : 'visible' } }, /*#__PURE__*/
 
     React.createElement("button", { onClick: () => {dismissedRelayTimestampRef.current = relayManifest.timestamp;setRelayManifest(null);},
       className: "rw-waiting-later" }, "Not now"), /*#__PURE__*/
@@ -9950,7 +9959,7 @@ function ReaderWrangler() {
     )
     ),
 
-    relayManifest && !relayImporting && askingAbout === relayManifest.timestamp && /*#__PURE__*/
+    waitingAskShowing && /*#__PURE__*/
     React.createElement(Dialog, { onClose: () => setAskingAbout(null), title: "\uD83D\uDCDA Your books from Amazon are ready", maxWidthClassName: "max-w-md" }, /*#__PURE__*/
     React.createElement("p", { "data-dialog-body": true, className: "p-4 text-sm text-gray-700" }, "Bring them into your library now? If you choose Not now, a reminder stays at the top of the page."
 
