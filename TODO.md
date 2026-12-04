@@ -2607,7 +2607,7 @@ Ron's own steps:
 _Why it matters:_ Some parts of the screen stay light in Dark mode, and one bar's text is unreadable.
 
 **What you see** (View → Theme → Dark)
-1. The bar under the menu bar reading **"📡 New library data available (uploaded …)"** keeps its light blue/purple background while its text turns near-white — unreadable.
+1. ✅ _Fixed in 7.34.0:_ ~~The bar under the menu bar reading **"📡 New library data available (uploaded …)"** keeps its light blue/purple background while its text turns near-white — unreadable.~~ It is now solid in each theme's own accent colour (test_waiting_books.py measures it in all four themes).
 2. A light strip shows under the **"🔍 Active: Search …"** bar, and wherever there's a gap between sections.
 3. Not yet seen by you, same cause: light boxes in the Auto-Organize preview, and likely more.
 

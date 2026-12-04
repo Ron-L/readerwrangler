@@ -114,6 +114,48 @@ with sync_playwright() as p:
     test("NAVHUB-005", "a DEV or LOCAL menu's count is labeled dev-, so tests never look like newcomers",
          test_copies_say_dev)
 
+    # v2.3.0 (Ron, 2026-12-04): "after a fetch I go for the bookmarklet again, though Import is in File" — opened on
+    # ReaderWrangler itself, the menu says where its menus are, greys out Launch App (why in its tip), and offers the
+    # waiting books' Import them when the app shows one. A stand-in page carrying the app's marker, nothing loaded.
+    APP_PAGE = ('<html><head><meta name="readerwrangler-page" content="app"></head><body>{}'
+                '<script>window.appImports = 0;</script></body></html>')
+    WAITING = '<button data-waiting-import onclick="window.appImports++">Import them</button>'
+
+    def menu_facts(pg):
+        return pg.evaluate("""() => {
+            const d = document.getElementById('readerwrangler-nav-dialog');
+            const notice = d.querySelector('[data-rw-in-app]');
+            const launch = d.querySelector('#launchApp');
+            return { notice: notice ? notice.innerText : null, launchDisabled: launch.disabled, launchTip: launch.title,
+                     importWaiting: !!d.querySelector('#importWaiting') };
+        }""")
+
+    def in_app_says_so():
+        page.set_content(APP_PAGE.format(""))
+        run_menu(page, "PROD")
+        f = menu_facts(page)
+        check(f["notice"] and "You're in ReaderWrangler." in f["notice"] and "File, View, Tools, Help" in f["notice"],
+              f"the notice should say where the menus are: {f['notice']!r}")
+        check(f["launchDisabled"] and f["launchTip"] == "You're already in ReaderWrangler",
+              f"Launch App should be greyed out, saying why: {f}")
+        check(not f["importWaiting"], "no books waiting: no Import them in the menu")
+        page.set_content("<html><body><p>a page that isn't the app</p></body></html>")
+        run_menu(page, "PROD")
+        f = menu_facts(page)
+        check(f["notice"] is None and not f["launchDisabled"], f"elsewhere: no notice, Launch App works: {f}")
+    test("NAVHUB-006", "opened on ReaderWrangler itself: a notice pointing to its menus, and Launch App greyed out "
+         "with why", in_app_says_so)
+
+    def waiting_books_offered():
+        page.set_content(APP_PAGE.format(WAITING))
+        run_menu(page, "PROD")
+        check(menu_facts(page)["importWaiting"], "books waiting: the menu should offer Import them")
+        page.click("#importWaiting")
+        check(page.evaluate("() => window.appImports") == 1, "the menu's Import them should press the app's own button")
+        check(page.evaluate("() => !document.getElementById('readerwrangler-nav-dialog')"), "the menu should close")
+    test("NAVHUB-007", "on ReaderWrangler with books waiting, the menu's Import them runs the app's own import",
+         waiting_books_offered)
+
     browser.close()
 
 done()
