@@ -153,7 +153,7 @@ var MenuDivider = () => /*#__PURE__*/React.createElement("div", { className: "rw
 // Clear emergency reset timer — app code loaded successfully
 if (window._appMountTimer) {clearTimeout(window._appMountTimer);window._appMountTimer = null;}
 
-var ORGANIZER_VERSION = "7.33.2"; // Build version for this file
+var ORGANIZER_VERSION = "7.33.3"; // Build version for this file
 // The build line a copy of the diagnostics carries under its first line — Diagnostics' Copy and Help → Report a
 // problem… (7.29.0: one copy, so the two can't drift)
 var DIAGNOSTICS_HEADER = [`Desktop app ${ORGANIZER_VERSION} (page ${APP_VERSION})`];
@@ -4798,6 +4798,19 @@ function ReaderWrangler() {
     };
   }, [libraryStatus.loadDate, relayKeyed]);
 
+  // 7.33.3 (outside review 4 item 10; Ron 2026-12-04) - "a person saw the Welcome screen", counted once per browser
+  // at the first sign of a person (a mouse move, tap, scroll or key): robots that run the page's script but never
+  // move send nothing; those that say they're robots GoatCounter drops anyway.
+  var welcomeShowing = books.length === 0 && syncStatus !== 'loading';
+  useEffect(() => {
+    if (!welcomeShowing) return;
+    var signs = ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart'];
+    var person = () => {stop();trackOnce('welcome-seen');};
+    var stop = () => signs.forEach((s) => window.removeEventListener(s, person, true));
+    signs.forEach((s) => window.addEventListener(s, person, true));
+    return stop;
+  }, [welcomeShowing]);
+
   // Save filters to localStorage whenever they change (v3.8.0.f, updated v3.8.0.k, v4.1.0.d, v4.15.6)
   React.useEffect(() => {
     // v4.15.6: Skip save during initial load to prevent overwriting
@@ -6150,6 +6163,7 @@ function ReaderWrangler() {
       if (goalIds.length > 0) extras.push({ key: 'clear-goals', label: `Clear ${goalIds.length === 1 ? 'that goal' : `those ${goalIds.length} goals`}` });
       if (removedN > 0) extras.push({ key: 'review', label: 'Review…' });
       if (firstImport) extras.push({ key: 'auto-organize', label: 'Auto-Organize by author and series…', primary: true });
+      if (firstImport) trackOnce('first-import'); // 7.33.3 - the last step of a newcomer's road, once per browser
       var choice = await progress.finish('Relay Import', message + removedLine, extras, firstImport ? 'Look around first' : 'OK');
       if (choice === 'auto-organize') setWizardModalOpen(true); // the same window as Tools → Auto-Organize…
       if (choice === 'review') openRemovedBooks();

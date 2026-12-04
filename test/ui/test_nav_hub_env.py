@@ -72,6 +72,48 @@ with sync_playwright() as p:
         check(odd["badge"] is None, f"an unknown target shows no badge (and is never written into the page): {odd}")
     test("NAVHUB-003", "the menu's title says DEV or LOCAL for those copies, nothing for production", badge_names_the_copy)
 
+    # v2.2.3 (outside review 4 item 10; Ron 2026-12-02/04): the menu opened for the first time in this browser is
+    # counted ONCE — an anonymous tally, labeled prod- or dev- like the app's — with a "counted" note left in the page's
+    # storage. A stand-in page at a made-up address (served here, never sent anywhere) so the page has storage.
+    counted = []
+
+    def serve_or_record(route):
+        url = route.request.url
+        if "menu-test.invalid" in url:
+            route.fulfill(status=200, content_type="text/html", body="<html><body><p>a stand-in page</p></body></html>")
+        else:
+            if "goatcounter" in url:
+                counted.append(url)
+            route.abort()
+
+    page2 = browser.new_page()
+    page2.route("**/*", serve_or_record)
+    page2.goto("https://menu-test.invalid/")
+
+    def first_open_counted_once():
+        run_menu(page2, "PROD")
+        page2.wait_for_timeout(300)
+        first = [u for u in counted if "/event/" in u]
+        check(len(first) == 1 and first[0].endswith("/event/prod-menu-first-open"),
+              f"the first menu in this browser should be counted once, as prod-menu-first-open: {first}")
+        check(page2.evaluate("() => localStorage.getItem('readerwrangler-menu-counted')") == "1",
+              "the 'counted' note isn't in the page's storage")
+        run_menu(page2, "PROD")
+        page2.wait_for_timeout(300)
+        check(len([u for u in counted if "/event/" in u]) == 1, f"a second menu was counted again: {counted}")
+    test("NAVHUB-004", "the menu's first opening in a browser is counted once (prod-menu-first-open), never again",
+         first_open_counted_once)
+
+    def test_copies_say_dev():
+        page2.evaluate("() => localStorage.removeItem('readerwrangler-menu-counted')")
+        counted.clear()
+        run_menu(page2, "DEV")
+        page2.wait_for_timeout(300)
+        check([u for u in counted if u.endswith("/event/dev-menu-first-open")],
+              f"a DEV menu's count should say dev-: {counted}")
+    test("NAVHUB-005", "a DEV or LOCAL menu's count is labeled dev-, so tests never look like newcomers",
+         test_copies_say_dev)
+
     browser.close()
 
 done()

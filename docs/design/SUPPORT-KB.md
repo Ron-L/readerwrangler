@@ -8,7 +8,7 @@ and page implies a question; (2) **real usage** — the working-session transcri
 **any support-shaped answer lands here (facts/fixes) or in WORKFLOW-PATTERNS.md (usage
 patterns) in the same breath as answering.** The Release Checklist backstops it._
 
-_**Up to date as of 2026-12-02 (through release 7.33.2)** — all sections human-reviewed (§1–21) except 7.31.2's one
+_**Up to date as of 2026-12-04 (through release 7.33.3)** — all sections human-reviewed (§1–21) except 7.31.2's one
 added passage (§2, "Regenerating doesn't shut out the old key"), 7.31.4's one §19 row (a slow start when opened as
 a file) and 7.31.5's §17 passages (the phone's start). 7.31.3 combed (regenerating, "temporary copy", the bookmarklet's
 server): nothing to change. 7.31.4 combed (cloud storage, tracking, accounts, the trademark notice, opening the app as a
@@ -17,7 +17,8 @@ one answer added. 7.32.0 combed (a phone as the starting point, "desktop", sendi
 answer added to section 17. 7.33.0 combed (Desktop Mode, phone width, the view choice): nothing
 described the old switch; one answer added to section 17. 7.33.1 combed (Ctrl/⌘, the tab that stayed open,
 themes): section 18's Mac line updated, one answer added to section 14. 7.33.2 combed (Data Status, the first
-import): section 14's Data Status line corrected (it said red for newer relay data - never true).
+import): section 14's Data Status line corrected (it said red for newer relay data - never true). 7.33.3 combed (counts, tracking, analytics):
+one answer added to section 1.
 7.31.1: Import from Relay takes another computer's edit (title, author, series…) when this computer never edited that
 field; the old version 4 page is gone from the site. Comb for "version 4", "v4", "edit", "two computers", "Import from
 Relay" keeping or dropping edits: no entry described either — nothing changed.
@@ -128,6 +129,12 @@ on your computer.
 **Does it work for non-Kindle books?** Its data source is your Amazon content library, which
 includes print books Amazon knows you bought, samples, borrows (Prime/KU), and wishlist adds
 you make via the bookmarklet from any product page — print editions included.
+
+**Do you track what I do?** (7.33.3) No — only anonymous counts (GoatCounter: no cookies, no personal data, no book
+data): page views, and how often things happen — imports, backups, a fetch finishing or Amazon's side changing, and
+three steps of getting set up (the Welcome screen seen, the bookmarklet's menu opened for the first time, the first
+import), each counted once per browser with a small "already counted" note. The Security & Privacy page says it all;
+the full list is the table of counted events in `docs/reference/SECURITY.md` §7 (a test keeps it complete).
 
 ## 2. Getting started
 

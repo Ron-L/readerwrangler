@@ -15,7 +15,7 @@
 (function() {
     'use strict';
 
-    const NAV_HUB_VERSION = 'v2.2.2'; // v2.2.2 - a PROD run clears a DEV run's dev-server note; the server named every run; DEV/LOCAL badge; v2.2.1 - production scripts always load from readerwrangler.com (was GitHub's address); v2.2.0 - author pages recognized on every tab (All Books / About drop the name from the address); v2.1.0 - logo (with emoji fallback) replaces the 📚 header; v2.1.1 - block+margin-auto centering (host pages that make img display:block — e.g. the app's own Tailwind preflight — defeated text-align)
+    const NAV_HUB_VERSION = 'v2.2.3'; // v2.2.3 - the menu's first opening in a browser counted once; v2.2.2 - a PROD run clears a DEV run's dev-server note; the server named every run; DEV/LOCAL badge; v2.2.1 - production scripts always load from readerwrangler.com (was GitHub's address); v2.2.0 - author pages recognized on every tab (All Books / About drop the name from the address); v2.1.0 - logo (with emoji fallback) replaces the 📚 header; v2.1.1 - block+margin-auto centering (host pages that make img display:block — e.g. the app's own Tailwind preflight — defeated text-align)
 
     // Read TARGET_ENV from window (injected by bookmarklet)
     // Default to 'PROD' for backwards compatibility with old bookmarklets
@@ -282,6 +282,18 @@
 
     dialog.innerHTML = dialogContent;
     document.body.appendChild(dialog);
+
+    // v2.2.3 (outside review 4 item 10; Ron 2026-12-04) - the menu opened for the FIRST time in this browser is counted,
+    // once: an anonymous tally (no book data, no ID), labeled prod- or dev- like the app's counts, so tests never look like
+    // newcomers. Robots can't click a bookmark, so this is always a person. The "counted" note stays in this page's
+    // storage, beside the device ID the Cloud Sync code keeps there (the Security page says so — TODO).
+    try {
+        if (!localStorage.getItem('readerwrangler-menu-counted')) {
+            localStorage.setItem('readerwrangler-menu-counted', '1');
+            new Image().src = 'https://readerwrangler.goatcounter.com/count?p=/event/'
+                + (TARGET_ENV === 'PROD' ? 'prod-' : 'dev-') + 'menu-first-open';
+        }
+    } catch (e) { /* statistics are best-effort */ }
 
     // Helper function to load a single script
     function loadScript(scriptName, description) {

@@ -256,6 +256,24 @@ ReaderWrangler uses [GoatCounter](https://www.goatcounter.com/) for privacy-focu
 | `/event/app-reset` | User resets the app | How often users start fresh |
 | `/event/integrity-<type>` | Integrity check auto-fixes or flags an issue | How often data integrity issues occur and what types |
 | `/event/relay-channel-created` | User generates relay credentials | Top of the relay onboarding funnel |
+| `/event/welcome-seen` | The Welcome screen (no library yet) shown to a person — sent only at the first mouse move, tap, scroll or key, **once per browser** (a note in readerwrangler.com's storage) | How many newcomers start (7.33.3, outside review 4 item 10) |
+| `/event/menu-first-open` | The bookmarklet's menu opened for the first time in a browser — **once per browser** (a note, `readerwrangler-menu-counted`, in amazon.com's storage for that browser, beside the device ID) | How many newcomers reach Amazon with the bookmarklet (menu v2.2.3) |
+| `/event/first-import` | A browser's first import from the relay — **once per browser** | How many newcomers finish setup — with the two above, where they give up |
+| `/event/spreadsheet-saved` | User saves the library as a spreadsheet | How often the spreadsheet is used |
+| `/event/fetch-phase0-no-csrf` | Sent from Amazon's page: the library fetcher's start-up check can't find Amazon's sign-in token on the page | Amazon's page changed, or the person isn't signed in — a fetch about to fail |
+| `/event/fetch-phase0-library-fail` | Sent from Amazon's page: the start-up check's library request to Amazon fails | Amazon's library service changed or is down |
+| `/event/fetch-phase0-enrich-fail` | Sent from Amazon's page: the start-up check's book-details request fails | Amazon's book-details service changed or is down |
+| `/event/fetch-phase0-canary-stale` | Sent from Amazon's page: a fixed test book no longer needs the fetcher's special request header | The header is probably out of date (harmless; time to pick a new test book) |
+| `/event/fetch-phase0-hash-stale` | Sent from Amazon's page: the test book fails with the special header while a normal book works | The header is out of date — books Amazon returns empty will be recovered less well |
+| `/event/fetch-phase0-endpoint-fail` | Sent from Amazon's page: even a normal book doesn't come back from the book-details service | An Amazon service problem, not the header |
+| `/event/fetch-phase0-canary-error` | Sent from Amazon's page: the header self-test couldn't run | The self-test itself failed |
+| `/event/fetch-unknown-node-type=<type>` | Sent from Amazon's page: Amazon returns a library entry of a kind the fetcher doesn't know (`<type>` is Amazon's name for the kind — no book data) | New kinds of library entries to support |
+| `/event/fetch-delisted` | Sent from Amazon's page: a book in the library has no product data at Amazon any more (delisted or unavailable) — no book identifier is sent | How often delisted books turn up |
+| `/event/wishlist-fetcher-completed` | Sent from Amazon's page: the wishlist fetcher finishes | How often the wishlist is fetched |
+| `/event/wishlist-item-added` | Sent from Amazon's page: "Add Book to Wishlist" adds a book | How often books are added from Amazon's pages |
+| `/event/wishlist-duplicate-skipped` | Sent from Amazon's page: that book was already on the wishlist | How often people try to add a book twice |
+| `/event/series-import-completed` | Sent from Amazon's page: "Add Series to Wishlist" finishes | How often series are added |
+| `/event/bibliography-import-completed` | Sent from Amazon's page: adding an author's books finishes | How often authors' books are added |
 | `/event/relay-channel-used` | First successful manifest upload to a new channel | Middle of the funnel — credentials actually worked end-to-end (fired server-side from the relay worker) |
 | `/event/relay-channel-revoked` | User revokes their channel | Bottom of the funnel — user disconnected (fired server-side from the relay worker) |
 | `/event/relay-channel-blocked` | Channel auto-blocked by rate-limit abuse detector | Abuse signal (fired server-side from the relay worker, alongside email alert) |

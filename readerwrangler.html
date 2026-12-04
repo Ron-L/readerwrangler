@@ -187,7 +187,7 @@
     <script>
         // APP_VERSION - Single source of truth for cache busting
         // Update this on each release to force browsers to fetch new code
-        const APP_VERSION = "7.33.2";
+        const APP_VERSION = "7.33.3";
 
         // v7.21.2 - Every year the code actually changed, listed — About shows "Copyright © ‹this›". A list, not a range:
         // a year with no changes is skipped (a range like 2025–2030 would claim the gap years too), and nothing is
@@ -219,6 +219,16 @@
         function trackEvent(name) {
             try { new Image().src = 'https://readerwrangler.goatcounter.com/count?p=/event/' + (isTestingTraffic() ? 'dev-' : 'prod-') + name; }
             catch (e) { /* statistics are best-effort */ }
+        }
+        // 7.33.3 (outside review 4 item 10; Ron 2026-12-04) - a count sent once per browser: a newcomer's road (the Welcome
+        // screen seen, the first import) is a path, not a tally of page loads. The note is this browser's alone.
+        function trackOnce(name) {
+            try {
+                var key = 'readerwrangler-counted-' + name;
+                if (localStorage.getItem(key)) return;
+                localStorage.setItem(key, '1');
+                trackEvent(name);
+            } catch (e) { /* statistics are best-effort */ }
         }
         // The switch: open the app once with ?contributor=on (or =off) — saved in THIS browser for this address+port,
         // then removed from the address bar. Ignored anywhere but a local server.

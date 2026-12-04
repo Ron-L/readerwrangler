@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [7.33.3] - 2026-12-04
+
+### Changed
+- **Three more anonymous counts, so we can see where newcomers get stuck:** the Welcome screen seen, the bookmarklet's
+  menu opened for the first time, and the first import — each counted once per browser, with no book data and no ID.
+  The Security page lists everything we count.
+
 ## [7.33.2] - 2026-12-02
 
 ### Changed
