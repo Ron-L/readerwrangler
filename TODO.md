@@ -5,6 +5,10 @@
     - [🚦 The launch gate — target: January 2027](#the-launch-gate--target-january-2027)
       - [Outside reviews before building: launch risks, security, data safety, a newcomer's first look](#outside-reviews-before-building-launch-risks-security-data-safety-a-newcomers-first-look)
       - [Cloud downloads that can't hang: a time limit on every request, skip what you already have, record every slow one](#cloud-downloads-that-cant-hang-a-time-limit-on-every-request-skip-what-you-already-have-record-every-slow-one)
+      - [Import says what changed — and nothing asks when nothing changed](#import-says-what-changed--and-nothing-asks-when-nothing-changed)
+      - [A fetch that found nothing sends a small note, not the whole library — and Data Status stays right](#a-fetch-that-found-nothing-sends-a-small-note-not-the-whole-library--and-data-status-stays-right)
+      - [Buttons in the same order everywhere: the way out first, the main action last](#buttons-in-the-same-order-everywhere-the-way-out-first-the-main-action-last)
+      - [The bookmarklet's panels on Amazon's page: every way out, by the rules](#the-bookmarklets-panels-on-amazons-page-every-way-out-by-the-rules)
       - [Re-review the TODO's order after the outside reviews: priorities and grouping](#re-review-the-todos-order-after-the-outside-reviews-priorities-and-grouping)
       - [Know whether the browser will keep your library: a status light, what to do, and back up before you leave](#know-whether-the-browser-will-keep-your-library-a-status-light-what-to-do-and-back-up-before-you-leave)
       - [Keep your tabs and browsers in step: catch up quietly, never overwrite newer changes](#keep-your-tabs-and-browsers-in-step-catch-up-quietly-never-overwrite-newer-changes)
@@ -351,6 +355,83 @@ our code gives up on a request (`relay-client.js` getDeviceState; its pieces don
 8. **Not here — v8:** download only what changed, by pieces cut *before* encryption and named by a keyed fingerprint
    (Ron's idea; today's pieces are slices of one encrypted blob, so all of them change every save) — in "One app, two
    layouts…" with the Complete Copy's rework.
+
+#### Import says what changed — and nothing asks when nothing changed
+<!-- id 20261204-1640 -->
+
+_Why it matters:_ Ron, 2026-12-04 (testing 7.34.0-alpha.1): a fetch that found nothing new still made the app ask
+"Your books from Amazon are ready", and the import (about 3 seconds) then said nothing was new. A question with no news
+behind it teaches people to ignore the window — the very thing 7.34.0 was built to stop.
+
+**Decided** (Ron + Claude, 2026-12-04)
+1. **At a minimum, the import says whether anything at all changed** — "Nothing changed since your last import" — and
+   otherwise what, by kind: new books, books no longer in your Amazon library, price changes, rating changes, other
+   details. Which kinds get their own line: drafted for Ron; the words through GLOSSARY.md first.
+2. **Nothing changed → no window and no strip.** The catch: the app learns what's inside an upload only by downloading
+   it — the check for waiting books is a cheap listing, and uploads are encrypted. So skipping the notice needs either
+   the fetcher's "nothing changed" note (the next task) or a look at the content when the app checks. Decide which with
+   the next task's design.
+3. **Ron's question: can Import from Relay know at once?** Today ~3 s when nothing changed. Measure first where the time
+   goes (the listing, the download, the comparison) before promising faster — the answer may be that 3 s is the floor.
+
+#### A fetch that found nothing sends a small note, not the whole library — and Data Status stays right
+<!-- id 20261204-1641 -->
+
+_Why it matters:_ Every fetch uploads, even one that found nothing — and the app then asks about books that aren't new
+(the task above). But each upload also tells the app "your library was checked today", which keeps Data Status
+"Fresh"; skipping the upload would turn a library just checked "Stale".
+
+**Decided** (Ron + Claude, 2026-12-04)
+1. **Find out first** what a fetch with no new books actually changes — prices, ratings, nothing at all? (Not verified:
+   the library fetch scans only for books added since the last fetch.)
+2. **If nothing:** the fetcher sends a tiny encrypted note — "checked on this date, nothing changed" — instead of the
+   whole library; the app updates Data Status quietly, with no window and no strip.
+3. **It changes what the fetcher sends to the cloud** — a design Ron sees first (a format change is a hard stop).
+4. **Data Status — the direction** (Ron + Claude, 2026-12-04, "in violent agreement"): after a fetch that found
+   nothing, Data Status must not say Stale — Stale says "import", and an import would accomplish nothing. "Fresh" means
+   **last confirmed against Amazon**, not last imported: the fetch's note is a confirmation, and so is an import that
+   found nothing. No new checking is needed — the app already checks the cloud when it opens, when you come back to the
+   tab and every 20 minutes; that same check sees the note and turns Data Status fresh, with no window, no strip and no
+   import. Guard: "fresh" only ever comes from a real fetch on Amazon's page, never from the app guessing.
+5. **A UX expert's design opinion on Data Status** (Ron): checks item 4 and how the app should say it — an outside
+   review before building.
+6. **Data Status tells the truth while books wait, even after Hide** (found 2026-12-04 building 7.34.0's Hide): the
+   strip and the blue ball come from one value today, so hiding the strip also turns the ball back from blue
+   ("Update available") — while the books are still waiting. Hide should hide the strip only.
+
+#### Buttons in the same order everywhere: the way out first, the main action last
+<!-- id 20261204-1642 -->
+
+_Why it matters:_ Ron, 2026-12-04: the new window said [Not now] [Import them] and the strip behind it the reverse. A
+quick look found the app does both — its yes/no boxes put the main button last, two strips and the first import's box
+put it first — so the button you reach for moves from place to place.
+
+**Decided** (Ron, 2026-12-04) — the guideline is recorded in `docs/design/DIALOG-DISMISSAL-AUDIT.md` §11:
+1. **The way out first, the main action last** (the accent button at the right end), everywhere: windows, yes/no
+   boxes, strips, the phone, the bookmarklet's panels.
+2. **The audit:** a site map of every row of buttons (/sitemap — two independent pivots, file:line). Known so far: the
+   removed-books reminder strip ([Review] [Not now]) and the first import's box (Auto-Organize before Look around
+   first). The waiting-books strip was fixed in 7.34.0.
+3. **Decide with Ron which button Enter presses** — the main action, or the one that changes nothing (the first
+   import's box today) — a rule of its own, separate from the order.
+4. **Then one shared button row** (the React rows and the imperative boxes' builder), so a new row can't be born in the
+   other order, and a test that every row ends with its accent button. Its cost is small: the yes/no boxes already
+   share one builder.
+
+#### The bookmarklet's panels on Amazon's page: every way out, by the rules
+<!-- id 20261204-1745 -->
+
+_Why it matters:_ Ron, 2026-12-04: the fetcher's panel on Amazon's page has no ✕ — not while it runs, not after it
+finishes (only a Close button then). The bookmarklet's panels are separate code from the app's dialogs, and nothing had
+ever checked them against the app's rules.
+
+**Decided** (Ron, 2026-12-04) — the rules are `docs/design/DIALOG-DISMISSAL-AUDIT.md` §12:
+1. **Check every panel** the bookmarklet and the fetchers show on Amazon's page (the menu, each fetcher's progress and
+   result, the error and reminder boxes): ✕, Esc, its own buttons — while running and when finished.
+2. **Find out whether a running fetch can be stopped today**, and what closing the panel does to it (not verified).
+3. **Then apply the rules:** a finished result or a message closes every way; a running step that can't be stopped
+   has no ✕; a long step that can be stopped gets a **Stop** button that says what it does.
+4. With "Buttons in the same order everywhere" — the same panels, so check button order in the same pass.
 
 #### Re-review the TODO's order after the outside reviews: priorities and grouping
 <!-- id 20261125-1435 -->
@@ -2607,7 +2688,7 @@ Ron's own steps:
 _Why it matters:_ Some parts of the screen stay light in Dark mode, and one bar's text is unreadable.
 
 **What you see** (View → Theme → Dark)
-1. The bar under the menu bar reading **"📡 New library data available (uploaded …)"** keeps its light blue/purple background while its text turns near-white — unreadable.
+1. ✅ _Fixed in 7.34.0:_ ~~The bar under the menu bar reading **"📡 New library data available (uploaded …)"** keeps its light blue/purple background while its text turns near-white — unreadable.~~ It is now solid in each theme's own accent colour (test_waiting_books.py measures it in all four themes).
 2. A light strip shows under the **"🔍 Active: Search …"** bar, and wherever there's a gap between sections.
 3. Not yet seen by you, same cause: light boxes in the Auto-Organize preview, and likely more.
 
@@ -3072,7 +3153,8 @@ built and maintained twice (Law 5); done first, once, for everything. And every 
 **What's there** (counted 2026-11-02)
 - The message boxes — OK/Cancel, type-a-name, progress, choice, "Owned Book" — are hand-built page elements, used in
   about 47 places (info 19, confirm 16, type-a-name 8, progress 5, choice 3, delete-warning 2).
-- Since 7.18.0 they behave like every other dialog (Esc, ✕, key blocking), but keep their own hand-built look.
+- Since 7.18.0 they behave like every other dialog (Esc, ✕, key blocking), but keep their own hand-built look — **except
+  the progress box, which has no ✕** (deliberate while it runs; an accident once finished — item 4 below).
 
 **Decided** (Ron + Claude, 2026-11-02, in the TODO review — moved up from After launch / Dialog look)
 1. **Option A:** one shared piece shows each request as a standard dialog; the ~47 call sites stay unchanged; removes
@@ -3080,6 +3162,10 @@ built and maintained twice (Law 5); done first, once, for everything. And every 
 2. **Before "Drag any dialog out of the way"**, and before the new boxes being designed (the Cloud Sync task's "Make a
    new Cloud Sync Key?", the Disconnect window, the Reset App message) — so they're standard dialogs from day one.
 3. When it ships, update CLAUDE.md's dialog rule (it calls this "a low-priority TODO").
+4. **The progress box's finished result gets a ✕** (Ron, 2026-12-04, testing 7.34.0: Import's final status had only its
+   button). By the rules in `docs/design/DIALOG-DISMISSAL-AUDIT.md` §12: while an import runs, no ✕ and no Esc (closing
+   wouldn't stop it — the 7.10.1 decision); once it's a finished result, a ✕ like every message (Esc and Enter already
+   work). Ron: file, not build now.
 
 **How (technical)**
 - `showInfoDialog`, `showConfirmDialog`, `showInputDialog`, `showProgressDialog`, `showChoiceDialog`, `showDeleteWarningDialog`, rendered as `<Dialog>`s by a React "dialog service"; callers keep `await showConfirmDialog(…)`.
@@ -3959,10 +4045,16 @@ behind it, you can't see where the keyboard is, and right-click menus have no ar
    move through every type-ahead list" share it; whichever is built first builds it.
 3. **Tested with the browser driver:** open a window, press Tab twenty times — focus never leaves it; right-click a
    book, Down, Down, Enter — the right item runs; the focus outline shows on Tab, not on a mouse click.
+4. **Focus starts on the default button, and you can always SEE where focus is** (Ron, 2026-12-04, testing the
+   waiting-books window): a window opens with focus on its default button, so Enter takes it — not on its first control.
+   The focus outline must be unmistakable at a glance — a clear ring, not a button "a fraction bigger" (Ron's Apple TV
+   complaint: you can't tell what's selected except by moving it). With Tab kept inside the window, one press of Tab in
+   a two-button window shows where focus was — the way people check, and it must work. Which button is the default is
+   the "Buttons in the same order everywhere" task's Enter rule.
 - Screen-reader labels for icon-only buttons come with the tooltips task ("Tooltips where they help…").
 
 **How (technical)**
-- Focus trap in `<Dialog>` and `attachDialogDismiss` (focus the first control on open, return focus on close);
+- Focus trap in `<Dialog>` and `attachDialogDismiss` (focus the default button on open — item 4 — and return focus on close);
   `:focus-visible` (outline on keyboard focus only); arrow keys in `<Popover>` (menu, list).
 - **After "Rebuild the old-style message boxes as standard dialogs"** (High priority), the focus trap is one change in
   `<Dialog>` only — so build this after it.

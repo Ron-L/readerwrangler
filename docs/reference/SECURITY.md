@@ -28,6 +28,7 @@ This document covers: what data exists, where it lives, how it's protected, and 
 | Filter state, search history, theme preference | localStorage | UI preferences |
 | Column widths, sort settings, explorer state | localStorage | Layout preferences |
 | Integrity check results | localStorage (`readerwrangler-integrity`) | Auto-repair audit log |
+| The upload of waiting books last asked about, and the one last hidden (their times only) | localStorage (`readerwrangler-waiting-asked`, `readerwrangler-waiting-hidden`) | 7.34.0 — the "Your books from Amazon are ready" window asks once per upload; the strip's Hide lasts for that upload |
 
 This data leaves the browser only through the **encrypted relay** — Cloud Sync's server (see Section 2) — AES-256-GCM encrypted before it leaves; the server stores what it cannot read and keeps it as the user's cloud library (not a temporary pass-through). The app loads static files from GitHub Pages and runs entirely in the browser, with the relay as the sole network dependency for data transfer.
 

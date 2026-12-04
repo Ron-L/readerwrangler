@@ -72,8 +72,8 @@ Keep your **ReaderWrangler tab open** (it's slow to reload). Do all of these, in
 3. **Download your collections** — in that tab (or a second new one), click the bookmarklet → **"Go to Amazon
    Collections Page"**, then → **"Download Collections."** (Separate step — Amazon blocks fetching both from one
    page, and the library download doesn't include collections.)
-4. **Import** — back in your ReaderWrangler tab, the **File** menu turns red **"Update available"** → **File →
-   Import from Relay.**
+4. **Import** — back in your ReaderWrangler tab, a window asks **"Your books from Amazon are ready"** → **Import them**
+   (or **File → Import from Relay**; the ball beside **File** is blue, "Update available", while books wait).
 
 **Implementation.** The recovery text is a single source of truth: `RECOVERY_STEPS` in `relay-client.js`, exposed as
 `window.RW_RECOVERY_STEPS` and carried on the thrown checksum error (`err.isCorruption = true`). The app catches it

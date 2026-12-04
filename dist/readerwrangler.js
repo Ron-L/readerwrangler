@@ -153,7 +153,7 @@ var MenuDivider = () => /*#__PURE__*/React.createElement("div", { className: "rw
 // Clear emergency reset timer — app code loaded successfully
 if (window._appMountTimer) {clearTimeout(window._appMountTimer);window._appMountTimer = null;}
 
-var ORGANIZER_VERSION = "7.33.3"; // Build version for this file
+var ORGANIZER_VERSION = "7.34.0"; // Build version for this file
 // The build line a copy of the diagnostics carries under its first line — Diagnostics' Copy and Help → Report a
 // problem… (7.29.0: one copy, so the two can't drift)
 var DIAGNOSTICS_HEADER = [`Desktop app ${ORGANIZER_VERSION} (page ${APP_VERSION})`];
@@ -1893,7 +1893,30 @@ function ReaderWrangler() {
   var [relayImporting, setRelayImporting] = useState(false); // true while importing from relay
   var [relayManualCreds, setRelayManualCreds] = useState(false); // show manual credential entry in Relay Setup
   var [relayTestRan, setRelayTestRan] = useState(false); // v6.9.0 - true after user clicks Test in current dialog session
-  var dismissedRelayTimestampRef = useRef(null); // v6.10.0-alpha.29 - Track dismissed relay banner timestamp (Option B: dismiss until new data)
+  // 7.34.0 (Ron, 2026-12-04: "I never notice it") - books waiting in the cloud library: a window asks when you
+  // ARRIVE (the page opens, or you come back to the tab), never on top of another window and never twice about
+  // the same upload (remembered across reloads); the blue strip carries every other find, and "Not now".
+  // askingAbout holds WHICH upload (its timestamp) the window asks about — it shows only while that is still the
+  // upload waiting, so a value left over can never pop the window for a different one.
+  var [askingAbout, setAskingAbout] = useState(null);
+  var WAITING_ASKED_KEY = 'readerwrangler-waiting-asked'; // the upload last asked about, across reloads
+  // alpha.4 (Ron, 2026-12-04) - the strip's Hide lasts for THAT upload, across reloads (it replaces v6.10's
+  // in-memory "dismissed" note, which a reload forgot); a new upload shows again. Checked here, the one gate.
+  var WAITING_HIDDEN_KEY = 'readerwrangler-waiting-hidden';
+  var hideWaitingBooks = () => {
+    try {localStorage.setItem(WAITING_HIDDEN_KEY, relayManifest.timestamp);} catch {/* hidden for this visit */}
+    setRelayManifest(null);
+  };
+  var showWaitingBooks = (manifest, arrival) => {
+    try {if (localStorage.getItem(WAITING_HIDDEN_KEY) === manifest.timestamp) return;} catch {/* show it */}
+    setRelayManifest(manifest);
+    if (!arrival || overlayRegistry.hasModal() || dataOpInProgressRef.current) return;
+    try {
+      if (localStorage.getItem(WAITING_ASKED_KEY) === manifest.timestamp) return;
+      localStorage.setItem(WAITING_ASKED_KEY, manifest.timestamp);
+    } catch {/* no storage: ask this once anyway */}
+    setAskingAbout(manifest.timestamp);
+  };
   var relayLastCheckedRef = useRef(null); // v6.10.0-alpha.29 - Timestamp of last successful relay poll
   useEffect(() => {if (relaySetupOpen) setRelayTestRan(false);}, [relaySetupOpen]); // Reset when dialog opens
   var [relaySetupSection, setRelaySetupSection] = useState(null); // which accordion section is open: 'credentials'|'bookmarklet'|'mobile'|null
@@ -4715,7 +4738,7 @@ function ReaderWrangler() {
         then((manifest) => {
           relayLastCheckedRef.current = new Date().toISOString();
           if (manifest) {
-            setRelayManifest(manifest);
+            showWaitingBooks(manifest, true); // the page just opened: an arrival
           }
         }).
         catch((err) => {
@@ -4744,7 +4767,7 @@ function ReaderWrangler() {
     // (7.33.1) was never checked: start from zero, so the first return from the Amazon tab checks at once.
     var lastPollAt = { current: relayKeyedAtLoadRef.current ? Date.now() : 0 };
 
-    var pollRelay = async () => {
+    var pollRelay = async (arrival) => {
       try {
         // v6.19.0 - New-format aware: pending mailbox letters signal an update
         // (legacy manifest only for pre-migration channels)
@@ -4761,8 +4784,8 @@ function ReaderWrangler() {
           var appTime = libraryStatus.loadDate ?
           new Date(libraryStatus.loadDate).getTime() :
           0;
-          if ((isPending || relayTime > appTime) && manifest.timestamp !== dismissedRelayTimestampRef.current) {
-            setRelayManifest(manifest);
+          if (isPending || relayTime > appTime) {// (a hidden upload: showWaitingBooks keeps it hidden)
+            showWaitingBooks(manifest, arrival);
           }
         }
       } catch (err) {
@@ -4778,12 +4801,13 @@ function ReaderWrangler() {
       if (Date.now() - lastPollAt.current < minGapMs) return;
       lastPollAt.current = Date.now();
       rwLog.log('debug', 'SYNC', `Polling the relay for news (${reason})`);
-      pollRelay();
+      pollRelay(reason === 'tab return'); // 7.34.0 - coming back is an arrival: it may ask
     };
 
     // Coming back to the tab (or refocusing the window) = the moment the
     // banner matters most — check right away, deduped for rapid flipping.
-    var onReturn = () => maybePoll(RETURN_DEDUPE_MS, 'tab return');
+    // (window._rwReturnGapMs: the screen test shortens the gap — test_waiting_books.py)
+    var onReturn = () => maybePoll(window._rwReturnGapMs ?? RETURN_DEDUPE_MS, 'tab return');
     document.addEventListener('visibilitychange', onReturn);
     window.addEventListener('focus', onReturn);
 
@@ -9102,6 +9126,10 @@ function ReaderWrangler() {
     localStorage.setItem('readerwrangler-show-all-folders', String(showAllFoldersOverride));
   }, [showAllFoldersOverride]);
 
+  // 7.34.0 - is the "books are ready" window asking about the upload waiting NOW? (One answer for the window and the
+  // strip: the strip hides its buttons while the window asks — alpha.3, Ron 2026-12-04.)
+  var waitingAskShowing = !!relayManifest && !relayImporting && askingAbout === relayManifest.timestamp;
+
   // Calculate combined urgency from Library and Collections status
   // v6.10.0-alpha.29: Two-level freshness — relay data trumps age-based when newer data exists
   var getUrgencyInfo = () => {
@@ -9174,6 +9202,8 @@ function ReaderWrangler() {
     var ballMap = {
       'No books yet': '⚪', // 7.33.2
       'No Collections yet': '⚪', // 7.33.2
+      'Update available': '🔵', // 7.34.0 - books waiting in the cloud library: good news, not grey
+      'Data waiting': '🔵',
       'Must act': '🔴',
       'Obsolete': '🔴',
       'Stale': '🟡',
@@ -9917,30 +9947,37 @@ function ReaderWrangler() {
     ),
 
 
+
+
     relayManifest && !relayImporting && /*#__PURE__*/
-    React.createElement("div", { style: {
-        background: 'linear-gradient(135deg, #dbeafe, #ede9fe)',
-        borderBottom: '1px solid var(--border-default)',
-        padding: '8px 16px',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        fontSize: '13px'
-      } }, /*#__PURE__*/
-    React.createElement("span", { style: { color: 'var(--text-primary)' } }, "\uD83D\uDCE1 New library data available (uploaded ",
-    new Date(relayManifest.timestamp).toLocaleString(), ")"
+    React.createElement("div", { "data-waiting-strip": true, className: "rw-waiting-strip" }, /*#__PURE__*/
+    React.createElement("span", { "data-waiting-words": true }, "\uD83D\uDCDA ", /*#__PURE__*/React.createElement("strong", null, "Books you sent from Amazon are ready.")), /*#__PURE__*/
+
+
+
+
+
+    React.createElement("div", { style: { display: 'flex', gap: '8px', visibility: waitingAskShowing ? 'hidden' : 'visible' } }, /*#__PURE__*/
+
+
+
+    React.createElement("button", { onClick: hideWaitingBooks, className: "rw-waiting-later",
+      title: "Hide until you send more books. File \u2192 Import from Relay any time." }, "Hide"), /*#__PURE__*/
+
+    React.createElement("button", { "data-waiting-import": true, onClick: importFromRelay, className: "rw-waiting-import" }, "Import them")
+    )
+    ),
+
+    waitingAskShowing && /*#__PURE__*/
+    React.createElement(Dialog, { onClose: () => setAskingAbout(null), title: "\uD83D\uDCDA Your books from Amazon are ready", maxWidthClassName: "max-w-md" }, /*#__PURE__*/
+    React.createElement("p", { "data-dialog-body": true, className: "p-4 text-sm text-gray-700" }, "Bring them into your library now? If you choose Not now, a reminder stays at the top of the page."
+
+
     ), /*#__PURE__*/
-    React.createElement("div", { style: { display: 'flex', gap: '8px' } }, /*#__PURE__*/
-    React.createElement("button", { onClick: importFromRelay, style: {
-        padding: '4px 12px', fontSize: '12px', fontWeight: 'bold',
-        background: 'linear-gradient(135deg, #667eea, #764ba2)', color: 'white',
-        border: 'none', borderRadius: '4px', cursor: 'pointer'
-      } }, "Import"), /*#__PURE__*/
-    React.createElement("button", { onClick: () => {dismissedRelayTimestampRef.current = relayManifest.timestamp;setRelayManifest(null);}, style: {
-        padding: '4px 12px', fontSize: '12px',
-        background: 'var(--bg-surface)', color: 'var(--text-muted)',
-        border: '1px solid var(--border-default)', borderRadius: '4px', cursor: 'pointer'
-      } }, "Dismiss")
+    React.createElement("div", { className: "flex justify-end gap-2 p-4 border-t border-gray-200" }, /*#__PURE__*/
+    React.createElement("button", { onClick: () => setAskingAbout(null), className: "px-4 py-2 text-sm text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-100" }, "Not now"), /*#__PURE__*/
+    React.createElement("button", { autoFocus: true, onClick: () => {setAskingAbout(null);importFromRelay();},
+      className: "px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium" }, "Import them")
     )
     ),
 

@@ -8,7 +8,7 @@ and page implies a question; (2) **real usage** — the working-session transcri
 **any support-shaped answer lands here (facts/fixes) or in WORKFLOW-PATTERNS.md (usage
 patterns) in the same breath as answering.** The Release Checklist backstops it._
 
-_**Up to date as of 2026-12-04 (through release 7.33.3)** — all sections human-reviewed (§1–21) except 7.31.2's one
+_**Up to date as of 2026-12-04 (through release 7.34.0)** — all sections human-reviewed (§1–21) except 7.31.2's one
 added passage (§2, "Regenerating doesn't shut out the old key"), 7.31.4's one §19 row (a slow start when opened as
 a file) and 7.31.5's §17 passages (the phone's start). 7.31.3 combed (regenerating, "temporary copy", the bookmarklet's
 server): nothing to change. 7.31.4 combed (cloud storage, tracking, accounts, the trademark notice, opening the app as a
@@ -707,7 +707,11 @@ read it. A fetch brings in each book's title, author, series, cover, format, cur
 description, ratings & reviews, genres, and publication date.
 
 **I fetched in another tab and came back — nothing happened?** (7.33.1) Fixed: coming back to the ReaderWrangler tab
-checks for waiting books at once and shows the "New library data available" bar. Before 7.33.1 a tab where the key had
+checks for waiting books at once. Since 7.34.0 a window asks **"Your books from Amazon are ready"** [Import them] the
+moment you open the app or come back to its tab (once per upload, never on top of another window); after **Not now**, a
+blue strip under the menu bar says **"Books you sent from Amazon are ready."** (its **Hide** hides it until you send more
+books, even across reloads; File → Import from Relay any time) (Before 7.34.0 a pale bar, "New library
+data available" — easy to miss, and its words were invisible in the dark theme.) Before 7.33.1 a tab where the key had
 just been made never checked until it was reloaded — reload, or use File → Import from Relay.
 
 **Two Amazon pages, one bookmarklet.** Your library comes from amazon.com/yourbooks — run the
@@ -748,7 +752,7 @@ for a change to reach the Relay before Import can read it.
    Amazon page shows as owned (which includes purchases made seconds ago), so only the ones
    you don't own become wishlist entries. Order doesn't matter; one import reconciles all.
 5. **The Data Status ball** (File menu / status bar) tracks freshness: 🟢 Fresh, 🟡 Stale, 🔴 Obsolete (an old
-   library); **📡 Update available** (grey ball) when the relay holds newer data than you've imported; and since 7.33.2
+   library); **🔵 Update available** (a blue ball since 7.34.0 — grey before) when books you sent from Amazon are waiting; and since 7.33.2
    **⚪ No books yet** for an empty app and **⚪ No Collections yet** when the library is fresh but Collections were never
    brought in (they're optional) — before 7.33.2 both said 🔴 "Must act". (Until 2026-12-02 this line said the ball
    turns red when the relay has newer data — it never did.)

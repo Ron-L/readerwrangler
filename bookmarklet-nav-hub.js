@@ -15,7 +15,7 @@
 (function() {
     'use strict';
 
-    const NAV_HUB_VERSION = 'v2.2.3'; // v2.2.3 - the menu's first opening in a browser counted once; v2.2.2 - a PROD run clears a DEV run's dev-server note; the server named every run; DEV/LOCAL badge; v2.2.1 - production scripts always load from readerwrangler.com (was GitHub's address); v2.2.0 - author pages recognized on every tab (All Books / About drop the name from the address); v2.1.0 - logo (with emoji fallback) replaces the 📚 header; v2.1.1 - block+margin-auto centering (host pages that make img display:block — e.g. the app's own Tailwind preflight — defeated text-align)
+    const NAV_HUB_VERSION = 'v2.3.0'; // v2.3.0 - opened on ReaderWrangler itself: a notice pointing to its own menus, Launch App greyed out, an Import them button when books are waiting; v2.2.3 -the menu's first opening in a browser counted once; v2.2.2 - a PROD run clears a DEV run's dev-server note; the server named every run; DEV/LOCAL badge; v2.2.1 - production scripts always load from readerwrangler.com (was GitHub's address); v2.2.0 - author pages recognized on every tab (All Books / About drop the name from the address); v2.1.0 - logo (with emoji fallback) replaces the 📚 header; v2.1.1 - block+margin-auto centering (host pages that make img display:block — e.g. the app's own Tailwind preflight — defeated text-align)
 
     // Read TARGET_ENV from window (injected by bookmarklet)
     // Default to 'PROD' for backwards compatibility with old bookmarklets
@@ -83,6 +83,11 @@
     // (the All Books / About tabs drop the name) — the All Books tab used to leave the button greyed out
     const onAuthorPage = /\/stores\/(?:[^/]+\/)?author\/[A-Z0-9]{10}/i.test(currentUrl);
     const onWishlistPage = onProductPage || onSeriesPage || onAuthorPage;
+    // v2.3.0 (Ron, 2026-12-04: "I, who know better, go for the bookmarklet again" after a fetch) - opened on ReaderWrangler
+    // itself, at any address: the app's page says so in a marker of its own (readerwrangler.html). Books waiting show
+    // there as the strip's Import them button (data-waiting-import), which this menu then offers too.
+    const onAppPage = !!document.querySelector('meta[name="readerwrangler-page"][content="app"]');
+    const appImportButton = onAppPage ? document.querySelector('[data-waiting-import]') : null;
 
     // Helper: custom error dialog with Retry + Close (replaces native alert for load failures) v1.7.0
     function showNavError(description, onRetry) {
@@ -209,6 +214,25 @@
         </div>
     `;
 
+    // v2.3.0 - on ReaderWrangler itself: a notice that can't be missed, and the waiting books' button when there are some
+    if (onAppPage) {
+        dialogContent += `
+            <div data-rw-in-app style="background: #fef3c7; border: 2px solid #f59e0b; border-radius: 8px; padding: 12px 16px;
+                margin: -10px 0 18px; font-size: 15px; line-height: 1.5; color: #78350f; text-align: left;">
+                <strong>You're in ReaderWrangler.</strong> The bookmarklet is for Amazon's pages — here, use ReaderWrangler's
+                own menus at the top: <strong>File, View, Tools, Help</strong>.
+            </div>
+        `;
+        if (appImportButton) {
+            dialogContent += `
+                <button id="importWaiting" style="${primaryButtonStyle} width: 100%; margin-bottom: 18px;"
+                    title="Bring the books you sent from Amazon into your library">
+                    📚 Your books from Amazon are ready — Import them
+                </button>
+            `;
+        }
+    }
+
     // Add context-specific fetcher buttons
     if (onLibraryPage) {
         dialogContent += `
@@ -270,8 +294,9 @@
 
     // Add universal navigation buttons
     dialogContent += `
-        <button id="launchApp" style="${primaryButtonStyle} width: 100%; margin-bottom: 10px;"
-            title="Open ReaderWrangler to organize your books">
+        <button id="launchApp" style="${onAppPage ? disabledButtonStyle : primaryButtonStyle} width: 100%; margin-bottom: 10px;"
+            title="${onAppPage ? "You're already in ReaderWrangler" : 'Open ReaderWrangler to organize your books'}"
+            ${onAppPage ? 'disabled' : ''}>
             🎯 Launch App
         </button>
         <button id="launchIntro" style="${primaryButtonStyle} width: 100%;"
@@ -286,7 +311,7 @@
     // v2.2.3 (outside review 4 item 10; Ron 2026-12-04) - the menu opened for the FIRST time in this browser is counted,
     // once: an anonymous tally (no book data, no ID), labeled prod- or dev- like the app's counts, so tests never look like
     // newcomers. Robots can't click a bookmark, so this is always a person. The "counted" note stays in this page's
-    // storage, beside the device ID the Cloud Sync code keeps there (the Security page says so — TODO).
+    // storage, beside the device ID the Cloud Sync code keeps there (the Security page says so, since 7.33.3).
     try {
         if (!localStorage.getItem('readerwrangler-menu-counted')) {
             localStorage.setItem('readerwrangler-menu-counted', '1');
@@ -400,8 +425,16 @@
         };
     }
 
+    const importWaitingBtn = dialog.querySelector('#importWaiting');
+    if (importWaitingBtn) {
+        importWaitingBtn.onclick = () => {
+            dialog.remove();
+            appImportButton.click();   // the app's own Import them — the same import, the same progress window
+        };
+    }
+
     const launchAppBtn = dialog.querySelector('#launchApp');
-    if (launchAppBtn) {
+    if (launchAppBtn && !onAppPage) {
         launchAppBtn.onclick = () => {
             dialog.remove();
             window.location.href = finalBaseUrl + 'readerwrangler.html';

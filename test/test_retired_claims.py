@@ -37,6 +37,8 @@ RETIRED_CLAIMS = [
     (r"It's Free!", "the button says 'Get Started — Free', calmly (Ron, 2026-11-30)"),
     (r"No Amazon account\?", "the demo is for the hesitant Kindle owner — 'Not ready yet? Try the Demo Library first'"),
     (r"no account (needed|required)", "they need their Amazon account — say 'No sign-up' (GLOSSARY, 2026-11-30)"),
+    (r"File menu turns red", "it never did — books waiting ask in a window, and the ball beside File turns blue (Ron, "
+                             "2026-12-04, found in the recovery steps while building the waiting-books window)"),
     (r"sample library", "'Sample' is Amazon's word for a Kindle sample — say 'Demo Library' (GLOSSARY, 2026-11-30)"),
     # TODO "A one-day truth-and-safety release" item 9 (outside review 1, 2026-11-20), still live until 2026-11-30
     (r"no cloud storage", "your cloud library IS stored — encrypted, readable only with your key (2026-11-29)"),

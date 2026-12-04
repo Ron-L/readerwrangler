@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [7.34.0] - 2026-12-04
+
+### Changed
+- **Books you sent from Amazon can't be missed.** When you open ReaderWrangler, or come back to its tab, with books
+  waiting, a window asks: **"Your books from Amazon are ready"** — **Import them** or **Not now**. It asks once per upload,
+  and never on top of another window. Otherwise a bright blue strip under the menu bar says **"Books you sent from Amazon
+  are ready."**, and the ball beside File turns blue.
+- **The bookmarklet knows when it's opened on ReaderWrangler itself.** It points you to ReaderWrangler's own menus,
+  greys out Launch App, and offers **Import them** when books are waiting.
+
+### Fixed
+- **In the dark theme, the notice about waiting books had invisible words.** It's now readable in every theme.
+
 ## [7.33.3] - 2026-12-04
 
 ### Changed

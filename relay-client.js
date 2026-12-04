@@ -36,8 +36,8 @@
     '3. DOWNLOAD COLLECTIONS — in that tab (or a second new one), click the bookmarklet →\n' +
     '   “Go to Amazon Collections Page”, then → “Download Collections”.\n' +
     '   (Separate step; the library download doesn’t include collections.)\n' +
-    '4. IMPORT — back in your ReaderWrangler tab, the File menu turns red (“Update available”)\n' +
-    '   → File → Import from Relay.';
+    '4. IMPORT — back in your ReaderWrangler tab, choose “Import them” when it says your books are ready\n' +
+    '   (or File → Import from Relay).';
   const RECOVERY_STEPS =
     'Your library is safe on the ReaderWrangler device — this only affects the synced (cloud) copy.\n' +
     'Keep your ReaderWrangler tab open (it’s slow to reload). Do ALL of these, in order:\n\n' + RECOVERY_NUMBERED;
