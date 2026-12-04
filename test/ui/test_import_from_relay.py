@@ -200,4 +200,31 @@ with App(relay=True) as app:
     test("IMPORT-011", "a newcomer's first minutes: 'No books yet' (not red), the first import's Auto-Organize button "
          "opens Auto-Organize, then 'No Collections yet' (not red)", first_minutes)
 
+# 7.33.3 (outside review 4 item 10; Ron 2026-12-04): two anonymous counts on a newcomer's road, each once per browser —
+# the Welcome screen seen BY A PERSON (sent only at the first mouse move, tap, scroll or key: robots that run the page's
+# script but never move send nothing), and the first import done.
+with App(relay=True) as app:
+    counts = []
+    app.page.on("request", lambda r: counts.append(r.url) if "goatcounter" in r.url and "/event/" in r.url else None)
+
+    def newcomer_counts():
+        app.page.wait_for_timeout(1500)
+        check(not [u for u in counts if "welcome-seen" in u], f"counted before any sign of a person: {counts}")
+        app.page.mouse.move(400, 300)
+        app.page.mouse.move(420, 320)
+        app.page.wait_for_timeout(500)
+        seen = [u for u in counts if "welcome-seen" in u]
+        check(len(seen) == 1, f"the Welcome screen seen by a person should be counted once: {counts}")
+        app.page.reload()
+        app.wait_loaded()
+        app.page.mouse.move(300, 300)
+        app.page.wait_for_timeout(500)
+        check(len([u for u in counts if "welcome-seen" in u]) == 1, f"counted again in the same browser: {counts}")
+        app.upload_fetch(FIRST_BOOKS)
+        app.import_from_relay()
+        app.page.wait_for_timeout(500)
+        check(len([u for u in counts if u.endswith("first-import")]) == 1, f"the first import should be counted once: {counts}")
+    test("IMPORT-012", "a newcomer's road is counted once per browser: the Welcome screen seen by a person (not before "
+         "they move), then the first import", newcomer_counts)
+
 done()

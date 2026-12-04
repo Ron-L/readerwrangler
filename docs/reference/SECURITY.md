@@ -256,6 +256,9 @@ ReaderWrangler uses [GoatCounter](https://www.goatcounter.com/) for privacy-focu
 | `/event/app-reset` | User resets the app | How often users start fresh |
 | `/event/integrity-<type>` | Integrity check auto-fixes or flags an issue | How often data integrity issues occur and what types |
 | `/event/relay-channel-created` | User generates relay credentials | Top of the relay onboarding funnel |
+| `/event/welcome-seen` | The Welcome screen (no library yet) shown to a person — sent only at the first mouse move, tap, scroll or key, **once per browser** (a note in readerwrangler.com's storage) | How many newcomers start (7.33.3, outside review 4 item 10) |
+| `/event/menu-first-open` | The bookmarklet's menu opened for the first time in a browser — **once per browser** (a note, `readerwrangler-menu-counted`, in amazon.com's storage for that browser, beside the device ID) | How many newcomers reach Amazon with the bookmarklet (menu v2.2.3) |
+| `/event/first-import` | A browser's first import from the relay — **once per browser** | How many newcomers finish setup — with the two above, where they give up |
 | `/event/relay-channel-used` | First successful manifest upload to a new channel | Middle of the funnel — credentials actually worked end-to-end (fired server-side from the relay worker) |
 | `/event/relay-channel-revoked` | User revokes their channel | Bottom of the funnel — user disconnected (fired server-side from the relay worker) |
 | `/event/relay-channel-blocked` | Channel auto-blocked by rate-limit abuse detector | Abuse signal (fired server-side from the relay worker, alongside email alert) |
