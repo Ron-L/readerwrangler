@@ -153,7 +153,7 @@ var MenuDivider = () => /*#__PURE__*/React.createElement("div", { className: "rw
 // Clear emergency reset timer — app code loaded successfully
 if (window._appMountTimer) {clearTimeout(window._appMountTimer);window._appMountTimer = null;}
 
-var ORGANIZER_VERSION = "7.34.0-alpha.1"; // Build version for this file
+var ORGANIZER_VERSION = "7.34.0-alpha.2"; // Build version for this file
 // The build line a copy of the diagnostics carries under its first line — Diagnostics' Copy and Help → Report a
 // problem… (7.29.0: one copy, so the two can't drift)
 var DIAGNOSTICS_HEADER = [`Desktop app ${ORGANIZER_VERSION} (page ${APP_VERSION})`];
@@ -9943,9 +9943,10 @@ function ReaderWrangler() {
     React.createElement("span", { "data-waiting-words": true }, "\uD83D\uDCDA ", /*#__PURE__*/React.createElement("strong", null, "Books you sent from Amazon are ready.")), /*#__PURE__*/
     React.createElement("div", { style: { display: 'flex', gap: '8px' } }, /*#__PURE__*/
 
-    React.createElement("button", { "data-waiting-import": true, onClick: importFromRelay, className: "rw-waiting-import" }, "Import them"), /*#__PURE__*/
     React.createElement("button", { onClick: () => {dismissedRelayTimestampRef.current = relayManifest.timestamp;setRelayManifest(null);},
-      className: "rw-waiting-later" }, "Not now")
+      className: "rw-waiting-later" }, "Not now"), /*#__PURE__*/
+
+    React.createElement("button", { "data-waiting-import": true, onClick: importFromRelay, className: "rw-waiting-import" }, "Import them")
     )
     ),
 

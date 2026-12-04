@@ -387,3 +387,22 @@ when the last modal has migrated (P3).
 **P1 shipped in this branch:** registry + test, `useOverlayLayer` + `<Dialog>`, the fence/Esc bridge,
 and `newFolderHiddenAlert` converted to `<Dialog>` (dropped from the OR-chain and the `handleModalEsc`
 chain — proving the fence/Esc/backdrop/✕/cascade all work structurally).
+
+## 11. Button order (Ron, 2026-12-04 — the design guideline for every row of buttons)
+
+**The way out first, the main action last:** `[Not now] [Import them]`, `[Cancel] [Delete]`, `[Close] [Save]`. The main
+action — the one in the accent color — sits at the **right end**, where the eye finishes reading the row.
+
+1. **Everywhere the same:** a window, a yes/no box, a strip under the menu bar, the phone, the bookmarklet's panels.
+   Consistency is the rule every platform guide agrees on; the order itself is Apple's and Google's (Material) — Windows
+   alone puts the main button first. ReaderWrangler's yes/no boxes (`showConfirmDialog`, readerwrangler.js ~593) already
+   do it this way, so this order is the least change.
+2. **Only one button in the accent color** per row. A row with several actions keeps the others plain.
+3. **Which button Enter presses is a separate question** from where it sits — e.g. the box after a first import puts
+   Auto-Organize in the accent color but lets Enter mean "Look around first" (the button that changes nothing). The
+   audit below decides that rule with Ron.
+
+**Not yet true everywhere** — found 2026-12-04 while building the waiting-books window: the removed-books reminder strip
+(`[Review] [Not now]`) and the first import's box (Auto-Organize before Look around first) put the accent button first.
+TODO "Buttons in the same order everywhere" is the audit: a site map of every row (/sitemap, two pivots), each fixed,
+then one shared button row so a new one can't be born in the other order — with a test.

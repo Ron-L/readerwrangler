@@ -5,6 +5,9 @@
     - [🚦 The launch gate — target: January 2027](#the-launch-gate--target-january-2027)
       - [Outside reviews before building: launch risks, security, data safety, a newcomer's first look](#outside-reviews-before-building-launch-risks-security-data-safety-a-newcomers-first-look)
       - [Cloud downloads that can't hang: a time limit on every request, skip what you already have, record every slow one](#cloud-downloads-that-cant-hang-a-time-limit-on-every-request-skip-what-you-already-have-record-every-slow-one)
+      - [Import says what changed — and nothing asks when nothing changed](#import-says-what-changed--and-nothing-asks-when-nothing-changed)
+      - [A fetch that found nothing sends a small note, not the whole library — and Data Status stays right](#a-fetch-that-found-nothing-sends-a-small-note-not-the-whole-library--and-data-status-stays-right)
+      - [Buttons in the same order everywhere: the way out first, the main action last](#buttons-in-the-same-order-everywhere-the-way-out-first-the-main-action-last)
       - [Re-review the TODO's order after the outside reviews: priorities and grouping](#re-review-the-todos-order-after-the-outside-reviews-priorities-and-grouping)
       - [Know whether the browser will keep your library: a status light, what to do, and back up before you leave](#know-whether-the-browser-will-keep-your-library-a-status-light-what-to-do-and-back-up-before-you-leave)
       - [Keep your tabs and browsers in step: catch up quietly, never overwrite newer changes](#keep-your-tabs-and-browsers-in-step-catch-up-quietly-never-overwrite-newer-changes)
@@ -351,6 +354,59 @@ our code gives up on a request (`relay-client.js` getDeviceState; its pieces don
 8. **Not here — v8:** download only what changed, by pieces cut *before* encryption and named by a keyed fingerprint
    (Ron's idea; today's pieces are slices of one encrypted blob, so all of them change every save) — in "One app, two
    layouts…" with the Complete Copy's rework.
+
+#### Import says what changed — and nothing asks when nothing changed
+<!-- id 20261204-1640 -->
+
+_Why it matters:_ Ron, 2026-12-04 (testing 7.34.0-alpha.1): a fetch that found nothing new still made the app ask
+"Your books from Amazon are ready", and the import (about 3 seconds) then said nothing was new. A question with no news
+behind it teaches people to ignore the window — the very thing 7.34.0 was built to stop.
+
+**Decided** (Ron + Claude, 2026-12-04)
+1. **At a minimum, the import says whether anything at all changed** — "Nothing changed since your last import" — and
+   otherwise what, by kind: new books, books no longer in your Amazon library, price changes, rating changes, other
+   details. Which kinds get their own line: drafted for Ron; the words through GLOSSARY.md first.
+2. **Nothing changed → no window and no strip.** The catch: the app learns what's inside an upload only by downloading
+   it — the check for waiting books is a cheap listing, and uploads are encrypted. So skipping the notice needs either
+   the fetcher's "nothing changed" note (the next task) or a look at the content when the app checks. Decide which with
+   the next task's design.
+3. **Ron's question: can Import from Relay know at once?** Today ~3 s when nothing changed. Measure first where the time
+   goes (the listing, the download, the comparison) before promising faster — the answer may be that 3 s is the floor.
+
+#### A fetch that found nothing sends a small note, not the whole library — and Data Status stays right
+<!-- id 20261204-1641 -->
+
+_Why it matters:_ Every fetch uploads, even one that found nothing — and the app then asks about books that aren't new
+(the task above). But each upload also tells the app "your library was checked today", which keeps Data Status
+"Fresh"; skipping the upload would turn a library just checked "Stale".
+
+**Decided** (Ron + Claude, 2026-12-04)
+1. **Find out first** what a fetch with no new books actually changes — prices, ratings, nothing at all? (Not verified:
+   the library fetch scans only for books added since the last fetch.)
+2. **If nothing:** the fetcher sends a tiny encrypted note — "checked on this date, nothing changed" — instead of the
+   whole library; the app updates Data Status quietly, with no window and no strip.
+3. **It changes what the fetcher sends to the cloud** — a design Ron sees first (a format change is a hard stop).
+4. **A UX expert's design opinion on Data Status** (Ron): what "fresh" should mean when a fetch found nothing, and how
+   the app should say so — an outside review before building.
+
+#### Buttons in the same order everywhere: the way out first, the main action last
+<!-- id 20261204-1642 -->
+
+_Why it matters:_ Ron, 2026-12-04: the new window said [Not now] [Import them] and the strip behind it the reverse. A
+quick look found the app does both — its yes/no boxes put the main button last, two strips and the first import's box
+put it first — so the button you reach for moves from place to place.
+
+**Decided** (Ron, 2026-12-04) — the guideline is recorded in `docs/design/DIALOG-DISMISSAL-AUDIT.md` §11:
+1. **The way out first, the main action last** (the accent button at the right end), everywhere: windows, yes/no
+   boxes, strips, the phone, the bookmarklet's panels.
+2. **The audit:** a site map of every row of buttons (/sitemap — two independent pivots, file:line). Known so far: the
+   removed-books reminder strip ([Review] [Not now]) and the first import's box (Auto-Organize before Look around
+   first). The waiting-books strip was fixed in 7.34.0.
+3. **Decide with Ron which button Enter presses** — the main action, or the one that changes nothing (the first
+   import's box today) — a rule of its own, separate from the order.
+4. **Then one shared button row** (the React rows and the imperative boxes' builder), so a new row can't be born in the
+   other order, and a test that every row ends with its accent button. Its cost is small: the yes/no boxes already
+   share one builder.
 
 #### Re-review the TODO's order after the outside reviews: priorities and grouping
 <!-- id 20261125-1435 -->
