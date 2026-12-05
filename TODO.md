@@ -9,6 +9,7 @@
       - [A fetch that found nothing sends a small note, not the whole library — and Data Status stays right](#a-fetch-that-found-nothing-sends-a-small-note-not-the-whole-library--and-data-status-stays-right)
       - [Buttons in the same order everywhere: the way out first, the main action last](#buttons-in-the-same-order-everywhere-the-way-out-first-the-main-action-last)
       - [The bookmarklet's panels on Amazon's page: every way out, by the rules](#the-bookmarklets-panels-on-amazons-page-every-way-out-by-the-rules)
+      - [An open tab learns that a new version of ReaderWrangler is out — and what's new in it](#an-open-tab-learns-that-a-new-version-of-readerwrangler-is-out--and-whats-new-in-it)
       - [Re-review the TODO's order after the outside reviews: priorities and grouping](#re-review-the-todos-order-after-the-outside-reviews-priorities-and-grouping)
       - [Know whether the browser will keep your library: a status light, what to do, and back up before you leave](#know-whether-the-browser-will-keep-your-library-a-status-light-what-to-do-and-back-up-before-you-leave)
       - [Keep your tabs and browsers in step: catch up quietly, never overwrite newer changes](#keep-your-tabs-and-browsers-in-step-catch-up-quietly-never-overwrite-newer-changes)
@@ -134,7 +135,6 @@
       - [Share Library: a copy of your library for a friend, without your Cloud Sync Key](#share-library-a-copy-of-your-library-for-a-friend-without-your-cloud-sync-key)
       - [Deleted folders go to the Trash, like books](#deleted-folders-go-to-the-trash-like-books)
       - [The Import's 30-second limit really stops the Import](#the-imports-30-second-limit-really-stops-the-import)
-      - [An open tab learns that a new version of ReaderWrangler is out](#an-open-tab-learns-that-a-new-version-of-readerwrangler-is-out)
       - [Phone: remove "Save Credentials to File"](#phone-remove-save-credentials-to-file)
   - [🗄️ After launch](#after-launch)
     - [Speed](#speed)
@@ -432,6 +432,59 @@ ever checked them against the app's rules.
 3. **Then apply the rules:** a finished result or a message closes every way; a running step that can't be stopped
    has no ✕; a long step that can be stopped gets a **Stop** button that says what it does.
 4. With "Buttons in the same order everywhere" — the same panels, so check button order in the same pass.
+
+#### An open tab learns that a new version of ReaderWrangler is out — and what's new in it
+<!-- id 20261125-1442 -->
+
+_Why it matters:_ Nothing notices a new version: an open tab keeps the old code and keeps writing the whole organization
+and the whole book store. The reviewer found nothing lost by that today, but any future change of a stored shape would
+meet an older tab (and see "A saved organization that can't be read is kept aside…"). Outside review 3, item 12 (1f).
+Not the same as "Keep your tabs and browsers in step" — that is about your DATA's version; this is the APP's. And a
+notice with no reason is noise (Ron, 2026-12-05: Google Messages says "update" and never why; "we have very good
+reasons") — so it shows what changed, from the CHANGELOG, which is written for people and approved line by line.
+
+**In the launch gate, not After launch** (Ron, 2026-12-05 — moved on purpose; keep it here in the TODO order review):
+the first people will leave tabs open for days — ReaderWrangler is a tab you keep — and the first release after launch
+is exactly when they'd need it. A web app updates itself on every fresh open, so only a long-open tab ever needs this.
+
+**Decided** (Ron, 2026-11-22 — points 1–2; Ron + Claude, 2026-12-05 — Ron's "What's new" idea, Claude's UX design,
+Ron deferring the words to it)
+1. **When the site has a newer version, the open tab says so, in the notice strip at the top** — the strip the
+   waiting books use. **One strip at a time, in priority order:** books waiting first (what you came for), then the new
+   version. **One shared notice-strip piece** for both, so a third kind of notice can't be built differently.
+2. **No window on arrival** — an update isn't news you came for (DIALOG-DISMISSAL-AUDIT.md §13: a window only for
+   expected news). The strip only, and a window when you ask for it.
+3. **The words** (GLOSSARY.md, "In the app"): **"✨ A new version of ReaderWrangler is out."** [Later] [What's new]
+   [Reload] — the way out first, the main action last (§11). **Never "update"** for this: it already means books
+   waiting (Data Status's "Update available") and a fetch ("update your library from Amazon").
+4. **What's new** opens a window listing the CHANGELOG entries **between the tab's version and the newest**, newest
+   first, each with its date, scrolling if many; its buttons [Later] [Reload].
+5. **Later** hides it for that version, in that tab, for a day.
+6. **Reload is safe only when nothing is half-done:** with a window of unsaved changes open, Reload asks first (or is
+   greyed out with the reason) — see "Book details window: one Save…".
+7. **Both views** — the full view and the phone's compact view. The phone has no import today and will likely stay
+   that way (Ron), so this brings the notice strip to the phone for the first time.
+8. **Later, a "must reload" level** — for a release that changes how something is saved: the strip says the tab must
+   reload before it saves again. Needed before the first such release, not before.
+
+**How (technical)** — checked 2026-12-05
+1. **How a tab learns:** each release publishes a tiny `version.json` (the version only); the tab fetches it, bypassing
+   every cache, at the moments the waiting-books check runs — opening the app, coming back to the tab, the slow timer.
+   Our own site, nothing about the person in it, not the cloud server (no relay cost). **It goes on the Security page**
+   (a new request — the rule).
+2. **One source:** the build writes `version.json` from APP_VERSION, so commit check 9 (the built files must be the
+   build of the sources) refuses a stale one — it can't be forgotten at a release.
+3. **What's new:** the build turns CHANGELOG.md into a small list (version, date, entries) that the window reads, fetched
+   only when What's new is clicked. (The site serves CHANGELOG.md today as text/markdown — checked — but the app
+   shouldn't parse Markdown.)
+4. **Reload gets the new code:** the app's files carry the version in their names. The open question is the page
+   itself: **GitHub Pages** lets the browser reuse it for up to 10 minutes (`Cache-Control: max-age=600`, checked on
+   readerwrangler.com); **Cloudflare Pages**, where we'll likely move (Ron), sends `public, max-age=0,
+   must-revalidate` — the browser re-checks every load (Cloudflare's docs, "Serving Pages", read 2026-12-05; a custom
+   cache rule on the domain can serve stale pages after a deploy — don't add one). Test first, in hidden Chrome
+   against the dev site: does Reload get the new version at once on GitHub? If not, Reload adds a fresh query to the
+   address.
+5. **Cost:** a few tiny requests per hour per open tab, to the web host only.
 
 #### Re-review the TODO's order after the outside reviews: priorities and grouping
 <!-- id 20261125-1435 -->
@@ -4507,18 +4560,6 @@ the reviewer's finding, read in code, not run: `readerwrangler.js` ~6049-6053, ~
    changes what the person is told.
 2. Test first: a slow Import past 30 s; a second Import or a Restore meanwhile is refused with the existing "already
    running" words.
-
-#### An open tab learns that a new version of ReaderWrangler is out
-<!-- id 20261125-1442 -->
-
-_Why it matters:_ Nothing notices a new version: an open tab keeps the old code and keeps writing the whole organization
-and the whole book store. The reviewer found nothing lost by that today, but any future change of a stored shape would
-meet an older tab (and see "A saved organization that can't be read is kept aside…"). Outside review 3, item 12 (1f).
-Not the same as "Keep your tabs and browsers in step" — that is about your DATA's version; this is the APP's.
-
-**Decided** (Ron, 2026-11-22, outside review 3 — the report's "smaller, and can wait"; agreed that day, filed 2026-11-25)
-1. **When the site has a newer version**, the open tab says so and offers **Reload** (a banner, not a box — Law 18).
-2. Low priority until a release changes a stored shape; then before that release.
 
 #### Phone: remove "Save Credentials to File"
 <!-- id 20261126-1050 -->

@@ -69,6 +69,7 @@ browser", "temporary copy", "relay", "never leaves your device" for the library)
 | **Read in Kindle** | Opens the book to read (Kindle app on Android; Cloud Reader elsewhere). | Decided 2026-11-02 (not built) |
 | **bookmarklet** | The button you drag to your bookmarks bar that fetches from Amazon's pages. Kept — no plainer word. | Decided |
 | **update your library from Amazon** | Running the bookmarklet on Amazon's page to bring your books in — the act, in messages ("…the next time you update your library from Amazon"). Replaces "run the fetcher": the TOOL is **the bookmarklet**, the ACT is this — "fetcher" is retired (Ron, 2026-11-12, review queue Q-033/Q-034). First used in 7.28.1's owned-book boxes; the rest of the app, the help pages and the User Guide still say "the fetcher" until the Cloud Sync rename's sweep, which the anti-glossary then enforces. | Decided 2026-11-12 (Ron) |
+| **A new version of ReaderWrangler is out · What's new · Reload · Later** | The notice in a tab opened before a release: the sentence; What's new shows the CHANGELOG entries since the tab's version; Reload loads the new version; Later hides it for a day. **Never "update"** for this — it already means books waiting (Data Status's "Update available") and a fetch ("update your library from Amazon"). Not on screen yet — TODO "An open tab learns that a new version…". | Decided (Ron, 2026-12-05 — deferred to Claude's UX proposal) |
 
 ## Our working names — for docs, code and our talk (internal)
 
