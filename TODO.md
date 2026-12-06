@@ -184,6 +184,7 @@
     - [Books just bought weren't at the top of All Books sorted by Date Added — once, not reproduced](#books-just-bought-werent-at-the-top-of-all-books-sorted-by-date-added--once-not-reproduced)
     - [Resend's email limits](#resends-email-limits)
     - [If a volunteer ever tries ReaderWrangler while Ron watches](#if-a-volunteer-ever-tries-readerwrangler-while-ron-watches)
+    - [Two tool tests that failed once each under load: RUN-047 (a lock freed late) and COPY-002 (a file still open)](#two-tool-tests-that-failed-once-each-under-load-run-047-a-lock-freed-late-and-copy-002-a-file-still-open)
   - [🧊 Someday](#someday)
     - [Formats other than Kindle: undo my Kindle-only preference](#formats-other-than-kindle-undo-my-kindle-only-preference)
     - [Find out whether reading progress can be fetched from Amazon](#find-out-whether-reading-progress-can-be-fetched-from-amazon)
@@ -5824,6 +5825,24 @@ turns up, this is how.
    noted moments. Speech would need a transcript first (a free tool on this PC — installing it is Ron's call, then).
 3. **Watching rules:** say "use it as if I weren't here" at the start; never help unless they are truly stuck; note
    where they stop, what they say, what they click. Their own Kindle library and their own computer.
+
+### Two tool tests that failed once each under load: RUN-047 (a lock freed late) and COPY-002 (a file still open)
+<!-- id 20261206-1655 -->
+
+_Why it matters:_ The 7.34.2 release run failed twice on the same clean commit, each time in a different test of our own
+tools — never in the app's — and passed the third time (2026-12-06). Each file passes alone. Both look like Windows
+timing under load (four test browsers at once): a fragile test, not a broken tool. Two different ones in a row means the
+tool tests are fragile under load.
+
+1. **RUN-047** (`test/test_run_tests.py` ~785) — "a holder that dies frees its slot by itself": the test kills a helper
+   holding a slot lock and checks AT ONCE that the slot is free. The venv's python.exe is a launcher; its real child
+   ends a moment after it (the RUN-057 lesson), so the lock can free a moment after `wait()` returns.
+2. **COPY-002** (`test/test_copies.py`) — "--force removes a copy with uncommitted work": refused with "a program still
+   has a file open" in the test's temp folder — a file briefly held (a just-exiting git, or the virus scanner on a fresh
+   temp file).
+
+**If either fails again** (Ron, 2026-12-06 — filed, not fixed in 7.34.2): let each test wait briefly — a second or two,
+polling — for the lock to free or the file to close, instead of checking once. A test-only change, with Ron's OK.
 
 ## 🧊 Someday
 
