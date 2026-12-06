@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [7.34.2] - 2026-12-06
+
+### Changed
+- **The home page describes Amazon's Your Books page as it really is:** one long list, sortable only by author, title
+  or date bought, where ReaderWrangler lets you arrange your books your way.
+- **The Features page no longer suggests requests are built overnight.**
+
 ## [7.34.1] - 2026-12-06
 
 ### Fixed

@@ -8,7 +8,7 @@ and page implies a question; (2) **real usage** — the working-session transcri
 **any support-shaped answer lands here (facts/fixes) or in WORKFLOW-PATTERNS.md (usage
 patterns) in the same breath as answering.** The Release Checklist backstops it._
 
-_**Up to date as of 2026-12-04 (through release 7.34.1)** — all sections human-reviewed (§1–21) except 7.31.2's one
+_**Up to date as of 2026-12-04 (through release 7.34.2)** — all sections human-reviewed (§1–21) except 7.31.2's one
 added passage (§2, "Regenerating doesn't shut out the old key"), 7.31.4's one §19 row (a slow start when opened as
 a file) and 7.31.5's §17 passages (the phone's start). 7.31.3 combed (regenerating, "temporary copy", the bookmarklet's
 server): nothing to change. 7.31.4 combed (cloud storage, tracking, accounts, the trademark notice, opening the app as a
@@ -102,12 +102,16 @@ Companion docs: **WORKFLOW-PATTERNS.md** (usage patterns & trade-offs), **TERMIN
 
 ## 1. What is ReaderWrangler?
 
-**What does it do?** Amazon's Your Books page lists everything you own — as one endless,
-sorted scroll. You can't group books, reorder them, or make lists of them. In short: you
-can't *organize* them. ReaderWrangler pulls your library — covers, series, ratings,
-descriptions, prices, your Kindle collections — into a page that lives in *your* browser,
-and lets you arrange it your way: folders, tags, Book Lists, saved Searches, drag-and-drop,
-and an Auto-Organize that files whole author backlogs in one preview. Its reason to exist:
+**What does it do?** Amazon's Your Books page lists everything you own as one long list,
+sortable only by author, title or date bought, and filterable by a few fixed things (format,
+genre, your rating, author). Its Collections link opens a separate page that shows one
+collection at a time. There's no order of your own and no tags. (Corrected 2026-12-06 — Ron:
+until then this said you can't group books or make lists there, and the home page said Amazon
+"won't let you sort, group, or reorder".) ReaderWrangler pulls your library — covers, series,
+ratings, descriptions, prices, your Kindle collections — into ReaderWrangler and lets you
+arrange it your way: your own order, folders inside folders (a book's home), Book Lists
+(reading lists; one book can be in many), tags of your own, and wishlist books. **ReaderWrangler
+never changes anything in your Amazon library.** Also: saved Searches, drag-and-drop, and an Auto-Organize that files whole author backlogs in one preview. Its reason to exist:
 **unbury your next great read.**
 
 **Do I install anything?** No. It runs entirely in your browser at readerwrangler.com — no

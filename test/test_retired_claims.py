@@ -42,6 +42,8 @@ RETIRED_CLAIMS = [
     (r"Watch Tutorials", "no tutorial videos exist — Help's menu item leads to a page without one (2026-12-06)"),
     (r"tutorial videos", "no tutorial videos exist — the bookmarklet menu's tip promised them (2026-12-06)"),
     (r"Video tutorials for ReaderWrangler", "the Tutorials page's own description — it has no videos (2026-12-06)"),
+    (r"won't let you sort", "Amazon's Your Books page sorts by author, title or date bought — say 'sortable only by…' "
+                            "(Ron, 2026-12-06, outside review 4 question 16)"),
     (r"File menu turns red", "it never did — books waiting ask in a window, and the ball beside File turns blue (Ron, "
                              "2026-12-04, found in the recovery steps while building the waiting-books window)"),
     (r"sample library", "'Sample' is Amazon's word for a Kindle sample — say 'Demo Library' (GLOSSARY, 2026-11-30)"),

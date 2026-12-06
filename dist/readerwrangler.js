@@ -153,7 +153,7 @@ var MenuDivider = () => /*#__PURE__*/React.createElement("div", { className: "rw
 // Clear emergency reset timer — app code loaded successfully
 if (window._appMountTimer) {clearTimeout(window._appMountTimer);window._appMountTimer = null;}
 
-var ORGANIZER_VERSION = "7.34.1"; // Build version for this file
+var ORGANIZER_VERSION = "7.34.2"; // Build version for this file
 // The build line a copy of the diagnostics carries under its first line — Diagnostics' Copy and Help → Report a
 // problem… (7.29.0: one copy, so the two can't drift)
 var DIAGNOSTICS_HEADER = [`Desktop app ${ORGANIZER_VERSION} (page ${APP_VERSION})`];
@@ -6795,9 +6795,8 @@ function ReaderWrangler() {
     }
   };
 
-  // v7.10.0 - Save Spreadsheet (CSV): the library flattened for Excel — RW's first
-  // user-REQUESTED feature (2026-09-08: "how do I get my items incl. tags and lists into
-  // Excel?"). Joins done app-side: tags live on books; Folders/Book Lists reverse-joined
+  // v7.10.0 - Save Spreadsheet (CSV): the library flattened for Excel — asked for by email
+  // (2026-09-08: "how do I get my items incl. tags and lists into Excel?"). Joins done app-side: tags live on books; Folders/Book Lists reverse-joined
   // by book id. Excel-safe: UTF-8 BOM, CRLF, RFC-4180 quoting; multi-value cells joined
   // with "; " (folder/list names can contain commas). Same picker-first save flow as
   // backups (the 7.6.2 lesson: picker before work, completion means the file exists).

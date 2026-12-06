@@ -153,7 +153,7 @@
         // Clear emergency reset timer — app code loaded successfully
         if (window._appMountTimer) { clearTimeout(window._appMountTimer); window._appMountTimer = null; }
 
-        const ORGANIZER_VERSION = "7.34.1";  // Build version for this file
+        const ORGANIZER_VERSION = "7.34.2";  // Build version for this file
         // The build line a copy of the diagnostics carries under its first line — Diagnostics' Copy and Help → Report a
         // problem… (7.29.0: one copy, so the two can't drift)
         const DIAGNOSTICS_HEADER = [`Desktop app ${ORGANIZER_VERSION} (page ${APP_VERSION})`];
@@ -6795,9 +6795,8 @@
                 }
             };
 
-            // v7.10.0 - Save Spreadsheet (CSV): the library flattened for Excel — RW's first
-            // user-REQUESTED feature (2026-09-08: "how do I get my items incl. tags and lists into
-            // Excel?"). Joins done app-side: tags live on books; Folders/Book Lists reverse-joined
+            // v7.10.0 - Save Spreadsheet (CSV): the library flattened for Excel — asked for by email
+            // (2026-09-08: "how do I get my items incl. tags and lists into Excel?"). Joins done app-side: tags live on books; Folders/Book Lists reverse-joined
             // by book id. Excel-safe: UTF-8 BOM, CRLF, RFC-4180 quoting; multi-value cells joined
             // with "; " (folder/list names can contain commas). Same picker-first save flow as
             // backups (the 7.6.2 lesson: picker before work, completion means the file exists).
@@ -9844,7 +9843,7 @@
                                                 {/* 7.29.0 (Law 16) - greyed out with an empty library, each says why */}
                                                 <MenuBarItem onClick={menuAction(exportBackup)} disabled={books.length === 0}
                                                     title={books.length === 0 ? NO_BOOKS_TO_BACK_UP : undefined}>💾 Save Backup…</MenuBarItem>
-                                                {/* v7.10.0 - Save Spreadsheet (CSV) — first user-requested feature */}
+                                                {/* v7.10.0 - Save Spreadsheet (CSV) */}
                                                 <MenuBarItem onClick={menuAction(exportSpreadsheet)} disabled={books.length === 0}
                                                     title={books.length === 0 ? 'Your library is empty — there are no books to put in a spreadsheet'
                                                         : 'Your library as a spreadsheet file (CSV) — opens in Excel; includes tags, folders, and Book Lists'}>

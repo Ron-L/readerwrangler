@@ -3084,6 +3084,12 @@ library.
 #### Screen capture pass: the sizzle reel, the landing page's before / after, README's old video
 <!-- id 20261014-1030bc; merged 20261014-1030al -->
 
+**The reel's draft lines about Amazon** (Ron, 2026-12-06, outside review 4 question 16): VIDEO-PRODUCTION-GUIDE.md's
+"Amazon shows them all. But it won't let you organize them" and "No folders. No tags. No way to organize." — rewrite
+with the true contrast when the script is written: Your Books is one long list, sortable only by author, title or
+date bought; Collections open one at a time on a separate page; no order of your own, no tags. (The home page's
+line, 7.34.2.)
+
 **No real key on screen, ever** (Ron, 2026-11-29, outside review 4): the setup animation
 (`images/bookmarklet-install.gif`) showed a real Channel ID and the start of a passphrase in Chrome's status bar while
 the pointer hovered the bookmarklet (covered in 2026-11-29's fix). Every scripted take uses a throwaway key and keeps
