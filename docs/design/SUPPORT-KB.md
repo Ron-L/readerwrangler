@@ -8,7 +8,7 @@ and page implies a question; (2) **real usage** — the working-session transcri
 **any support-shaped answer lands here (facts/fixes) or in WORKFLOW-PATTERNS.md (usage
 patterns) in the same breath as answering.** The Release Checklist backstops it._
 
-_**Up to date as of 2026-12-04 (through release 7.34.0)** — all sections human-reviewed (§1–21) except 7.31.2's one
+_**Up to date as of 2026-12-04 (through release 7.34.1)** — all sections human-reviewed (§1–21) except 7.31.2's one
 added passage (§2, "Regenerating doesn't shut out the old key"), 7.31.4's one §19 row (a slow start when opened as
 a file) and 7.31.5's §17 passages (the phone's start). 7.31.3 combed (regenerating, "temporary copy", the bookmarklet's
 server): nothing to change. 7.31.4 combed (cloud storage, tracking, accounts, the trademark notice, opening the app as a
@@ -192,7 +192,7 @@ your credentials, you still have them, so you can lock that copy out — see "Re
 in §2.
 
 **Do I need an Amazon account to try it? (The Demo Library.)** No — download the demo library
-(100+ classic books) from the home or Tutorials page, open ReaderWrangler, and load the file with
+(100+ classic books) from the home or How It Works page, open ReaderWrangler, and load the file with
 **File → Restore Backup…** — choose the downloaded `readerwrangler-demo-library.json`. (Until 2026-12-01 this said the
 Welcome screen offers "Restore a backup" — it doesn't; that claim was retired on 2026-11-30.) Every feature
 works on it: folders, tags, filters, Auto-Organize.
