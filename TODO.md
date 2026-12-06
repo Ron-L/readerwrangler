@@ -11,6 +11,7 @@
       - [The bookmarklet's panels on Amazon's page: every way out, by the rules](#the-bookmarklets-panels-on-amazons-page-every-way-out-by-the-rules)
       - [An open tab learns that a new version of ReaderWrangler is out — and what's new in it](#an-open-tab-learns-that-a-new-version-of-readerwrangler-is-out--and-whats-new-in-it)
       - [A new library opens in Cover view](#a-new-library-opens-in-cover-view)
+      - [ReaderWrangler on a Mac: every shortcut answers to the Command key](#readerwrangler-on-a-mac-every-shortcut-answers-to-the-command-key)
       - [Re-review the TODO's order after the outside reviews: priorities and grouping](#re-review-the-todos-order-after-the-outside-reviews-priorities-and-grouping)
       - [Know whether the browser will keep your library: a status light, what to do, and back up before you leave](#know-whether-the-browser-will-keep-your-library-a-status-light-what-to-do-and-back-up-before-you-leave)
       - [Keep your tabs and browsers in step: catch up quietly, never overwrite newer changes](#keep-your-tabs-and-browsers-in-step-catch-up-quietly-never-overwrite-newer-changes)
@@ -506,6 +507,25 @@ Outside review 4, question 3.
    moment the import ends. In hidden Chrome with a large test library, Cover view must stay quick (only what's on
    screen should load); if it doesn't, that's fixed first.
 4. **Test:** a new library opens in covers; a chosen list view survives a reload; Reset App returns to covers.
+
+#### ReaderWrangler on a Mac: every shortcut answers to the Command key
+<!-- id 20261206-1403 -->
+
+_Why it matters:_ About a quarter of US computers are Macs, and ReaderWrangler has never been used on one (Ron has no
+Mac — outside review 4, question 8). The labels already show ⌘ on a Mac (7.33.1), and the main shortcuts already accept
+⌘ as well as Ctrl — Undo, Redo, Select All, Cut, Copy, Paste ("Ctrl or ⌘", readerwrangler.js ~5855–5985). But about
+34 places look at Ctrl, and some don't also accept ⌘ — the likeliest, click-to-select-several, which is ⌘-click on a Mac.
+
+**Decided** (Ron, 2026-12-06)
+1. **A pretend-Mac screen test** (the hidden-Chrome route): the page is told it is on a Mac, and every shortcut and
+   every Ctrl-click is pressed with ⌘ instead — Undo, Redo, Select All, Cut, Copy, Paste, select several, copy on drop,
+   and the rest of Help → Keyboard Shortcuts' list. Written to fail first on any spot that takes only Ctrl.
+2. **Then fix each Ctrl-only spot it finds** — through one helper ("is the Command-or-Ctrl key down?"), not 34 copies
+   of `e.ctrlKey || e.metaKey`.
+3. **Considered, not now:** a real Mac — a family member's, which would double as one "watch a real person" session
+   (question 14); or a rented Mac in a browser tab (BrowserStack, LambdaTest, Sauce Labs — free trials) for the look,
+   **never signed in to Amazon there** (that's an Amazon password on someone else's machine). No emulator: Apple's
+   license allows macOS only on Apple hardware.
 
 #### Re-review the TODO's order after the outside reviews: priorities and grouping
 <!-- id 20261125-1435 -->
