@@ -4,7 +4,7 @@
 
 ## Organize your Kindle library visually
 
-**The problem:** You have hundreds (or thousands) of Kindle books. Your Kindle library on Amazon shows beautiful covers but won't let you organize them. Great reads get buried.
+**The problem:** You have hundreds (or thousands) of Kindle books. Your Kindle library on Amazon is one long list of covers — no order of your own, no tags. Great reads get buried.
 
 **The solution:** ReaderWrangler imports your Amazon Kindle library and lets you organize it with drag-and-drop folders—like a file manager for your reading list. Then browse your curated library on your phone.
 
@@ -36,7 +36,7 @@ Already set up? The app opens right to your library.
 
 | | |
 |---|---|
-| **Unbury your next great read.** | **Amazon shows you all your books online, but won't let you organize them.** |
+| **Unbury your next great read.** | **Amazon shows you all your books online — as one long list, with no order of your own.** |
 | If you're like most book lovers, your ebook library has grown to hundreds—even thousands—of books. You buy new titles faster than you can read them, and buried in that digital pile are gems you've completely forgotten about. That book you were excited to read last year? Lost in the shuffle. The entire series you meant to binge? Scattered and out of order. | Amazon's "Your Books" page displays beautiful thumbnails with ratings and reviews, but there's a critical problem: you can't reorder them or group them in meaningful ways. With a massive library, it's impossible to keep track of what you own, what you've read, and what's next on your list. |
 | **ReaderWrangler gives you the control Amazon doesn't.** | **Then the magic happens.** |
 | ReaderWrangler is a free web app that imports your Amazon Kindle library and transforms it into an organized, personalized reading dashboard—on your computer and your phone. Using a simple bookmarklet, you import your complete library—covers, ratings, reviews, and descriptions—all in one place. No local ebook files required. No manual exports. Simple and straightforward. | **You** build a folder hierarchy that fits how you think—by author, by series, by mood, whatever works. Or let Auto-Organize do it for you: it builds an Author / Series / Books structure automatically, one book at a time or your entire library at once. Tag books as "Next to Read," "Favorites," or "Beach Reads" for cross-cutting themes. Pin your favorite tags as virtual folders for instant access. Drag and drop books between folders, reorder them within a folder, and use multi-select to move entire series at once. Search by author or title to quickly find and organize specific books. Double-click any book cover to see its full details—larger cover image, title, author, Amazon rating, description, and top reviews—then navigate through your filtered results without leaving the detail view. |
