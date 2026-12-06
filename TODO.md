@@ -2992,6 +2992,11 @@ assistant will read, so it has to be complete and stay current.
 7. **Behavior with nothing to click** (a book leaving its last folder goes to the Inbox; the drag rules) can't be caught
    by the check. When the new guide ships, add to the release checklist: the help-notes comb also covers the guide —
    every CHANGELOG line gets a guide check.
+9. **Its shape: `docs/design/USER-GUIDE-OUTLINE.md`** (adopted 2026-12-06 from outside review 4, §4 — Ron: "I'll take
+   your word on this"). Sections that stand alone — the heading is the question as typed, the first sentence answers,
+   no "above", one name per thing, what it does NOT do, every number with its release, 150–300 words — in 41 sections
+   and six groups, written in its order (what it is and setup first — they double as the landing page's words). The
+   per-feature check (item 4) proves nothing is missing; the outline gives the structure. In GLOSSARY.md's voice.
 8. **Build it last in Before launch** — it describes behavior still being decided or built. Wait for: "Cloud Sync:
    rename Relay, show one Cloud Sync Key, and 'make a new key' retires the old one" (so the new names land once), "Move and copy
    books anywhere — folders, Book Lists, All Books, Searches", and "The Delete key deletes the folder you're in — not
