@@ -3065,22 +3065,49 @@ library.
 - **Built before "Screen capture pass…"** (just below), which records with it.
 
 **From outside review 4, item 8** (`.private/OUTSIDE-REVIEW-NEWCOMER-REPORT.md` §2.5 and §2.2 item 8; filed by Ron,
-2026-12-02 — nothing decided yet beyond the first point):
+2026-12-02; items 2, 3 and 6 decided 2026-12-06 — Ron's question 11 answered, and the "can wait" list's phone demo merged
+in):
 1. ✅ **No maker's window sizes in the published file** — done 2026-12-02 (`test/test_demo_library.py`: no left-pane
    width, cover size or column widths; cover view and sort orders kept; no key). The new file must pass the same test.
 2. **The Demo Library in one click, before any setup:** today it's four steps (download, open the app — leaving the
    page with the instructions — find File → Restore Backup…, find the file). The app could fetch its own demo from its
    own site into the same Restore path: one link on the landing page, and a second button on the Welcome screen,
-   "Look around with the Demo Library". Ron's question first (the report's question 11): may it load in one click inside
-   the app?
-3. **A clear way to leave the demo and start with your own books** (the report's "way out"): a line across the top,
-   "Demo Library — Set up with my own Kindle library", that clears it — or a plain instruction to use Reset App. Ron's
-   call; it also decides what the Import fix does with demo books ("Import from Relay keeps the books…", item 5).
+   "Look around with the Demo Library". **Decided (Ron, 2026-12-06): yes, one click — offered only on an empty library**
+   (the Welcome screen, or a browser with nothing in it), so nobody with a library is one click from replacing it.
+3. **The way out — the next step always on screen while the demo is loaded** (Ron + Claude, 2026-12-06; the notice
+   strip, one strip at a time — "An open tab learns that a new version…"):
+   1. **On the computer:** the strip "You're looking at the Demo Library." [Start with my own books] — across reloads,
+      while the demo is loaded (item 4 marks it). The button opens a window: "This clears the Demo Library from this
+      browser, then sets you up with your own: Cloud Sync, the bookmarklet, and your books from Amazon." [Keep looking]
+      [Start with my own books] — clears the demo first, then the Welcome screen's setup.
+   2. **On the phone:** the strip "Demo Library — ReaderWrangler is set up on a computer." [Send this to my computer]
+      (the phone's existing button). Pairing, the phone's last setup step, replaces the demo by itself; for someone who
+      doesn't go on, the ⋮ menu gets "Clear the Demo Library".
+   3. **The guards sit where the roads meet, not on one door** (Ron, 2026-12-06: "If the user… has demo loaded and then
+      File/Relay Setup and creates credentials — does the guard cover that?" — it didn't). Every road by which demo books
+      could reach the cloud or mix with real ones: the strip's button; File → Relay Setup (make, enter or load a key);
+      Import (File → Import from Relay, the arrival window's Import them, the bookmarklet menu's Import them); the
+      automatic cloud saves once a key exists. So:
+      1. **Where keys are made (`relayOp`, the one gateway):** with the demo loaded, making, entering or loading a key
+         first asks "The Demo Library is loaded. Clear it and set up with your own books?" [Keep looking] [Clear it and
+         continue].
+      2. **Where anything is written to or imported from the cloud:** a library marked as the demo is NEVER uploaded and
+         NEVER merged with an import, whatever road led there — the safety net if a new road ever misses guard 1. (This
+         answers the Import fix's question — "Import from Relay keeps the books…", item 5: with the demo loaded, an
+         import never mixes; clear the demo first.)
+      3. **A test for each road above:** demo loaded → try it → nothing demo reaches the cloud, no import mixes.
 4. **The demo marked as the demo**, so the app can treat it as one: no "Set up cloud sync to keep your library in sync"
    in its Restore box; no red "Obsolete" for its old fetch date.
 5. **A demo that organizes cleanly** — today Auto-Organize leaves three "Miscellaneous" folders and co-author folders
    ("Larry Niven, Jerry Pournelle") beside "Larry Niven": true to the data, odd as a first impression. The best-seller
    lists above are the chance to choose books that show the feature at its best.
+6. **The Demo Library on a phone, too** (outside review 4's "can wait" list #2, merged here — Ron, 2026-12-06): about half
+   of visitors are on a phone, and a phone can show no library but a paired one — today a phone visitor never sees what
+   ReaderWrangler looks like. The same "Look around with the Demo Library" button on the phone's first screen. **One
+   file, one fetch, one destination** (the browser's one store, shared by both views); the last step uses each view's
+   EXISTING loader — the computer's Restore path, the phone's cloud-copy loader (`mobile.js` ~2641: save the books,
+   restore the organization) — never a third loader. (One mechanism outright only with "One app, two layouts…", v8.)
+   The file is about 2.5 MB — fine on Wi-Fi; say so on the button's tip.
 
 #### Screen capture pass: the sizzle reel, the landing page's before / after, README's old video
 <!-- id 20261014-1030bc; merged 20261014-1030al -->
