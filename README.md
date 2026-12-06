@@ -110,12 +110,12 @@ Amazon Kindle™ Library
 
 ## What Makes ReaderWrangler Different?
 
-ReaderWrangler is the **only tool specifically designed for Amazon Kindle libraries**. While other excellent ebook management tools exist, they all require local ebook files—meaning you need to download, export, or manually manage files on your computer. ReaderWrangler takes a completely different approach.
+ReaderWrangler is made for **Amazon Kindle libraries**. Most ebook organizers work with book files on your computer—downloaded, exported or managed by hand. ReaderWrangler takes a different approach.
 
 | | |
 |---|---|
-| **The Only Tool for Amazon Kindle Libraries** | **Zero Installation Required** |
-| All other ebook organizers require local files. ReaderWrangler works with your Amazon library directly—no files to download, no exports to manage. | While competitors require Docker, Python, command-line tools, or installed programs, ReaderWrangler is just a bookmarklet and a webpage. Visit, drag, click, organize. That's it. |
+| **No Files to Manage** | **Zero Installation Required** |
+| Most ebook organizers need the book files on your computer. ReaderWrangler works with your Amazon library directly—no files to download, no exports to manage. | While competitors require Docker, Python, command-line tools, or installed programs, ReaderWrangler is just a bookmarklet and a webpage. Visit, drag, click, organize. That's it. |
 | **Your Data Stays Secure** | **No Technical Knowledge Needed** |
 | Your library is encrypted end-to-end and transferred through a secure relay. Your encryption keys never leave your devices—no accounts, no cloud storage, no tracking. | No command line. No configuration files. No server setup. If you can drag a bookmark and click a button, you can use ReaderWrangler. |
 | **Complementary, Not Competitive** | |
