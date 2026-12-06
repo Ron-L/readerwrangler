@@ -13,7 +13,7 @@
       - [A new library opens in Cover view](#a-new-library-opens-in-cover-view)
       - [ReaderWrangler on a Mac: every shortcut answers to the Command key](#readerwrangler-on-a-mac-every-shortcut-answers-to-the-command-key)
       - [Time a real first fetch of the whole library, so the site's "in minutes" is true](#time-a-real-first-fetch-of-the-whole-library-so-the-sites-in-minutes-is-true)
-      - [One footer on every site page, written once, with the current page as plain text](#one-footer-on-every-site-page-written-once-with-the-current-page-as-plain-text)
+      - [Every site page carries the same shared parts: footer, copyright, top bar, previews — written once](#every-site-page-carries-the-same-shared-parts-footer-copyright-top-bar-previews--written-once)
       - [Re-review the TODO's order after the outside reviews: priorities and grouping](#re-review-the-todos-order-after-the-outside-reviews-priorities-and-grouping)
       - [Know whether the browser will keep your library: a status light, what to do, and back up before you leave](#know-whether-the-browser-will-keep-your-library-a-status-light-what-to-do-and-back-up-before-you-leave)
       - [Keep your tabs and browsers in step: catch up quietly, never overwrite newer changes](#keep-your-tabs-and-browsers-in-step-catch-up-quietly-never-overwrite-newer-changes)
@@ -548,7 +548,7 @@ waits twenty minutes after reading "minutes" stops trusting everything else. Out
 4. **Then make every sentence match the time:** the landing page's line under the button, the guide, the fetch's box,
    the help notes — and if it's long, say so honestly ("about N minutes for 3,000 books — you can keep working").
 
-#### One footer on every site page, written once, with the current page as plain text
+#### Every site page carries the same shared parts: footer, copyright, top bar, previews — written once
 <!-- id 20261206-1443 -->
 
 _Why it matters:_ Each site page's footer drops its own page, so the list changes shape from page to page (Ron,
@@ -569,8 +569,37 @@ Contact link went only into the three footers that existed.
    (the same drift risk). **Considered:** a shared script writing the footer at load (missing with scripts off, appears
    a moment late, one more file to load); hand-written copies plus a test that they match (every edit still made five
    times). No effect on a move to Cloudflare — the pages stay ordinary files.
-4. **Test:** every site page's footer has the same links in the same order, its own page as text
-   (`test/test_site_contact.py` grows into it).
+4. **Widened the same day** (Ron: "is there anything else… on any page that should be taken as best practice and put on
+   all pages?" — a found inconsistency is a class; see BETTER-IDEAS). **The inventory, 2026-12-06** (the six site
+   pages, checked in the files):
+
+   | | home | features | how it works | security | changelog | reset |
+   |---|---|---|---|---|---|---|
+   | Top bar with "you are here" | ✓ | ✓ | ✓ | ✓ | — | — |
+   | Footer (Contact, Changelog, GitHub…) | ✓ | ✓ | ✓ | — | trademark only | — |
+   | Amazon trademark notice | ✓ | ✓ | ✓ | ✓ | ✓ | — |
+   | Copyright / maker line | — | — | — | — | — | — |
+   | Search description + canonical address | ✓ | ✓ | ✓ | — | — | — |
+   | Link-sharing preview (og: tags) | ✓ | — | — | — | — | — |
+   | Theme choice | ✓ | ✓ | ✓ | ✓ | — | — |
+
+   **Add, by value:**
+   1. **"Copyright © 2025, 2026 Alloid Labs" in the shared footer** — the app's About box says it, no site page does;
+      the build takes the years from COPYRIGHT_YEARS (one source; "a list of years, never a range").
+   2. **The Amazon trademark notice in the shared footer** — every page by construction (the reset page lacks it today;
+      `test_amazon_notice.py` only catches it after the fact).
+   3. **The top bar on the Changelog page** — today a dead end.
+   4. **Link-sharing previews on every public page** — the build makes each from the page's own title and description.
+   5. **Search basics on Security and Changelog** (description, canonical address); the reset page marked **not to be
+      listed** by search engines.
+
+   **Leave alone:** the visit counts (changelog and reset aren't counted; adding counts means new disclosure); the reset
+   page stays minimal (it must work when everything else is broken — the static footer only, no top bar or theme
+   script); no cookie notice (no cookies; the visit counter is cookie-free).
+5. **Test — the inventory, re-run on every commit:** every site page carries each shared part (same footer links in
+   the same order, its own page as text; the copyright and trademark lines; the top bar; description, canonical and
+   preview), with the deliberate exceptions listed in the test (the reset page). It replaces the one-off analysis
+   above — the pages can't drift again. (`test/test_site_contact.py` grows into it, or a new `test_site_shared_parts.py`.)
 
 #### Re-review the TODO's order after the outside reviews: priorities and grouping
 <!-- id 20261125-1435 -->
