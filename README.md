@@ -184,7 +184,7 @@ Questions or issues? Check the [documentation](CONTRIBUTING.md) or [open an issu
 
 ## See ReaderWrangler in Action
 
-Visit the [Tutorial Hub](https://readerwrangler.com/tutorials.html) for video walkthroughs — from a 30-second sizzle reel to detailed tutorials on every feature.
+See [How It Works](https://readerwrangler.com/tutorials.html) — the three steps, and a Demo Library of 100+ books to open in the app and look around before you set up.
 
 ---
 

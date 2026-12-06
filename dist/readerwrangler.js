@@ -153,7 +153,7 @@ var MenuDivider = () => /*#__PURE__*/React.createElement("div", { className: "rw
 // Clear emergency reset timer — app code loaded successfully
 if (window._appMountTimer) {clearTimeout(window._appMountTimer);window._appMountTimer = null;}
 
-var ORGANIZER_VERSION = "7.34.0"; // Build version for this file
+var ORGANIZER_VERSION = "7.34.1-alpha.1"; // Build version for this file
 // The build line a copy of the diagnostics carries under its first line — Diagnostics' Copy and Help → Report a
 // problem… (7.29.0: one copy, so the two can't drift)
 var DIAGNOSTICS_HEADER = [`Desktop app ${ORGANIZER_VERSION} (page ${APP_VERSION})`];
@@ -9928,7 +9928,6 @@ function ReaderWrangler() {
     React.createElement(React.Fragment, null, /*#__PURE__*/
 
     React.createElement(MenuBarItem, { onClick: menuAction(() => setHowToDialogOpen(true)) }, "How To Use"), /*#__PURE__*/
-    React.createElement(MenuBarItem, { onClick: menuAction(() => window.open('tutorials.html', '_blank')) }, "Watch Tutorials"), /*#__PURE__*/
     React.createElement(MenuBarItem, { onClick: menuAction(() => setShortcutsDialogOpen(true)) }, "Keyboard Shortcuts"), /*#__PURE__*/
     React.createElement(MenuBarItem, { onClick: menuAction(() => setDiagnosticsOpen(true)), title: "The log of what ReaderWrangler did and what went wrong \u2014 to read, or to copy for us" }, "Diagnostics\u2026"), /*#__PURE__*/
 

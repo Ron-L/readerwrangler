@@ -192,7 +192,7 @@ your credentials, you still have them, so you can lock that copy out — see "Re
 in §2.
 
 **Do I need an Amazon account to try it? (The Demo Library.)** No — download the demo library
-(100+ classic books) from the home or Tutorials page, open ReaderWrangler, and load the file with
+(100+ classic books) from the home or How It Works page, open ReaderWrangler, and load the file with
 **File → Restore Backup…** — choose the downloaded `readerwrangler-demo-library.json`. (Until 2026-12-01 this said the
 Welcome screen offers "Restore a backup" — it doesn't; that claim was retired on 2026-11-30.) Every feature
 works on it: folders, tags, filters, Auto-Organize.
