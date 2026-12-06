@@ -13,6 +13,7 @@
       - [A new library opens in Cover view](#a-new-library-opens-in-cover-view)
       - [ReaderWrangler on a Mac: every shortcut answers to the Command key](#readerwrangler-on-a-mac-every-shortcut-answers-to-the-command-key)
       - [Time a real first fetch of the whole library, so the site's "in minutes" is true](#time-a-real-first-fetch-of-the-whole-library-so-the-sites-in-minutes-is-true)
+      - [One footer on every site page, written once, with the current page as plain text](#one-footer-on-every-site-page-written-once-with-the-current-page-as-plain-text)
       - [Re-review the TODO's order after the outside reviews: priorities and grouping](#re-review-the-todos-order-after-the-outside-reviews-priorities-and-grouping)
       - [Know whether the browser will keep your library: a status light, what to do, and back up before you leave](#know-whether-the-browser-will-keep-your-library-a-status-light-what-to-do-and-back-up-before-you-leave)
       - [Keep your tabs and browsers in step: catch up quietly, never overwrite newer changes](#keep-your-tabs-and-browsers-in-step-catch-up-quietly-never-overwrite-newer-changes)
@@ -546,6 +547,30 @@ waits twenty minutes after reading "minutes" stops trusting everything else. Out
    book details phase is the long one); then Download Collections the same way.
 4. **Then make every sentence match the time:** the landing page's line under the button, the guide, the fetch's box,
    the help notes — and if it's long, say so honestly ("about N minutes for 3,000 books — you can keep working").
+
+#### One footer on every site page, written once, with the current page as plain text
+<!-- id 20261206-1443 -->
+
+_Why it matters:_ Each site page's footer drops its own page, so the list changes shape from page to page (Ron,
+2026-12-06, testing 7.34.1) — the eye has to re-scan it. Home's footer alone has "Emergency Reset"; the Security page
+has no footer at all ("Back to ReaderWrangler" only); the Changelog page has neither a top bar nor a footer. The 12-02
+Contact link went only into the three footers that existed.
+
+**Decided** (Ron, 2026-12-06)
+1. **One footer, the same on every site page, in the same order** — the current page shown as plain bold text marked
+   "you are here", not a link (a link to the page you're on does nothing) and not greyed out (grey reads as
+   unavailable). The top bar's own rule since 7.9.0 ("a lurching nav disorients; gray-disabled would read as
+   unavailable"). Emergency Reset in every footer.
+2. **The Security and Changelog pages get it too.**
+3. **Written once — stamped in by the build** (Ron: "should the footer be some common code?"; Claude's recommendation):
+   one footer template; `tools/build.py` copies it into each page between two markers, with that page's entry as plain
+   text. Plain HTML (works with scripts off, nothing extra to load); commit check 9 already refuses a commit whose built
+   files don't match their sources, so a stale footer can't be committed. The top bar could use the same template later
+   (the same drift risk). **Considered:** a shared script writing the footer at load (missing with scripts off, appears
+   a moment late, one more file to load); hand-written copies plus a test that they match (every edit still made five
+   times). No effect on a move to Cloudflare — the pages stay ordinary files.
+4. **Test:** every site page's footer has the same links in the same order, its own page as text
+   (`test/test_site_contact.py` grows into it).
 
 #### Re-review the TODO's order after the outside reviews: priorities and grouping
 <!-- id 20261125-1435 -->
