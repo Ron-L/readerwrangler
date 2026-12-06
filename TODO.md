@@ -10,6 +10,7 @@
       - [Buttons in the same order everywhere: the way out first, the main action last](#buttons-in-the-same-order-everywhere-the-way-out-first-the-main-action-last)
       - [The bookmarklet's panels on Amazon's page: every way out, by the rules](#the-bookmarklets-panels-on-amazons-page-every-way-out-by-the-rules)
       - [An open tab learns that a new version of ReaderWrangler is out — and what's new in it](#an-open-tab-learns-that-a-new-version-of-readerwrangler-is-out--and-whats-new-in-it)
+      - [A new library opens in Cover view](#a-new-library-opens-in-cover-view)
       - [Re-review the TODO's order after the outside reviews: priorities and grouping](#re-review-the-todos-order-after-the-outside-reviews-priorities-and-grouping)
       - [Know whether the browser will keep your library: a status light, what to do, and back up before you leave](#know-whether-the-browser-will-keep-your-library-a-status-light-what-to-do-and-back-up-before-you-leave)
       - [Keep your tabs and browsers in step: catch up quietly, never overwrite newer changes](#keep-your-tabs-and-browsers-in-step-catch-up-quietly-never-overwrite-newer-changes)
@@ -485,6 +486,26 @@ Ron deferring the words to it)
    against the dev site: does Reload get the new version at once on GitHub? If not, Reload adds a fresh query to the
    address.
 5. **Cost:** a few tiny requests per hour per open tab, to the web host only.
+
+#### A new library opens in Cover view
+<!-- id 20261206-1316 -->
+
+_Why it matters:_ The first screen after a first import should look like the person's own library — covers, as on
+Amazon's Your Books and in every picture on our site. Today a new library opens in the list: 3,000 rows that read like
+a spreadsheet, at the very moment outside review 4 found newcomers drifting away ("a list, an Inbox… and no next step").
+Outside review 4, question 3.
+
+**Decided** (Ron + Claude, 2026-12-06)
+1. **A new library opens in Cover view.** Ron's own habit is the typical one: browse by covers, switch to the list for
+   a job (sorting, scanning a column for everyone who shares a value). Anyone who has chosen keeps their choice — only
+   a library that has never chosen changes. The list stays one click away (View → List View, or the toggle).
+2. **One default, used everywhere:** today "list" is written in two places — the starting value
+   (`useState('list')`, readerwrangler.js ~1665) and Reset App (~6926). One named default for both, so they can't
+   drift.
+3. **Check the speed first:** a fresh 3,000-book library opening straight into covers asks for its cover pictures the
+   moment the import ends. In hidden Chrome with a large test library, Cover view must stay quick (only what's on
+   screen should load); if it doesn't, that's fixed first.
+4. **Test:** a new library opens in covers; a chosen list view survives a reload; Reset App returns to covers.
 
 #### Re-review the TODO's order after the outside reviews: priorities and grouping
 <!-- id 20261125-1435 -->
