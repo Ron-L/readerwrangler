@@ -12,6 +12,7 @@
       - [An open tab learns that a new version of ReaderWrangler is out — and what's new in it](#an-open-tab-learns-that-a-new-version-of-readerwrangler-is-out--and-whats-new-in-it)
       - [A new library opens in Cover view](#a-new-library-opens-in-cover-view)
       - [ReaderWrangler on a Mac: every shortcut answers to the Command key](#readerwrangler-on-a-mac-every-shortcut-answers-to-the-command-key)
+      - [Time a real first fetch of the whole library, so the site's "in minutes" is true](#time-a-real-first-fetch-of-the-whole-library-so-the-sites-in-minutes-is-true)
       - [Re-review the TODO's order after the outside reviews: priorities and grouping](#re-review-the-todos-order-after-the-outside-reviews-priorities-and-grouping)
       - [Know whether the browser will keep your library: a status light, what to do, and back up before you leave](#know-whether-the-browser-will-keep-your-library-a-status-light-what-to-do-and-back-up-before-you-leave)
       - [Keep your tabs and browsers in step: catch up quietly, never overwrite newer changes](#keep-your-tabs-and-browsers-in-step-catch-up-quietly-never-overwrite-newer-changes)
@@ -181,6 +182,7 @@
     - [A screen test that failed once: ENV-006 named the wrong trouble on a squeezed PC](#a-screen-test-that-failed-once-env-006-named-the-wrong-trouble-on-a-squeezed-pc)
     - [Books just bought weren't at the top of All Books sorted by Date Added — once, not reproduced](#books-just-bought-werent-at-the-top-of-all-books-sorted-by-date-added--once-not-reproduced)
     - [Resend's email limits](#resends-email-limits)
+    - [If a volunteer ever tries ReaderWrangler while Ron watches](#if-a-volunteer-ever-tries-readerwrangler-while-ron-watches)
   - [🧊 Someday](#someday)
     - [Formats other than Kindle: undo my Kindle-only preference](#formats-other-than-kindle-undo-my-kindle-only-preference)
     - [Find out whether reading progress can be fetched from Amazon](#find-out-whether-reading-progress-can-be-fetched-from-amazon)
@@ -526,6 +528,24 @@ Mac — outside review 4, question 8). The labels already show ⌘ on a Mac (7.3
    (question 14); or a rented Mac in a browser tab (BrowserStack, LambdaTest, Sauce Labs — free trials) for the look,
    **never signed in to Amazon there** (that's an Amazon password on someone else's machine). No emulator: Apple's
    license allows macOS only on Apple hardware.
+
+#### Time a real first fetch of the whole library, so the site's "in minutes" is true
+<!-- id 20261206-1413 -->
+
+_Why it matters:_ The landing page says "Ready in minutes", the guide says one to two minutes per 1,000 books, the
+fetch's own box says "a few minutes" — and nobody has timed a first fetch of a large library lately. A stranger who
+waits twenty minutes after reading "minutes" stops trusting everything else. Outside review 4, question 13.
+
+**Decided** (Ron + Claude, 2026-12-06) — Ron's to do (live Amazon fetches are his):
+1. **A true FIRST fetch**, with an empty cloud library behind it — a fetch with an existing one only looks for new
+   books. So: **a separate Chrome profile on the dev site**, set up fresh there (a new key on the dev server, the DEV
+   bookmarklet), then Download Library on Amazon with all ~3,281 books. The real library and its cloud library are never
+   touched — nothing to restore afterwards.
+2. **Never "Make a new key" on the real setup** to get an empty cloud library — it deletes the old one right away.
+3. **Time it** from the click on Download Library to "safe to close", writing down each phase's time from the box (the
+   book details phase is the long one); then Download Collections the same way.
+4. **Then make every sentence match the time:** the landing page's line under the button, the guide, the fetch's box,
+   the help notes — and if it's long, say so honestly ("about N minutes for 3,000 books — you can keep working").
 
 #### Re-review the TODO's order after the outside reviews: priorities and grouping
 <!-- id 20261125-1435 -->
@@ -5730,6 +5750,20 @@ deadline: a change to the relay's email setup, so Ron's (an outside service), an
 alerts still arrive.
 
 ---
+
+### If a volunteer ever tries ReaderWrangler while Ron watches
+<!-- id 20261206-1414 -->
+
+_Why it matters:_ An hour watching one stranger set ReaderWrangler up is worth more than any review (outside review 4,
+question 14) — but family and friends have shown zero interest (Ron, 2026-12-06), so nothing counts on it. If one ever
+turns up, this is how.
+
+**Decided** (Ron + Claude, 2026-12-06)
+1. **Record the session as well as take notes** — with rough times in the notes ("4:30, stuck at the bookmarks bar").
+2. **Claude can't watch video or hear audio**, but can look at still pictures: it pulls frames from the recording at the
+   noted moments. Speech would need a transcript first (a free tool on this PC — installing it is Ron's call, then).
+3. **Watching rules:** say "use it as if I weren't here" at the start; never help unless they are truly stuck; note
+   where they stop, what they say, what they click. Their own Kindle library and their own computer.
 
 ## 🧊 Someday
 
