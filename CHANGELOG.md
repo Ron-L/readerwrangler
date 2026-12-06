@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [7.34.1] - 2026-12-06
+
+### Fixed
+- **No more promises of tutorial videos that don't exist.** The site's Tutorials page is now **How It Works**, with
+  the same three steps and Demo Library, and the app's Help menu no longer offers "Watch Tutorials". The bookmarklet's
+  button is now **How It Works**.
+
 ## [7.34.0] - 2026-12-04
 
 ### Changed
