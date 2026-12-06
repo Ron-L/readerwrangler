@@ -586,8 +586,14 @@ Contact link went only into the three footers that existed.
    | Theme choice | ✓ | ✓ | ✓ | ✓ | — | — |
 
    **Add, by value:**
-   1. **"Copyright © 2025, 2026 Alloid Labs" in the shared footer** — the app's About box says it, no site page does;
-      the build takes the years from COPYRIGHT_YEARS (one source; "a list of years, never a range").
+   1. **The footer notice** (Ron, 2026-12-06): "Copyright © 2025, 2026 Alloid Labs. ReaderWrangler and its logo are
+      trademarks of Alloid Labs™." — no "All rights reserved" (a copyright phrase that sits oddly beside the public
+      source's license). The app's About box says the copyright, no site page does; the build takes the years from
+      COPYRIGHT_YEARS (one source; "a list of years, never a range").
+   1a. **™ once per page** — on its first or most prominent mention (the top bar's name), plus the app's corner and
+      About box; off the hero headline and running text (outside review 4 question 17; Ron, 2026-12-06, citing INTA's
+      fact sheet: "the TM, SM, or ® symbol need only appear with the first or most prominent mention of a mark"). No
+      legal reason for more — the standard notice of the claim, and the logo.
    2. **The Amazon trademark notice in the shared footer** — every page by construction (the reset page lacks it today;
       `test_amazon_notice.py` only catches it after the fact).
    3. **The top bar on the Changelog page** — today a dead end.
