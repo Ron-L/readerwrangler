@@ -10,6 +10,31 @@ proposed here first and decided by Ron. (Until 2026-11-12 this header said the U
 list — no page had a glossary; a page built from this file is TODO "A glossary page on the site, built from
 GLOSSARY.md".)_
 
+## How ReaderWrangler speaks — the voice (Ron + Claude, 2026-12-06)
+
+Outside review 4 heard three voices: the salesman on the site ("Then the magic happens", "Finally!", "It's Free!"), the
+engineer in setup ("configure your relay", "credentials baked in", "Validating APIs"), and "a plain, kind, exact voice"
+in the help notes — "A Book List is a stack of index cards … tear up a card and the book stays on its shelf". **The
+third is ReaderWrangler's voice, everywhere** — distilled from Ron's own corrections over the weeks.
+
+1. **Plain** — the words a Kindle reader uses, never the builders' (the never-see list at the end).
+   _Yes:_ "Books you sent from Amazon are ready." _No:_ "New library data available on the relay."
+2. **Exact** — say what's true, including what it doesn't do; no claim we can't show ("the only", "never", "instantly").
+   _Yes:_ "Amazon's Your Books page shows your covers as one long list, sortable only by author, title or date bought."
+   _No:_ "Amazon won't let you sort, group, or reorder."
+3. **Kind** — speak to the person ("your books"), in the active voice, and say what to do next: give the button.
+   _Yes:_ "First set up ReaderWrangler on a computer." _No:_ "ReaderWrangler must first be set up."
+4. **Calm** — no exclamation marks; no "magic", "Finally", "That's it", "the heavy lifting" (Ron: "I can do without a
+   single exclamation mark").
+5. **Short** — one idea per sentence; the first sentence answers.
+6. **Selling — the home page and the Features page** sell; that's their job (Ron). They may be bolder and shorter and
+   lead with the benefit — but with specifics, not hype: a bold benefit line, then the true detail.
+   _Yes:_ "Unbury your next great read." "Your own order, folders inside folders, reading lists, and tags of your own."
+   _No:_ "The only tool for Amazon Kindle libraries." "It's Free!"
+
+**The one exception — the loading screen's rotating lines** (readerwrangler.html, the `blurbs` list): playful by design
+and mixed with silly sayings, they get a pass (Ron, 2026-12-06) — and wherever else such lines are used.
+
 ## On screen today — until the Cloud Sync rename ships
 
 Until the rename ships (TODO "Cloud Sync: rename Relay…"), the app still shows **Relay, Credentials, Channel ID,
@@ -92,7 +117,7 @@ stay true if the writers change (the phone may edit one day)._
 are listed in `test/test_retired_claims.py`, which refuses them in everything we ship; a false claim goes there the
 moment it's found (CLAUDE.md, 2026-11-30).
 
-Relay · Credentials · Channel ID · Passphrase (until the rename ships, they're still on screen) · "Sync now" ·
+Relay · Credentials · Channel ID · Passphrase (until the rename ships, they're still on screen) · **the salesman's tics** (the voice section above; Ron, 2026-12-06): "magic" · "Finally!" · "It's Free!" · "That's it." · "the heavy lifting" · "the only tool" · any exclamation mark (the loading screen's lines excepted) · "Sync now" ·
 "Import/Export" for backups · IndexedDB · JSON · localStorage · tombstone · mailbox · storage bucket · "your cloud copy"
 (now "your cloud library", 2026-11-23) · **PC** and **desktop** for the machine — say "computer" (Ron, 2026-12-01; on
 2026-12-01 "desktop" was on screen 47 times — USER-GUIDE, the phone view, the app page, README — and "PC" once, in

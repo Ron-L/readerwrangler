@@ -42,6 +42,10 @@ RETIRED_CLAIMS = [
     (r"Watch Tutorials", "no tutorial videos exist — Help's menu item leads to a page without one (2026-12-06)"),
     (r"tutorial videos", "no tutorial videos exist — the bookmarklet menu's tip promised them (2026-12-06)"),
     (r"Video tutorials for ReaderWrangler", "the Tutorials page's own description — it has no videos (2026-12-06)"),
+    # 2026-12-06 (Ron, 11-20: "hyperbole"; outside review 4's Features-page item): other tools read the Amazon library
+    # without files too (outside review 1 found a Chrome extension) — never "the only"
+    (r"only tool", "other tools read Amazon libraries too — say 'made for Amazon Kindle libraries'"),
+    (r"All other ebook organizers|they all require local", "not all of them do — say 'Most ebook organizers…'"),
     (r"won't let you sort", "Amazon's Your Books page sorts by author, title or date bought — say 'sortable only by…' "
                             "(Ron, 2026-12-06, outside review 4 question 16)"),
     (r"File menu turns red", "it never did — books waiting ask in a window, and the ball beside File turns blue (Ron, "

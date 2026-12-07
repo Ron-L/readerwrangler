@@ -14,6 +14,7 @@
       - [ReaderWrangler on a Mac: every shortcut answers to the Command key](#readerwrangler-on-a-mac-every-shortcut-answers-to-the-command-key)
       - [Time a real first fetch of the whole library, so the site's "in minutes" is true](#time-a-real-first-fetch-of-the-whole-library-so-the-sites-in-minutes-is-true)
       - [Every site page carries the same shared parts: footer, copyright, top bar, previews — written once](#every-site-page-carries-the-same-shared-parts-footer-copyright-top-bar-previews--written-once)
+      - [The Features page rebuilt around what ReaderWrangler does — Recent Features as short "go try this" lines](#the-features-page-rebuilt-around-what-readerwrangler-does--recent-features-as-short-go-try-this-lines)
       - [Re-review the TODO's order after the outside reviews: priorities and grouping](#re-review-the-todos-order-after-the-outside-reviews-priorities-and-grouping)
       - [Know whether the browser will keep your library: a status light, what to do, and back up before you leave](#know-whether-the-browser-will-keep-your-library-a-status-light-what-to-do-and-back-up-before-you-leave)
       - [Keep your tabs and browsers in step: catch up quietly, never overwrite newer changes](#keep-your-tabs-and-browsers-in-step-catch-up-quietly-never-overwrite-newer-changes)
@@ -585,8 +586,14 @@ Contact link went only into the three footers that existed.
    | Theme choice | ✓ | ✓ | ✓ | ✓ | — | — |
 
    **Add, by value:**
-   1. **"Copyright © 2025, 2026 Alloid Labs" in the shared footer** — the app's About box says it, no site page does;
-      the build takes the years from COPYRIGHT_YEARS (one source; "a list of years, never a range").
+   1. **The footer notice** (Ron, 2026-12-06): "Copyright © 2025, 2026 Alloid Labs. ReaderWrangler and its logo are
+      trademarks of Alloid Labs™." — no "All rights reserved" (a copyright phrase that sits oddly beside the public
+      source's license). The app's About box says the copyright, no site page does; the build takes the years from
+      COPYRIGHT_YEARS (one source; "a list of years, never a range").
+   1a. **™ once per page** — on its first or most prominent mention (the top bar's name), plus the app's corner and
+      About box; off the hero headline and running text (outside review 4 question 17; Ron, 2026-12-06, citing INTA's
+      fact sheet: "the TM, SM, or ® symbol need only appear with the first or most prominent mention of a mark"). No
+      legal reason for more — the standard notice of the claim, and the logo.
    2. **The Amazon trademark notice in the shared footer** — every page by construction (the reset page lacks it today;
       `test_amazon_notice.py` only catches it after the fact).
    3. **The top bar on the Changelog page** — today a dead end.
@@ -601,6 +608,37 @@ Contact link went only into the three footers that existed.
    the same order, its own page as text; the copyright and trademark lines; the top bar; description, canonical and
    preview), with the deliberate exceptions listed in the test (the reset page). It replaces the one-off analysis
    above — the pages can't drift again. (`test/test_site_contact.py` grows into it, or a new `test_site_shared_parts.py`.)
+
+#### The Features page rebuilt around what ReaderWrangler does — Recent Features as short "go try this" lines
+<!-- id 20261206-1732 -->
+
+_Why it matters:_ Outside review 4: "The Features page is a release log" — about 1,500 words and not one picture; a
+third of it "Recent Features", sixteen paragraphs headed by version numbers in builders' words ("sealed packets",
+"Channel ID", "passphrase", "marching ants"); "While competitors require Docker, Python, CLI tools" means something only
+to a programmer; never-say words ("Export a backup file", "soft-delete", "the bridge from curation you rent to curation
+you own", "Mobile Viewer"). A stranger can't learn what the app does from it. (Its false "only tool" claims went first —
+fix/only-tool, 2026-12-06.)
+
+**Decided** (Ron + Claude, 2026-12-06)
+1. **The design comes to Ron before any build** (Ron: "I will want to see this laid out"): a claim-by-claim map — every
+   claim on today's page, where it goes, which are dropped and why — and the look, as a mock-up: a picture of the page
+   made in hidden Chrome, nothing published.
+2. **Ron's story is the spine** ("The first thing I wanted in Your Books was… my own order. If I had that, I'd
+   immediately want some kind of grouping and tagging… so I can create my booklists" — the full quote in
+   `.private/OUTSIDE-REVIEW-NEWCOMER-DECISIONS.md`): your own order → folders inside folders (a book's home) → reading
+   lists (Book Lists; one book in many) → tags of your own → then the wishlist and price goals, the phone, Cloud Sync.
+   Each with a picture and one plain paragraph. "Docker, Python, CLI tools" becomes a plain "Nothing to install".
+3. **Recent Features becomes short "go try this" lines** (Ron: "It needs to LOOK like Coming Soon and Future
+   Features… notify the user to go try out something. Not the legal description we use in CHANGE_LOG") — the fix is its
+   form, not its place. **Generated by the build** from each recent CHANGELOG entry's bold one-line headline, into the
+   Features page, README and the home page alike, ending with a link to the full changelog — the same build stamping as
+   the shared footer ("Every site page carries the same shared parts…"). The release checklist's "keep three copies in
+   step" step (CLAUDE.md) is replaced by the generation — Ron's word on that CLAUDE.md line when it's built. The
+   CHANGELOG's headlines are written to stand alone as "go try this" lines (they get Ron's word every release).
+4. **Coming Soon and Future Features stay**, re-aligned with the TODO's real priorities (the release checklist's step).
+5. **The never-say words go** — the anti-glossary task catches most of them anywhere.
+6. **When:** in the launch gate, built late — after the screen capture pass (the pictures) and in the User Guide's voice
+   (the two say what the app does).
 
 #### Re-review the TODO's order after the outside reviews: priorities and grouping
 <!-- id 20261125-1435 -->
@@ -1197,7 +1235,8 @@ library. Found or confirmed by the cold review of this TODO (2026-11-19), every 
    The landing page and Features now say the library is encrypted in your browser before it's kept in your cloud
    library, only your key opens it, and visits are counted anonymously without cookies; the retired-claims test
    refuses "no cloud storage", "no tracking" and "no accounts".
-10. **features.html's "the only tool…"** — drop the claim (Ron: "hyperbole but we can change it anyway").
+10. ✅ **Done 2026-12-06** (fix/only-tool). **features.html's "the only tool…"** — dropped, with README's copy and "All
+    other ebook organizers require local files" (also untrue); the retired-claims test refuses all three.
 11. **security.txt expires 2026-12-31** (`.well-known/security.txt`) — set it six months ahead; the relay's reminder
     email keeps it current from then on ("Relay worker: one release of changes", item 14). **Built 2026-11-27**
     (outside review 2 item 14): expires 2027-05-31, and the file is now reachable at all (`.nojekyll` — GitHub's
@@ -2954,6 +2993,11 @@ assistant will read, so it has to be complete and stay current.
 7. **Behavior with nothing to click** (a book leaving its last folder goes to the Inbox; the drag rules) can't be caught
    by the check. When the new guide ships, add to the release checklist: the help-notes comb also covers the guide —
    every CHANGELOG line gets a guide check.
+9. **Its shape: `docs/design/USER-GUIDE-OUTLINE.md`** (adopted 2026-12-06 from outside review 4, §4 — Ron: "I'll take
+   your word on this"). Sections that stand alone — the heading is the question as typed, the first sentence answers,
+   no "above", one name per thing, what it does NOT do, every number with its release, 150–300 words — in 41 sections
+   and six groups, written in its order (what it is and setup first — they double as the landing page's words). The
+   per-feature check (item 4) proves nothing is missing; the outline gives the structure. In GLOSSARY.md's voice.
 8. **Build it last in Before launch** — it describes behavior still being decided or built. Wait for: "Cloud Sync:
    rename Relay, show one Cloud Sync Key, and 'make a new key' retires the old one" (so the new names land once), "Move and copy
    books anywhere — folders, Book Lists, All Books, Searches", and "The Delete key deletes the folder you're in — not
