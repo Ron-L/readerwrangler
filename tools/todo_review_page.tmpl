@@ -1,0 +1,415 @@
+<title>TODO Re-review</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one working column — the decision and the pace first, then the four buckets you drag tasks between.
+   Built by tools/todo_review.py FROM TODO.md (the record); the page's database holds only your moves, ticks and notes
+   until they're applied back into TODO.md. */
+:root {
+  --bg: #f5f6f8; --panel: #ffffff; --ink: #1c2230; --muted: #5b6577; --rule: #dde1e8;
+  --must: #b4431f; --should: #9a6a00; --after: #4f6383; --close: #3f7d57;
+  --must-bg: #fbece6; --should-bg: #fbf3dc; --after-bg: #e9eef6; --close-bg: #e6f2ea;
+  --focus: #2f5bd3; --drop: #2f5bd3;
+  --sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; --mono: "IBM Plex Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12151c; --panel: #1a1f29; --ink: #e5e9f1; --muted: #9aa4b6; --rule: #2b3241;
+  --must: #f08a62; --should: #e2b34a; --after: #9db2d6; --close: #7cc79a;
+  --must-bg: #3a2119; --should-bg: #352a12; --after-bg: #1f2838; --close-bg: #1b3024;
+  --focus: #7ea2ff; --drop: #7ea2ff; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #12151c; --panel: #1a1f29; --ink: #e5e9f1; --muted: #9aa4b6; --rule: #2b3241;
+  --must: #f08a62; --should: #e2b34a; --after: #9db2d6; --close: #7cc79a;
+  --must-bg: #3a2119; --should-bg: #352a12; --after-bg: #1f2838; --close-bg: #1b3024;
+  --focus: #7ea2ff; --drop: #7ea2ff; color-scheme: dark }
+body { background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 56px; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+main { max-width: 920px; margin: 0 auto; display: grid; gap: 20px; }
+h1 { font-size: 26px; font-weight: 600; margin: 0; text-wrap: balance; }
+h2 { font-size: 19px; font-weight: 600; margin: 0; text-wrap: balance; }
+p { margin: 0; max-width: 72ch; }
+.meta-line { color: var(--muted); font-size: 13px; font-family: var(--mono); }
+.panel { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 18px; display: grid; gap: 12px; }
+.nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.num { display: grid; gap: 2px; padding: 10px 12px; border-radius: 6px; }
+.num .v { font-family: var(--mono); font-size: 26px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.num .k { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
+.num.Must { background: var(--must-bg); color: var(--must); } .num.Should { background: var(--should-bg); color: var(--should); }
+.num.After { background: var(--after-bg); color: var(--after); } .num.Close { background: var(--close-bg); color: var(--close); }
+.how-to ol { margin: 0; padding-left: 1.3em; display: grid; gap: 4px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--muted); }
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; position: sticky; top: env(safe-area-inset-top, 0px);
+  z-index: 5; background: var(--bg); padding-block: 8px; border-bottom: 1px solid var(--rule); }
+select, button, textarea { font: inherit; font-size: 13px; color: var(--ink); background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 4px 8px; }
+button { cursor: pointer; }
+.bchip { border-radius: 999px; padding: 4px 12px; }
+.bchip[aria-pressed="false"] { opacity: .45; text-decoration: line-through; }
+.multi { position: relative; }
+.multi > summary { list-style: none; cursor: pointer; font-size: 13px; border: 1px solid var(--rule); border-radius: 6px; padding: 4px 10px; background: var(--panel); color: var(--ink); width: auto; }
+.multi > summary::-webkit-details-marker { display: none; }
+.multi .box { position: absolute; z-index: 6; top: calc(100% + 4px); left: 0; background: var(--panel); border: 1px solid var(--rule);
+  border-radius: 8px; padding: 8px 10px; display: grid; gap: 4px; min-width: 240px; box-shadow: 0 8px 24px rgba(0,0,0,.15); }
+.multi .box label { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--ink); cursor: pointer; }
+.multi .box .row { display: flex; gap: 8px; margin-bottom: 4px; }
+.multi .box .row button { font-size: 12px; padding: 2px 8px; }
+.shown { font-family: var(--mono); font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.save { font-size: 12px; color: var(--muted); margin-left: auto; }
+.save.bad { color: var(--must); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.bucket { display: grid; gap: 10px; }
+.bucket-head { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; padding-left: 12px; border-left: 4px solid var(--rule); }
+.bucket[data-b="Must"] .bucket-head { border-color: var(--must); } .bucket[data-b="Should"] .bucket-head { border-color: var(--should); }
+.bucket[data-b="After"] .bucket-head { border-color: var(--after); } .bucket[data-b="Close"] .bucket-head { border-color: var(--close); }
+.bucket-sum { color: var(--muted); font-size: 13px; }
+.tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; min-height: 44px; border-radius: 6px; }
+.tasks.empty { border: 1px dashed var(--rule); }
+.task { display: grid; grid-template-columns: auto 3.2em 1fr; gap: 10px; background: var(--panel); border: 1px solid var(--rule);
+  border-radius: 6px; padding: 10px 12px; }
+.task.dragging { opacity: .4; }
+.task.drop-before { box-shadow: 0 -3px 0 var(--drop); } .task.drop-after { box-shadow: 0 3px 0 var(--drop); }
+.handle { display: grid; gap: 4px; align-content: start; }
+.handle .grip { cursor: grab; color: var(--muted); font-size: 16px; line-height: 1; text-align: center; user-select: none; }
+.handle button { padding: 0 6px; line-height: 1.4; }
+.tnum { font-family: var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; padding-top: 1px; }
+.main { display: grid; gap: 4px; min-width: 0; }
+.title { font-weight: 500; overflow-wrap: anywhere; }
+.reason { font-size: 14px; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 12px; color: var(--muted); }
+.chip { border-radius: 4px; padding: 1px 7px; border: 1px solid var(--rule); color: var(--ink); background: var(--bg); }
+.chip.ta { border-color: var(--must); color: var(--must); } .chip.tb { border-color: var(--should); color: var(--should); }
+.chip.tc { border-color: var(--after); color: var(--after); }
+.chip.size { font-family: var(--mono); }
+.chip.moved { border-style: dashed; }
+.waits { font-style: italic; }
+.meta select { font-size: 12px; padding: 1px 4px; }
+details.fold { font-size: 13.5px; }
+details.fold > summary { cursor: pointer; width: fit-content; color: var(--muted); }
+details.fold ul { margin: 4px 0 0; padding-left: 1.2em; display: grid; gap: 3px; }
+details.fold p { margin-top: 4px; color: var(--muted); }
+.noplan { font-size: 13px; color: var(--should); }
+.note textarea { width: 100%; box-sizing: border-box; min-height: 2.4em; resize: vertical; font-size: 13px; }
+.note label { font-size: 12px; color: var(--muted); }
+.checklist { list-style: none; margin: 6px 0 0; padding: 8px 0 0; border-top: 1px solid var(--rule); display: grid; gap: 6px; }
+.checklist .item { display: grid; grid-template-columns: auto 3.2em 1fr; gap: 8px; align-items: start; }
+.checklist .item input[type=checkbox] { margin-top: 4px; width: 16px; height: 16px; }
+.checklist .item.done .title { text-decoration: line-through; color: var(--muted); }
+.checklist-head { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.hidden { display: none !important; }
+.reset { color: var(--muted); }
+.reset.armed { color: var(--must); border-color: var(--must); }
+</style>
+<main>
+<header style="display:grid;gap:6px">
+  <h1>TODO Re-review</h1>
+  <p class="meta-line" id="built"></p>
+</header>
+
+<section class="panel">
+  <div class="nums" id="nums"></div>
+  <p id="pace"></p>
+  <p class="meta-line">Sizes are honest guesses for comparing tasks: S hours · M a day or two · L several days, with + or − where it matters.</p>
+</section>
+
+<section class="panel how-to">
+  <h2>How to answer</h2>
+  <ol>
+    <li>Read down the buckets; open “How” and “Why” where you need them. A task you agree with needs nothing.</li>
+    <li>Reorder by dragging a card by its ⠿ handle, or with ▲ ▼. Move it to another bucket by dragging it there, or with its bucket menu. A card with a checklist moves as one.</li>
+    <li>Type a note on any task (why you moved it, a question). Tick a checklist item when it's done.</li>
+    <li>Everything saves itself as you go. Tell me when to apply it: I write your order, buckets, notes and ticks into TODO.md, and the page starts fresh from there.</li>
+  </ol>
+  <div class="legend">
+    <span><b>The four tests:</b></span>
+    <span>Loss — could someone lose their library or organization?</span>
+    <span>False or unsafe — does the site or app say something untrue, or put people at risk?</span>
+    <span>Newcomer road — does it stop someone before their first import?</span>
+    <span>Polish — a convenience, or for people already using it.</span>
+  </div>
+</section>
+
+<div class="toolbar" role="group" aria-label="Show">
+  <span id="chips"></span>
+  <details class="multi" id="m-group"><summary id="s-group">Groups: all</summary><div class="box" id="b-group"></div></details>
+  <details class="multi" id="m-test"><summary id="s-test">Tests: all</summary><div class="box" id="b-test"></div></details>
+  <span class="shown" id="shown" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button">Back to TODO.md</button>
+  <span class="save" id="save" aria-live="polite">Loading your saved changes…</span>
+</div>
+
+<div id="buckets" style="display:grid;gap:22px"></div>
+</main>
+<script id="review-data" type="application/json">{{DATA}}</script>
+<script>
+(function () {
+  var D = JSON.parse(document.getElementById('review-data').textContent);
+  var BY = {}; D.rows.forEach(function (r) { BY[r.n] = r; });
+  var W = {"S-": .25, "S": .5, "S+": .75, "M-": 1, "M": 1.5, "M+": 2, "L-": 3, "L": 4, "L+": 6};
+  document.getElementById('built').textContent = 'Built from TODO.md on ' + D.built + ' · ' + D.rows.length + ' tasks in the launch scope';
+
+  // A sub-task sits in its parent's card while it shares the parent's bucket (as loaded); otherwise it's its own card.
+  var KIDS = {};
+  D.rows.forEach(function (r) { if (r.parent_n && BY[r.parent_n] && BY[r.parent_n].bucket === r.bucket) { (KIDS[r.parent_n] = KIDS[r.parent_n] || []).push(r.n); } });
+  var INCARD = {}; Object.keys(KIDS).forEach(function (p) { KIDS[p].forEach(function (k) { INCARD[k] = +p; }); });
+
+  function fromSource() {
+    var s = { order: D.rows.map(function (r) { return r.n; }), bucket: {}, note: {}, done: {} };
+    D.rows.forEach(function (r) { s.bucket[r.n] = r.bucket; s.note[r.n] = r.note || ''; s.done[r.n] = !!r.done; });
+    return s;
+  }
+  var source = fromSource(), state = fromSource();
+  var filt = { on: { Must: true, Should: true, After: true, Close: true }, groups: {}, tests: {} };
+  D.groups.forEach(function (g) { filt.groups[g] = true; });
+  Object.keys(D.test).forEach(function (k) { filt.tests[k] = true; });
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+  // --- filters: bucket chips, and group / test as checkbox lists -----------------------------------------------------
+  var chips = document.getElementById('chips');
+  D.buckets.forEach(function (b) {
+    var c = el('button', 'bchip', b === 'Should' ? 'If it fits' : D.blabel[b].replace(' (done or duplicate)', ''));
+    c.type = 'button'; c.id = 'f-' + b.toLowerCase(); c.setAttribute('aria-pressed', 'true');
+    c.addEventListener('click', function () { filt.on[b] = !filt.on[b]; c.setAttribute('aria-pressed', String(filt.on[b])); render(); });
+    chips.appendChild(c); chips.appendChild(document.createTextNode(' '));
+  });
+  function multi(boxId, sumId, map, labels, noun) {
+    var box = document.getElementById(boxId), sum = document.getElementById(sumId);
+    var row = el('div', 'row'), all = el('button', null, 'All'), none = el('button', null, 'None');
+    all.type = none.type = 'button'; row.appendChild(all); row.appendChild(none); box.appendChild(row);
+    var boxes = [];
+    Object.keys(map).forEach(function (k) {
+      var lab = el('label'), cb = el('input'); cb.type = 'checkbox'; cb.checked = true; cb.id = boxId + '-' + k.replace(/\W+/g, '_');
+      cb.addEventListener('change', function () { map[k] = cb.checked; update(); });
+      lab.appendChild(cb); lab.appendChild(document.createTextNode(labels[k] || k)); box.appendChild(lab); boxes.push([k, cb]);
+    });
+    function update() {
+      var on = Object.keys(map).filter(function (k) { return map[k]; }).length, n = Object.keys(map).length;
+      sum.textContent = noun + ': ' + (on === n ? 'all' : on === 0 ? 'none' : on + ' of ' + n); render();
+    }
+    all.addEventListener('click', function () { boxes.forEach(function (x) { map[x[0]] = true; x[1].checked = true; }); update(); });
+    none.addEventListener('click', function () { boxes.forEach(function (x) { map[x[0]] = false; x[1].checked = false; }); update(); });
+  }
+  multi('b-group', 's-group', filt.groups, {}, 'Groups');
+  multi('b-test', 's-test', filt.tests, D.test, 'Tests');
+  document.addEventListener('click', function (e) {     // a click outside closes an open filter list
+    ['m-group', 'm-test'].forEach(function (id) { var d = document.getElementById(id); if (d.open && !d.contains(e.target)) d.open = false; });
+  });
+  function matches(r) { return filt.groups[r.group] && filt.tests[r.test]; }
+  function visible(r) {                                   // a card shows if it or any of its checklist items matches
+    if (!filt.on[state.bucket[r.n]]) return false;
+    if (matches(r)) return true;
+    return (KIDS[r.n] || []).some(function (k) { return matches(BY[k]); });
+  }
+
+  // --- moving: a card moves with its checklist --------------------------------------------------------------------
+  function family(n) { return [n].concat(KIDS[n] || []); }
+  function moveTo(n, bucket, beforeN) {
+    var fam = family(n), o = state.order;
+    fam.forEach(function (m) { state.bucket[m] = bucket; o.splice(o.indexOf(m), 1); });
+    var at;
+    if (beforeN != null) at = o.indexOf(beforeN);
+    else { at = -1; o.forEach(function (m, i) { if (state.bucket[m] === bucket) at = i; }); at += 1; }
+    Array.prototype.splice.apply(o, [at, 0].concat(fam));
+    changed(); render(); focusTask(n);
+  }
+  function cards(b) { return state.order.filter(function (m) { return !INCARD[m] && state.bucket[m] === b && visible(BY[m]); }); }
+  function step(n, dir) {
+    var list = cards(state.bucket[n]), i = list.indexOf(n), j = i + dir;
+    if (j < 0 || j >= list.length) return;
+    var target = list[j];
+    if (dir < 0) moveTo(n, state.bucket[n], target);
+    else { var after = list[j + 1]; moveTo(n, state.bucket[n], after != null ? after : null); }
+    focusTask(n, dir < 0 ? 'up' : 'down');
+  }
+  function focusTask(n, which) {
+    var li = document.querySelector('.task[data-n="' + n + '"]'); if (!li) return;
+    var b = which ? li.querySelector('button[data-dir="' + which + '"]') : li.querySelector('.grip');
+    (b || li).focus();
+  }
+
+  // --- drawing -----------------------------------------------------------------------------------------------------
+  var dragN = null;
+  function render() {
+    var root = document.getElementById('buckets'); root.textContent = '';
+    var shown = 0, counts = {}, days = {};
+    D.buckets.forEach(function (b) { counts[b] = 0; days[b] = 0; });
+    state.order.forEach(function (n) { var b = state.bucket[n]; counts[b]++; days[b] += W[BY[n].size] || 1.5; });
+    D.buckets.forEach(function (b) {
+      var sec = el('section', 'bucket'); sec.dataset.b = b;
+      var head = el('header', 'bucket-head'); head.appendChild(el('h2', null, D.blabel[b]));
+      head.appendChild(el('span', 'bucket-sum', counts[b] + ' tasks · about ' + Math.round(days[b]) + ' working days by my size guesses'));
+      sec.appendChild(head);
+      var ol = el('ol', 'tasks'); ol.dataset.b = b;
+      cards(b).forEach(function (n) {
+        shown += 1 + (KIDS[n] || []).filter(function (k) { return matches(BY[k]); }).length - (matches(BY[n]) ? 0 : 1);
+        ol.appendChild(taskEl(BY[n]));
+      });
+      if (!ol.children.length) ol.classList.add('empty');
+      ol.addEventListener('dragover', function (e) { if (dragN != null) e.preventDefault(); });
+      ol.addEventListener('drop', function (e) {
+        if (dragN == null || e.target.closest('.task')) return;
+        e.preventDefault(); var n = dragN; dragN = null; moveTo(n, b, null);
+      });
+      sec.appendChild(ol);
+      sec.classList.toggle('hidden', !filt.on[b]);
+      root.appendChild(sec);
+    });
+    var nums = document.getElementById('nums'); nums.textContent = '';
+    D.buckets.forEach(function (b) {
+      var d = el('div', 'num ' + b); d.appendChild(el('span', 'v', String(counts[b])));
+      d.appendChild(el('span', 'k', D.blabel[b].replace(' (done or duplicate)', ''))); nums.appendChild(d);
+    });
+    var wk = function (k) { return Math.round(k / 5); };
+    document.getElementById('pace').textContent = 'Where that lands the launch, at the pace the backlog report measures (about 5 tasks done a week): ' +
+      'before launch alone, about ' + wk(counts.Must) + ' weeks; with “if it fits” too, about ' + wk(counts.Must + counts.Should) + ' weeks.';
+    document.getElementById('shown').textContent = 'Showing ' + shown + ' of ' + D.rows.length;
+  }
+  function folds(m, r) {
+    if (r.how.length || r.tech.length) {
+      var dh = el('details', 'fold'); dh.appendChild(el('summary', null, r.plain ? 'How — in plain words' : 'How — the decided plan'));
+      if (r.how.length) { var ul = el('ul'); r.how.forEach(function (x) { ul.appendChild(el('li', null, x)); }); dh.appendChild(ul); }
+      if (r.tech.length) {
+        var dt = el('details', 'fold'); dt.appendChild(el('summary', null, 'Technical notes'));
+        var ut = el('ul'); r.tech.forEach(function (x) { ut.appendChild(el('li', null, x)); }); dt.appendChild(ut); dh.appendChild(dt);
+      }
+      m.appendChild(dh);
+    } else m.appendChild(el('div', 'noplan', 'No plan decided yet — design first.'));
+    var dw = el('details', 'fold'); dw.appendChild(el('summary', null, 'Why it matters')); dw.appendChild(el('p', null, r.why)); m.appendChild(dw);
+    var nd = el('details', 'fold note'); var hasNote = !!(state.note[r.n] || '').trim();
+    nd.appendChild(el('summary', null, hasNote ? 'Your note ✎' : 'Add a note'));
+    var ta = el('textarea'); ta.id = 'note-' + r.n; ta.value = state.note[r.n] || ''; ta.setAttribute('aria-label', 'Your note on task ' + r.n);
+    ta.placeholder = 'Why you moved it, a question, anything to fold into the task later';
+    ta.addEventListener('input', function () { state.note[r.n] = ta.value; changed(); });
+    nd.appendChild(ta); if (hasNote) nd.open = true; m.appendChild(nd);
+  }
+  function metaRow(r, withBucket) {
+    var meta = el('div', 'meta');
+    meta.appendChild(el('span', 'chip t' + (r.test === '-' ? 'p' : r.test), D.test[r.test]));
+    meta.appendChild(el('span', 'chip size', r.size));
+    meta.appendChild(el('span', 'chip', r.group));
+    if (state.bucket[r.n] !== r.bucket) meta.appendChild(el('span', 'chip moved', 'in TODO.md: ' + D.blabel[r.bucket].replace(' (done or duplicate)', '')));
+    if (withBucket) {
+      var sel = el('select'); sel.setAttribute('aria-label', 'Bucket for task ' + r.n); sel.id = 'bucket-' + r.n;
+      D.buckets.forEach(function (b) { var o = el('option', null, D.blabel[b]); o.value = b; if (state.bucket[r.n] === b) o.selected = true; sel.appendChild(o); });
+      sel.addEventListener('change', function () { moveTo(r.n, sel.value, null); });
+      meta.appendChild(sel);
+    }
+    if (r.waits) meta.appendChild(el('span', 'waits', 'waits: ' + r.waits));
+    if (r.parent && !INCARD[r.n]) meta.appendChild(el('span', null, 'part of “' + r.parent + '”'));
+    meta.appendChild(el('span', null, 'today: ' + r.section));
+    return meta;
+  }
+  function taskEl(r) {
+    var li = el('li', 'task'); li.dataset.n = r.n; li.draggable = true;
+    var h = el('div', 'handle');
+    var grip = el('span', 'grip', '⠿'); grip.tabIndex = 0; grip.title = 'Drag to move'; grip.setAttribute('aria-label', 'Task ' + r.n + ': drag to move, or use the arrows');
+    var up = el('button', null, '▲'); up.type = 'button'; up.dataset.dir = 'up'; up.title = 'Move up'; up.setAttribute('aria-label', 'Move task ' + r.n + ' up');
+    var dn = el('button', null, '▼'); dn.type = 'button'; dn.dataset.dir = 'down'; dn.title = 'Move down'; dn.setAttribute('aria-label', 'Move task ' + r.n + ' down');
+    up.addEventListener('click', function () { step(r.n, -1); }); dn.addEventListener('click', function () { step(r.n, 1); });
+    h.appendChild(grip); h.appendChild(up); h.appendChild(dn); li.appendChild(h);
+    li.appendChild(el('span', 'tnum', '#' + r.n));
+    var m = el('div', 'main');
+    m.appendChild(el('div', 'title', r.title));
+    m.appendChild(el('div', 'reason', r.reason));
+    m.appendChild(metaRow(r, true));
+    folds(m, r);
+    var kids = (KIDS[r.n] || []).filter(function (k) { return matches(BY[k]) || matches(r); });
+    if (kids.length) {
+      var cl = el('ul', 'checklist');
+      cl.appendChild(el('li', 'checklist-head', 'Checklist — ' + (KIDS[r.n] || []).filter(function (k) { return state.done[k]; }).length + ' of ' + (KIDS[r.n] || []).length + ' done'));
+      kids.forEach(function (k) {
+        var c = BY[k], it = el('li', 'item' + (state.done[k] ? ' done' : ''));
+        var cb = el('input'); cb.type = 'checkbox'; cb.id = 'done-' + k; cb.checked = !!state.done[k];
+        cb.setAttribute('aria-label', 'Done: task ' + k);
+        cb.addEventListener('change', function () { state.done[k] = cb.checked; changed(); render(); });
+        it.appendChild(cb); it.appendChild(el('span', 'tnum', '#' + k));
+        var im = el('div', 'main'); im.appendChild(el('div', 'title', c.title));
+        if (c.reason) im.appendChild(el('div', 'reason', c.reason));
+        im.appendChild(metaRow(c, false)); folds(im, c); it.appendChild(im); cl.appendChild(it);
+      });
+      m.appendChild(cl);
+    }
+    li.appendChild(m);
+    li.addEventListener('dragstart', function (e) {
+      if (e.target.closest('textarea, select, input, summary')) { e.preventDefault(); return; }
+      dragN = r.n; li.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', String(r.n)); } catch (x) {}
+    });
+    li.addEventListener('dragend', function () { dragN = null; li.classList.remove('dragging'); clearMarks(); });
+    li.addEventListener('dragover', function (e) {
+      if (dragN == null || dragN === r.n) return; e.preventDefault(); clearMarks();
+      var box = li.getBoundingClientRect(); li.classList.add(e.clientY < box.top + box.height / 2 ? 'drop-before' : 'drop-after');
+    });
+    li.addEventListener('dragleave', function () { li.classList.remove('drop-before', 'drop-after'); });
+    li.addEventListener('drop', function (e) {
+      if (dragN == null || dragN === r.n) return; e.preventDefault(); e.stopPropagation();
+      var box = li.getBoundingClientRect(), before = e.clientY < box.top + box.height / 2, n = dragN; dragN = null;
+      var b = state.bucket[r.n];
+      if (before) moveTo(n, b, r.n);
+      else {
+        var list = state.order.filter(function (m) { return !INCARD[m] && state.bucket[m] === b && m !== n; });
+        var next = list[list.indexOf(r.n) + 1]; moveTo(n, b, next != null ? next : null);
+      }
+    });
+    return li;
+  }
+  function clearMarks() { document.querySelectorAll('.drop-before,.drop-after').forEach(function (x) { x.classList.remove('drop-before', 'drop-after'); }); }
+
+  // --- back to TODO.md (a two-step button: the viewer shows no confirm box) ------------------------------------------
+  var resetBtn = document.getElementById('reset'), armTimer = null;
+  resetBtn.addEventListener('click', function () {
+    if (!resetBtn.classList.contains('armed')) {
+      resetBtn.classList.add('armed'); resetBtn.textContent = 'Click again to drop your unapplied changes';
+      armTimer = setTimeout(function () { resetBtn.classList.remove('armed'); resetBtn.textContent = 'Back to TODO.md'; }, 4000);
+      return;
+    }
+    clearTimeout(armTimer); resetBtn.classList.remove('armed'); resetBtn.textContent = 'Back to TODO.md';
+    state = fromSource(); changed(); render();
+  });
+
+  // --- saving: the page's own database (doc review/state) — a buffer until the next apply ---------------------------
+  var saveEl = document.getElementById('save'), doc = null, writing = false, pending = false, timer = null;
+  function say(t, bad) { saveEl.textContent = t; saveEl.classList.toggle('bad', !!bad); }
+  function changed() {
+    if (!doc) { say('Not saved — this view can’t reach the page’s database; your changes live only in this tab', true); return; }
+    say('Saving…'); clearTimeout(timer); timer = setTimeout(flush, 700);
+  }
+  function flush() {
+    if (writing) { pending = true; return; }
+    writing = true;
+    doc.set({ order: state.order, bucket: state.bucket, note: state.note, done: state.done, built: D.built, savedAt: new Date().toISOString() })
+      .then(function () { say('Saved — not yet in TODO.md'); })
+      .catch(function (e) { say('Not saved — ' + ((e && e.code) || 'the database refused it') + '; your changes live only in this tab', true); })
+      .then(function () { writing = false; if (pending) { pending = false; flush(); } });
+  }
+  function adopt(s) {
+    if (!s || !Array.isArray(s.order) || !s.bucket) return false;
+    var seen = {}, order = [];
+    s.order.forEach(function (n) { if (BY[n] && !seen[n]) { seen[n] = 1; order.push(n); } });
+    D.rows.forEach(function (r) {                    // a task new in TODO.md since: next to its family, else at the end
+      if (seen[r.n]) return;
+      var p = INCARD[r.n], at = p != null ? order.indexOf(p) : -1;
+      if (at >= 0) order.splice(at + 1, 0, r.n); else order.push(r.n);
+    });
+    var src = fromSource();
+    order.forEach(function (n) {
+      src.bucket[n] = D.buckets.indexOf(s.bucket[n]) >= 0 ? s.bucket[n] : src.bucket[n];
+      if (s.note && typeof s.note[n] === 'string') src.note[n] = s.note[n];
+      if (s.done && typeof s.done[n] === 'boolean') src.done[n] = s.done[n];
+    });
+    src.order = order; state = src; return true;
+  }
+  render();
+  var guard = setTimeout(function () { if (!doc) say('Not saved — the page’s database didn’t answer; your changes live only in this tab', true); }, 10000);
+  if (window.claude && window.claude.use) {
+    window.claude.use('db').then(function (db) {
+      if (!db) { clearTimeout(guard); say('Not saved — this view can’t reach the page’s database; your changes live only in this tab', true); return; }
+      var ref = db.doc('review/state');
+      return ref.get().then(function (snap) {
+        clearTimeout(guard); doc = ref;
+        if (snap.exists && adopt(snap.data())) { render(); say('Your unapplied changes, as you left them'); }
+        else say('In step with TODO.md — your changes save as you go');
+      });
+    }).catch(function () { clearTimeout(guard); say('Not saved — the page’s database refused; your changes live only in this tab', true); });
+  } else { clearTimeout(guard); say('Not saved — open this page on claude.ai to keep your changes', true); }
+})();
+</script>
