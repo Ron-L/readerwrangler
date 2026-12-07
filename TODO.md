@@ -656,7 +656,29 @@ is done once instead of twice.
 4. Proposed to Ron as a reordered list with the reasons; the order is his (Claude never reorders on its own).
 5. **Close the backlog report's "Outside reviews" shading** — `tools/backlog_report.py` EVENTS: replace its
    `dt.date.today()` with the day the reviews ended (Ron, 2026-11-26: mark the review like the TODO review), then
-   republish the backlog page.
+   republish the backlog page. The reviews ended 2026-12-06 (review 4 complete).
+
+**The shape — decided 2026-12-06** (Ron + Claude, after outside review 4 finished)
+6. **Scope AND order, not order alone.** The backlog report: 128 launch-scope tasks at about 5 done a week — about 25
+   weeks, against "target: January 2027". Ron: "The target date is an aspiration. But we are also approaching the date
+   to shoot the engineer and release the product" — so his own feature wishes for the first release get re-evaluated:
+   push what can wait to after launch, and see where that lands the launch.
+7. **Four tests sort each launch-scope task** (rules to help, not bind — "if something doesn't fit and yet we know it
+   is sorted wrong, we revise on the fly"): (a) could someone lose their library or organization without it? → before
+   launch; (b) does the site or app say something false or unsafe without it? → before launch; (c) does it stop a
+   newcomer on the road to their first import? → before launch, or soon after; (d) polish, convenience, or for people
+   already using it? → after launch. Ron: most of his feature wishes "probably fail this test".
+8. **Then group by shared surface** (each piece opened once — e.g. the Cloud Sync rename + setup window + Welcome
+   screen; the notices; the site pages; the demo library; the dialogs; last, the screen capture pass + reel + User
+   Guide), **order the groups, and size them in sprints** — "these sprints, then launch".
+9. **Claude prepares it before the session:** an HTML page to read — every launch-scope task as a row: one plain line,
+   the test it meets, a rough size (honest guesses, labelled so), its group, what it waits on, Claude's proposed bucket
+   and a one-line reason — **and a spreadsheet of the same rows to reorder** (Ron: dragging rows in Excel "seems more
+   natural"). Ron marks only where he disagrees; Claude reads his order back from the file and applies it to the TODO.
+10. **Afterwards — backlog refinement after each sprint** (Ron: "more Agile"): new tasks land in an **Unsorted**
+    section, not straight into the launch gate (about 17 arrive a week); a short refinement after each sprint places
+    them. The backlog report learns the new section. (A process change — its CLAUDE.md line is proposed to Ron when
+    the section is made.)
 
 #### Know whether the browser will keep your library: a status light, what to do, and back up before you leave
 <!-- id 20261124-1330 -->
