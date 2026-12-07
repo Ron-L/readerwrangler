@@ -65,7 +65,7 @@
       - [An accessibility page: what works, and how to tell us what doesn't](#an-accessibility-page-what-works-and-how-to-tell-us-what-doesnt)
       - [Outside code libraries: exact versions, integrity checks, and a policy that keeps the page from sending your key anywhere](#outside-code-libraries-exact-versions-integrity-checks-and-a-policy-that-keeps-the-page-from-sending-your-key-anywhere)
       - [Move to Cloudflare's $5/month plan around launch](#move-to-cloudflares-5month-plan-around-launch)
-      - [Ron's accounts: a second sign-in step on GitHub (it now guards the site, Cloud Sync and email)](#rons-accounts-a-second-sign-in-step-on-github-it-now-guards-the-site-cloud-sync-and-email)
+      - [Pay the readerwrangler.com domain 10 years ahead, before launch](#pay-the-readerwranglercom-domain-10-years-ahead-before-launch)
       - [Dark theme: fix the unreadable bar and the light strips](#dark-theme-fix-the-unreadable-bar-and-the-light-strips)
         - [Site pages use the shared named colors, so all four themes work (the security page's high-contrast light first)](#site-pages-use-the-shared-named-colors-so-all-four-themes-work-the-security-pages-high-contrast-light-first)
       - [User Guide: rewrite it around Searches, Book Lists and Folders, as a page you can reach from Help](#user-guide-rewrite-it-around-searches-book-lists-and-folders-as-a-page-you-can-reach-from-help)
@@ -2912,41 +2912,21 @@ month.
 
 ---
 
-#### Ron's accounts: a second sign-in step on GitHub (it now guards the site, Cloud Sync and email)
+#### Pay the readerwrangler.com domain 10 years ahead, before launch
 <!-- id 20261120-1700c -->
 
-_Why it matters:_ The bookmarklet loads its code from readerwrangler.com into each person's signed-in Amazon tab, so
-whoever takes over the accounts behind the site could serve code there (outside review 1, Risk 6). **How each account
-is protected today, and Ron's decisions about it, are in `.private/TODO.md` ("Accounts")** — moved 2026-11-29 (outside
-review 2, question 6: a public description of an account's protection is a map for an attacker).
+_Why it matters:_ The bookmarklet loads its code from readerwrangler.com into each person's signed-in Amazon tab, and the
+site, Cloud Sync and the help are all at that address. A lapsed domain could be bought by someone else, who could then
+serve code to every bookmarklet. Auto-renew and the nightly check can't cover the case of Ron unable to act for a while.
 
-✅ **The second sign-in step is on everywhere** (Ron, 2026-11-29 — outside review 2, questions 3–4, after GitHub's
-forced password reset of 2026-11-28): every account behind the site now has one, directly or through another that
-does (the details: `.private/TODO.md`, "Accounts"). And the Cloudflare key the Cloud Sync server reads its nightly
-numbers with was trimmed to **Account Analytics: Read** on Ron's own account only (was four read permissions on all
-zones and accounts, incl. zone logs — visitor addresses after a host move); edited in place, the same key — **confirm
-from the next nightly email** that its usage table still arrives (not "USAGE COULD NOT BE READ").
+**Decided** (Ron, 2026-11-26, outside review 2 item 13): pay it ahead, before launch. It expires 2027-11-16 (registered
+2025-11-16); the rules allow 10 years ahead — about 8 more at $11.81 a year (Porkbun's .com price, checked 2026-11-26).
+Ron: "It'd be a miracle if anyone is still using this in 10 years."
 
-Ron's own steps:
-1. Save each service's recovery codes in the password manager.
-2. Check that Porkbun's domain lock (the block on moving the domain to another registrar) is on.
-3. The email account the services send codes to is the real master key — keep it protected.
-   - Step 2 **confirmed 2026-11-26** from the public registry: the domain shows "client transfer prohibited" and
-     "client delete prohibited" (Porkbun's lock is on). Auto-renew is on (Ron, 2026-11-25).
-4. **Pay the domain 10 years ahead, before launch** (Ron, 2026-11-26, outside review 2 item 13). It expires
-   2027-11-16 (registered 2025-11-16); the rules allow 10 years ahead — about 8 more at $11.81 a year (Porkbun's .com
-   price, checked 2026-11-26). Covers the case auto-renew and the nightly check can't: Ron unable to act for a while.
-   Ron: "It'd be a miracle if anyone is still using this in 10 years."
-5. ✅ **Done 2026-11-27** (Ron; public DNS confirmed `v=DMARC1; p=quarantine;` the same evening). **Refuse mail that
-   pretends to be from readerwrangler.com** (outside review 2 item 15, Ron 2026-11-27) — in
-   Porkbun's DNS, the TXT record `_dmarc`: `v=DMARC1; p=none;` → **`v=DMARC1; p=quarantine;`** (forgeries go to spam).
-   **Safe since 2026-11-27:** every route that sends as readerwrangler.com is now signed by it — the relay (Resend),
-   the Gmail web page ("Send mail as" through Resend), and Outlook.exe (a send-only account straight to Resend; a
-   signed macro moves each sent message into Gmail's Sent Mail). Proven by Proton's headers: dmarc=pass, no PC name or
-   home address. If the relay's own mail ever fails after this, the session-start relay check sees the nightly
-   summaries go missing (its Gmail search skips spam). Ron's click; Claude confirms the record from public DNS after.
-
-**When:** before launch — the reminder lives here, not in anyone's memory.
+_(Until 2026-12-07 this task was "Ron's accounts: a second sign-in step…" — its other steps are done: the second sign-in
+step everywhere, recovery codes saved, the domain lock, refusing forged mail, the Cloud Sync usage key trimmed and its
+nightly table confirmed (12-04 to 12-06). CHANGELOG 7.31.3, "Behind the scenes"; the details in `.private/TODO.md`,
+"Accounts" — kept private: a public list of how each account is protected is a map for an attacker.)_
 
 #### Dark theme: fix the unreadable bar and the light strips
 <!-- id 20261007-0000a; merged 20261014-1030ab -->

@@ -116,6 +116,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   in the same Amazon tab could send the regular one's books to the test server. (Behind the scenes, too: the
   bookmarklet now loads everything straight from readerwrangler.com.)
 
+### Behind the scenes
+- **The accounts behind the site and Cloud Sync are better locked** (2026-11-26 to 11-29): every one now needs a second
+  sign-in step, their recovery codes are kept safe, the domain is locked against transfer, and email that pretends to
+  come from readerwrangler.com without its signature now goes to spam. (Added 2026-12-07 from the TODO; the details
+  stay private — a public list of how each account is protected would be a map for an attacker.)
+
 ## [7.31.2] - 2026-11-26
 
 ### Fixed
