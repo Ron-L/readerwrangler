@@ -97,6 +97,17 @@ details.fold p { margin-top: 4px; color: var(--muted); }
 .checklist .item.done .title { text-decoration: line-through; color: var(--muted); }
 .checklist-head { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
 .hidden { display: none !important; }
+.titlerow { display: flex; gap: 6px; align-items: baseline; }
+.toggle { border: 1px solid transparent; border-radius: 4px; background: none; padding: 2px 6px; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; }
+.toggle:hover { border-color: var(--rule); color: var(--ink); }
+.task.collapsed { padding-block: 6px; }
+.task.collapsed .handle button { display: none; }
+.task.collapsed .main > :not(.titlerow) { display: none; }
+.allctl { position: fixed; z-index: 7; top: 50%; transform: translateY(-50%); left: max(8px, env(safe-area-inset-left, 0px));
+  display: grid; gap: 6px; }
+.allctl button { font-size: 12px; padding: 6px 8px; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+@media (max-width: 1120px) { .allctl { top: auto; transform: none; bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  display: flex; } }
 .reset { color: var(--muted); }
 .reset.armed { color: var(--must); border-color: var(--must); }
 </style>
@@ -116,7 +127,7 @@ details.fold p { margin-top: 4px; color: var(--muted); }
   <h2>How to answer</h2>
   <ol>
     <li>Read down the buckets; open “How” and “Why” where you need them. A task you agree with needs nothing.</li>
-    <li>Reorder by dragging a card by its ⠿ handle, or with ▲ ▼. Move it to another bucket by dragging it there, or with its bucket menu. A card with a checklist moves as one.</li>
+    <li>Reorder by dragging a card by its ⠿ handle, or with ▲ ▼. Move it to another bucket by dragging it there, or with its bucket menu. A card with a checklist moves as one. Fold a card to its title with ▾, or all of them with "Collapse all" at the left edge; this browser remembers which are folded.</li>
     <li>Type a note on any task (why you moved it, a question). Tick a checklist item when it's done.</li>
     <li>Everything saves itself as you go. Tell me when to apply it: I write your order, buckets, notes and ticks into TODO.md, and the page starts fresh from there.</li>
   </ol>
@@ -139,6 +150,10 @@ details.fold p { margin-top: 4px; color: var(--muted); }
 </div>
 
 <div id="buckets" style="display:grid;gap:22px"></div>
+<div class="allctl" role="group" aria-label="All cards">
+  <button type="button" id="collapse-all" title="Show only each card's top line">Collapse all</button>
+  <button type="button" id="expand-all" title="Show every card in full">Expand all</button>
+</div>
 </main>
 <script id="review-data" type="application/json">{{DATA}}</script>
 <script>
@@ -162,6 +177,9 @@ details.fold p { margin-top: 4px; color: var(--muted); }
   var filt = { on: { Must: true, Should: true, After: true, Close: true }, groups: {}, tests: {} };
   D.groups.forEach(function (g) { filt.groups[g] = true; });
   Object.keys(D.test).forEach(function (k) { filt.tests[k] = true; });
+  var COLLAPSE_KEY = 'todo-review-collapsed', collapsed = {};
+  try { (JSON.parse(localStorage.getItem(COLLAPSE_KEY) || '[]') || []).forEach(function (n) { collapsed[n] = 1; }); } catch (e) { collapsed = {}; }
+  function keepCollapsed() { try { localStorage.setItem(COLLAPSE_KEY, JSON.stringify(Object.keys(collapsed).map(Number))); } catch (e) { /* this view only */ } }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
   // --- filters: bucket chips, and group / test as checkbox lists -----------------------------------------------------
@@ -309,7 +327,14 @@ details.fold p { margin-top: 4px; color: var(--muted); }
     h.appendChild(grip); h.appendChild(up); h.appendChild(dn); li.appendChild(h);
     li.appendChild(el('span', 'tnum', '#' + r.n));
     var m = el('div', 'main');
-    m.appendChild(el('div', 'title', r.title));
+    var tr = el('div', 'titlerow'), tg = el('button', 'toggle', collapsed[r.n] ? '▸' : '▾');
+    tg.type = 'button'; tg.id = 'toggle-' + r.n; tg.setAttribute('aria-expanded', String(!collapsed[r.n]));
+    tg.title = collapsed[r.n] ? 'Show this card in full' : 'Show only the top line';
+    tg.addEventListener('click', function () { if (collapsed[r.n]) delete collapsed[r.n]; else collapsed[r.n] = 1; keepCollapsed(); render(); focusToggle(r.n); });
+    tr.appendChild(tg); tr.appendChild(el('div', 'title', r.title));
+    if (collapsed[r.n] && (KIDS[r.n] || []).length) tr.appendChild(el('span', 'meta', '· checklist ' + (KIDS[r.n] || []).filter(function (k) { return state.done[k]; }).length + '/' + (KIDS[r.n] || []).length));
+    m.appendChild(tr);
+    if (collapsed[r.n]) li.classList.add('collapsed');
     m.appendChild(el('div', 'reason', r.reason));
     m.appendChild(metaRow(r, true));
     folds(m, r);
@@ -353,6 +378,12 @@ details.fold p { margin-top: 4px; color: var(--muted); }
     return li;
   }
   function clearMarks() { document.querySelectorAll('.drop-before,.drop-after').forEach(function (x) { x.classList.remove('drop-before', 'drop-after'); }); }
+
+  function focusToggle(n) { var b = document.getElementById('toggle-' + n); if (b) b.focus(); }
+  document.getElementById('collapse-all').addEventListener('click', function () {
+    D.rows.forEach(function (r) { if (!INCARD[r.n]) collapsed[r.n] = 1; }); keepCollapsed(); render();
+  });
+  document.getElementById('expand-all').addEventListener('click', function () { collapsed = {}; keepCollapsed(); render(); });
 
   // --- back to TODO.md (a two-step button: the viewer shows no confirm box) ------------------------------------------
   var resetBtn = document.getElementById('reset'), armTimer = null;
