@@ -656,7 +656,8 @@ is done once instead of twice.
 4. Proposed to Ron as a reordered list with the reasons; the order is his (Claude never reorders on its own).
 5. **Close the backlog report's "Outside reviews" shading** — `tools/backlog_report.py` EVENTS: replace its
    `dt.date.today()` with the day the reviews ended (Ron, 2026-11-26: mark the review like the TODO review), then
-   republish the backlog page. The reviews ended 2026-12-06 (review 4 complete).
+   republish the backlog page. **The end date is the day this TODO re-review finishes** (Ron, 2026-12-06) — not the
+   day review 4 did (2026-12-06).
 
 **The shape — decided 2026-12-06** (Ron + Claude, after outside review 4 finished)
 6. **Scope AND order, not order alone.** The backlog report: 128 launch-scope tasks at about 5 done a week — about 25
@@ -673,8 +674,15 @@ is done once instead of twice.
    Guide), **order the groups, and size them in sprints** — "these sprints, then launch".
 9. **Claude prepares it before the session:** an HTML page to read — every launch-scope task as a row: one plain line,
    the test it meets, a rough size (honest guesses, labelled so), its group, what it waits on, Claude's proposed bucket
-   and a one-line reason — **and a spreadsheet of the same rows to reorder** (Ron: dragging rows in Excel "seems more
-   natural"). Ron marks only where he disagrees; Claude reads his order back from the file and applies it to the TODO.
+   and a one-line reason — **and the same rows to reorder, in whichever Ron prefers on the day:** a spreadsheet (Ron:
+   dragging rows in Excel "seems more natural") or a Markdown list, one task per bullet (Ron: "reordering bullet items
+   would be simple dragging" — Alt+↑/↓ in VS Code; it's Markdown TABLES that are awkward). Ron marks only where he
+   disagrees; Claude reads his order back and applies it to the TODO.
+   **Already placed by the tests:** "Restore from Cloud Sync" meets test (a) — with Cloud Sync on, the cloud holds the
+   whole organization but nothing on the computer reads it back, so a cleared or lost computer loses it all; it stays
+   in the launch gate (Ron, 2026-11-19), in a **recovery** group with "Know whether the browser will keep your library",
+   "Reset App: one honest message in all four places" and the backup check (one restore path, one set of recovery
+   messages).
 10. **Afterwards — backlog refinement after each sprint** (Ron: "more Agile"): new tasks land in an **Unsorted**
     section, not straight into the launch gate (about 17 arrive a week); a short refinement after each sprint places
     them. The backlog report learns the new section. (A process change — its CLAUDE.md line is proposed to Ron when
