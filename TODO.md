@@ -28,7 +28,13 @@
       - [A Cloud Sync Key never changes hands without asking: the bookmarklet stays on Amazon, keys arrive only when you say so](#a-cloud-sync-key-never-changes-hands-without-asking-the-bookmarklet-stays-on-amazon-keys-arrive-only-when-you-say-so)
       - [Enter credentials manually: accept only the app's shape of passphrase, and the Channel ID in lower case](#enter-credentials-manually-accept-only-the-apps-shape-of-passphrase-and-the-channel-id-in-lower-case)
       - [Rules that fire by themselves: retired claims, "which rule didn't fire?", a fresh reviewer for each change](#rules-that-fire-by-themselves-retired-claims-which-rule-didnt-fire-a-fresh-reviewer-for-each-change)
-      - [Decide the host: stay on GitHub Pages or move to Cloudflare's page hosting — before launch](#decide-the-host-stay-on-github-pages-or-move-to-cloudflares-page-hosting--before-launch)
+      - [Move the site to Cloudflare's page hosting — before launch](#move-the-site-to-cloudflares-page-hosting--before-launch)
+        - [Copy the domain's records to Cloudflare exactly, and check email both ways](#copy-the-domains-records-to-cloudflare-exactly-and-check-email-both-ways)
+        - [The 40 MB walk-through video: delete it, or move it to Cloudflare's file storage](#the-40-mb-walk-through-video-delete-it-or-move-it-to-cloudflares-file-storage)
+        - [Markdown files on Cloudflare: check how they're served; the build makes pages of them if needed](#markdown-files-on-cloudflare-check-how-theyre-served-the-build-makes-pages-of-them-if-needed)
+        - [Decide whether the dev site moves too](#decide-whether-the-dev-site-moves-too)
+        - [Releases publish to Cloudflare: the release steps and their checks](#releases-publish-to-cloudflare-the-release-steps-and-their-checks)
+        - [Turn off GitHub's hosting about three days after the switch](#turn-off-githubs-hosting-about-three-days-after-the-switch)
       - [What can reach production: a fresh review of Amazon-page changes, a daily foreign-push check, a production token kept off the PC](#what-can-reach-production-a-fresh-review-of-amazon-page-changes-a-daily-foreign-push-check-a-production-token-kept-off-the-pc)
       - [A one-day truth-and-safety release: small things that are false or unsafe today](#a-one-day-truth-and-safety-release-small-things-that-are-false-or-unsafe-today)
       - [Fetcher work, in build order](#fetcher-work-in-build-order)
@@ -1149,7 +1155,7 @@ This failure has recurred often (48 drifted sentences; Law 5's history), so it p
    reach production…" item 1 (the fresh reviewer for Amazon-page changes) — that becomes its first, strictest case.
    Open for the design: its cost per run in Ron's usage, how its false alarms are answered, and what it may block.
 
-#### Decide the host: stay on GitHub Pages or move to Cloudflare's page hosting — before launch
+#### Move the site to Cloudflare's page hosting — before launch
 <!-- id 20261129-1125 -->
 
 _Why it matters:_ GitHub Pages can't send headers (outside review 2 item 18): no "always use the secure address", no
@@ -1158,19 +1164,32 @@ Reset or Restore), no full code policy. And it publishes **every file in the rep
 check 12), with a deploy step that fails ~1 in 12 and isn't retried (item 14). Ron (2026-11-29): if we ever move, **now
 is the time — before launch, before users, before their bookmarklets.**
 
-**Decided** (Ron, 2026-11-29) — three steps, in order:
-1. **Decide whether to move** (Ron: "likely") — laid out for Ron from the facts below first (Law 24).
-2. **Test** (Ron: "too much of a diversion" today): gather the site's own files into one folder (the "what gets
-   published" list), upload with `wrangler pages deploy` to a **test project** (its own address, `….pages.dev`, like
-   github.io — no address-book change, nothing at readerwrangler.com, no mail, no users; its own empty storage); check
-   the pages, the app, the headers arriving, a framed copy refused; a test bookmarklet second; delete the project.
-   This PC's Cloudflare login already allows page hosting ("pages (write)", checked 2026-11-29). Ron's yes first — it
-   creates something on Cloudflare.
-3. **Move** (if decided): Cloudflare adds the domain and copies its address book → compare every record with what
-   Porkbun serves (mail forwarding MX, Resend's DKIM, SPF, DMARC, the GitHub verification TXT — **same values, nothing
-   changes in meaning**) → at Porkbun change **only the nameservers** to Cloudflare's (Porkbun stays the registrar) →
-   check everything from outside (site, mail arriving, Resend's mail passing DMARC). Keep the GitHub verification
-   record (it stops anyone claiming the name on GitHub's hosting).
+**Decided** — Ron, 2026-11-29 (the steps) and **2026-12-07: move** (until then the record said "likely")
+1. **Move to Cloudflare** — for the safety headers above, only the site's own files published, and a deploy that says
+   at once whether it worked.
+2. **Test first** (Ron's yes first — it creates something on Cloudflare): gather the site's own files into one folder (the
+   "what gets published" list), upload with `wrangler pages deploy` to a **test project** (its own address,
+   `….pages.dev` — no address-book change, nothing at readerwrangler.com, no mail, no users; its own empty storage);
+   check the pages, the app, the headers arriving, a framed copy refused, the Markdown files (sub-task below); a test
+   bookmarklet second; delete the project. This PC's Cloudflare login already allows page hosting ("pages (write)",
+   checked 2026-11-29).
+3. **The switch:** Cloudflare adds the domain and copies its address book (sub-task: every record matched, mail checked)
+   → at Porkbun change **only the nameservers** to Cloudflare's (Porkbun stays the registrar) → check everything from
+   outside. **On a quiet day, never just before a release.**
+4. **Both hosts serve the site for about three days**, then GitHub's is turned off (sub-task). Why three: this changes
+   WHO answers for the domain, and the old answer is remembered — Porkbun hands out its nameserver answer for 6 hours
+   (checked 2026-12-07); the .com registry's own copy is commonly kept up to two days (not read directly). New records
+   appear within seconds because nothing remembered them yet; a nameserver change isn't like that.
+5. **Libraries are safe:** the address stays `https://readerwrangler.com`, and a browser keeps each site's data by its
+   address — the same address, the same library.
+6. **The headers in stages, not all at once:** "don't show me inside another site" on day one; "always use the secure
+   address" (HSTS — browsers remember it) with a short lifetime first, longer later; the full code policy "report only"
+   first — it can break Google Fonts, the library scripts, the visit counter, the relay, Amazon's cover pictures (that
+   is the job of "Outside code libraries: exact versions…").
+7. **Order:** before "Outside code libraries…" (the code policy) and "An open tab learns that a new version…" (its reload
+   test depends on Cloudflare's caching). Nothing has to come first; the test can start any time.
+8. **Old addresses break when GitHub's hosting is off:** links to `ron-l.github.io/ReaderWrangler`, and bookmarklets older
+   than menu v2.2.1 (they loaded from there). Before launch that is essentially only Ron — another reason it's now.
 
 **Facts checked 2026-11-29 (Cloudflare's docs):** the bare domain needs the address book on Cloudflare (a `www.` name
 wouldn't, but everything uses the bare one); serving pages is **free and unlimited on both plans**; free-plan limits
@@ -1191,6 +1210,78 @@ another site's frame, shows only a short explanation instead of the app — *"Re
 website. A site that shows ReaderWrangler within its own page could trick your clicks into changing your library.
 Open readerwrangler.com directly."* — with a link that opens it in its own tab (wording Ron's, GLOSSARY first). (The
 known trick around such a guard, a "sandboxed" frame, also cuts the page off from the stored library.)
+
+##### Copy the domain's records to Cloudflare exactly, and check email both ways
+<!-- id 20261207-1151a -->
+
+_Why it matters:_ Email moves with the nameservers — the real risk of the move. A record copied wrong and the relay's
+nightly summaries, contact@ mail or Gmail's "Send mail as" stop, or fail DMARC into spam.
+
+1. **Before the switch,** compare every record Cloudflare copied with what Porkbun serves: mail forwarding (MX), Resend's
+   signing records (DKIM), SPF, DMARC (`p=quarantine`), the GitHub verification TXT (kept — it stops anyone claiming the
+   name on GitHub's hosting) — the same values, nothing changing in meaning.
+2. **After the switch,** check from outside: the site, mail arriving at contact@, a relay nightly summary arriving, a
+   message sent through Gmail's "Send mail as" passing DMARC. Ron's clicks; Claude confirms from public DNS.
+
+##### The 40 MB walk-through video: delete it, or move it to Cloudflare's file storage
+<!-- id 20261207-1151b -->
+
+_Why it matters:_ `images/walk-through.mp4` is 40 MB (checked 2026-12-07) — over Cloudflare's 25 MB limit per file, so
+the site can't be published with it. It is README's old walkthrough video, which "Screen capture pass…" (item 4) already
+decided to remove — link and file.
+
+1. **Delete it** (and README's link) before or with the move — the decided answer.
+2. **Any future large media** (a longer demo) goes to Cloudflare's file storage (R2: free to 10 GB stored, downloads
+   free), linked from e.g. `media.readerwrangler.com`.
+
+##### Markdown files on Cloudflare: check how they're served; the build makes pages of them if needed
+<!-- id 20261207-1151c -->
+
+_Why it matters:_ GitHub serves `CHANGELOG.md` and `USER-GUIDE.md` as text (`text/markdown`, checked 2026-12-05), and
+pages read them: the Changelog page today, the planned guide page and the "What's new" window. Cloudflare may label `.md`
+files differently.
+
+1. **Check in the test project** how Cloudflare serves them (the label and the characters), and that every page reading
+   them still works.
+2. **If not,** the build writes what the pages need (a page, or a small data file — "What's new" already plans a list
+   built from the CHANGELOG), or a `_headers` rule sets the label.
+
+##### Decide whether the dev site moves too
+<!-- id 20261207-1151d -->
+
+_Why it matters:_ The dev site (`ron-l.github.io/readerwranglerdev`) is Ron's test bench. Moving it changes its address,
+which has costs.
+
+1. **If it moves:** its stored library doesn't follow (a browser keeps data by address); the DEV bookmarklet is remade;
+   the dev relay's allowed-addresses list gains the new address (a worker deploy, Ron's yes); the dev headers then match
+   production's.
+2. **If it stays on GitHub:** nothing changes for testing, but dev and production differ in headers and caching.
+3. **Claude's lean:** leave it on GitHub for now; revisit once production has run on Cloudflare for a while.
+
+##### Releases publish to Cloudflare: the release steps and their checks
+<!-- id 20261207-1151e -->
+
+_Why it matters:_ Today "push to prod" means GitHub publishes the repository. After the move it means a Cloudflare
+deploy of only the site's files — so the release steps and the checks around them change.
+
+1. **The deploy:** `wrangler pages deploy` of the "what gets published" list, run by the release step; it answers
+   success or failure at once (GitHub's deploy fails about 1 in 12 and isn't retried).
+2. **What changes with it** (rules and their mechanisms — Ron's OK for each): the prod guard (what counts as publishing),
+   "check the deploy via GitHub's API" becomes the deploy's own answer, `tools/sync_remotes.py`, CLAUDE.md's release
+   checklist; commit check 12 (nothing that can run code at the live address) keeps its job only for what's published.
+3. The prod repository stays the source of record (tags, history); it simply stops being the website.
+
+##### Turn off GitHub's hosting about three days after the switch
+<!-- id 20261207-1151f -->
+
+_Why it matters:_ Two hosts serving one site invite drift — a fix published to one and not the other. Once every
+visitor reaches Cloudflare, GitHub's copy only causes confusion.
+
+1. **About three days after the nameserver switch** (the parent task, item 4): turn off GitHub Pages on the production
+   repository.
+2. **Keep GitHub's verification record** in the domain's address book.
+3. **Check:** readerwrangler.com still serves from Cloudflare; `ron-l.github.io/ReaderWrangler` no longer serves the
+   site (expected — before launch, only Ron's old links).
 
 #### What can reach production: a fresh review of Amazon-page changes, a daily foreign-push check, a production token kept off the PC
 <!-- id 20261126-1135 -->
