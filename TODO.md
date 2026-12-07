@@ -3160,9 +3160,10 @@ nightly table confirmed (12-04 to 12-06). CHANGELOG 7.31.3, "Behind the scenes";
 <!-- review #138 | bucket=Must | group=Dialogs & buttons | test=c | size=L | rank=17 | reason=Ron found the right-click menu unreadable in the dark theme; only one strip has a contrast test. High priority (Ron). -->
 
 _Why it matters:_ Ron, 2026-12-07: in the dark theme a right-click menu showed black text on a dark blue background.
-A probe that day (hidden Chrome, the book's right-click menu) read its items' text colour as black on navy, contrast 1.44
-(readable needs 4.5) — but Ron's own screenshot of that menu minutes later shows light, readable text, so **which menu and
-theme, and whether the probe read the drawn colour, are to be confirmed** (the test below settles it). A newcomer on a dark-mode
+**Confirmed** — Ron's close-up of the book's right-click menu (right pane, Dark): black text on navy; a probe that day
+(hidden Chrome) measured those items' text as black on navy, contrast 1.44 (readable needs 4.5). Cause: the items are
+buttons and nothing sets their text colour, so they keep the browser's default black while the dark theme repaints the
+menu navy. **Ron moved this task to the top: in Dark the app is unusable.** A newcomer on a dark-mode
 computer starts in the dark theme. Only the waiting-books strip has a contrast test (7.34.0); nothing else is measured —
 and Ron, reasonably, had believed every theme and area was tested.
 
@@ -3176,8 +3177,7 @@ and Ron, reasonably, had believed every theme and area was tested.
 3. **Complete by construction:** the test keeps a catalogue of surfaces, each with a way to open it, and **fails when a
    window or popup exists in the code with no catalogue entry** (as test_counted_events.py does for counts) — a new
    window can't be born unchecked.
-4. **Then fix what it finds** — first, the menu Ron saw (if the probe was right: the items' text colour, one stylesheet
-   rule, `.rw-menu-item`).
+4. **Then fix what it finds** — first, the menu Ron saw: the items' text colour (one stylesheet rule, `.rw-menu-item`).
    The "Dark theme: fix the unreadable bar and the light strips" task's work comes out of the same findings.
 5. **Honest limits:** text over pictures (book covers) or gradients can't be measured reliably — a short by-eye list
    instead.
