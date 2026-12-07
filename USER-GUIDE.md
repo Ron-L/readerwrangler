@@ -428,6 +428,30 @@ A: Yes. On your second computer, go to **File > Relay Setup** and enter your exi
 **Q: Can I maintain separate organizational states?**
 A: Yes. Use **File > Save Backup** to save your current state, then **Tools > Reset App** to start fresh. Create a different organization. Switch between them by restoring different backup files. Name them descriptively (e.g., `my-actual-library.json`, `demo-state.json`).
 
+### Your Library in This Browser
+
+**Q: Can my browser delete my ReaderWrangler library?**
+A: It can, though it rarely does. A browser keeps each site's data on a "best effort" basis: when your disk runs low, or all sites together pass what the browser will use, it clears the least recently used sites first, everything of each site at once. So a ReaderWrangler you haven't opened in a while could be cleared, most likely while it's closed, and nothing can warn you when it happens.
+
+A browser can also be asked to keep a site's data for good. Then it never clears it to free space; only you can, in the browser's settings. ReaderWrangler doesn't ask for that yet (it's planned). Until then, keep a recent backup: **File > Save Backup**.
+
+Safari is stricter: it deletes a site's data after 7 days of using Safari without visiting that site. Use Chrome or Edge.
+
+**Q: My library is gone. How do I get it back?**
+A: Restore your backup file: **File > Restore Backup**. With Cloud Sync set up, **File > Import from Relay** brings your books back; your folders, Book Lists and tags come back from a backup file. (Bringing your organization back from your cloud library is planned.)
+
+**Q: How do I clear ReaderWrangler out of this browser?**
+A: **Tools > Reset App.** It removes your books, your folders, Book Lists and tags, and your filters from this browser. Your saved backup files aren't touched, and neither is your cloud library. Save a backup first if you may want it back. If the app won't open at all, the **Emergency Reset** page (its link is at the foot of readerwrangler.com) clears your library from this browser so the app can start fresh.
+
+A site can't give back "keep my data for good" once a browser has agreed to it; clearing the data is how you take it out.
+
+**Q: What if I don't use ReaderWrangler for a long time?**
+A: Keep a backup file somewhere safe, such as a cloud drive. Two things can happen while you're away:
+1. **Your browser** may clear ReaderWrangler's data to free space (see above).
+2. **Cloud Sync** isn't long-term storage: books you sent from Amazon wait 90 days to be imported, and a cloud library nobody uses for a year will be deleted (this cleanup is planned).
+
+A backup file is the one copy only you control.
+
 ### New Devices & Recovery
 
 **Q: I got a new phone. How do I set it up?**

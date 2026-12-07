@@ -705,6 +705,14 @@ for anyone without a backup. Today the app never asks, and never says. (Ron, 202
   a "no" can be asked again later and is judged again. **Firefox asks the person** with a popup. Safari decides by
   itself from "the user's history of interaction with the site".
 - A newcomer will usually get "no" at first — the browser judges by history with the site.
+- **What "kept" promises — and what it doesn't** (Ron + Claude, 2026-12-07, MDN and web.dev re-read): kept data "is only
+  evicted, or deleted, if the user chooses to, by using their browser's settings"; pressure eviction "skips over origins
+  that have been granted data persistence" (MDN). It "is kept by the browser, even if storage is running low"
+  (web.dev). So green is a durable promise, not "presently". Not documented: how long a grant lasts, or that a browser
+  never revokes one. **No way to give it back:** "there is no programmatic way to tell the browser you no longer need
+  persistent storage" (web.dev) — clearing the data (Reset App, or the browser's settings) is the release. **Asking and
+  checking are two calls:** `persist()` asks; `persisted()` only reads the answer — false until asked and granted.
+  **Today the app never asks** (no `persist()` call anywhere, checked 2026-12-07), so every library is best effort.
 - Deleting isn't tied to closing a tab; it happens when space runs short, least recently used site first. While you
   work, ReaderWrangler is the **most** recently used site, so every other site's data would go before it — the sound
   advice is "your work is safe while you work; Save Backup before you leave". (No source says an open site is never
@@ -715,7 +723,7 @@ for anyone without a backup. Today the app never asks, and never says. (Ron, 202
   browsing data.
 
 **Decided** (Ron, 2026-11-24 — high priority; replaces truth-and-safety item 3):
-1. **A status light**, always visible in the status area: **green** = the browser keeps ReaderWrangler's data; **red**
+1. ~~**A status light**~~ — **superseded 2026-12-07, see "Revised" below.** Was: always visible in the status area: **green** = the browser keeps ReaderWrangler's data; **red**
    = it hasn't agreed yet. The app checks at start and after the person does something that may change the answer.
 2. **Red, clicked → what it means and what to do,** plainly: *"Your browser hasn't agreed to keep ReaderWrangler's data
    yet. Until it does, it could delete it if your disk runs low. Your work is safe while you work — Save Backup before
@@ -743,6 +751,24 @@ for anyone without a backup. Today the app never asks, and never says. (Ron, 202
    (after `#`) saying "this person has a bookmarklet" — never the key. An empty library plus that mark = the library
    was lost, for certain: say so plainly, with the restore buttons. And the bookmarklet can hand the key back (TODO
    "Restore from Cloud Sync", item 7).
+
+**Revised** (Ron + Claude, 2026-12-07, in the TODO re-review — Ron: a light can't warn at the moment of deletion, which
+happens most likely while ReaderWrangler is closed, so it must never sound like "we'll tell you"):
+1. **Ask at the right moments** (item 4): `persist()` after the first import, again after a bookmark or install, never
+   in a loop. No screen of its own.
+2. **No always-on red/green light** — nearly every newcomer starts red, so a red light on day one would alarm or teach
+   people to ignore red. **The answer lives in Data Status**, worded exactly (GLOSSARY first): kept — "Your browser has
+   agreed to keep ReaderWrangler's data — it won't clear it to free space; only you can, in its settings"; not yet —
+   "Your browser may clear ReaderWrangler's data to free space, most likely while it's closed", then what helps
+   (bookmark it, install it, Allow in Firefox) and **Check again**.
+3. **Never promise a warning at deletion time** — anywhere.
+4. **Disclose the long absence**, in the explanation, the backup reminder and the User Guide: "Your cloud library or a
+   backup file brings it back. If you're away a long time, keep a backup file somewhere safe: an unused cloud library
+   is deleted after a year, and a browser that hasn't agreed to keep ReaderWrangler's data may clear it to free space."
+   (The User Guide's FAQ says today's version since 2026-12-07 — "Your Library in This Browser".)
+5. **No "release" action** — none is possible; Reset App clears the data, which is the release.
+6. **After "Restore from Cloud Sync"** — the empty-library screen's restore (item 6) offers the cloud first.
+Item 3 (no blocking; the Save Backup reminder) stands. Size about M.
 
 #### Keep your tabs and browsers in step: catch up quietly, never overwrite newer changes
 <!-- id 20260830-0000; merged 20260922-0000d -->
@@ -804,7 +830,9 @@ and "Warn when another browser has newer changes"; both earlier designs re-read 
 5. **Duplicate sends:** a tab sends to the cloud only when the stored version differs from the last one sent (recorded
    in the shared storage), so two in-step tabs don't both send as you leave them.
 6. **Taking the Complete Copy is the real work** — the desktop has never applied one; today it reads the cloud
-   organization only in the connection test (readerwrangler.js ~1845).
+   organization only in the connection test (readerwrangler.js ~1845). **It is "Restore from Cloud Sync"'s relay reader
+   — build that task first, and this one reuses it** (Ron + Claude, 2026-12-07, the TODO re-review: two tasks, side by
+   side).
 7. **Tested with the browser driver:** two real tabs (edit in A; B catches up with the toast; Undo; nothing lost; one
    send), then two throwaway browsers on one test channel (edit in A, return to B → caught up; edit both → banner,
    and no overwrite either way).
@@ -1852,6 +1880,8 @@ after each change: the whole library AND the organization (folders, Book Lists, 
 nothing on the computer reads it back; Import from Relay merges only the books the fetcher sent.
 
 **Decided** (Ron + Claude, 2026-11-09)
+0. **Built before "Keep your tabs and browsers in step"**, which reuses this task's relay reader to catch a browser up
+   (Ron + Claude, 2026-12-07 — two tasks, side by side).
 1. **One restore, two readers.** A file reader and a relay reader each turn their source into the same backup-shaped
    data; from there ONE path — the backup check (backupCheck.js), the "restore?" box, the restore itself
    (performRestore / loadLibrary) — that can't tell where the data came from.

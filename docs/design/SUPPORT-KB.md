@@ -841,6 +841,21 @@ it off there, or with the bar's **Turn off this banner**, and it stays off.
    File → Save Backup. (A backup the app saved is never refused; a hand-edited one can be.)
 7. **"Your library isn't loaded, so there's nothing safe to save yet" (7.26.0)** — Save Backup waits until your
    library has finished loading: a backup made before then would be missing your folders. Reload the page.
+8. **Can the browser delete my library? (checked 2026-12-07 against MDN and web.dev)** Yes, rarely: a browser keeps a
+   site's data "best effort" — when the disk runs low, or all sites together pass what it will use, it clears the
+   least recently used sites first, all of each at once, most likely while ReaderWrangler is closed; nothing can warn
+   anyone when it happens. A browser that has agreed to keep a site's data ("persistent") never clears it to free space
+   — only the person can, in its settings — and a site can't give that back once granted (web.dev: "no programmatic
+   way"). **ReaderWrangler doesn't ask for it yet** (TODO "Know whether the browser will keep your library…"), so
+   every library today is best effort: keep a recent backup. Safari also deletes a site's data after 7 days of using
+   Safari without visiting it. **Recovery:** File → Restore Backup… (everything); with Cloud Sync, Import from Relay
+   brings the books back, and the organization only from a backup file until "Restore from Cloud Sync" is built.
+9. **Clearing ReaderWrangler out of a browser: Tools → Reset App** — removes the books, folders, Book Lists, tags and
+   filters from this browser; backup files and the cloud library aren't touched; the Cloud Sync key stays (checked
+   2026-12-07). If the app won't open: the Emergency Reset page (the home page's footer). **Away a long time?** Keep a
+   backup file somewhere safe: books sent from Amazon wait 90 days to be imported, and a cloud library nobody uses for
+   a year will be deleted (planned) — a backup file is the one copy only the person controls. (User Guide FAQ, "Your
+   Library in This Browser", 2026-12-07.)
 
 ## 16. Price goals
 
