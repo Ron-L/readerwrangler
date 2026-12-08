@@ -404,6 +404,10 @@ this list" — no page had a glossary. **And an agent's "done" is a claim:** in 
 was read and its tests re-run before anything entered `main-prime` — the reviews found what the agents missed.
 **"Logged" is a claim too** (sprint 8, 2026-11-18; Ron agreed): I told Ron two decisions were in DECISIONS.md fifteen
 minutes before I wrote them. Write the line, then say it.
+**Words written ahead of a feature go false when the feature slips** (7.34.3, 2026-12-08): the Position box's example
+"e.g., 1, 1.5" was right in intent while the list form was high priority (2026-10-22); once that moved past launch it
+invited a list the box refused. Say what's planned, never when — and at every release each "planned" in the User Guide
+must still name a live task (Release Checklist; Ron: "Plans are always subject to change").
 **Enforcement**: `feedback_mechanical_honesty` memory; the heredoc ban (three-for-three earned a ban, not a
 caution); receipts-and-honesty as a feature genre; the logging kit (`logkit/logger.js` — every message has a level, an
 area and a code; the commit check `tools/message_codes.py` on the kit's `logkit/check_messages.py`) and the driver's

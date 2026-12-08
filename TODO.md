@@ -6323,7 +6323,11 @@ tool tests are fragile under load.
 **If either fails again** (Ron, 2026-12-06 — filed, not fixed in 7.34.2): let each test wait briefly — a second or two,
 polling — for the lock to free or the file to close, instead of checking once. A test-only change, with Ron's OK.
 **2026-12-08:** three different tool tests in two releases — the pattern is real, not one bad test. Proposed: fix all
-three that way in the first release after the TODO review (Ron's word asked).
+three that way in the first release after the TODO review (Ron's word asked). **COPY-002 failed again** in 7.34.3's
+third release run (the same "a program still has a file open") — this entry's trigger has fired. **How (Ron,
+2026-12-08):** the wait lives in ONE shared helper — beside the screen tests' shared waits in `test/ui/rw.py` — with its
+time set once, and all three tests call it: "if the true solution becomes something else (maybe it has to be 3 seconds)
+or something else entirely, you only update 1 place."
 
 ## 🧊 Someday
 
