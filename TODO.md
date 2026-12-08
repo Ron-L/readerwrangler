@@ -328,7 +328,7 @@ into that task, 2026-11-19 (Ron): it isn't needed for launch, so its review runs
 
 #### Cloud downloads that can't hang: a time limit on every request, skip what you already have, record every slow one
 <!-- id 20261201-1830 -->
-<!-- review #2 | bucket=Should | group=Cloud & phone | test=c | size=M+ | rank=71 | reason=A phone pairing that hangs for minutes is a bad first impression; not a loss. -->
+<!-- review #2 | bucket=Should | group=Cloud & phone | test=c | size=M+ | rank=74 | reason=A phone pairing that hangs for minutes is a bad first impression; not a loss. -->
 
 _Why it matters:_ On 2026-12-01 Ron's phone waited 7¾ minutes for the Complete Copy (start 17:35:59 UTC, "Got the
 library" 17:43:44), and an earlier start never finished — on the charger, screen dimmed and repeatedly woken, so the
@@ -375,7 +375,7 @@ our code gives up on a request (`relay-client.js` getDeviceState; its pieces don
 
 #### Import says what changed — and nothing asks when nothing changed
 <!-- id 20261204-1640; merged 20260904-0000b -->
-<!-- review #3 | bucket=Should | group=Notices & reports | test=c | size=M | rank=68 | waits=decide with #4 | reason=A window asking about books that aren't new teaches people to ignore it. -->
+<!-- review #3 | bucket=Should | group=Notices & reports | test=c | size=M | rank=71 | waits=decide with #4 | reason=A window asking about books that aren't new teaches people to ignore it. -->
 
 _Why it matters:_ Ron, 2026-12-04 (testing 7.34.0-alpha.1): a fetch that found nothing new still made the app ask
 "Your books from Amazon are ready", and the import (about 3 seconds) then said nothing was new. A question with no news
@@ -423,7 +423,7 @@ tasks: "Import summary: count every ownership change, by kind", "Keep the Import
 
 #### A fetch that found nothing sends a small note, not the whole library — and Data Status stays right
 <!-- id 20261204-1641 -->
-<!-- review #4 | bucket=After | group=Notices & reports | test=d | size=L | rank=78 | waits=design + UX review | reason=Changes the upload format and needs a UX review first; 'Stale' is annoying, not harmful. -->
+<!-- review #4 | bucket=After | group=Notices & reports | test=d | size=L | rank=90 | waits=design + UX review | reason=Changes the upload format and needs a UX review first; 'Stale' is annoying, not harmful. -->
 
 _Why it matters:_ Every fetch uploads, even one that found nothing — and the app then asks about books that aren't new
 (the task above). But each upload also tells the app "your library was checked today", which keeps Data Status
@@ -449,7 +449,7 @@ _Why it matters:_ Every fetch uploads, even one that found nothing — and the a
 
 #### Buttons in the same order everywhere: the way out first, the main action last
 <!-- id 20261204-1642 -->
-<!-- review #5 | bucket=After | group=Dialogs & buttons | test=d | size=M | rank=94 | reason=Consistency polish; the new windows already follow the rule. -->
+<!-- review #5 | bucket=Must | group=Dialogs & buttons | test=d | size=M | rank=47 | reason=Consistency polish; the new windows already follow the rule. -->
 
 _Why it matters:_ Ron, 2026-12-04: the new window said [Not now] [Import them] and the strip behind it the reverse. A
 quick look found the app does both — its yes/no boxes put the main button last, two strips and the first import's box
@@ -469,7 +469,7 @@ put it first — so the button you reach for moves from place to place.
 
 #### The bookmarklet's panels on Amazon's page: every way out, by the rules
 <!-- id 20261204-1745 -->
-<!-- review #6 | bucket=After | group=Dialogs & buttons | test=d | size=M | rank=95 | reason=Polish — unless the check finds a running fetch can't be stopped at all. -->
+<!-- review #6 | bucket=After | group=Dialogs & buttons | test=d | size=M | rank=103 | reason=Polish — unless the check finds a running fetch can't be stopped at all. -->
 
 _Why it matters:_ Ron, 2026-12-04: the fetcher's panel on Amazon's page has no ✕ — not while it runs, not after it
 finishes (only a Close button then). The bookmarklet's panels are separate code from the app's dialogs, and nothing had
@@ -560,7 +560,7 @@ Outside review 4, question 3.
 
 #### ReaderWrangler on a Mac: every shortcut answers to the Command key
 <!-- id 20261206-1403 -->
-<!-- review #9 | bucket=Should | group=Newcomer road | test=c | size=S | rank=63 | reason=A quarter of computers are Macs; the main shortcuts already work. -->
+<!-- review #9 | bucket=Should | group=Newcomer road | test=c | size=S | rank=66 | reason=A quarter of computers are Macs; the main shortcuts already work. -->
 
 _Why it matters:_ About a quarter of US computers are Macs, and ReaderWrangler has never been used on one (Ron has no
 Mac — outside review 4, question 8). The labels already show ⌘ on a Mac (7.33.1), and the main shortcuts already accept
@@ -580,7 +580,7 @@ Mac — outside review 4, question 8). The labels already show ⌘ on a Mac (7.3
 
 #### Time a real first fetch of the whole library, so the site's "in minutes" is true
 <!-- id 20261206-1413 -->
-<!-- review #10 | bucket=Must | group=Newcomer road | test=b | size=S | rank=53 | reason=The site says 'in minutes' — it has to be true. Yours to time. -->
+<!-- review #10 | bucket=Must | group=Newcomer road | test=b | size=S | rank=56 | reason=The site says 'in minutes' — it has to be true. Yours to time. -->
 
 _Why it matters:_ The landing page says "Ready in minutes", the guide says one to two minutes per 1,000 books, the
 fetch's own box says "a few minutes" — and nobody has timed a first fetch of a large library lately. A stranger who
@@ -599,7 +599,7 @@ waits twenty minutes after reading "minutes" stops trusting everything else. Out
 
 #### Every site page carries the same shared parts: footer, copyright, top bar, previews — written once
 <!-- id 20261206-1443 -->
-<!-- review #11 | bucket=Should | group=Site pages | test=b | size=M | rank=64 | reason=The trademark/copyright notice and the reset page's notice matter; the rest is polish. -->
+<!-- review #11 | bucket=Should | group=Site pages | test=b | size=M | rank=67 | reason=The trademark/copyright notice and the reset page's notice matter; the rest is polish. -->
 
 _Why it matters:_ Each site page's footer drops its own page, so the list changes shape from page to page (Ron,
 2026-12-06, testing 7.34.1) — the eye has to re-scan it. Home's footer alone has "Emergency Reset"; the Security page
@@ -659,7 +659,7 @@ Contact link went only into the three footers that existed.
 
 #### The Features page rebuilt around what ReaderWrangler does — Recent Features as short "go try this" lines
 <!-- id 20261206-1732 -->
-<!-- review #12 | bucket=Must | group=Site pages | test=c | size=L- | rank=50 | waits=screen capture pass (#69) | reason=A newcomer reads it — but its false claims are already gone; built late. -->
+<!-- review #12 | bucket=Must | group=Site pages | test=c | size=L- | rank=53 | waits=screen capture pass (#69) | reason=A newcomer reads it — but its false claims are already gone; built late. -->
 
 _Why it matters:_ Outside review 4: "The Features page is a release log" — about 1,500 words and not one picture; a
 third of it "Recent Features", sixteen paragraphs headed by version numbers in builders' words ("sealed packets",
@@ -1537,7 +1537,7 @@ files differently.
 
 ##### Decide whether the dev site moves too
 <!-- id 20261207-1151d -->
-<!-- review #133 | bucket=Should | group=Hosting & operations | test=- | size=S- | rank=56 | reason=A decision; leaving it is fine for launch. -->
+<!-- review #133 | bucket=Should | group=Hosting & operations | test=- | size=S- | rank=59 | reason=A decision; leaving it is fine for launch. -->
 
 _Why it matters:_ The dev site (`ron-l.github.io/readerwranglerdev`) is Ron's test bench. Moving it changes its address,
 which has costs.
@@ -1753,7 +1753,7 @@ launch.
 
 ##### Fetcher odds and ends (progress figure, frozen timer, request pacing)
 <!-- id 20260903-0000a -->
-<!-- review #29 | bucket=After | group=Fetcher | test=d | size=M | rank=83 | reason=Small fixes, none urgent. -->
+<!-- review #29 | bucket=After | group=Fetcher | test=d | size=M | rank=92 | reason=Small fixes, none urgent. -->
 
 _Why it matters:_ Small fetcher fixes that are each too minor to stand alone.
 
@@ -1819,7 +1819,7 @@ table.
 
 ##### The fetchers' own logging: levels and codes, a log on Amazon's site, problems shown in Diagnostics
 <!-- id 20261110-1043 -->
-<!-- review #30 | bucket=After | group=Fetcher | test=d | size=M | rank=84 | reason=Helps support; nothing breaks without it. -->
+<!-- review #30 | bucket=After | group=Fetcher | test=d | size=M | rank=93 | reason=Helps support; nothing breaks without it. -->
 
 _Why it matters:_ Since 7.26.0 every message in the app has a level, an area and a code, and lands in a kept log that
 the Diagnostics window shows. The fetchers and the bookmarklet menu still print plain console lines on Amazon's pages,
@@ -1844,7 +1844,7 @@ shipped; design of record docs/design/LOGGING.md §2b and §5 step 5.5)
 
 ##### Stop cleanly when Amazon asks for a human check mid-fetch
 <!-- id 20261014-1030au -->
-<!-- review #31 | bucket=Should | group=Fetcher | test=c | size=M | rank=69 | reason=A big first fetch may meet Amazon's human check; today it shows confusing errors. -->
+<!-- review #31 | bucket=Should | group=Fetcher | test=c | size=M | rank=72 | reason=A big first fetch may meet Amazon's human check; today it shows confusing errors. -->
 
 _Why it matters:_ Today it shows confusing errors instead of saying what to do.
 
@@ -1878,7 +1878,7 @@ _Why it matters:_ Today it shows confusing errors instead of saying what to do.
 
 ##### When Amazon stops a fetch: tell Ron, and show people it's a known problem
 <!-- id 20261120-1700 -->
-<!-- review #32 | bucket=Must | group=Fetcher | test=c | size=M | rank=52 | reason=If Amazon changes something at launch, everyone fails at once and you'd hear last. -->
+<!-- review #32 | bucket=Must | group=Fetcher | test=c | size=M | rank=55 | reason=If Amazon changes something at launch, everyone fails at once and you'd hear last. -->
 
 _Why it matters:_ If Amazon changes something or starts refusing the bookmarklet, every user hits it at once — and
 today Ron would hear only if someone writes in, while each person thinks it's their own fault (outside review 1,
@@ -1899,7 +1899,7 @@ Risk 8 and Question 4; Ron, 2026-11-20).
 
 ##### A fetch made with the demo filter on says so, and never marks books as gone
 <!-- id 20261014-1030be -->
-<!-- review #33 | bucket=Must | group=Fetcher | test=a | size=S | rank=48 | waits=before #69 | reason=Only bites with the demo filter on (recordings) — before the screen capture pass. -->
+<!-- review #33 | bucket=Must | group=Fetcher | test=a | size=S | rank=51 | waits=before #69 | reason=Only bites with the demo filter on (recordings) — before the screen capture pass. -->
 
 _Why it matters:_ A demo filter left on (it's used to record tutorials) makes a fetch send only a few dozen books.
 Since 7.19 a fetch missing books flags them "no longer in your Amazon library" — so a forgotten filter would flag
@@ -1931,7 +1931,7 @@ wrong.
 
 ##### Faster fetches that report exactly how your library compares with Amazon
 <!-- id 20260919-0000a; merged 20260903-0000 -->
-<!-- review #34 | bucket=After | group=Fetcher | test=d | size=L | rank=85 | reason=Faster and more exact, but today's works. -->
+<!-- review #34 | bucket=After | group=Fetcher | test=d | size=L | rank=94 | reason=Faster and more exact, but today's works. -->
 
 _Why it matters:_ Every fetch makes you wait about a minute before you can import, even to grab one new book — most of it a full-library scan that runs twice. And the fetch still can't honestly say "your library matches Amazon exactly", or list the differences.
 
@@ -1982,7 +1982,7 @@ same full-library pass gives both the speed and the report — one task, two bui
 
 ##### Fetcher: give the library filter one name, in one place
 <!-- id 20261014-1030u -->
-<!-- review #35 | bucket=After | group=Fetcher | test=d | size=S | rank=86 | reason=Code tidiness. -->
+<!-- review #35 | bucket=After | group=Fetcher | test=d | size=S | rank=95 | reason=Code tidiness. -->
 
 _Why it matters:_ An unexplained code string is repeated in four places; one named setting is safer to change.
 
@@ -2018,7 +2018,7 @@ _Why it matters:_ An unexplained code string is repeated in four places; one nam
 
 ##### Fetcher: refresh ratings with the price check (books you might buy)
 <!-- id 20261014-1030af -->
-<!-- review #36 | bucket=After | group=Fetcher | test=d | size=S | rank=87 | reason=Nice to have. -->
+<!-- review #36 | bucket=After | group=Fetcher | test=d | size=S | rank=96 | reason=Nice to have. -->
 
 _Why it matters:_ Ratings are frozen at a book's first fetch — fine for owned books, a little stale for buying
 decisions.
@@ -2038,7 +2038,7 @@ After launch → Prices; moved here as a small fetcher change to ride along with
 
 ##### Wishlist: record the real format when a book is added
 <!-- id 20261014-1030bf -->
-<!-- review #37 | bucket=After | group=Fetcher | test=d | size=S | rank=88 | reason=Nice to have. -->
+<!-- review #37 | bucket=After | group=Fetcher | test=d | size=S | rank=97 | reason=Nice to have. -->
 
 _Why it matters:_ Today the format is only known after the book's details are filled in.
 
@@ -2055,7 +2055,7 @@ _Why it matters:_ Today the format is only known after the book's details are fi
 
 ##### A long fetch resumes after an interruption (a first fetch, or a full refresh)
 <!-- id 20260821-0000 -->
-<!-- review #38 | bucket=Should | group=Fetcher | test=c | size=L | rank=70 | reason=A newcomer's first fetch that dies near the end starts over. -->
+<!-- review #38 | bucket=Should | group=Fetcher | test=c | size=L | rank=73 | reason=A newcomer's first fetch that dies near the end starts over. -->
 
 _Why it matters:_ A 3,000-book fetch that dies near the end starts over from scratch — a new user's first fetch, and
 now also every "Refresh all books from Amazon" run, the likeliest to trip Amazon's human check partway through.
@@ -2085,7 +2085,7 @@ now also every "Refresh all books from Amazon" run, the likeliest to trip Amazon
 
 ##### Refresh all books from Amazon — a choice in the fetcher, which the app can pre-select
 <!-- id 20261014-1030 -->
-<!-- review #39 | bucket=After | group=Fetcher | test=d | size=L | rank=89 | reason=For existing users with stale details. -->
+<!-- review #39 | bucket=After | group=Fetcher | test=d | size=L | rank=98 | reason=For existing users with stale details. -->
 
 _Why it matters:_ Fetches are incremental — they build on the books the Fetched Copy already holds, and only re-read
 deeper when the counts disagree with Amazon. So book details that went stale or wrong (a cover, rating, description,
@@ -2162,7 +2162,7 @@ doesn't reach that.
 
 #### Fetch should update books it already knows, not skip them
 <!-- id 20260904-0000a; merged 20261014-1030ac -->
-<!-- review #41 | bucket=After | group=Fetcher | test=d | size=M | rank=90 | reason=A wishlisted book's sample or loan doesn't show; nothing lost. -->
+<!-- review #41 | bucket=After | group=Fetcher | test=d | size=M | rank=99 | reason=A wishlisted book's sample or loan doesn't show; nothing lost. -->
 
 **Before launch (the launch gate, Ron 2026-11-19):** split out of "Honest ownership changes" — without it, a re-fetch leaves a book that changed kind (a sample you then bought, a loan returned) showing what's no longer true. The rest of that batch (the summaries) stays in High priority.
 
@@ -2216,7 +2216,7 @@ _The foundation — the summaries below depend on it._
 
 #### Lock the Cloud Sync Key in backups with an optional key password
 <!-- id 20261104-1024 -->
-<!-- review #45 | bucket=Should | group=Security | test=b | size=M | rank=57 | reason=A shared backup file gives control of your cloud library. -->
+<!-- review #45 | bucket=Should | group=Security | test=b | size=M | rank=60 | reason=A shared backup file gives control of your cloud library. -->
 
 **In the launch gate (Ron, 2026-11-19):** a backup shared before this ships stays unlocked forever — adding the lock later doesn't protect files already sent.
 
@@ -2671,7 +2671,7 @@ rebuilds this window around the one Cloud Sync Key anyway — design both togeth
 
 ##### Relay Setup: smoother sections and clearer Esc / Help behavior
 <!-- id 20260928-0000a -->
-<!-- review #50 | bucket=Should | group=Cloud Sync rename & setup | test=c | size=M | rank=59 | waits=with #47 | reason=Same window, same pass — cheap while it's open. -->
+<!-- review #50 | bucket=Should | group=Cloud Sync rename & setup | test=c | size=M | rank=62 | waits=with #47 | reason=Same window, same pass — cheap while it's open. -->
 
 _Why it matters:_ Its sections jump open so abruptly they look like new windows, and Esc behaves differently in a way you can't see.
 
@@ -2700,7 +2700,7 @@ task changes this window's name, wording and key display; one pass touches and r
 
 ##### Relay Setup: disconnect, or reset credentials
 <!-- id 20261014-1030am -->
-<!-- review #51 | bucket=Should | group=Cloud Sync rename & setup | test=d | size=M | rank=58 | waits=with #47 | reason=Same window, same pass. -->
+<!-- review #51 | bucket=Should | group=Cloud Sync rename & setup | test=d | size=M | rank=61 | waits=with #47 | reason=Same window, same pass. -->
 
 _Why it matters:_ A clean way to stop syncing, or to start over with new credentials.
 
@@ -2863,7 +2863,7 @@ Ron's word on the wording first.
 
 #### Landing page: "Open My Library" for returning users, and "Always free · No ads · No account needed" under the start button
 <!-- id 20261030-1036 -->
-<!-- review #57 | bucket=Should | group=Site pages | test=c | size=S | rank=65 | reason=The line under the button is settled; 'Open My Library' for returning users is what's left. -->
+<!-- review #57 | bucket=Should | group=Site pages | test=c | size=S | rank=68 | reason=The line under the button is settled; 'Open My Library' for returning users is what's left. -->
 
 _Why it matters:_ A returning user arriving at readerwrangler.com sees "Get Started — It's Free!", a sign-up-style
 button, and has to hunt for the way in (the top bar's "Launch ReaderWrangler" is easy to miss — Ron: "My attention is
@@ -3018,7 +3018,7 @@ report `.private/OUTSIDE-REVIEW-NEWCOMER-REPORT.md` §2.4)
 
 #### An accessibility page: what works, and how to tell us what doesn't
 <!-- id 20261120-1700a -->
-<!-- review #59 | bucket=Should | group=Site pages | test=b | size=S | rank=66 | reason=Expected of a public site; small. -->
+<!-- review #59 | bucket=Should | group=Site pages | test=b | size=S | rank=69 | reason=Expected of a public site; small. -->
 
 _Why it matters:_ Ron (2026-11-20): "Handicap access (and accessibility) get short shrift." Keyboard work is in
 progress (Polish, "Finish keyboard accessibility") but nothing tells a person what works or how to reach us when it
@@ -3106,7 +3106,7 @@ is served from our own site. Ron asked (2026-11-25) whether a rebuild fetches th
 
 #### Move to Cloudflare's $5/month plan around launch
 <!-- id 20260828-0000 -->
-<!-- review #61 | bucket=Must | group=Hosting & operations | test=- | size=S | rank=54 | waits=at launch | reason=The free plan supports only a handful of users — at launch. -->
+<!-- review #61 | bucket=Must | group=Hosting & operations | test=- | size=S | rank=57 | waits=at launch | reason=The free plan supports only a handful of users — at launch. -->
 
 _Ron's note (2026-12-07):_ Very last pre-launch thing unless something else drives this
 
@@ -3145,7 +3145,7 @@ month.
 
 #### Pay the readerwrangler.com domain 10 years ahead, before launch
 <!-- id 20261120-1700c -->
-<!-- review #62 | bucket=Must | group=Security | test=b | size=S | rank=55 | reason=Yours: one payment at Porkbun. The rest of the old accounts task is done. -->
+<!-- review #62 | bucket=Must | group=Security | test=b | size=S | rank=58 | reason=Yours: one payment at Porkbun. The rest of the old accounts task is done. -->
 
 _Ron's note (2026-12-07):_ Very last pre-launch thing unless something else drives this
 
@@ -3251,7 +3251,7 @@ _Why it matters:_ Some parts of the screen stay light in Dark mode, and one bar'
 
 ##### Site pages use the shared named colors, so all four themes work (the security page's high-contrast light first)
 <!-- id 20260909-0000 -->
-<!-- review #64 | bucket=Should | group=Site pages | test=c | size=M | rank=67 | waits=with #11 | reason=Same work as the shared site parts. -->
+<!-- review #64 | bucket=Should | group=Site pages | test=c | size=M | rank=70 | waits=with #11 | reason=Same work as the shared site parts. -->
 
 _Why it matters:_ The site pages are a reader's first look at RW. Today each one fixes its themes with its own override
 rules, so any color it misses stays wrong in some theme — and two pages have no themes at all.
@@ -3292,7 +3292,7 @@ the named colors are chosen. (7.33.1 fixed the two buttons that were blue on blu
 
 #### User Guide: rewrite it around Searches, Book Lists and Folders, as a page you can reach from Help
 <!-- id 20260910-0000c; merged 20261014-1030bd, 20261014-1030o, 20261014-1030bg -->
-<!-- review #65 | bucket=Must | group=Launch materials | test=c | size=L+ | rank=51 | waits=after the rename and screens settle | reason=The guide and the support assistant are how people get help. -->
+<!-- review #65 | bucket=Must | group=Launch materials | test=c | size=L+ | rank=54 | waits=after the rename and screens settle | reason=The guide and the support assistant are how people get help. -->
 
 _Why it matters:_ The guide never mentions Book Lists (checked 2026-10-22: 0 times in 455 lines), and no reader can
 find it — it's on the site only as GitHub's plain, unthemed, unlinked copy (`readerwrangler.com/USER-GUIDE.html`); the
@@ -3370,7 +3370,7 @@ assistant will read, so it has to be complete and stay current.
 
 ##### A glossary page on the site, built from GLOSSARY.md
 <!-- id 20261112-1430 -->
-<!-- review #66 | bucket=After | group=Launch materials | test=d | size=S | rank=77 | reason=Nice; the guide carries the words meanwhile. -->
+<!-- review #66 | bucket=After | group=Launch materials | test=d | size=S | rank=89 | reason=Nice; the guide carries the words meanwhile. -->
 
 **Part of the User Guide task (Ron, 2026-11-19):** small, and built from a file we already keep.
 
@@ -3387,7 +3387,7 @@ and a page kept by hand beside GLOSSARY.md would drift from it. One source, show
 
 #### A public demo library from Amazon's best-seller lists (nothing personal)
 <!-- id 20261104-1613 -->
-<!-- review #68 | bucket=Must | group=Launch materials | test=c | size=L | rank=47 | reason=The demo, the reel, the pictures and the phone demo all need it. -->
+<!-- review #68 | bucket=Must | group=Launch materials | test=c | size=L | rank=50 | reason=The demo, the reel, the pictures and the phone demo all need it. -->
 
 _Why it matters:_ The sizzle reel, the landing page's pictures and the User Guide's screenshots need believable books.
 Today's demo library is made from Ron's own purchases — public by his choice, but it shows what he owns. Best sellers
@@ -3473,7 +3473,7 @@ in):
 
 #### Screen capture pass: the sizzle reel, the landing page's before / after, README's old video
 <!-- id 20261014-1030bc; merged 20261014-1030al -->
-<!-- review #69 | bucket=Must | group=Launch materials | test=c | size=L+ | rank=49 | waits=#68 | reason=The landing pictures and the sizzle reel are a seller. -->
+<!-- review #69 | bucket=Must | group=Launch materials | test=c | size=L+ | rank=52 | waits=#68 | reason=The landing pictures and the sizzle reel are a seller. -->
 
 **The reel's draft lines about Amazon** (Ron, 2026-12-06, outside review 4 question 16): VIDEO-PRODUCTION-GUIDE.md's
 "Amazon shows them all. But it won't let you organize them" and "No folders. No tags. No way to organize." — rewrite
@@ -3573,7 +3573,7 @@ _Why it matters:_ The core data rules must be proven before strangers rely on th
 
 #### Honest ownership changes: buying, samples, loans
 <!-- id 20261014-1700 -->
-<!-- review #71 | bucket=After | group=Notices & reports | test=d | size=S | rank=79 | reason=Container for #72–#74. -->
+<!-- review #71 | bucket=After | group=Notices & reports | test=d | size=S | rank=85 | reason=Container for #72–#74. -->
 
 _Why it matters:_ When a book changes kind — bought, a sample, a loan, a book in the Trash — ReaderWrangler should notice, tell you, and never lose your settings.
 
@@ -3595,7 +3595,7 @@ _Why it matters:_ When a book changes kind — bought, a sample, a loan, a book 
 
 ##### Buying a book that's in the Trash should bring it back
 <!-- id 20261014-1030j -->
-<!-- review #72 | bucket=After | group=Notices & reports | test=d | size=S | rank=80 | reason=A just-bought book stays in the Trash; nothing lost. -->
+<!-- review #72 | bucket=After | group=Notices & reports | test=d | size=S | rank=86 | reason=A just-bought book stays in the Trash; nothing lost. -->
 
 _Why it matters:_ A book you just bought shouldn't stay hidden in the Trash.
 
@@ -3617,7 +3617,7 @@ _Why it matters:_ A book you just bought shouldn't stay hidden in the Trash.
 
 ##### Fetch summary should report books you bought
 <!-- id 20261014-1030t -->
-<!-- review #73 | bucket=After | group=Notices & reports | test=d | size=S | rank=81 | reason=Reporting only. -->
+<!-- review #73 | bucket=After | group=Notices & reports | test=d | size=S | rank=87 | reason=Reporting only. -->
 
 _Why it matters:_ After buying 4 wishlist books, the summary says "0 new" — the upgrades only show in the developer console.
 
@@ -3636,7 +3636,7 @@ report exactly how your library compares with Amazon" — same completion window
 
 #### Series positions: one Position dialog, and one book at several positions (omnibus)
 <!-- id 20260915-0000 -->
-<!-- review #75 | bucket=After | group=Organizing | test=d | size=M | rank=102 | reason=A feature. -->
+<!-- review #75 | bucket=After | group=Organizing | test=d | size=M | rank=80 | reason=A feature. -->
 
 _Why it matters:_ Three menu items do nearly the same job under different names (Ron couldn't find the one he needed), and a collection should appear at each place it belongs in its series.
 
@@ -3688,7 +3688,7 @@ _Why it matters:_ Three menu items do nearly the same job under different names 
 
 #### Rebuild the old-style message boxes as standard dialogs
 <!-- id 20261014-1030ak -->
-<!-- review #76 | bucket=After | group=Dialogs & buttons | test=d | size=L | rank=96 | reason=Groundwork for dragging and keyboard focus. -->
+<!-- review #76 | bucket=After | group=Dialogs & buttons | test=d | size=L | rank=104 | reason=Groundwork for dragging and keyboard focus. -->
 
 _Why it matters:_ "Drag any dialog out of the way" (next) must work for these boxes too — done after it, dragging gets
 built and maintained twice (Law 5); done first, once, for everything. And every dialog gets one look.
@@ -3715,7 +3715,7 @@ built and maintained twice (Law 5); done first, once, for everything. And every 
 
 #### Drag any dialog out of the way
 <!-- id 20260928-0000 -->
-<!-- review #77 | bucket=After | group=Dialogs & buttons | test=d | size=M | rank=97 | waits=#76 | reason=A feature. -->
+<!-- review #77 | bucket=After | group=Dialogs & buttons | test=d | size=M | rank=105 | waits=#76 | reason=A feature. -->
 
 _Why it matters:_ Dialogs sometimes cover what you need to see; dragging them aside is a habit from Quicken.
 
@@ -3754,7 +3754,7 @@ every dialog (2026-11-02).
 
 #### Drag a box to select covers
 <!-- id 20261014-1030q -->
-<!-- review #78 | bucket=After | group=Organizing | test=d | size=M | rank=103 | reason=A feature. -->
+<!-- review #78 | bucket=After | group=Organizing | test=d | size=M | rank=78 | reason=A feature. -->
 
 _Why it matters:_ Faster than clicking covers one by one.
 
@@ -3775,7 +3775,7 @@ _Why it matters:_ Faster than clicking covers one by one.
 
 #### Every edit rewrites the whole library in storage
 <!-- id 20261110-1734 -->
-<!-- review #79 | bucket=Should | group=Recovery & data safety | test=a | size=M | rank=60 | reason=Every edit rewrites all 3,270 books — slow, and a wider window for a bad write. -->
+<!-- review #79 | bucket=Should | group=Recovery & data safety | test=a | size=M | rank=63 | reason=Every edit rewrites all 3,270 books — slow, and a wider window for a bad write. -->
 
 **First, measure (the launch gate's review, 2026-11-19):** time one save with 10,000 books. If it takes more than about a second, this moves into the launch gate (a stranger's laptop would feel broken); if not, it stays here.
 
@@ -3803,7 +3803,7 @@ The right pane's search box: one shared matching rule (incl. ASIN), and searchin
 
 ##### Find a book by its ASIN in the search box
 <!-- id 20261012-0000 -->
-<!-- review #80 | bucket=After | group=Organizing | test=d | size=S | rank=104 | reason=A feature. -->
+<!-- review #80 | bucket=After | group=Organizing | test=d | size=S | rank=79 | reason=A feature. -->
 
 _Why it matters:_ Handy for checking whether one specific book is in your library.
 
@@ -3827,7 +3827,7 @@ _Why it matters:_ Handy for checking whether one specific book is in your librar
 
 ##### Search everywhere without leaving the current folder
 <!-- id 20260829-0000a; merged 20261014-1030an -->
-<!-- review #81 | bucket=After | group=Organizing | test=d | size=M | rank=105 | reason=A feature. -->
+<!-- review #81 | bucket=After | group=Organizing | test=d | size=M | rank=107 | reason=A feature. -->
 
 _Why it matters:_ Answers "is this book in my library?" without losing your place.
 
@@ -3862,7 +3862,7 @@ leaving your spot": "Today it takes All Books + a filter + finding your way back
 
 #### Phone: show which test build is running
 <!-- id 20260922-0000 -->
-<!-- review #82 | bucket=After | group=Cloud & phone | test=d | size=S | rank=91 | reason=For testing only. -->
+<!-- review #82 | bucket=After | group=Cloud & phone | test=d | size=S | rank=100 | reason=For testing only. -->
 
 _Why it matters:_ During testing you can't tell from the phone which build it's on.
 
@@ -3899,7 +3899,7 @@ keyboard part is item 4 of "Finish keyboard accessibility".
 
 ##### Book Lists and Searches: pin and sort them like Folders
 <!-- id 20260910-0000a; merged 20261014-1030b -->
-<!-- review #83 | bucket=After | group=Organizing | test=d | size=M | rank=106 | reason=A feature. -->
+<!-- review #83 | bucket=After | group=Organizing | test=d | size=M | rank=83 | reason=A feature. -->
 
 _Why it matters:_ A long Book Lists column is hard to search; Folders already have pins and a Name / Manual sort.
 
@@ -3930,7 +3930,7 @@ rows in the right pane — name, book count — sortable and reorderable, the wa
 
 ##### A type-to-filter box for the left pane
 <!-- id 20260910-0000 -->
-<!-- review #84 | bucket=After | group=Organizing | test=d | size=S | rank=107 | reason=A feature. -->
+<!-- review #84 | bucket=After | group=Organizing | test=d | size=S | rank=108 | reason=A feature. -->
 
 _Why it matters:_ With many folders, Book Lists and Searches, typing a few letters is the fastest way to find one.
 
@@ -3948,7 +3948,7 @@ _Why it matters:_ With many folders, Book Lists and Searches, typing a few lette
 
 ##### Jump-to-top / bottom buttons by the scrollbar, in both panes
 <!-- id 20261014-1030aa -->
-<!-- review #85 | bucket=After | group=Organizing | test=d | size=M | rank=108 | reason=A feature. -->
+<!-- review #85 | bucket=After | group=Organizing | test=d | size=M | rank=109 | reason=A feature. -->
 
 _Why it matters:_ They sit at the bottom left today, not where you'd look for them, and the right pane, the long
 list of books, has none.
@@ -3986,7 +3986,7 @@ Things that trip you up while working through the Inbox backlog.
 
 ##### Folder dragging: where you drop decides pinned, and the level
 <!-- id 20260803-0000 -->
-<!-- review #86 | bucket=After | group=Organizing | test=d | size=M | rank=109 | reason=Folders land in the wrong place — annoying, undoable. -->
+<!-- review #86 | bucket=After | group=Organizing | test=d | size=M | rank=88 | reason=Folders land in the wrong place — annoying, undoable. -->
 
 _Why it matters:_ Folders land somewhere other than where the guide line showed, and sorting reshuffles folders you arranged by hand.
 
@@ -4034,7 +4034,7 @@ _Why it matters:_ Folders land somewhere other than where the guide line showed,
 
 ##### Stray double spaces in author names create duplicate authors
 <!-- id 20261014-1030av -->
-<!-- review #87 | bucket=Should | group=Organizing | test=c | size=S | rank=74 | reason=Split authors spoil a newcomer's first Auto-Organize; tiny. -->
+<!-- review #87 | bucket=Should | group=Organizing | test=c | size=S | rank=77 | reason=Split authors spoil a newcomer's first Auto-Organize; tiny. -->
 
 _Why it matters:_ An author can split in two, making a series look incomplete.
 
@@ -4081,7 +4081,7 @@ before building; this task is the plan. One concern per alpha (Law 6), smallest 
 
 #### A saved setting that reads fine but holds nonsense inside — check each value, not just the note
 <!-- id 20261113-1120 -->
-<!-- review #89 | bucket=After | group=Recovery & data safety | test=d | size=S | rank=75 | reason=A damaged-but-readable setting; no known case. -->
+<!-- review #89 | bucket=After | group=Recovery & data safety | test=d | size=S | rank=81 | reason=A damaged-but-readable setting; no known case. -->
 
 _Why it matters:_ Since 7.29.1 every saved setting is read through `readSaved`, which checks the note's KIND (an object,
 a list) — not each value inside it. So a damaged note that still reads (a number where the search text belongs, column
@@ -4094,7 +4094,7 @@ warning. Function tests first (a planted wrong value per field).
 
 #### "N now owned" after an import: a Show them button, and each column reads its date from one place
 <!-- id 20261112-1926 -->
-<!-- review #90 | bucket=After | group=Notices & reports | test=d | size=S | rank=82 | reason=A convenience. -->
+<!-- review #90 | bucket=After | group=Notices & reports | test=d | size=S | rank=91 | reason=A convenience. -->
 
 _Why it matters:_ After buying wishlist or sample books, the import says "(4 now owned)" and offers to clear their price
 goals — but there's no way to SEE which four, to put them in a Book List (Ron, 2026-11-12: he had to look them up on
@@ -4118,7 +4118,7 @@ Amazon's site; "RW is not making this easier"). Law 20: hand them the action.
 
 #### Phone: Report a problem in the ⋮ menu, like the desktop's Help
 <!-- id 20261112-1756 -->
-<!-- review #91 | bucket=Should | group=Cloud & phone | test=d | size=S | rank=72 | reason=Phone readers can't find how to report a problem; tiny. -->
+<!-- review #91 | bucket=Should | group=Cloud & phone | test=d | size=S | rank=75 | reason=Phone readers can't find how to report a problem; tiny. -->
 
 _Why it matters:_ Since 7.29.0 the desktop has Help → Report a problem… (copy the diagnostics, then email us or report
 on GitHub); the phone's ⋮ menu has only Copy diagnostics, so a phone reader has to find our address on their own.
@@ -4129,7 +4129,7 @@ words and flow (the phone page already loads it). A screen test at phone size fi
 
 #### Buttons name their action: replace the remaining OK, Yes and No buttons
 <!-- id 20261112-1241 -->
-<!-- review #92 | bucket=After | group=Dialogs & buttons | test=d | size=M | rank=98 | reason=Law 21 polish. -->
+<!-- review #92 | bucket=After | group=Dialogs & buttons | test=d | size=M | rank=84 | reason=Law 21 polish. -->
 
 _Why it matters:_ "OK" under "Delete these 3 folders?" makes you read the question again to know what OK will do; a
 button that says **Delete** doesn't. Law 21 (Ron, 2026-11-12): a button names what it does — never OK, Yes or No;
@@ -4595,7 +4595,7 @@ your folders" (~12734); "Filter authors by name…" (~12064); and the planned fi
 
 #### Finish keyboard accessibility
 <!-- id 20261014-1030v -->
-<!-- review #104 | bucket=Should | group=Dialogs & buttons | test=b | size=M | rank=73 | waits=#76 | reason=Tab escaping a window is a defect (Rule 0); needs #76 first to be one change. -->
+<!-- review #104 | bucket=Should | group=Dialogs & buttons | test=b | size=M | rank=76 | waits=#76 | reason=Tab escaping a window is a defect (Rule 0); needs #76 first to be one change. -->
 
 _Why it matters:_ Everything should be usable without a mouse. Today Tab walks out of an open window into the library
 behind it, you can't see where the keyboard is, and right-click menus have no arrow keys.
@@ -4680,7 +4680,7 @@ Position dialog — see "Series positions…").
 
 ##### A new message glides in from the old one's spot instead of appearing where you clicked
 <!-- id 20261116-1234 -->
-<!-- review #107 | bucket=After | group=Dialogs & buttons | test=d | size=S | rank=99 | reason=Polish. -->
+<!-- review #107 | bucket=After | group=Dialogs & buttons | test=d | size=S | rank=106 | reason=Polish. -->
 
 _Why it matters:_ A message appears just above where you clicked — but if the last one is still showing or flying to
 the status bar, the same box is reused and slides there over a second (`transition: all 1.0s ease-in`), so the new
@@ -4736,7 +4736,7 @@ sales from Ron's WordPress articles in the Associates reports (today they're com
 
 ##### Tooltips where they help: icon-only, disabled, non-obvious, cut-off
 <!-- id 20261021-1608; merged 20261014-1030az -->
-<!-- review #111 | bucket=After | group=Dialogs & buttons | test=d | size=S | rank=100 | reason=Polish. -->
+<!-- review #111 | bucket=Must | group=Dialogs & buttons | test=d | size=S | rank=48 | reason=Polish. -->
 
 _Why it matters:_ A control that doesn't explain itself gets skipped or misused — but a tooltip on every control is
 noise that teaches people to ignore the ones that matter.
@@ -4761,7 +4761,7 @@ Everything else: no tooltip, deliberately.
 
 ##### Menus keep their items in place: disable, don't hide
 <!-- id 20261021-1131 -->
-<!-- review #112 | bucket=After | group=Dialogs & buttons | test=d | size=S | rank=101 | reason=Law 16 polish. -->
+<!-- review #112 | bucket=Must | group=Dialogs & buttons | test=d | size=S | rank=49 | reason=Law 16 polish. -->
 
 _Why it matters:_ People find menu items by position as much as by word — an item that appears and disappears shifts
 everything below it, and the click lands on the wrong thing (Ron, 2026-10-21: "menus that shift around [are]
@@ -4926,7 +4926,7 @@ time").
 
 ##### A missing book description: one quiet line, on the computer and the phone
 <!-- id 20261014-1030ap -->
-<!-- review #119 | bucket=After | group=Cloud & phone | test=d | size=S | rank=92 | reason=Polish. -->
+<!-- review #119 | bucket=After | group=Cloud & phone | test=d | size=S | rank=101 | reason=Polish. -->
 
 _Why it matters:_ So a missing description reads as known, not broken — and the phone says the same as the computer
 (Ron, 2026-10-15: "Phone should match").
@@ -4947,7 +4947,7 @@ _Why it matters:_ So a missing description reads as known, not broken — and th
 
 ##### The phone's cover copies: still worth it? And why wasn't the browser's own cache enough?
 <!-- id 20261110-1734a -->
-<!-- review #120 | bucket=After | group=Cloud & phone | test=d | size=S | rank=93 | reason=Phone speed; a question first. -->
+<!-- review #120 | bucket=After | group=Cloud & phone | test=d | size=S | rank=102 | reason=Phone speed; a question first. -->
 
 _Why it matters:_ The desktop dropped its cover copies in 7.27.0 (it hadn't drawn from them since 5.0.0, and reading
 them held every load back by seconds). The phone still reads every cover copy into memory at start — maybe the same
@@ -5075,7 +5075,7 @@ _Why it matters:_ Auto-Organize works on a folder, so right-clicking the folder 
 
 #### A refused Restore shows a false "Restore Warning" box a minute later
 <!-- id 20261118-1136 -->
-<!-- review #125 | bucket=Should | group=Recovery & data safety | test=b | size=S | rank=61 | reason=A false 'Restore Warning' box during a recovery. -->
+<!-- review #125 | bucket=Should | group=Recovery & data safety | test=b | size=S | rank=64 | reason=A false 'Restore Warning' box during a recovery. -->
 
 _Why it matters:_ After a backup the app refuses part-way through Restore (e.g. an old Collections file), a minute
 later a box says "Restore Warning — Library loaded but status check timed out. Please refresh the page." — untrue,
@@ -5092,7 +5092,7 @@ with the next sprint that touches app code, as a small extra task.
 
 #### Share Library: a copy of your library for a friend, without your Cloud Sync Key
 <!-- id 20261122-1440 -->
-<!-- review #126 | bucket=After | group=Security | test=d | size=M | rank=76 | reason=A feature; pairs with #45. -->
+<!-- review #126 | bucket=After | group=Security | test=d | size=M | rank=82 | reason=A feature; pairs with #45. -->
 
 **Stays in Polish; grouping for the order re-review** (Ron, 2026-11-26, outside review 2 item 6): a menu item right beside Save Backup; build it with "Lock
 the Cloud Sync Key in backups…" (same menu, same reason — sharing safely) and "One backup writer…" (same file builder).
@@ -5115,7 +5115,7 @@ swap libraries ("Books I Want To Borrow From Ron"); a rule people must remember 
 
 #### Deleted folders go to the Trash, like books
 <!-- id 20261125-1440 -->
-<!-- review #127 | bucket=Should | group=Recovery & data safety | test=a | size=M | rank=62 | reason=A deleted folder is gone after a reload — undo lives in memory. -->
+<!-- review #127 | bucket=Should | group=Recovery & data safety | test=a | size=M | rank=65 | reason=A deleted folder is gone after a reload — undo lives in memory. -->
 
 _Why it matters:_ A deleted folder is removed and its books go to its parent or the Inbox; only Undo brings it back, and
 undo lives in memory (50 steps), gone at the next reload. Books go to the Trash; folders don't. Outside review 3, item
