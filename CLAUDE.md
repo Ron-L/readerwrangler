@@ -107,7 +107,8 @@ The version guard enforces them (see the commit checks). **No version increment:
 - `git add` specific files only; `grep -rn "TODO" *.js *.html`.
 - Drop the pre-release suffix; update **APP_VERSION** and index.html **softwareVersion**.
 - **CHANGELOG.md** (Ron's word on the copy first), **README.md** + its mirror index.html "Recent Features" / "Coming
-  Soon", synced into features.html; "Coming Soon" re-aligned with the TODO's real priorities.
+  Soon", synced into features.html; "Coming Soon" re-aligned with the TODO's real priorities. **Every "planned" in the
+  User Guide still names a live TODO task — or goes** (what, never when; Ron, 2026-12-08).
 - **Sweep support-shaped material** into `docs/design/SUPPORT-KB.md` (facts/fixes) and `WORKFLOW-PATTERNS.md` (usage) —
   a comb: grep the KB for every term the release touched; bump its "up to date as of" stamp. **The same comb over the
   Security & Privacy page (`security.html`) and `docs/reference/SECURITY.md`** — every promise still true of the code

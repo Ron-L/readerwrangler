@@ -23,6 +23,9 @@ from rw import APP_TIMEOUT_MS, FIXTURE, LIMIT_MS, App   # noqa: E402
 ONE, TWO, THREE = "The Test Saga, Book One", "The Test Saga, Book Two", "The Test Saga, Book Three"
 ZERO = "The Test Saga: Between the Books"     # 2.5 in the fixture; Book 0 after SERIES-010
 TITLES = [ONE, TWO, THREE, ZERO]
+# The book window's position box, found by its label — not by its example text, which 7.34.3 changed ("e.g., 1, 1.5"
+# invited a list the box refuses) and which then made SERIES-010…014 lose the box (2026-12-08 release run).
+POSITION_BOX = "label:has-text('Position / Number') + input"
 
 # What the list shows: each row in order — a group header's words, or a book's title and its "#" cell.
 ROWS_JS = """() => {
@@ -93,7 +96,7 @@ with App() as app:
         open_book(ZERO)
         try:
             page.get_by_role("button", name="Edit book fields").click()
-            field = page.get_by_placeholder("e.g., 1, 1.5")
+            field = page.locator(POSITION_BOX)
             field.fill("0")
             page.get_by_role("button", name="✓ Save").click()
             field.wait_for(state="detached", timeout=LIMIT_MS)
@@ -108,7 +111,7 @@ with App() as app:
             check(page.get_by_text("Book 0: The Test Saga", exact=True).count() == 1,
                   "reopened, the dialog doesn't say 'Book 0: The Test Saga'")
             page.get_by_role("button", name="Edit book fields").click()
-            value = page.get_by_placeholder("e.g., 1, 1.5").input_value()
+            value = page.locator(POSITION_BOX).input_value()
             check(value == "0", f"reopened for editing, the position field holds {value!r}, not '0'")
             check(page.get_by_role("button", name="Remove from Series").count() == 1,
                   "with 0 in the field, 'Remove from Series' isn't offered (0 read as no position)")
@@ -154,7 +157,7 @@ with App() as app:
         open_book(ONE)
         try:
             page.get_by_role("button", name="Edit book fields").click()
-            check(page.get_by_placeholder("e.g., 1, 1.5").input_value() == "1", "setup: the field doesn't hold 1")
+            check(page.locator(POSITION_BOX).input_value() == "1", "setup: the field doesn't hold 1")
             page.get_by_role("button", name="✓ Save").click()
             page.get_by_role("button", name="Edit book fields").wait_for(timeout=LIMIT_MS)   # out of edit mode: the save ran
             # the save's book change and the dialog's exit render together; window.books follows in the effect after —
