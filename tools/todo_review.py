@@ -13,6 +13,7 @@ read it — so it is left alone):
   #n      the task's review number — stable; Ron refers to tasks by it
   bucket  Must (before launch) · Should (before launch, if it fits) · After (after launch) · Close (done or duplicate)
   group   the shared surface it belongs to          test   a loss · b false or unsafe · c newcomer road · d polish · - process
+  kind    Fix · Feature · Upkeep (optional)         (Ron, 2026-12-08: fixes and features told apart)
   size    S/M/L with + or − (honest guesses)        rank   its place in the review's order
   waits   what it waits on                          reason Claude's one-line reason for the bucket
 
@@ -22,11 +23,11 @@ has one, is a `**How, in plain words**` list in its body (the page prefers it to
 Usage:
   py tools/todo_review.py build OUT.html            the page (template: tools/todo_review_page.tmpl), from TODO.md
   py tools/todo_review.py apply STATE.json          the page's saved state (read back from its database) → TODO.md:
-                                                    buckets, order, notes, ticks (✅); the table of contents regenerated
+                                                    buckets, kinds, order, notes, ticks (✅); the table of contents
+                                                    regenerated
   py tools/todo_review.py seed FIELDS.json          one time: write the review line onto every task listed
   py tools/todo_review.py toc                       regenerate the table of contents only
 """
-import html
 import json
 import os
 import re
@@ -46,6 +47,9 @@ BUCKETS = ["Must", "Should", "After", "Close"]
 BLABEL = {"Must": "Before launch", "Should": "Before launch, if it fits", "After": "After launch",
           "Close": "Close (done or duplicate)"}
 TEST = {"a": "Loss", "b": "False or unsafe", "c": "Newcomer road", "d": "Polish", "-": "Process"}
+# What kind of work (Ron, 2026-12-08: "group the after launch as Feature Additions vs Fixes and prioritize the Fixes")
+KIND = {"Fix": "Fix — something wrong today", "Feature": "Feature — something new",
+        "Upkeep": "Upkeep — behind the scenes, nobody sees it"}
 GROUP_ORDER = ["Recovery & data safety", "Security", "Truth & words", "Hosting & operations", "Cloud Sync rename & setup",
                "Newcomer road", "Launch materials", "Site pages", "Notices & reports", "Fetcher", "Cloud & phone",
                "Dialogs & buttons", "Organizing", "Clean-up", "Process"]
@@ -61,7 +65,7 @@ def write(lines):
 
 
 def fmt_review(n, f):
-    keys = ["bucket", "group", "test", "size", "rank", "waits", "reason"]
+    keys = ["bucket", "group", "test", "kind", "size", "rank", "waits", "reason"]
     parts = [f"{k}={str(f[k]).replace('|', '/').replace('-->', '—>')}" for k in keys if f.get(k) not in (None, "")]
     return f"<!-- review #{n} | " + " | ".join(parts) + " -->"
 
@@ -195,7 +199,8 @@ def rows(lines):
                   "parent": par["title"] if par else "", "parent_n": (par.get("fields") or {}).get("n") if par and par["id"] else None,
                   "why": t["why"], "how": t["how"], "tech": t["tech"], "plain": t["plain"], "note": t["note"],
                   "bucket": f.get("bucket", "Must"), "group": f.get("group", "Process"), "test": f.get("test", "-"),
-                  "size": f.get("size", "M"), "rank": f.get("rank", 9999), "waits": f.get("waits", ""),
+                  "kind": f.get("kind", ""), "size": f.get("size", "M"), "rank": f.get("rank", 9999),
+                  "waits": f.get("waits", ""),
                   "reason": f.get("reason", "")})
     missing = [r["title"] for r in R if r["n"] is None]
     if missing:
@@ -206,7 +211,7 @@ def rows(lines):
 def build(out):
     R = rows(read())
     R.sort(key=lambda r: (r["rank"], r["n"]))
-    data = json.dumps({"rows": R, "groups": GROUP_ORDER, "buckets": BUCKETS, "blabel": BLABEL, "test": TEST,
+    data = json.dumps({"rows": R, "groups": GROUP_ORDER, "buckets": BUCKETS, "blabel": BLABEL, "test": TEST, "kind": KIND,
                        "built": date.today().isoformat()}, ensure_ascii=False).replace("<", "\\u003c")
     page = open(TEMPLATE, encoding="utf-8").read().replace("{{DATA}}", data)
     open(out, "w", encoding="utf-8").write(page)
@@ -218,10 +223,10 @@ def apply(state_path):
     s = s.get("data", s)
     lines = read()
     T = [t for t in tasks(lines) if t["id"] and t.get("review_line") is not None]
-    by_n = {t["fields"]["n"]: t for t in T}
     order = [int(n) for n in s.get("order", [])]
     rank = {n: i + 1 for i, n in enumerate(order)}
     bucket = {int(k): v for k, v in (s.get("bucket") or {}).items()}
+    kind = {int(k): v for k, v in (s.get("kind") or {}).items()}
     notes = {int(k): v for k, v in (s.get("note") or {}).items()}
     done = {int(k): v for k, v in (s.get("done") or {}).items()}
     changes = 0
@@ -231,6 +236,7 @@ def apply(state_path):
         f = dict(t["fields"])
         if n in rank: f["rank"] = rank[n]
         if n in bucket and bucket[n] in BUCKETS: f["bucket"] = bucket[n]
+        if n in kind and (kind[n] in KIND or kind[n] == ""): f["kind"] = kind[n]   # "" = not labelled (left out)
         new_line = fmt_review(n, f)
         if lines[t["review_line"]] != new_line:
             lines[t["review_line"]] = new_line; changes += 1
