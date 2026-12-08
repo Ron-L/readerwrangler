@@ -1717,6 +1717,13 @@ library. Found or confirmed by the cold review of this TODO (2026-11-19), every 
     may copy to your other devices along with your bookmarks — and inside your backup files."* (GLOSSARY first; Ron's
     word on the wording.)
 
+**Added 2026-12-08** (Ron + Claude, the TODO re-review — found reading "Series positions: one Position dialog…")
+19. **The Position box's hint invites a list it refuses** — "e.g., 1, 1.5" in Edit ▸ Position… (readerwrangler.js
+    ~13822 and ~13906) and in the book window's Position / Number (~14269); each box takes digits and one dot only, so
+    a typed comma silently doesn't appear. Say "e.g., 3 or 2.5" in all three. Until then `test_retired_claims.py` fails
+    on it (filed the moment it was found — the 2026-11-30 rule). The list form comes with the one Position dialog,
+    after launch.
+
 #### Fetcher work, in build order
 
 The fetchers (the bookmarklet's scripts on Amazon's pages) had about a dozen tasks spread over five

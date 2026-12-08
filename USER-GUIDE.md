@@ -411,6 +411,9 @@ A: The orphan scan (Phase 5 of the library fetcher) detects books that no longer
 **Q: Can a book be in multiple folders?**
 A: Yes. Use **Copy to** (right-click or Ctrl+C / Ctrl+V) to place a book in additional folders. The book appears in all of them. **Move to** (or Ctrl+X / Ctrl+V) relocates it.
 
+**Q: How do I file an omnibus or a short-story collection in its series?**
+A: A book has one position in its series. Give it the position of the first volume it holds, and list what's inside in its **Note**. For example, an omnibus of volumes 1 to 3 goes at 1, with "Volumes 1, 2 and 3" in its Note. A collection of stories set between two volumes can take a half number, such as 2.5, so it sorts between Book 2 and Book 3. To set them, open the book, click ✏️, and fill in **Position / Number** and **Note**. Numbers you type yourself stay the next time you update your library from Amazon.
+
 **Q: What happens if I delete a folder?**
 A: The folder is removed and its books move to the parent folder. Books are never lost when deleting folders.
 
