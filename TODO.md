@@ -193,7 +193,7 @@
     - [Books just bought weren't at the top of All Books sorted by Date Added — once, not reproduced](#books-just-bought-werent-at-the-top-of-all-books-sorted-by-date-added--once-not-reproduced)
     - [Resend's email limits](#resends-email-limits)
     - [If a volunteer ever tries ReaderWrangler while Ron watches](#if-a-volunteer-ever-tries-readerwrangler-while-ron-watches)
-    - [Two tool tests that failed once each under load: RUN-047 (a lock freed late) and COPY-002 (a file still open)](#two-tool-tests-that-failed-once-each-under-load-run-047-a-lock-freed-late-and-copy-002-a-file-still-open)
+    - [Tool tests that failed once each under load: RUN-047 (a lock freed late), COPY-002 (a file still open), MERGE-005](#tool-tests-that-failed-once-each-under-load-run-047-a-lock-freed-late-copy-002-a-file-still-open-merge-005)
   - [🧊 Someday](#someday)
     - [Formats other than Kindle: undo my Kindle-only preference](#formats-other-than-kindle-undo-my-kindle-only-preference)
     - [Find out whether reading progress can be fetched from Amazon](#find-out-whether-reading-progress-can-be-fetched-from-amazon)
@@ -6301,7 +6301,7 @@ turns up, this is how.
 3. **Watching rules:** say "use it as if I weren't here" at the start; never help unless they are truly stuck; note
    where they stop, what they say, what they click. Their own Kindle library and their own computer.
 
-### Two tool tests that failed once each under load: RUN-047 (a lock freed late) and COPY-002 (a file still open)
+### Tool tests that failed once each under load: RUN-047 (a lock freed late), COPY-002 (a file still open), MERGE-005
 <!-- id 20261206-1655 -->
 
 _Why it matters:_ The 7.34.2 release run failed twice on the same clean commit, each time in a different test of our own
@@ -6316,8 +6316,14 @@ tool tests are fragile under load.
    has a file open" in the test's temp folder — a file briefly held (a just-exiting git, or the virus scanner on a fresh
    temp file).
 
+3. **MERGE-005** (`test/test_merge_branches.py`) — "a tier run NOT PROVEN doesn't land": failed in 7.34.3's second
+   release run (2026-12-08) with "git rev-parse HEAD failed:" and no message; passed alone, and in that day's first run.
+   A third tool test, the same shape — git or a file in a fresh temp folder, busy for a moment under load.
+
 **If either fails again** (Ron, 2026-12-06 — filed, not fixed in 7.34.2): let each test wait briefly — a second or two,
 polling — for the lock to free or the file to close, instead of checking once. A test-only change, with Ron's OK.
+**2026-12-08:** three different tool tests in two releases — the pattern is real, not one bad test. Proposed: fix all
+three that way in the first release after the TODO review (Ron's word asked).
 
 ## 🧊 Someday
 
