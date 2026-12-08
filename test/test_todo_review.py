@@ -99,25 +99,27 @@ test("TODOREVIEW-001", "the page's data comes from TODO.md: order, fields, plain
 
 def apply_writes_back():
     st = os.path.join(tmp, "state.json")
-    json.dump({"data": {"order": [1, 2, 3], "bucket": {"1": "Must", "2": "Must", "3": "After"},
+    json.dump({"data": {"order": [1, 2, 3], "bucket": {"1": "Must", "2": "Must", "3": "After"}, "kind": {"3": "Fix", "2": "Bogus"},
                         "note": {"3": "Moved: polish can wait."}, "done": {"2": True}}}, open(st, "w", encoding="utf-8"))
     tr.apply(st)
     t = open(path, encoding="utf-8").read()
-    check("<!-- review #3 | bucket=After | group=Organizing | test=d | size=L+ | rank=3 | waits=#1 | reason=Loose. -->" in t,
-          "bucket and rank written into #3's review line")
+    check("<!-- review #3 | bucket=After | group=Organizing | test=d | kind=Fix | size=L+ | rank=3 | waits=#1 | reason=Loose. -->"
+          in t, "bucket, kind and rank written into #3's review line")
+    check("kind=Bogus" not in t, "a kind that isn't Fix, Feature or Upkeep is refused")
     check("_Ron's note (" in t and "):_ Moved: polish can wait." in t, "the note written under #3")
     check("##### ✅ First child" in t, "the ticked child got its ✅")
     ok, out = toc_ok()
     check(ok and "✅ First child" in t.split("<!-- /TOC -->")[0], f"the table of contents follows the ✅:\n{out}")
     R = {r["n"]: r for r in data()["rows"]}
-    check(R[3]["note"] == "Moved: polish can wait." and R[2]["done"] and R[3]["bucket"] == "After",
-          "a rebuild reads the applied note, tick and bucket back")
-    json.dump({"data": {"order": [1, 2, 3], "bucket": {}, "note": {"3": ""}, "done": {"2": False}}},
+    check(R[3]["note"] == "Moved: polish can wait." and R[2]["done"] and R[3]["bucket"] == "After" and R[3]["kind"] == "Fix",
+          "a rebuild reads the applied note, tick, bucket and kind back")
+    json.dump({"data": {"order": [1, 2, 3], "bucket": {}, "kind": {"3": ""}, "note": {"3": ""}, "done": {"2": False}}},
               open(st, "w", encoding="utf-8"))
     tr.apply(st)
     t = open(path, encoding="utf-8").read()
     check("Ron's note" not in t and "##### First child" in t, "an emptied note is removed; an untick removes the ✅")
-test("TODOREVIEW-002", "apply writes order, buckets, notes and ticks into TODO.md — and takes them back out", apply_writes_back)
+    check("kind=" not in t, "a cleared kind leaves the review line")
+test("TODOREVIEW-002", "apply writes order, buckets, kinds, notes and ticks into TODO.md — and takes them back out", apply_writes_back)
 
 
 def backlog_report_still_reads_it():

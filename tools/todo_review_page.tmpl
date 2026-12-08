@@ -129,7 +129,8 @@ details.fold p { margin-top: 4px; color: var(--muted); }
     <li>Read down the buckets; open “How” and “Why” where you need them. A task you agree with needs nothing.</li>
     <li>Reorder by dragging a card by its ⠿ handle, or with ▲ ▼. Move it to another bucket by dragging it there, or with its bucket menu. A card with a checklist moves as one. Fold a card to its title with ▾, or all of them with "Collapse all" at the left edge; this browser remembers which are folded.</li>
     <li>Type a note on any task (why you moved it, a question). Tick a checklist item when it's done.</li>
-    <li>Everything saves itself as you go. Tell me when to apply it: I write your order, buckets, notes and ticks into TODO.md, and the page starts fresh from there.</li>
+    <li>Each card's “Kind?” menu says what kind of work it is: Fix (something wrong today), Feature (something new) or Upkeep (behind the scenes). “Kinds” filters by it.</li>
+    <li>Everything saves itself as you go. Tell me when to apply it: I write your order, buckets, kinds, notes and ticks into TODO.md, and the page starts fresh from there.</li>
   </ol>
   <div class="legend">
     <span><b>The four tests:</b></span>
@@ -144,6 +145,7 @@ details.fold p { margin-top: 4px; color: var(--muted); }
   <span id="chips"></span>
   <details class="multi" id="m-group"><summary id="s-group">Groups: all</summary><div class="box" id="b-group"></div></details>
   <details class="multi" id="m-test"><summary id="s-test">Tests: all</summary><div class="box" id="b-test"></div></details>
+  <details class="multi" id="m-kind"><summary id="s-kind">Kinds: all</summary><div class="box" id="b-kind"></div></details>
   <span class="shown" id="shown" aria-live="polite"></span>
   <button class="reset" id="reset" type="button">Back to TODO.md</button>
   <span class="save" id="save" aria-live="polite">Loading your saved changes…</span>
@@ -169,12 +171,15 @@ details.fold p { margin-top: 4px; color: var(--muted); }
   var INCARD = {}; Object.keys(KIDS).forEach(function (p) { KIDS[p].forEach(function (k) { INCARD[k] = +p; }); });
 
   function fromSource() {
-    var s = { order: D.rows.map(function (r) { return r.n; }), bucket: {}, note: {}, done: {} };
-    D.rows.forEach(function (r) { s.bucket[r.n] = r.bucket; s.note[r.n] = r.note || ''; s.done[r.n] = !!r.done; });
+    var s = { order: D.rows.map(function (r) { return r.n; }), bucket: {}, kind: {}, note: {}, done: {} };
+    D.rows.forEach(function (r) { s.bucket[r.n] = r.bucket; s.kind[r.n] = r.kind || ''; s.note[r.n] = r.note || ''; s.done[r.n] = !!r.done; });
     return s;
   }
   var source = fromSource(), state = fromSource();
-  var filt = { on: { Must: true, Should: true, After: true, Close: true }, groups: {}, tests: {} };
+  var filt = { on: { Must: true, Should: true, After: true, Close: true }, groups: {}, tests: {}, kinds: {} };
+  var KLABEL = {}; Object.keys(D.kind).forEach(function (k) { filt.kinds[k] = true; KLABEL[k] = D.kind[k]; });
+  filt.kinds.none = true; KLABEL.none = 'Not labelled yet';
+  function kindOf(n) { return state.kind[n] || 'none'; }
   D.groups.forEach(function (g) { filt.groups[g] = true; });
   Object.keys(D.test).forEach(function (k) { filt.tests[k] = true; });
   var COLLAPSE_KEY = 'todo-review-collapsed', collapsed = {};
@@ -209,10 +214,11 @@ details.fold p { margin-top: 4px; color: var(--muted); }
   }
   multi('b-group', 's-group', filt.groups, {}, 'Groups');
   multi('b-test', 's-test', filt.tests, D.test, 'Tests');
+  multi('b-kind', 's-kind', filt.kinds, KLABEL, 'Kinds');
   document.addEventListener('click', function (e) {     // a click outside closes an open filter list
-    ['m-group', 'm-test'].forEach(function (id) { var d = document.getElementById(id); if (d.open && !d.contains(e.target)) d.open = false; });
+    ['m-group', 'm-test', 'm-kind'].forEach(function (id) { var d = document.getElementById(id); if (d.open && !d.contains(e.target)) d.open = false; });
   });
-  function matches(r) { return filt.groups[r.group] && filt.tests[r.test]; }
+  function matches(r) { return filt.groups[r.group] && filt.tests[r.test] && filt.kinds[kindOf(r.n)]; }
   function visible(r) {                                   // a card shows if it or any of its checklist items matches
     if (!filt.on[state.bucket[r.n]]) return false;
     if (matches(r)) return true;
@@ -312,6 +318,13 @@ details.fold p { margin-top: 4px; color: var(--muted); }
       sel.addEventListener('change', function () { moveTo(r.n, sel.value, null); });
       meta.appendChild(sel);
     }
+    var ks = el('select'); ks.setAttribute('aria-label', 'Kind of task ' + r.n); ks.id = 'kind-' + r.n;
+    [['', 'Kind?']].concat(Object.keys(D.kind).map(function (k) { return [k, k]; })).forEach(function (p) {
+      var o = el('option', null, p[1]); o.value = p[0]; if ((state.kind[r.n] || '') === p[0]) o.selected = true; ks.appendChild(o);
+    });
+    ks.title = state.kind[r.n] ? D.kind[state.kind[r.n]] : 'Fix, Feature or Upkeep';
+    ks.addEventListener('change', function () { state.kind[r.n] = ks.value; changed(); render(); var b = document.getElementById('kind-' + r.n); if (b) b.focus(); });
+    meta.appendChild(ks);
     if (r.waits) meta.appendChild(el('span', 'waits', 'waits: ' + r.waits));
     if (r.parent && !INCARD[r.n]) meta.appendChild(el('span', null, 'part of “' + r.parent + '”'));
     meta.appendChild(el('span', null, 'today: ' + r.section));
@@ -407,7 +420,7 @@ details.fold p { margin-top: 4px; color: var(--muted); }
   function flush() {
     if (writing) { pending = true; return; }
     writing = true;
-    doc.set({ order: state.order, bucket: state.bucket, note: state.note, done: state.done, built: D.built, savedAt: new Date().toISOString() })
+    doc.set({ order: state.order, bucket: state.bucket, kind: state.kind, note: state.note, done: state.done, built: D.built, savedAt: new Date().toISOString() })
       .then(function () { say('Saved — not yet in TODO.md'); })
       .catch(function (e) { say('Not saved — ' + ((e && e.code) || 'the database refused it') + '; your changes live only in this tab', true); })
       .then(function () { writing = false; if (pending) { pending = false; flush(); } });
@@ -424,6 +437,7 @@ details.fold p { margin-top: 4px; color: var(--muted); }
     var src = fromSource();
     order.forEach(function (n) {
       src.bucket[n] = D.buckets.indexOf(s.bucket[n]) >= 0 ? s.bucket[n] : src.bucket[n];
+      if (s.kind && typeof s.kind[n] === 'string' && (s.kind[n] === '' || D.kind[s.kind[n]])) src.kind[n] = s.kind[n];
       if (s.note && typeof s.note[n] === 'string') src.note[n] = s.note[n];
       if (s.done && typeof s.done[n] === 'boolean') src.done[n] = s.done[n];
     });
