@@ -8,7 +8,7 @@ and page implies a question; (2) **real usage** — the working-session transcri
 **any support-shaped answer lands here (facts/fixes) or in WORKFLOW-PATTERNS.md (usage
 patterns) in the same breath as answering.** The Release Checklist backstops it._
 
-_**Up to date as of 2026-12-04 (through release 7.34.2)** — all sections human-reviewed (§1–21) except 7.31.2's one
+_**Up to date as of 2026-12-08 (through release 7.34.3)** — all sections human-reviewed (§1–21) except 7.31.2's one
 added passage (§2, "Regenerating doesn't shut out the old key"), 7.31.4's one §19 row (a slow start when opened as
 a file) and 7.31.5's §17 passages (the phone's start). 7.31.3 combed (regenerating, "temporary copy", the bookmarklet's
 server): nothing to change. 7.31.4 combed (cloud storage, tracking, accounts, the trademark notice, opening the app as a
@@ -269,6 +269,14 @@ new series folder in the same order — Book 0 first, books with no number last,
 Amazon** keeps a 0 (it used to be dropped), and a number read from a book's title is kept up to 9999, for long series
 like Perry Rhodan (it stopped at 400). A book that lost its 0 in an earlier update shows no number — give it its number
 again in the book window.
+
+**An omnibus, or a collection of stories set between volumes?** (7.34.3; User Guide FAQ "How do I file an omnibus…")
+A book has one position in its series. Give an omnibus the number of the first volume it holds and list what's inside in
+its **Note**; a collection set between Book 2 and Book 3 can take 2.5. The **Position** boxes (Edit ▸ Position…, and the
+book window's Position / Number) take one number — a typed comma doesn't appear. Their example said "e.g., 1, 1.5"
+until 7.34.3, which looked like a list was allowed; it now says "e.g., 3 or 2.5". To number several books at once,
+one number each, select them and use Edit ▸ **Set numbers (13, 13.5, 14…)…** — the numbers go to the books in the order
+shown. One book at several positions isn't possible yet (TODO "Series positions: one Position dialog…", after launch).
 
 ## 5. Search box & filters
 
