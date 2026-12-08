@@ -484,7 +484,7 @@ ever checked them against the app's rules.
 
 #### An open tab learns that a new version of ReaderWrangler is out — and what's new in it
 <!-- id 20261125-1442 -->
-<!-- review #7 | bucket=Must | group=Notices & reports | test=b | size=M | rank=33 | reason=Your call on 12-05: first users keep tabs open; needed before any release that changes a saved shape. -->
+<!-- review #7 | bucket=Must | group=Notices & reports | test=b | size=M | rank=34 | reason=Your call on 12-05: first users keep tabs open; needed before any release that changes a saved shape. -->
 
 _Why it matters:_ Nothing notices a new version: an open tab keeps the old code and keeps writing the whole organization
 and the whole book store. The reviewer found nothing lost by that today, but any future change of a stored shape would
@@ -538,7 +538,7 @@ Ron deferring the words to it)
 
 #### A new library opens in Cover view
 <!-- id 20261206-1316 -->
-<!-- review #8 | bucket=Must | group=Newcomer road | test=c | size=S+ | rank=43 | waits=speed check at 3,000 | reason=Cheap, and the first screen after the first import is where newcomers drift away. -->
+<!-- review #8 | bucket=Must | group=Newcomer road | test=c | size=S+ | rank=44 | waits=speed check at 3,000 | reason=Cheap, and the first screen after the first import is where newcomers drift away. -->
 
 _Why it matters:_ The first screen after a first import should look like the person's own library — covers, as on
 Amazon's Your Books and in every picture on our site. Today a new library opens in the list: 3,000 rows that read like
@@ -579,7 +579,7 @@ Mac — outside review 4, question 8). The labels already show ⌘ on a Mac (7.3
 
 #### Time a real first fetch of the whole library, so the site's "in minutes" is true
 <!-- id 20261206-1413 -->
-<!-- review #10 | bucket=Must | group=Newcomer road | test=b | size=S | rank=48 | reason=The site says 'in minutes' — it has to be true. Yours to time. -->
+<!-- review #10 | bucket=Must | group=Newcomer road | test=b | size=S | rank=49 | reason=The site says 'in minutes' — it has to be true. Yours to time. -->
 
 _Why it matters:_ The landing page says "Ready in minutes", the guide says one to two minutes per 1,000 books, the
 fetch's own box says "a few minutes" — and nobody has timed a first fetch of a large library lately. A stranger who
@@ -739,7 +739,7 @@ is done once instead of twice.
 
 #### Keeping your library in the browser: the browser's promise, backups, Safari, the long absence
 <!-- id 20261207-1301 -->
-<!-- review #137 | bucket=Must | group=Recovery & data safety | test=a | size=S- | rank=15 | reason=The family of three — one goal: the browser and the long absence. -->
+<!-- review #137 | bucket=Must | group=Recovery & data safety | test=a | size=S- | rank=16 | reason=The family of three — one goal: the browser and the long absence. -->
 
 _Why it matters:_ A browser may clear a site's data to free space — most likely while ReaderWrangler is closed, with no
 way to warn anyone — and Safari deletes it after 7 days away. Nothing reminds anyone to back up today. One goal: keep the
@@ -754,7 +754,7 @@ Library in This Browser" is this family's words, written that day).
 
 ##### Know whether the browser will keep your library: a status light, what to do, and back up before you leave
 <!-- id 20261124-1330 -->
-<!-- review #14 | bucket=Must | group=Recovery & data safety | test=a | size=M | rank=18 | waits=#44 | reason=Revised today: ask the browser to keep the data, say so plainly in Data Status, disclose the long-absence limits; recovery after #44. -->
+<!-- review #14 | bucket=Must | group=Recovery & data safety | test=a | size=M | rank=19 | waits=#44 | reason=Revised today: ask the browser to keep the data, say so plainly in Data Status, disclose the long-absence limits; recovery after #44. -->
 
 _Why it matters:_ By default a browser may delete a site's data **without asking** when the disk runs low, or when all
 sites together pass what it will use (Chrome: 80% of the disk). It deletes the **least recently used site first, all
@@ -850,7 +850,7 @@ Item 3 (no blocking; the Save Backup reminder) stands. Size about M.
 
 ##### Remind me when my last backup is getting old
 <!-- id 20261104-1024a -->
-<!-- review #67 | bucket=Must | group=Recovery & data safety | test=a | size=S | rank=17 | reason=Nothing reminds anyone to back up; cheap. -->
+<!-- review #67 | bucket=Must | group=Recovery & data safety | test=a | size=S | rank=18 | reason=Nothing reminds anyone to back up; cheap. -->
 
 _Why it matters:_ The one real disaster is a lost or wiped PC with no recent backup — and nothing reminds you today
 (checked 2026-11-04). The cloud library isn't a full backup yet (see "Keep your tabs and browsers in step…").
@@ -863,7 +863,7 @@ _Why it matters:_ The one real disaster is a lost or wiped PC with no recent bac
 
 ##### Safari deletes a library after 7 days without a visit: warn, and help people restore
 <!-- id 20261120-1700b -->
-<!-- review #56 | bucket=Must | group=Recovery & data safety | test=a | size=M | rank=16 | reason=Safari deletes the whole library after 7 days away. -->
+<!-- review #56 | bucket=Must | group=Recovery & data safety | test=a | size=M | rank=17 | reason=Safari deletes the whole library after 7 days away. -->
 
 _Ron's note (2026-12-07):_ High priority since it makes it very dangerous in Safari
 
@@ -1023,7 +1023,7 @@ and "Warn when another browser has newer changes"; both earlier designs re-read 
 
 #### Book details window: one Save — nothing changes until you click it, and nothing is lost without asking
 <!-- id 20260910-0000b; merged 20261015-1644, 20261014-1030ba -->
-<!-- review #16 | bucket=Should | group=Recovery & data safety | test=a | size=M+ | rank=52 | reason=Typed changes are thrown away without a word — a small loss, not the library. -->
+<!-- review #16 | bucket=Must | group=Recovery & data safety | test=a | size=M+ | rank=15 | reason=Typed changes are thrown away without a word — a small loss, not the library. -->
 
 _Why it matters:_ Today some fields save instantly and others wait for Save; Save is enabled even when nothing changed;
 and every way out of edit mode throws your changes away without a word. One rule makes the window predictable, with
@@ -1316,7 +1316,7 @@ nothing on the computer reads it back; Import from Relay merges only the books t
 
 #### Words from outside never become code on Amazon's page: the fetchers' message boxes, and the key's shape
 <!-- id 20261125-1600 -->
-<!-- review #22 | bucket=Must | group=Security | test=b | size=M | rank=29 | reason=Outside words could become code on your signed-in Amazon page. -->
+<!-- review #22 | bucket=Must | group=Security | test=b | size=M | rank=30 | reason=Outside words could become code on your signed-in Amazon page. -->
 
 _Why it matters:_ The five fetchers run inside your signed-in Amazon page, where the bookmarklet also places your Cloud
 Sync Key. The app itself is React, which shows every string as text; the fetchers' message boxes build HTML by hand, so
@@ -1341,7 +1341,7 @@ there is.
 
 #### A Cloud Sync Key never changes hands without asking: the bookmarklet stays on Amazon, keys arrive only when you say so
 <!-- id 20261125-1620 -->
-<!-- review #23 | bucket=Must | group=Security | test=b | size=L | rank=31 | reason=Your key can change hands without asking. -->
+<!-- review #23 | bucket=Must | group=Security | test=b | size=L | rank=32 | reason=Your key can change hands without asking. -->
 
 _Why it matters:_ The Cloud Sync Key opens your cloud library — whoever has it can read and change your books and
 organization. Outside review 2, item 3 (all checked in our code 2026-11-25): (1) **taking yours** — the bookmarklet's
@@ -1441,7 +1441,7 @@ This failure has recurred often (48 drifted sentences; Law 5's history), so it p
 
 #### Move the site to Cloudflare's page hosting — before launch
 <!-- id 20261129-1125 -->
-<!-- review #26 | bucket=Must | group=Hosting & operations | test=b | size=M | rank=21 | reason=Decided today: move. The parent of six sub-tasks (#130-#135). -->
+<!-- review #26 | bucket=Must | group=Hosting & operations | test=b | size=M | rank=22 | reason=Decided today: move. The parent of six sub-tasks (#130-#135). -->
 
 _Why it matters:_ GitHub Pages can't send headers (outside review 2 item 18): no "always use the secure address", no
 "don't show this page inside another site" (a hostile site could frame ReaderWrangler and steer clicks onto Revoke,
@@ -1498,7 +1498,7 @@ known trick around such a guard, a "sandboxed" frame, also cuts the page off fro
 
 ##### Copy the domain's records to Cloudflare exactly, and check email both ways
 <!-- id 20261207-1151a -->
-<!-- review #130 | bucket=Must | group=Hosting & operations | test=b | size=S+ | rank=22 | waits=with #26 | reason=Email is the move's real risk; a careful hour. -->
+<!-- review #130 | bucket=Must | group=Hosting & operations | test=b | size=S+ | rank=23 | waits=with #26 | reason=Email is the move's real risk; a careful hour. -->
 
 _Why it matters:_ Email moves with the nameservers — the real risk of the move. A record copied wrong and the relay's
 nightly summaries, contact@ mail or Gmail's "Send mail as" stop, or fail DMARC into spam.
@@ -1511,7 +1511,7 @@ nightly summaries, contact@ mail or Gmail's "Send mail as" stop, or fail DMARC i
 
 ##### The 40 MB walk-through video: delete it, or move it to Cloudflare's file storage
 <!-- id 20261207-1151b -->
-<!-- review #131 | bucket=Must | group=Hosting & operations | test=- | size=S- | rank=23 | waits=before #26's switch | reason=Blocks the move; minutes. -->
+<!-- review #131 | bucket=Must | group=Hosting & operations | test=- | size=S- | rank=24 | waits=before #26's switch | reason=Blocks the move; minutes. -->
 
 _Why it matters:_ `images/walk-through.mp4` is 40 MB (checked 2026-12-07) — over Cloudflare's 25 MB limit per file, so
 the site can't be published with it. It is README's old walkthrough video, which "Screen capture pass…" (item 4) already
@@ -1523,7 +1523,7 @@ decided to remove — link and file.
 
 ##### Markdown files on Cloudflare: check how they're served; the build makes pages of them if needed
 <!-- id 20261207-1151c -->
-<!-- review #132 | bucket=Must | group=Hosting & operations | test=- | size=S | rank=24 | waits=with #26's test | reason=Found in the test step; small either way. -->
+<!-- review #132 | bucket=Must | group=Hosting & operations | test=- | size=S | rank=25 | waits=with #26's test | reason=Found in the test step; small either way. -->
 
 _Why it matters:_ GitHub serves `CHANGELOG.md` and `USER-GUIDE.md` as text (`text/markdown`, checked 2026-12-05), and
 pages read them: the Changelog page today, the planned guide page and the "What's new" window. Cloudflare may label `.md`
@@ -1536,7 +1536,7 @@ files differently.
 
 ##### Decide whether the dev site moves too
 <!-- id 20261207-1151d -->
-<!-- review #133 | bucket=Should | group=Hosting & operations | test=- | size=S- | rank=51 | reason=A decision; leaving it is fine for launch. -->
+<!-- review #133 | bucket=Should | group=Hosting & operations | test=- | size=S- | rank=52 | reason=A decision; leaving it is fine for launch. -->
 
 _Why it matters:_ The dev site (`ron-l.github.io/readerwranglerdev`) is Ron's test bench. Moving it changes its address,
 which has costs.
@@ -1549,7 +1549,7 @@ which has costs.
 
 ##### Releases publish to Cloudflare: the release steps and their checks
 <!-- id 20261207-1151e -->
-<!-- review #134 | bucket=Must | group=Hosting & operations | test=- | size=M | rank=25 | waits=with #26 | reason=The move isn't done until releases go there. -->
+<!-- review #134 | bucket=Must | group=Hosting & operations | test=- | size=M | rank=26 | waits=with #26 | reason=The move isn't done until releases go there. -->
 
 _Why it matters:_ Today "push to prod" means GitHub publishes the repository. After the move it means a Cloudflare
 deploy of only the site's files — so the release steps and the checks around them change.
@@ -1563,7 +1563,7 @@ deploy of only the site's files — so the release steps and the checks around t
 
 ##### Turn off GitHub's hosting about three days after the switch
 <!-- id 20261207-1151f -->
-<!-- review #135 | bucket=Must | group=Hosting & operations | test=- | size=S- | rank=26 | waits=3 days after #26's switch | reason=The move's last step. -->
+<!-- review #135 | bucket=Must | group=Hosting & operations | test=- | size=S- | rank=27 | waits=3 days after #26's switch | reason=The move's last step. -->
 
 _Why it matters:_ Two hosts serving one site invite drift — a fix published to one and not the other. Once every
 visitor reaches Cloudflare, GitHub's copy only causes confusion.
@@ -1576,7 +1576,7 @@ visitor reaches Cloudflare, GitHub's copy only causes confusion.
 
 #### What can reach production: a fresh review of Amazon-page changes, a daily foreign-push check, a production token kept off the PC
 <!-- id 20261126-1135 -->
-<!-- review #27 | bucket=Must | group=Security | test=b | size=L | rank=27 | reason=Nine files run in every user's signed-in Amazon page; who can change them must be guarded. -->
+<!-- review #27 | bucket=Must | group=Security | test=b | size=L | rank=28 | reason=Nine files run in every user's signed-in Amazon page; who can change them must be guarded. -->
 
 _Why it matters:_ Nine files run inside every user's signed-in Amazon page — the bookmarklet's menu
 (`bookmarklet-nav-hub.js`), the five fetchers, and three sync files (`relay-client.js`, `relay-crypto.js`,
@@ -1643,7 +1643,7 @@ code… I trust you" — the fresh reviewer replaces it).
 
 #### A one-day truth-and-safety release: small things that are false or unsafe today
 <!-- id 20261119-1548 -->
-<!-- review #28 | bucket=Must | group=Truth & words | test=b | size=M | rank=38 | reason=Small things that are false or unsafe today — by definition. -->
+<!-- review #28 | bucket=Must | group=Truth & words | test=b | size=M | rank=39 | reason=Small things that are false or unsafe today — by definition. -->
 
 _Why it matters:_ Each is small, and each is either untrue on the public site today or can quietly cost a person their
 library. Found or confirmed by the cold review of this TODO (2026-11-19), every one checked in the code that day.
@@ -1877,7 +1877,7 @@ _Why it matters:_ Today it shows confusing errors instead of saying what to do.
 
 ##### When Amazon stops a fetch: tell Ron, and show people it's a known problem
 <!-- id 20261120-1700 -->
-<!-- review #32 | bucket=Must | group=Fetcher | test=c | size=M | rank=47 | reason=If Amazon changes something at launch, everyone fails at once and you'd hear last. -->
+<!-- review #32 | bucket=Must | group=Fetcher | test=c | size=M | rank=48 | reason=If Amazon changes something at launch, everyone fails at once and you'd hear last. -->
 
 _Why it matters:_ If Amazon changes something or starts refusing the bookmarklet, every user hits it at once — and
 today Ron would hear only if someone writes in, while each person thinks it's their own fault (outside review 1,
@@ -2131,7 +2131,7 @@ the cloud library.)
 
 ##### A fetch from someone else's Amazon account stops before mixing two libraries
 <!-- id 20261103-1525 -->
-<!-- review #40 | bucket=Must | group=Fetcher | test=a | size=M | rank=19 | reason=Someone else's Amazon books can mix into your library on a shared computer. -->
+<!-- review #40 | bucket=Must | group=Fetcher | test=a | size=M | rank=20 | reason=Someone else's Amazon books can mix into your library on a shared computer. -->
 
 _Why it matters:_ Nothing checks whose Amazon account a fetch comes from. On a shared computer, someone signed in to
 *their* Amazon account who clicks *your* bookmarklet (it carries your Cloud Sync key) sends their books into your
@@ -2215,7 +2215,7 @@ _The foundation — the summaries below depend on it._
 
 #### Lock the Cloud Sync Key in backups with an optional key password
 <!-- id 20261104-1024 -->
-<!-- review #45 | bucket=Should | group=Security | test=b | size=M | rank=56 | reason=A shared backup file gives control of your cloud library. -->
+<!-- review #45 | bucket=Should | group=Security | test=b | size=M | rank=53 | reason=A shared backup file gives control of your cloud library. -->
 
 **In the launch gate (Ron, 2026-11-19):** a backup shared before this ships stays unlocked forever — adding the lock later doesn't protect files already sent.
 
@@ -2257,7 +2257,7 @@ member forwarding a file is far likelier than any attacker.
 
 #### Relay worker: one release of changes (backup alerter, clearer daily email, strict ID check)
 <!-- id 20261024-1045 -->
-<!-- review #46 | bucket=Must | group=Hosting & operations | test=b | size=L+ | rank=30 | reason=Closes real gaps today (an ID form that opens an empty mailbox); one worker release with your yes. -->
+<!-- review #46 | bucket=Must | group=Hosting & operations | test=b | size=L+ | rank=31 | reason=Closes real gaps today (an ID form that opens an empty mailbox); one worker release with your yes. -->
 
 **Before launch (the launch gate, 2026-11-19): items 3, 4 and 8 below** — 3, the strict ID check (an ID in the wrong
 form silently opens a separate, empty cloud library); 4, the nightly email names cloud libraries by 6 characters, not 4 (with
@@ -2527,7 +2527,7 @@ the big targets are locked down, people with ready-made attack scripts go after 
 
 #### Cloud Sync: rename Relay, show one Cloud Sync Key, and 'make a new key' retires the old one
 <!-- id 20260828-0000a -->
-<!-- review #47 | bucket=Must | group=Cloud Sync rename & setup | test=c | size=L+ | rank=34 | reason=Engineering words on every newcomer's first screen; old keys aren't retired. -->
+<!-- review #47 | bucket=Must | group=Cloud Sync rename & setup | test=c | size=L+ | rank=35 | reason=Engineering words on every newcomer's first screen; old keys aren't retired. -->
 
 **Viewing your key — grouped with it** (Ron, 2026-11-26, outside review 2 item 6): show the current key in **Relay Setup → Credentials → Enter
 Credentials Manually** (where people look — today it's visible only, by accident, in the phone-pairing section's "Or
@@ -2620,7 +2620,7 @@ reopens a name, never a new argument.
 
 ##### An anti-glossary: the words we don't show people, kept in a list and enforced at every commit
 <!-- id 20261112-1431 -->
-<!-- review #48 | bucket=Must | group=Cloud Sync rename & setup | test=b | size=M | rank=35 | waits=with #47 | reason=Keeps retired words from creeping back — built with the rename. -->
+<!-- review #48 | bucket=Must | group=Cloud Sync rename & setup | test=b | size=M | rank=36 | waits=with #47 | reason=Keeps retired words from creeping back — built with the rename. -->
 
 **Part of the Cloud Sync rename (Ron, 2026-11-19):** built before the rest of it — the rename sweeps this list's Retiring words to zero, then flips them to Banned (the rename's item 2).
 
@@ -2645,7 +2645,7 @@ visible list that a commit check reads does, and adding a word to it takes secon
 
 ##### The Welcome screen and the setup window, redesigned in the rename's one pass (outside review 4, item 7)
 <!-- id 20261202-1540 -->
-<!-- review #49 | bucket=Must | group=Cloud Sync rename & setup | test=c | size=L | rank=37 | waits=with #47 | reason=The review's stage where newcomers stall most. -->
+<!-- review #49 | bucket=Must | group=Cloud Sync rename & setup | test=c | size=L | rank=38 | waits=with #47 | reason=The review's stage where newcomers stall most. -->
 
 _Why it matters:_ The newcomer report's stage 2 (`.private/OUTSIDE-REVIEW-NEWCOMER-REPORT.md` §2.2, the "cheapest
 changes" list): thirteen lines to read on the Welcome screen, the one thing to click is the faintest, rows that close
@@ -2670,7 +2670,7 @@ rebuilds this window around the one Cloud Sync Key anyway — design both togeth
 
 ##### Relay Setup: smoother sections and clearer Esc / Help behavior
 <!-- id 20260928-0000a -->
-<!-- review #50 | bucket=Should | group=Cloud Sync rename & setup | test=c | size=M | rank=57 | waits=with #47 | reason=Same window, same pass — cheap while it's open. -->
+<!-- review #50 | bucket=Should | group=Cloud Sync rename & setup | test=c | size=M | rank=55 | waits=with #47 | reason=Same window, same pass — cheap while it's open. -->
 
 _Why it matters:_ Its sections jump open so abruptly they look like new windows, and Esc behaves differently in a way you can't see.
 
@@ -2699,7 +2699,7 @@ task changes this window's name, wording and key display; one pass touches and r
 
 ##### Relay Setup: disconnect, or reset credentials
 <!-- id 20261014-1030am -->
-<!-- review #51 | bucket=Should | group=Cloud Sync rename & setup | test=d | size=M | rank=58 | waits=with #47 | reason=Same window, same pass. -->
+<!-- review #51 | bucket=Should | group=Cloud Sync rename & setup | test=d | size=M | rank=54 | waits=with #47 | reason=Same window, same pass. -->
 
 _Why it matters:_ A clean way to stop syncing, or to start over with new credentials.
 
@@ -2724,7 +2724,7 @@ _Why it matters:_ A clean way to stop syncing, or to start over with new credent
 
 ##### Enter credentials manually: accept only the app's shape of passphrase, and the Channel ID in lower case
 <!-- id 20261129-1045 -->
-<!-- review #24 | bucket=Must | group=Security | test=b | size=S | rank=36 | waits=with the rename (#47) | reason=A typed weak passphrase is guessable; tiny fix. -->
+<!-- review #24 | bucket=Must | group=Security | test=b | size=S | rank=37 | waits=with the rename (#47) | reason=A typed weak passphrase is guessable; tiny fix. -->
 
 _Why it matters:_ "Enter credentials manually" (Relay Setup, and the phone) accepts any text as the passphrase — even
 `dog` — and a short typed passphrase is the one case where guessing it becomes possible (outside review 2 item 17).
@@ -2744,7 +2744,7 @@ upper-case ID silently opens a different, empty cloud library.
 
 #### Reset App: one honest message in all four places (what's cleared, what's kept, how to come back)
 <!-- id 20261030-1039 -->
-<!-- review #52 | bucket=Must | group=Recovery & data safety | test=b | size=M | rank=41 | reason=Reset messages point at things that don't exist and miss the main way back. -->
+<!-- review #52 | bucket=Must | group=Recovery & data safety | test=b | size=M | rank=42 | reason=Reset messages point at things that don't exist and miss the main way back. -->
 
 **Built together with "What a reset clears: four resets, four different lists"** (just below — the same four places,
 Ron 2026-11-19): what each reset clears, and what it says it clears, become one.
@@ -2792,7 +2792,7 @@ Someone resetting is often already having a bad day (Ron, 2026-10-30, noticed th
 
 ##### What a reset clears: four resets, four different lists
 <!-- id 20261106-1715 -->
-<!-- review #53 | bucket=Must | group=Recovery & data safety | test=a | size=M | rank=42 | waits=with #52 | reason=Four resets clear four different lists. -->
+<!-- review #53 | bucket=Must | group=Recovery & data safety | test=a | size=M | rank=43 | waits=with #52 | reason=Four resets clear four different lists. -->
 
 _Why it matters:_ "Reset" should mean the same thing everywhere. The app has four resets and each clears its own hand-kept
 list of saved settings — so an Emergency Reset can leave things a Reset App clears, and old Book Lists may come back
@@ -2826,7 +2826,7 @@ task's storage-comparison test.
 
 #### Say plainly what ReaderWrangler works with: US Amazon, Kindle, English, Chrome
 <!-- id 20261018-1422b -->
-<!-- review #55 | bucket=Must | group=Truth & words | test=b | size=S | rank=39 | reason=Unstated assumptions (US, Kindle, English, Chrome) — people find out by failing. -->
+<!-- review #55 | bucket=Must | group=Truth & words | test=b | size=S | rank=40 | reason=Unstated assumptions (US, Kindle, English, Chrome) — people find out by failing. -->
 
 _Why it matters:_ Assumptions baked into the product are nowhere stated — a UK reader, or someone expecting paperbacks, finds out only by failing.
 
@@ -2897,7 +2897,7 @@ drawn to the center"). And what makes RW different — always free, no ads, no a
 
 #### The Security & Privacy page made specific, and a terms page: what we send where, what we promise
 <!-- id 20261119-1548a -->
-<!-- review #58 | bucket=Must | group=Truth & words | test=b | size=L | rank=40 | reason=What leaves people's computers must be said plainly before strangers come. -->
+<!-- review #58 | bucket=Must | group=Truth & words | test=b | size=L | rank=41 | reason=What leaves people's computers must be said plainly before strangers come. -->
 
 _Why it matters:_ People's libraries are personal. Before launch the site must say plainly what leaves their computer:
 today the security page discloses the visit counter (GoatCounter) but nothing says the app loads its fonts from Google
@@ -3029,7 +3029,7 @@ GitHub**. Linked from the site's footer beside Security & Privacy. Ron's word on
 
 #### Outside code libraries: exact versions, integrity checks, and a policy that keeps the page from sending your key anywhere
 <!-- id 20261014-1030ai -->
-<!-- review #60 | bucket=Must | group=Security | test=b | size=M+ | rank=28 | reason=Every outside script runs where your key lives. -->
+<!-- review #60 | bucket=Must | group=Security | test=b | size=M+ | rank=29 | reason=Every outside script runs where your key lives. -->
 
 _Why it matters:_ Every outside script runs inside the page that holds your Cloud Sync Key — the key that, since
 7.25.0, protects your cloud library. An unannounced update could break the app overnight; a tampered or malicious copy
@@ -3105,7 +3105,7 @@ is served from our own site. Ron asked (2026-11-25) whether a rebuild fetches th
 
 #### Move to Cloudflare's $5/month plan around launch
 <!-- id 20260828-0000 -->
-<!-- review #61 | bucket=Must | group=Hosting & operations | test=- | size=S | rank=49 | waits=at launch | reason=The free plan supports only a handful of users — at launch. -->
+<!-- review #61 | bucket=Must | group=Hosting & operations | test=- | size=S | rank=50 | waits=at launch | reason=The free plan supports only a handful of users — at launch. -->
 
 _Ron's note (2026-12-07):_ Very last pre-launch thing unless something else drives this
 
@@ -3144,7 +3144,7 @@ month.
 
 #### Pay the readerwrangler.com domain 10 years ahead, before launch
 <!-- id 20261120-1700c -->
-<!-- review #62 | bucket=Must | group=Security | test=b | size=S | rank=50 | reason=Yours: one payment at Porkbun. The rest of the old accounts task is done. -->
+<!-- review #62 | bucket=Must | group=Security | test=b | size=S | rank=51 | reason=Yours: one payment at Porkbun. The rest of the old accounts task is done. -->
 
 _Ron's note (2026-12-07):_ Very last pre-launch thing unless something else drives this
 
@@ -3268,7 +3268,7 @@ the named colors are chosen. (7.33.1 fixed the two buttons that were blue on blu
 
 #### User Guide: rewrite it around Searches, Book Lists and Folders, as a page you can reach from Help
 <!-- id 20260910-0000c; merged 20261014-1030bd, 20261014-1030o, 20261014-1030bg -->
-<!-- review #65 | bucket=Must | group=Launch materials | test=c | size=L+ | rank=46 | waits=after the rename and screens settle | reason=The guide and the support assistant are how people get help. -->
+<!-- review #65 | bucket=Must | group=Launch materials | test=c | size=L+ | rank=47 | waits=after the rename and screens settle | reason=The guide and the support assistant are how people get help. -->
 
 _Why it matters:_ The guide never mentions Book Lists (checked 2026-10-22: 0 times in 455 lines), and no reader can
 find it — it's on the site only as GitHub's plain, unthemed, unlinked copy (`readerwrangler.com/USER-GUIDE.html`); the
@@ -3363,7 +3363,7 @@ and a page kept by hand beside GLOSSARY.md would drift from it. One source, show
 
 #### A public demo library from Amazon's best-seller lists (nothing personal)
 <!-- id 20261104-1613 -->
-<!-- review #68 | bucket=Must | group=Launch materials | test=c | size=L | rank=44 | reason=The demo, the reel, the pictures and the phone demo all need it. -->
+<!-- review #68 | bucket=Must | group=Launch materials | test=c | size=L | rank=45 | reason=The demo, the reel, the pictures and the phone demo all need it. -->
 
 _Why it matters:_ The sizzle reel, the landing page's pictures and the User Guide's screenshots need believable books.
 Today's demo library is made from Ron's own purchases — public by his choice, but it shows what he owns. Best sellers
@@ -3449,7 +3449,7 @@ in):
 
 #### Screen capture pass: the sizzle reel, the landing page's before / after, README's old video
 <!-- id 20261014-1030bc; merged 20261014-1030al -->
-<!-- review #69 | bucket=Must | group=Launch materials | test=c | size=L+ | rank=45 | waits=#68 | reason=The landing pictures and the sizzle reel are a seller. -->
+<!-- review #69 | bucket=Must | group=Launch materials | test=c | size=L+ | rank=46 | waits=#68 | reason=The landing pictures and the sizzle reel are a seller. -->
 
 **The reel's draft lines about Amazon** (Ron, 2026-12-06, outside review 4 question 16): VIDEO-PRODUCTION-GUIDE.md's
 "Amazon shows them all. But it won't let you organize them" and "No folders. No tags. No way to organize." — rewrite
@@ -3512,7 +3512,7 @@ line — browser-side rendering reports usage); Earshot only after vetting and p
 
 #### All the pre-launch data tests pass
 <!-- id 20260904-0000 -->
-<!-- review #70 | bucket=Must | group=Recovery & data safety | test=a | size=M | rank=20 | reason=The core data rules must be proven before strangers rely on them. -->
+<!-- review #70 | bucket=Must | group=Recovery & data safety | test=a | size=M | rank=21 | reason=The core data rules must be proven before strangers rely on them. -->
 
 _Why it matters:_ The core data rules must be proven before strangers rely on them.
 
@@ -3751,7 +3751,7 @@ _Why it matters:_ Faster than clicking covers one by one.
 
 #### Every edit rewrites the whole library in storage
 <!-- id 20261110-1734 -->
-<!-- review #79 | bucket=Should | group=Recovery & data safety | test=a | size=M | rank=53 | reason=Every edit rewrites all 3,270 books — slow, and a wider window for a bad write. -->
+<!-- review #79 | bucket=Should | group=Recovery & data safety | test=a | size=M | rank=56 | reason=Every edit rewrites all 3,270 books — slow, and a wider window for a bad write. -->
 
 **First, measure (the launch gate's review, 2026-11-19):** time one save with 10,000 books. If it takes more than about a second, this moves into the launch gate (a stranger's laptop would feel broken); if not, it stays here.
 
@@ -5051,7 +5051,7 @@ _Why it matters:_ Auto-Organize works on a folder, so right-clicking the folder 
 
 #### A refused Restore shows a false "Restore Warning" box a minute later
 <!-- id 20261118-1136 -->
-<!-- review #125 | bucket=Should | group=Recovery & data safety | test=b | size=S | rank=54 | reason=A false 'Restore Warning' box during a recovery. -->
+<!-- review #125 | bucket=Should | group=Recovery & data safety | test=b | size=S | rank=57 | reason=A false 'Restore Warning' box during a recovery. -->
 
 _Why it matters:_ After a backup the app refuses part-way through Restore (e.g. an old Collections file), a minute
 later a box says "Restore Warning — Library loaded but status check timed out. Please refresh the page." — untrue,
@@ -5091,7 +5091,7 @@ swap libraries ("Books I Want To Borrow From Ron"); a rule people must remember 
 
 #### Deleted folders go to the Trash, like books
 <!-- id 20261125-1440 -->
-<!-- review #127 | bucket=Should | group=Recovery & data safety | test=a | size=M | rank=55 | reason=A deleted folder is gone after a reload — undo lives in memory. -->
+<!-- review #127 | bucket=Should | group=Recovery & data safety | test=a | size=M | rank=58 | reason=A deleted folder is gone after a reload — undo lives in memory. -->
 
 _Why it matters:_ A deleted folder is removed and its books go to its parent or the Inbox; only Undo brings it back, and
 undo lives in memory (50 steps), gone at the next reload. Books go to the Trash; folders don't. Outside review 3, item
@@ -5118,7 +5118,7 @@ the reviewer's finding, read in code, not run: `readerwrangler.js` ~6049-6053, ~
 
 #### Phone: remove "Save Credentials to File"
 <!-- id 20261126-1050 -->
-<!-- review #129 | bucket=Must | group=Security | test=b | size=S | rank=32 | reason=Writes your key as a plain file into the phone's Downloads; tiny removal. -->
+<!-- review #129 | bucket=Must | group=Security | test=b | size=S | rank=33 | reason=Writes your key as a plain file into the phone's Downloads; tiny removal. -->
 
 _Why it matters:_ The compact view's button writes your Cloud Sync Key as a plain file into the phone's Downloads
 (`mobile.js` ~1006-1020), which cloud backup apps often copy. It's no longer needed: the computer's QR code re-pairs the
