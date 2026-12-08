@@ -276,7 +276,9 @@ its **Note**; a collection set between Book 2 and Book 3 can take 2.5. The **Pos
 book window's Position / Number) take one number — a typed comma doesn't appear. Their example said "e.g., 1, 1.5"
 until 7.34.3, which looked like a list was allowed; it now says "e.g., 3 or 2.5". To number several books at once,
 one number each, select them and use Edit ▸ **Set numbers (13, 13.5, 14…)…** — the numbers go to the books in the order
-shown. One book at several positions isn't possible yet (TODO "Series positions: one Position dialog…", after launch).
+shown. One book at several positions isn't possible yet — the FAQ says it's planned, with no date (TODO "Series
+positions: one Position dialog…", after launch) — and suggests a tag such as **Omnibus**, so those books are easy to find
+again when it arrives.
 
 ## 5. Search box & filters
 

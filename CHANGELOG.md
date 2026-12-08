@@ -10,7 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - **The Position box's example now shows one number: "e.g., 3 or 2.5".** It used to show two numbers with a comma,
   which looked like you could type a list there. The box takes one number per book. (Edit ▸ Position…, and Position /
-  Number in a book's window.)
+  Number in a book's window.) Why now: the old example was written ahead of a planned feature — one book at several
+  positions in its series, for an omnibus or a story collection. That feature isn't built and is no longer planned
+  soon, so the example promised something the box can't do. Until it comes, the User Guide's questions explain how to
+  file such a book today.
 
 ### Added
 - **Two new sections in the User Guide's questions:** "Your Library in This Browser" (can the browser delete it, how

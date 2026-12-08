@@ -201,6 +201,9 @@
     - [Several people on one installation](#several-people-on-one-installation)
     - [Animated drag-and-drop](#animated-drag-and-drop)
     - [Share a filtered, read-only copy of your library](#share-a-filtered-read-only-copy-of-your-library)
+  - [📥 Backlog](#backlog)
+    - [Tests find what they click and type into by a hidden test name — never by the words on screen](#tests-find-what-they-click-and-type-into-by-a-hidden-test-name--never-by-the-words-on-screen)
+    - ["Coming Soon" becomes "Planned" — what's planned, never when](#coming-soon-becomes-planned--whats-planned-never-when)
 
 <!-- /TOC -->
 
@@ -3826,6 +3829,8 @@ _Why it matters:_ Handy for checking whether one specific book is in your librar
 2. **It matches title, author, series, your notes and tag names** (as the phone's search box already does), **plus an exact ASIN**: only a complete 10-character ASIN, any case. No partial ASINs — almost every Kindle ASIN starts with "B0", so "B0" would match nearly everything.
 3. Known side effect, accepted: an existing saved Search may pick up a few extra books whose notes or tag names contain its word.
 4. **Build together with "Search everywhere without leaving the current folder"** (next task): a complete ASIN searches Everywhere automatically.
+5. **Reconfirmed 2026-12-08** (Ron, writing the omnibus FAQ): people will mark books in their own Note to find them
+   later, so notes in the match matters on its own — not only as part of the ASIN change.
 
 **Bug this fixes** (found 2026-10-16): the rule exists in **four** copies that disagree — computer search box and saved Searches: title/author/series; phone saved Searches: title/author only (**no series**); phone search box: title/author/series/notes/tags. So a saved Search for a series name finds the books on the computer and nothing on the phone.
 
@@ -6433,3 +6438,43 @@ how a key could leak — "Lock the Cloud Sync Key in backups…").
   backup in **a separate browser profile** (its own key, its own library), picks the ones to borrow, and emails you —
   never restoring someone else's backup into his own and then restoring his own back. (With the key password, even a
   restore can't take over your cloud library — he can't unlock your key.)
+
+## 📥 Backlog
+
+_New tasks wait here until they're sorted into place after each sprint (Ron, 2026-12-06 — the TODO re-review's shape;
+the section made 2026-12-08)._
+
+### Tests find what they click and type into by a hidden test name — never by the words on screen
+<!-- id 20261208-1708 -->
+
+_Why it matters:_ The 7.34.3 release run lost the book window's Position box (SERIES-010…014) because the test found it
+by its example text, and the release had just changed that text. Words on screen change often — the glossary, outside
+review 4, and the Cloud Sync rename still to come ("Relay Setup" → "Cloud Sync Setup") — and each change breaks the tests
+that look for them. A field can also appear more than once (the third email box).
+
+**Decided** (Ron + Claude, 2026-12-08 — Ron: "the app should support that without using something as fragile as example
+text… ENSURE through a mechanism, not a promise")
+1. **Every field and button a test uses gets a hidden test name** (`data-testid`, e.g. `series-position`), which only
+   tests read; the words on screen can then change freely. A repeated one is found inside its own window or row.
+2. **The mechanism — a commit check** that refuses: a test naming a test name the app doesn't define; the same test
+   name defined twice in the app (unless marked as repeating, like a row in a list); a test finding anything by example
+   text or by its visible words.
+3. **Migrate every test** — the 2 example-text lookups (`test_tags.py`), the Position box's label lookup
+   (`test_series_number.py`, the 7.34.3 stopgap), and the ~112 lookups of buttons by their name.
+4. **Not this task:** tying each label to its box for screen readers (no `<label>` is tied today) — that's people,
+   not tests: "Tooltips where they help…" (it already asks for screen-reader names on icon-only buttons).
+
+Kind: Upkeep. Size: about M+.
+
+### "Coming Soon" becomes "Planned" — what's planned, never when
+<!-- id 20261208-1709 -->
+
+_Why it matters:_ "Soon" is a time word, and a schedule can slip — the Position box's example was written ahead of a
+feature that then moved past launch (7.34.3). The rule agreed 2026-12-08: say what is planned, never when (Ron: "Plans
+are always subject to change").
+
+**Proposed** (Claude, 2026-12-08 — Ron agreed the idea; the words are his to decide, in GLOSSARY.md first)
+1. The Features page's and the README's "Coming Soon" (kept in step by their sync note) becomes **"Planned"**, with one
+   line under it: *"Plans can change; nothing here has a date."*
+2. The same rule for the User Guide's "planned" lines — the release checklist checks each still names a live task
+   (CLAUDE.md, 2026-12-08).
