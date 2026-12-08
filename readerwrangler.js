@@ -153,7 +153,11 @@
         // Clear emergency reset timer — app code loaded successfully
         if (window._appMountTimer) { clearTimeout(window._appMountTimer); window._appMountTimer = null; }
 
-        const ORGANIZER_VERSION = "7.34.2";  // Build version for this file
+        // 7.34.3 - THE hint in every Position box (Edit ▸ Position…, and the book window's Position / Number): each takes
+        // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
+        // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
+        const POSITION_HINT = 'e.g., 3 or 2.5';
+        const ORGANIZER_VERSION = "7.34.3-alpha.1";  // Build version for this file
         // The build line a copy of the diagnostics carries under its first line — Diagnostics' Copy and Help → Report a
         // problem… (7.29.0: one copy, so the two can't drift)
         const DIAGNOSTICS_HEADER = [`Desktop app ${ORGANIZER_VERSION} (page ${APP_VERSION})`];
@@ -13819,7 +13823,7 @@
                         const isMixed = uniqueValues.size > 1;
                         const placeholder = isMixed
                             ? `Mixed (${uniqueValues.size} values)`
-                            : (bulkEditField === 'position' ? 'e.g., 1, 1.5' : '');
+                            : (bulkEditField === 'position' ? POSITION_HINT : '');
                         return (
                             // v7.18.0-alpha.54 - the series list is a <Popover kind="list"> layer ABOVE this dialog, so the registry
                             // closes it first on Esc — the old "Esc backs out the dropdown first" branch here is gone.
@@ -13903,7 +13907,7 @@
                                                     }
                                                 }}
                                                 onKeyDown={(e) => { if (e.key !== 'Escape') e.stopPropagation(); }}
-                                                placeholder={placeholder || 'e.g., 1, 1.5'}
+                                                placeholder={placeholder || POSITION_HINT}
                                                 className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                                                 autoFocus />
                                         )}
@@ -14266,7 +14270,7 @@
                                                                     }
                                                                 }}
                                                                 onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Enter' || e.key === 'Escape') e.target.blur(); }}
-                                                                placeholder="e.g., 1, 1.5"
+                                                                placeholder={POSITION_HINT}
                                                                 className="w-full px-3 py-2 border border-blue-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
                                                             />
                                                         </div>

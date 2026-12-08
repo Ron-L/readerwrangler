@@ -58,6 +58,8 @@ RETIRED_CLAIMS = [
     # found 2026-12-02 in the landing page's "how it works" cards (a picture for outside review 4 item 4)
     (r"Everything stays on your device", "your cloud library keeps an encrypted copy — a server, not a relay (2026-11-29)"),
     (r"encrypted relay to your local browser", "the library is stored in your cloud library, not passed through"),
+    # 2026-12-08 (the TODO re-review, reading "Series positions: one Position dialog…"; TODO #28 item 19)
+    (r"e\.g\., 1, 1\.5", "the Position boxes take one number — a typed comma never appears; say 'e.g., 3 or 2.5'"),
 ]
 
 
