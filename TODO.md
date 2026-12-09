@@ -3,7 +3,6 @@
 - [TODO](#todo)
   - [🔝 Up next](#up-next)
     - [🚦 The launch gate — target: January 2027](#the-launch-gate--target-january-2027)
-      - [Outside reviews before building: launch risks, security, data safety, a newcomer's first look](#outside-reviews-before-building-launch-risks-security-data-safety-a-newcomers-first-look)
       - [Cloud downloads that can't hang: a time limit on every request, skip what you already have, record every slow one](#cloud-downloads-that-cant-hang-a-time-limit-on-every-request-skip-what-you-already-have-record-every-slow-one)
       - [Import says what changed — and nothing asks when nothing changed](#import-says-what-changed--and-nothing-asks-when-nothing-changed)
       - [A fetch that found nothing sends a small note, not the whole library — and Data Status stays right](#a-fetch-that-found-nothing-sends-a-small-note-not-the-whole-library--and-data-status-stays-right)
@@ -15,7 +14,6 @@
       - [Time a real first fetch of the whole library, so the site's "in minutes" is true](#time-a-real-first-fetch-of-the-whole-library-so-the-sites-in-minutes-is-true)
       - [Every site page carries the same shared parts: footer, copyright, top bar, previews — written once](#every-site-page-carries-the-same-shared-parts-footer-copyright-top-bar-previews--written-once)
       - [The Features page rebuilt around what ReaderWrangler does — Recent Features as short "go try this" lines](#the-features-page-rebuilt-around-what-readerwrangler-does--recent-features-as-short-go-try-this-lines)
-      - [Re-review the TODO's order after the outside reviews: priorities and grouping](#re-review-the-todos-order-after-the-outside-reviews-priorities-and-grouping)
       - [Keeping your library in the browser: the browser's promise, backups, Safari, the long absence](#keeping-your-library-in-the-browser-the-browsers-promise-backups-safari-the-long-absence)
         - [Know whether the browser will keep your library: a status light, what to do, and back up before you leave](#know-whether-the-browser-will-keep-your-library-a-status-light-what-to-do-and-back-up-before-you-leave)
         - [Remind me when my last backup is getting old](#remind-me-when-my-last-backup-is-getting-old)
@@ -255,80 +253,6 @@ one with an earned case — a name used before it is defined — uses ESLint's r
 **Ron's hands are the scarce resource:** the fetcher work needs his Amazon account for testing, every relay deploy
 needs his yes, the sizzle reel needs his taste, the outside reviews need his judgment — plan those into one or two
 sprints rather than scatter them.
-
-#### Outside reviews before building: launch risks, security, data safety, a newcomer's first look
-<!-- id 20261023-1239 -->
-<!-- review #001 | bucket=Close | group=Process | test=- | size=S | rank=136 | reason=All four outside reviews are done (review 4 on 12-06) — mark it done. -->
-
-_Why it matters:_ The one outside review we ran (Cloud Sync naming, 2026-10-23) broke our convergence on a weaker name,
-predicted a checksum gap the test then confirmed, designed the safe order for retiring a key, and caught two false
-claims of mine. Decisions made inside our long conversation can't see their own anchoring — and these four are the
-expensive ones to get wrong after launch, so they go ahead of nearly all other work (Ron, 2026-10-23).
-
-**The reviews, in this order** (an earlier one can change what a later one should look at): **review 1 alone first**
-(it could reorder the backlog — Ron rules on it before the rest), **then 2, 3 and 4 at the same time** — they look at
-different things (Ron, 2026-11-19). Each brief is read by Ron before its review runs (Ron, 2026-11-19).
-
-**Review 1 done (2026-11-20):** the report and our decisions on each of its points are kept with the TODO notes. What
-it changed here: new items in "A one-day truth-and-safety release", "Fetcher odds and ends", "Stop cleanly when Amazon
-asks for a human check", "Relay worker: one release of changes" and "Move to Cloudflare's $5/month plan"; new tasks
-"When Amazon stops a fetch: tell Ron, and show people it's a known problem", "Safari deletes a library after 7 days
-without a visit: warn, and help people restore", "An accessibility page" and "Ron's accounts: a second sign-in step on
-GitHub"; the privacy task became "The Security & Privacy page made specific, and a terms page"; a hand-over guide
-(After launch); Resend's email limits (Watching).
-
-1. **Launch risks we haven't thought of** — first, because it could reorder the backlog. Seeds: Amazon's terms for a
-   tool that reads your Amazon pages (**start from the existing terms-and-strategy note — see TODO notes**; it predates
-   the relay, so the review weighs it against today's architecture; and other companies that connect to people's
-   Kindle libraries are precedent worth studying — see TODO notes; and **writing back** — "Edit Kindle collections from
-   ReaderWrangler" would be the first feature to change a user's Amazon account, a bigger step than reading: weigh it
-   explicitly); the Amazon Associates rules for the affiliate tag (a visible disclosure is
-   required; self-purchases are a known pitfall); a privacy policy (including GoatCounter and the sync server's
-   last-used date per cloud library — disclosed together, Ron 2026-11-04); Cloudflare's free-tier
-   limits as users grow; **book covers on camera** (the sizzle reel and screenshots show real covers — Ron: fair use as
-   he sees it, risk accepted, 2026-11-04); **iPhone at launch, or not** (every iPhone browser is Safari underneath — "Test on Safari and
-   iPhone", 2026-11-04); support load with one person — including **a support inbox** (Resend Inboxes, announced
-   2026-10: an address on our own domain, threads, agents connect through MCP; free up to 3 inboxes) that Claude
-   sorts, drafts replies in for Ron to approve and send, and mines into the help notes. Needs web research.
-2. **Security and privacy as a whole** — the relay design, the security page's claims, revoke / wipe, the
-   bookmarklet's trust in Amazon's page. Two weaknesses turned up by accident during a rename; a dedicated look will
-   likely find more.
-3. **Data safety: "can a user ever lose their organization?"** — Save / Restore, merging, integrity repairs, undo.
-   The pre-launch data tests check what we thought of; this attacks what we didn't.
-4. **A newcomer's first look** — the landing page (including the hero button's words and the line under it — Before
-   launch task "Landing page: 'Open My Library'…"), the setup steps, the User Guide's *outline* (its text gets a second
-   look when it's written). The nearest substitute for the cold testers we don't have. **Weigh our setup against
-   one-step imports** (2026-10-30): Readwise Books (an ebook store + reading app, invite-only beta Oct 2026) imports a
-   Kindle library with "Connect your Kindle account"; RW needs a bookmarklet dragged to the bar plus Cloud Sync setup.
-   We won't copy their way (it needs a server and accounts — our no-account design is deliberate), but a newcomer will
-   compare: find the steps we can remove or merge. **Also try Impeccable** (2026-10-31; pbakaus/impeccable — design
-   commands plus a 62-check detector for the tell-tale signs of AI-built pages): run its `critique` and `audit` on the
-   site pages (index, features, tutorials) and judge it by what it finds; not its "bolder / delight / overdrive"
-   commands — Ron is the designer. Read any skill fully before installing it (a skill is instructions that run with
-   Claude's permissions).
-(A fifth, "the big designs decided in conversation, before they're built" — "Move and copy books anywhere" — moved
-into that task, 2026-11-19 (Ron): it isn't needed for launch, so its review runs when that task comes up.)
-
-**How each runs** (decided Ron + Claude, 2026-10-23)
-1. **I write a brief for a cold reader** — background, problems, constraints, questions; none of my verdicts. (Model:
-   docs/design/CLOUD-SYNC-NAMING.md as first written.)
-2. **A fresh agent, model Fable 5.1 at the highest effort** (Ron: "or whatever is the highest model and mode for
-   toughest challenges"), its only input the brief, in **two phases**: (a) a cold answer from the brief alone, written
-   down first; (b) then a check against the code and docs — each claim verified, and what changed in its view and why.
-   Phase (a) keeps the independence that made the outside review valuable; (b) fixes the reviewer's blind spot (all four
-   of Claude.ai's errors were facts about our code it couldn't see).
-3. **Its report is saved as a file beside the brief** — Amazon-related parts in the TODO notes, not the public repo.
-4. **I spot-check its code claims, then bring Ron a digest with my verdicts.** Ron decides; decided items get the
-   anti-bounce rule (only evidence — a real user's misreading, a failing test — reopens them).
-5. Claude.ai stays an option for a second opinion from outside our tools, when a verdict looks too comfortable.
-6. **A progress file, and checks from outside** (Ron, 2026-11-22, after reviews 2–4 started without one): every brief
-   asks the reviewer to add a dated line to a progress file beside its report at each step ("Phase 1 written",
-   "reading the relay", "experiment 2 done") — for how far along it is. Staying within bounds is **not** judged from
-   it — that's the reviewer reporting on itself. At each reviewer's finish, before its report is trusted: no project
-   file changed but its own (git, in the project and the private notes), nothing it started still running, and the
-   next nightly relay summary shows no writes it could have made.
-7. **After the last outside review (review 4): re-review the TODO's ORDER** — its own task, right after this one:
-   "Re-review the TODO's order after the outside reviews".
 
 #### Cloud downloads that can't hang: a time limit on every request, skip what you already have, record every slow one
 <!-- id 20261201-1830 -->
@@ -692,55 +616,6 @@ fix/only-tool, 2026-12-06.)
 5. **The never-say words go** — the anti-glossary task catches most of them anywhere.
 6. **When:** in the launch gate, built late — after the screen capture pass (the pictures) and in the User Guide's voice
    (the two say what the app does).
-
-#### Re-review the TODO's order after the outside reviews: priorities and grouping
-<!-- id 20261125-1435 -->
-<!-- review #013 | bucket=Close | group=Process | test=- | size=M | rank=137 | reason=This review — closes when your order is applied. -->
-
-_Why it matters:_ Four outside reviews have filed and moved a lot of work. Before building resumes, the order should
-reflect what we now know — and work that touches the same files, screens or stored formats should be grouped, so it
-is done once instead of twice.
-
-**Decided** (Ron, 2026-11-25 — asked as its own task, right after the outside reviews):
-1. **Right after review 4.** Not another look at every item — just the ORDER: do the priorities still look right?
-2. **Grouping:** which tasks share files, screens or stored formats (the cloud library's formats, the empty-library
-   screen, Restore, the bookmarklet…) and should be built together.
-3. **It settles "Restore from Cloud Sync"'s place** (Ron: "fairly high now" — the better recovery for every loss,
-   outside review 3 Q7).
-4. Proposed to Ron as a reordered list with the reasons; the order is his (Claude never reorders on its own).
-5. **Close the backlog report's "Outside reviews" shading** — `tools/backlog_report.py` EVENTS: replace its
-   `dt.date.today()` with the day the reviews ended (Ron, 2026-11-26: mark the review like the TODO review), then
-   republish the backlog page. **The end date is the day this TODO re-review finishes** (Ron, 2026-12-06) — not the
-   day review 4 did (2026-12-06).
-
-**The shape — decided 2026-12-06** (Ron + Claude, after outside review 4 finished)
-6. **Scope AND order, not order alone.** The backlog report: 128 launch-scope tasks at about 5 done a week — about 25
-   weeks, against "target: January 2027". Ron: "The target date is an aspiration. But we are also approaching the date
-   to shoot the engineer and release the product" — so his own feature wishes for the first release get re-evaluated:
-   push what can wait to after launch, and see where that lands the launch.
-7. **Four tests sort each launch-scope task** (rules to help, not bind — "if something doesn't fit and yet we know it
-   is sorted wrong, we revise on the fly"): (a) could someone lose their library or organization without it? → before
-   launch; (b) does the site or app say something false or unsafe without it? → before launch; (c) does it stop a
-   newcomer on the road to their first import? → before launch, or soon after; (d) polish, convenience, or for people
-   already using it? → after launch. Ron: most of his feature wishes "probably fail this test".
-8. **Then group by shared surface** (each piece opened once — e.g. the Cloud Sync rename + setup window + Welcome
-   screen; the notices; the site pages; the demo library; the dialogs; last, the screen capture pass + reel + User
-   Guide), **order the groups, and size them in sprints** — "these sprints, then launch".
-9. **Claude prepares it before the session:** an HTML page to read — every launch-scope task as a row: one plain line,
-   the test it meets, a rough size (honest guesses, labelled so), its group, what it waits on, Claude's proposed bucket
-   and a one-line reason — **and the same rows to reorder, in whichever Ron prefers on the day:** a spreadsheet (Ron:
-   dragging rows in Excel "seems more natural") or a Markdown list, one task per bullet (Ron: "reordering bullet items
-   would be simple dragging" — Alt+↑/↓ in VS Code; it's Markdown TABLES that are awkward). Ron marks only where he
-   disagrees; Claude reads his order back and applies it to the TODO.
-   **Already placed by the tests:** "Restore from Cloud Sync" meets test (a) — with Cloud Sync on, the cloud holds the
-   whole organization but nothing on the computer reads it back, so a cleared or lost computer loses it all; it stays
-   in the launch gate (Ron, 2026-11-19), in a **recovery** group with "Know whether the browser will keep your library",
-   "Reset App: one honest message in all four places" and the backup check (one restore path, one set of recovery
-   messages).
-10. **Afterwards — backlog refinement after each sprint** (Ron: "more Agile"): new tasks land in an **Unsorted**
-    section, not straight into the launch gate (about 17 arrive a week); a short refinement after each sprint places
-    them. The backlog report learns the new section. (A process change — its CLAUDE.md line is proposed to Ron when
-    the section is made.)
 
 #### Keeping your library in the browser: the browser's promise, backups, Safari, the long absence
 <!-- id 20261207-1301 -->
