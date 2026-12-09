@@ -103,8 +103,8 @@ def apply_writes_back():
                         "note": {"3": "Moved: polish can wait."}, "done": {"2": True}}}, open(st, "w", encoding="utf-8"))
     tr.apply(st)
     t = open(path, encoding="utf-8").read()
-    check("<!-- review #3 | bucket=After | group=Organizing | test=d | kind=Fix | size=L+ | rank=3 | waits=#1 | reason=Loose. -->"
-          in t, "bucket, kind and rank written into #3's review line")
+    check("<!-- review #003 | bucket=After | group=Organizing | test=d | kind=Fix | size=L+ | rank=3 | waits=#1 | reason=Loose. -->"
+          in t, "bucket, kind and rank written into #3's review line — its number in three digits")
     check("kind=Bogus" not in t, "a kind that isn't Fix, Feature or Upkeep is refused")
     check("_Ron's note (" in t and "):_ Moved: polish can wait." in t, "the note written under #3")
     check("##### ✅ First child" in t, "the ticked child got its ✅")
@@ -119,7 +119,8 @@ def apply_writes_back():
     t = open(path, encoding="utf-8").read()
     check("Ron's note" not in t and "##### First child" in t, "an emptied note is removed; an untick removes the ✅")
     check("kind=" not in t, "a cleared kind leaves the review line")
-test("TODOREVIEW-002", "apply writes order, buckets, kinds, notes and ticks into TODO.md — and takes them back out", apply_writes_back)
+test("TODOREVIEW-002", "apply writes order, buckets, kinds, notes and ticks into TODO.md — and takes them back out",
+     apply_writes_back)
 
 
 def backlog_report_still_reads_it():
@@ -131,5 +132,35 @@ def backlog_report_still_reads_it():
     check(ids == ["20261201-0001", "20261201-0002", "20261201-0003"],
           f"the backlog report's parser finds every task and its ID past the review line: {ids}")
 test("TODOREVIEW-003", "the review line doesn't disturb the backlog report's reading of a task", backlog_report_still_reads_it)
+
+
+# 2026-12-08 (Ron: "I'd check the checkboxes for these 2 and say apply and you'd take them out of the list"): a card
+# ticked Done leaves TODO.md at apply, with its checklist — never while an item of it is still open.
+def done_cards_leave():
+    st = os.path.join(tmp, "state.json")
+    before = open(path, encoding="utf-8").read()
+    json.dump({"data": {"order": [1, 2, 3], "done": {"1": True, "2": False}}}, open(st, "w", encoding="utf-8"))
+    try:
+        tr.apply(st)
+        refused = False
+    except SystemExit as e:
+        refused = "#002" in str(e) and "NOT applied" in str(e)
+    check(refused and open(path, encoding="utf-8").read() == before,
+          "a card ticked Done with an open checklist item is refused, naming the item — and nothing changes")
+    json.dump({"data": {"order": [1, 2, 3], "done": {"3": True}}}, open(st, "w", encoding="utf-8"))
+    removed = tr.apply(st)
+    t = open(path, encoding="utf-8").read()
+    check(removed == ["20261201-0003"] and "A loose task" not in t and "20261201-0003" not in t,
+          f"a finished card is taken out, ID and all, and its ID is returned for the commit: {removed}")
+    check("A parent with a checklist" in t and "First child" in t, "the other tasks stay")
+    json.dump({"data": {"order": [1, 2], "done": {"1": True, "2": True}}}, open(st, "w", encoding="utf-8"))
+    removed = tr.apply(st)
+    t = open(path, encoding="utf-8").read()
+    check(sorted(removed) == ["20261201-0001", "20261201-0002"] and "First child" not in t,
+          f"a finished card leaves with its checklist — every ID returned: {removed}")
+    ok, out = toc_ok()
+    check(ok and "## 🗄️ After launch" in t, f"what's left still passes check-toc, the next section untouched:\n{out}")
+test("TODOREVIEW-004", "a card ticked Done leaves TODO.md at apply, with its checklist — refused while an item is open",
+     done_cards_leave)
 
 done()

@@ -134,19 +134,18 @@ EVENTS = [
     (dt.date(2026, 10, 14), dt.date(2026, 11, 4), 'TODO review',
      'the TODO overhaul (Oct 14-15), then the one-by-one review: tasks filed, merged and dropped ON PURPOSE — high '
      'amber and grey bars here are the list being sorted, not new work or finished work'),
-    # Still going: its last day is "today" until the reviews close — the task "Re-review the TODO's order after the
-    # outside reviews" sets the real end date here.
-    (dt.date(2026, 11, 19), dt.date.today(), 'Outside reviews',
-     'four cold outside reviews (launch risks, security, data safety, newcomer) and Ron deciding each item — new tasks '
-     'filed ON PURPOSE, so the open count climbs while the done count barely moves (a few small fixes shipped along '
-     'the way: 7.31.1, 7.31.2)'),
+    # Ends the day the TODO re-review that followed it finished (Ron, 2026-12-06 — that task's item 5; closed 2026-12-08).
+    (dt.date(2026, 11, 19), dt.date(2026, 12, 8), 'Outside reviews',
+     'four cold outside reviews (launch risks, security, data safety, newcomer) and Ron deciding each item, then the '
+     'TODO re-review (Dec 6-8: scope, order, groups) — new tasks filed and moved ON PURPOSE, so the open count climbs '
+     'while the done count barely moves (a few small fixes shipped along the way: 7.31.1 to 7.34.3)'),
 ]
 
 # Spaces around the ";" are optional (2026-10-22) — keep in step with ID_RE in git-hooks/check-toc.js.
 ID_RE = re.compile(r'^<!-- id (\d{8}-\d{4}[a-z]*)(?:\s*;\s*merged\s+([0-9a-z, \-]+))? -->\s*$')
 DATE_RE = re.compile(r'\b(20\d\d)-(\d\d)-(\d\d)\b')
 SECTIONS = [('up_next', 'Up next'), ('before_launch', 'Before launch'), ('after_launch', 'After launch'),
-            ('watching', 'Watching'), ('someday', 'Someday')]
+            ('watching', 'Watching'), ('someday', 'Someday'), ('backlog', 'Backlog (not yet sorted)')]
 
 
 def git(*args):
@@ -157,7 +156,8 @@ def git(*args):
 
 
 SECTION_WORDS = [('up next', 'up_next'), ('before public launch', 'before_launch'), ('after launch', 'after_launch'),
-                 ('watching', 'watching'), ('someday', 'someday')]
+                 ('watching', 'watching'), ('someday', 'someday'),
+                 ('backlog', 'backlog')]   # 2026-12-08: new tasks wait here until the weekly sorting places them
 
 
 def section_of(title):
