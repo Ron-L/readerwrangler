@@ -1,6 +1,6 @@
 // mobile.js — ReaderWrangler Mobile Viewer
 // MOBILE_VERSION tracks mobile-specific iterations
-var MOBILE_VERSION = '1.14.1-alpha.7'; // suffix mirrors ORGANIZER_VERSION's -alpha.N in any alpha commit touching this file (Ron, 2026-08-30: invisible changes + no build marker = guaranteed mystery)
+var MOBILE_VERSION = '1.14.1-alpha.9'; // suffix mirrors ORGANIZER_VERSION's -alpha.N in any alpha commit touching this file (Ron, 2026-08-30: invisible changes + no build marker = guaranteed mystery)
 rwLog.log('info', 'BOOT', `Phone app ${MOBILE_VERSION} running (page ${APP_VERSION})`);
 
 // 1.12.3 (TODO 20261201-1205) - how long the phone waits for the cloud before saying so (a test may shorten it), and
@@ -49,8 +49,8 @@ var SERVER_ENV = (() => {
 // answerable, not deduced.
 var RELAY_IS_DEV = !!window._RW_RELAY_WORKER_URL && window._RW_RELAY_WORKER_URL.includes('-dev');
 
-// Clear emergency reset timer — app code loaded successfully
-if (window._appMountTimer) {clearTimeout(window._appMountTimer);window._appMountTimer = null;}
+// (7.35.0 - the start-up screen's timer is stopped at the END of this file, once the view has drawn itself — as the full
+// view does: here, at the top, it was stopped before anything below could fail)
 
 var { useState, useEffect, useCallback, useMemo, useRef } = React;
 
@@ -3369,4 +3369,7 @@ function MobileApp() {
 }
 
 ReactDOM.render(/*#__PURE__*/React.createElement(MobileApp, null), document.getElementById('root'));
+// 7.35.0 (TODO 20261125-1431) - drawn: stop the "couldn't load / Something went wrong" timer (readerwrangler.html) — only
+// now, so an error above or in the first drawing leaves it running and the screen says so
+if (window._appMountTimer) {clearTimeout(window._appMountTimer);window._appMountTimer = null;}
 // Built from mobile.js by tools/build.py: edit mobile.js, never this copy (TODO "Faster loading").

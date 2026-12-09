@@ -388,9 +388,11 @@
          - couldn't load: a script the page needs didn't download, or the app's code never arrived (nothing failed and
            nothing went wrong, yet it hasn't started — a slow or stalled download). Check the connection and reload; NO
            reset button.
-         - broke: the code arrived and an error stopped it. Reload; "Save my data to a file first" (saveMyData.js) above
-           Reset. Not "damaged data" any more: the app's code stops this timer before it reads anything saved, so saved
-           data can't bring this screen (checked 2026-12-08). -->
+         - broke: the code arrived and an error stopped it — before it finished, or while it first drew itself (where a
+           saved value it couldn't handle may be the cause). Reload; "Save my data to a file first" (saveMyData.js) above
+           Reset. The words don't guess the cause ("damaged data" was a guess: until 7.35.0 the app stopped this timer
+           at the top of its code, before it read anything saved — checked 2026-12-08 — so a crash while it drew left a
+           blank page and this screen never came; now the app stops it only once it has drawn itself). -->
     <!-- (7.33.0: the "desktop mode" interstitial that could skip this timer is gone - the app always loads) -->
     <script>
         // THE answer to "why didn't the app start?" — 'couldnt-load' | 'broke' — from the page's load record (its first script)
@@ -398,11 +400,20 @@
             return (window._failedScripts || []).length > 0 || !window._loadErrors ? 'couldnt-load' : 'broke';
         }
         if (window._appLoading) window._appMountTimer = setTimeout(function() {
+            // (the app stops this timer once it has drawn itself — its last line). Still here: it never got that far.
             var splash = document.getElementById('splash');
-            if (!splash) return; // React mounted and replaced splash — all good
+            var root = document.getElementById('root');
+            if (!splash) {
+                // 7.35.0 - its first drawing failed: React took the start screen away and left the page empty
+                if (!root || root.childElementCount > 0) return;   // something is on screen — leave it be
+                splash = document.createElement('div');
+                splash.id = 'splash';
+                splash.style.cssText = 'display:flex; flex-direction:column; align-items:center; justify-content:center; height:100vh; background:var(--bg-page, #ffffff);';
+                root.appendChild(splash);
+            }
             var broke = whyAppDidntStart() === 'broke';
             var muted = 'color:var(--text-muted,#64748b); font-size:0.95em; line-height:1.6; margin-bottom:16px;';
-            if (window.rwLog) rwLog.log('info', 'BOOT', broke ?'The app stopped with an error while starting — the "Something went wrong" screen'
+            if (window.rwLog) rwLog.log('info', 'BOOT', broke ? 'The app stopped with an error while starting — the "Something went wrong" screen'
                 : "The app couldn't load — " + ((window._failedScripts || []).length ? "didn't download: " + window._failedScripts.join(', ')
                     : 'its code never arrived') + ' — the "couldn\'t load" screen');
             splash.innerHTML =

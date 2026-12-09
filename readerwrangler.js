@@ -152,14 +152,14 @@
         // APP_VERSION - Defined ONCE in readerwrangler.html, available in global scope
         // Single source of truth - no duplication!
 
-        // Clear emergency reset timer — app code loaded successfully
-        if (window._appMountTimer) { clearTimeout(window._appMountTimer); window._appMountTimer = null; }
+        // (7.35.0 - the start-up screen's timer is stopped at the END of this file, once the app has drawn itself — here,
+        // at the top, it was stopped before anything below could fail: EMERG-016/017)
 
         // 7.34.3 - THE hint in every Position box (Edit ▸ Position…, and the book window's Position / Number): each takes
         // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
         // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
         const POSITION_HINT = 'e.g., 3 or 2.5';
-        const ORGANIZER_VERSION = "7.35.0-alpha.8";  // Build version for this file
+        const ORGANIZER_VERSION = "7.35.0-alpha.9";  // Build version for this file
         // The build line a copy of the diagnostics carries under its first line — Diagnostics' Copy and Help → Report a
         // problem… (7.29.0: one copy, so the two can't drift)
         const DIAGNOSTICS_HEADER = [`Desktop app ${ORGANIZER_VERSION} (page ${APP_VERSION})`];
@@ -20693,3 +20693,7 @@
         }
 
         ReactDOM.render(<ReaderWrangler />, document.getElementById('root'));
+        // 7.35.0 (TODO 20261125-1431) - the app has drawn itself: stop the "couldn't load / Something went wrong" timer
+        // (readerwrangler.html). Only now — an error anywhere above, or in the first drawing, leaves it running, so the
+        // screen says so instead of a start screen or a blank page that stays for good.
+        if (window._appMountTimer) { clearTimeout(window._appMountTimer); window._appMountTimer = null; }
