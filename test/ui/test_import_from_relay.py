@@ -322,6 +322,9 @@ with App(relay=True) as app:
         app.page.evaluate("""async (asins) => { const deletedAt = new Date().toISOString();
             await window.RWRelay.writeRun(JSON.stringify({ schemaVersion: '2.3', source: 'app-permanent-delete',
                 tombstones: { items: asins.map(asin => ({ asin, deletedAt })) } }), 'tombstone', () => {}); }""", list(gone))
+        # …and a fetch brings one new book in the same Import: "1 new" counts it (the total went DOWN by one — the count
+        # was the change in the total until 7.35.0, so it said nothing new)
+        app.upload_fetch([dict(NEW_BOOKS[0], asin="TST0000060", title="Arrived With a Deletion")])
         n1 = len(app.console)
         text = app.import_from_relay()
         app.wait_console(AFTER_CHECK, LIMIT_S, since=n1)
@@ -335,9 +338,10 @@ with App(relay=True) as app:
         check(not any(a in ids for ids in org["lists"].values() for a in gone), "a deleted book is still in a Book List")
         # taken out of its folders by the Import itself, as Empty Trash does — not found there afterwards and "repaired"
         check(not app.console_matching(REPAIR, since=n1), "a repair was reported: " + str(app.console_matching(REPAIR, since=n1)))
-        check("Kept 2 books that aren't in your cloud library." in text, "the Import's report: " + text)
+        check("Kept 2 books that aren't in your cloud library." in text and "(1 new)" in text, "the Import's report: " + text)
     test("IMPORT-016", "a deletion from another computer removes the book here (an owned one and a wishlist one), from its "
-         "folders and Book Lists with no repair reported; the books it doesn't name are still kept", deletion_removes_book)
+         "folders and Book Lists with no repair reported; the books it doesn't name are still kept; a book arriving in "
+         "the same Import counts as \"1 new\"", deletion_removes_book)
 
     test("IMPORT-017", "no unexpected console messages, and no requests to a real relay or Amazon",
          lambda: (check(not app.unexpected_console(), app.unexpected_console()),
