@@ -1003,6 +1003,17 @@ tr.rw-cut-pending {
 .rw-waiting-import { background: var(--text-on-accent); color: var(--bg-accent-hover); font-weight: 700; border: none; }
 .rw-waiting-later { background: transparent; color: var(--text-on-accent); border: 1px solid var(--text-on-accent); }
 
+/* 7.35.0 (TODO 20261125-1432) - the strip while saving is held (the saved folders couldn't be read): the warning
+   toast's own colours, set for every theme, so it reads as a warning everywhere. */
+.rw-held-strip {
+    background: var(--toast-warning-bg); color: var(--toast-warning-text);
+    border-bottom: 2px solid var(--toast-warning-border); padding: 10px 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 15px;
+}
+.rw-held-main, .rw-held-later { padding: 7px 18px; font-size: 14px; border-radius: 6px; cursor: pointer; }
+.rw-held-main { background: var(--toast-warning-text); color: var(--toast-warning-bg); font-weight: 700; border: none; }
+.rw-held-later { background: transparent; color: var(--toast-warning-text); border: 1px solid var(--toast-warning-text); }
+
 /* v7.19.0-alpha.4 (Ron + UX) - Button LABELS inside a window are never part of a text selection — so Ctrl+A on a
    window's body (and drag-select, and Copy) gets the content, not "View on Amazon · Share ▾ · Cancel". A selection is
    one continuous range, so this is the only way to keep buttons that sit INSIDE a body out of it. Windows = role

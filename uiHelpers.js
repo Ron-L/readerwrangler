@@ -4,6 +4,9 @@
 
 // ===== Storage Keys =====
 const STORAGE_KEY = "readerwrangler-state";
+// 7.35.0 (TODO 20261125-1432) - where a saved organization that couldn't be used is kept aside, byte for byte, before the
+// start saves anything (readSavedOrganization, below). Never read by the app; a reset clears it with everything else.
+const ORG_SET_ASIDE_KEY = "readerwrangler-state-set-aside";
 const CACHE_KEY = "readerwrangler-enriched-cache";
 const SETTINGS_KEY = "readerwrangler-settings";
 const STATUS_KEY = "readerwrangler-status";
@@ -66,6 +69,38 @@ const readSaved = (name, fallback, rightKind, { onDamaged, storage } = {}) => {
         if (typeof rwLog !== 'undefined') rwLog.log('warning', 'STORE-13', `The saved "${name}" couldn't be read (${problem}) — the default is used`);
     }
     return fallback;
+};
+
+// ===== The saved organization — THE reading at a start =====
+// 7.35.0 (TODO 20261125-1432 "A saved organization that can't be read is kept aside, never replaced at the next start";
+// decided Ron + Claude, 2026-11-22, outside review 3 item 6) - the organization (folders, Book Lists, Searches, the tag
+// list) is DATA: a start that can't use it must never save its replacement over it. Read here, through the one reader;
+// when the saved text exists but can't be used — it doesn't read, it isn't an object, or it holds no folder list (the
+// old version 4 page wrote "columns"; any older tab meeting a newer shape) — the text is first copied, byte for byte, to
+// ORG_SET_ASIDE_KEY, before anything is saved. The caller decides what then happens (the full view holds its saving
+// while books exist — readerwrangler.js loadData; the compact view saves the cloud's copy over it — mobile.js).
+// Returns { saved, org, problem, keptAside }: saved — the whole saved object when it reads as one (its lastSyncTime…),
+// else null; org — its organization when that is an object (handed back even without folders: its other parts still
+// count), else null; problem — null when usable or when nothing is saved, else what's wrong; keptAside — the copy was
+// written (false when the browser refused it: storage full). Tests: test/savedOrganization.test.js (ORGREAD-).
+const hasFolderList = (org) => !!org && Array.isArray(org.folders) && org.folders.length > 0;
+const readSavedOrganization = ({ storage } = {}) => {
+    const store = storage || localStorage;
+    let problem = null;
+    const saved = readSaved(STORAGE_KEY, null, 'object', { storage: store, onDamaged: (p) => { problem = p; } });
+    const o = saved && saved.organization;
+    const org = o && typeof o === 'object' && !Array.isArray(o) ? o : null;
+    if (!problem && saved) {
+        if (!org) problem = 'no organization in it';
+        else if (!hasFolderList(org)) problem = 'no folder list in it';
+    }
+    if (!problem) return { saved, org, problem: null, keptAside: false };
+    let keptAside = false;
+    try {
+        const text = store.getItem(STORAGE_KEY);
+        if (text != null) { store.setItem(ORG_SET_ASIDE_KEY, text); keptAside = true; }
+    } catch (e) { /* refused (storage full): keptAside stays false — the caller keeps saving closed */ }
+    return { saved, org, problem, keptAside };
 };
 
 // ===== Amazon =====
@@ -302,6 +337,7 @@ if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
         parsePrice, getAmazonUrl, isWishlisted, normalizeBook,
         calculateFreshness, calendarDaysBetween, daysAgoWords, readSaved, SAVED_KINDS,
+        STORAGE_KEY, ORG_SET_ASIDE_KEY, readSavedOrganization, hasFolderList,
         datePresetRange, datePresetLabel, datePresetOptions, datePresetEarlierYears, bookAcquiredYear,
         seriesPositionText, seriesNumber, compareSeriesPositions, bookOrderTiebreak,
     };

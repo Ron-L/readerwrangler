@@ -485,15 +485,16 @@ class App:
         self.page.get_by_role("button", name=re.compile(r"^\s*" + re.escape(top))).first.click()
         return self.page.get_by_role("button", name=re.compile(re.escape(item))).first
 
-    def restore(self, path, expect="Backup Restored"):
+    def restore(self, path, expect="Backup Restored", via=None):
         """File → Restore Backup… with this file, through the real menu and file box. Refuses a file carrying a key.
         Onto a library that has books, answers the "restore?" box with Restore, as a person would. Waits for the box
-        titled `expect` (a refused file: "Restore Error"); returns its text and closes it."""
+        titled `expect` (a refused file: "Restore Error"); returns its text and closes it. via: another button that
+        starts a Restore Backup (the strip shown while saving is held — test_unreadable_org.py), clicked instead."""
         raw = gzip.open(path).read() if path.endswith(".gz") else open(path, "rb").read()
         relay = json.loads(raw).get("relay") or {}
         if relay.get("channelId") or relay.get("passphrase"):
             raise RuntimeError(f"{os.path.basename(path)} carries a Cloud Sync Key — test data never may")
-        item = self.menu("File", "Restore Backup")
+        item = via if via is not None else self.menu("File", "Restore Backup")
         with self.page.expect_file_chooser() as fc:
             item.click()
         name = os.path.basename(path)[:-3] if path.endswith(".gz") else os.path.basename(path)
