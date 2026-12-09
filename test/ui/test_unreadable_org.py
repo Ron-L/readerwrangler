@@ -100,8 +100,8 @@ with App() as app:
         # the next start still warns, and still saves nothing over it
         held_start(app, damaged, "the second start")
         close_critical(app)
-        # the way out: Restore Backup — its organization is saved, the strip goes, the kept-aside copy stays
-        app.restore(FIXTURE)
+        # the way out: the strip's Restore Backup… — its organization is saved, the strip goes, the kept-aside copy stays
+        app.restore(FIXTURE, via=page.locator(STRIP).get_by_role("button", name="Restore Backup…"))
         app.until(lambda: page.evaluate(FOLDERS_SAVED))
         check(page.evaluate(FOLDERS_SAVED), "after Restore Backup the restored folders weren't saved")
         check(page.locator(STRIP).count() == 0, "the strip stayed after Restore Backup")
@@ -118,7 +118,7 @@ with App() as app:
                          "lastSyncTime": 1700000000000, "savedAt": 1700000000000})
         held_start(app, v4, "the version 4 page's shape")
         close_critical(app)
-        app.restore(FIXTURE)
+        app.restore(FIXTURE, via=page.locator(STRIP).get_by_role("button", name="Restore Backup…"))
         app.until(lambda: page.evaluate(FOLDERS_SAVED))
         check(page.evaluate(FOLDERS_SAVED), "after Restore Backup the restored folders weren't saved")
     test("UNREAD-002", "a readable saved organization of another shape (the old version 4 page's — no folder list) is "
