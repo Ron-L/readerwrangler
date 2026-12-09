@@ -98,6 +98,8 @@ details.fold p { margin-top: 4px; color: var(--muted); }
 .checklist-head { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
 .hidden { display: none !important; }
 .titlerow { display: flex; gap: 6px; align-items: baseline; }
+.donebox { margin-left: auto; display: flex; gap: 4px; align-items: center; font-size: 12px; color: var(--muted); white-space: nowrap; cursor: pointer; }
+.task.isdone > .main > .titlerow .title { text-decoration: line-through; color: var(--muted); }
 .toggle { border: 1px solid transparent; border-radius: 4px; background: none; padding: 2px 6px; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; }
 .toggle:hover { border-color: var(--rule); color: var(--ink); }
 .task.collapsed { padding-block: 6px; }
@@ -129,6 +131,7 @@ details.fold p { margin-top: 4px; color: var(--muted); }
     <li>Read down the buckets; open “How” and “Why” where you need them. A task you agree with needs nothing.</li>
     <li>Reorder by dragging a card by its ⠿ handle, or with ▲ ▼. Move it to another bucket by dragging it there, or with its bucket menu. A card with a checklist moves as one. Fold a card to its title with ▾, or all of them with "Collapse all" at the left edge; this browser remembers which are folded.</li>
     <li>Type a note on any task (why you moved it, a question). Tick a checklist item when it's done.</li>
+    <li>When a task is finished, tick its card's “Done” box: the next apply takes it out of TODO.md, with its checklist. A checklist item you tick stays in its card, marked done, until the card itself is done.</li>
     <li>Each card's “Kind?” menu says what kind of work it is: Fix (something wrong today), Feature (something new) or Upkeep (behind the scenes). “Kinds” filters by it.</li>
     <li>Everything saves itself as you go. Tell me when to apply it: I write your order, buckets, kinds, notes and ticks into TODO.md, and the page starts fresh from there.</li>
   </ol>
@@ -185,6 +188,8 @@ details.fold p { margin-top: 4px; color: var(--muted); }
   var COLLAPSE_KEY = 'todo-review-collapsed', collapsed = {};
   try { (JSON.parse(localStorage.getItem(COLLAPSE_KEY) || '[]') || []).forEach(function (n) { collapsed[n] = 1; }); } catch (e) { collapsed = {}; }
   function keepCollapsed() { try { localStorage.setItem(COLLAPSE_KEY, JSON.stringify(Object.keys(collapsed).map(Number))); } catch (e) { /* this view only */ } }
+  // A task's number, always three digits (Ron, 2026-12-08: Ctrl+F "#10" shouldn't also find #101, #102…)
+  function num(n) { var s = String(n); while (s.length < 3) s = '0' + s; return '#' + s; }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
   // --- filters: bucket chips, and group / test as checkbox lists -----------------------------------------------------
@@ -338,7 +343,8 @@ details.fold p { margin-top: 4px; color: var(--muted); }
     var dn = el('button', null, '▼'); dn.type = 'button'; dn.dataset.dir = 'down'; dn.title = 'Move down'; dn.setAttribute('aria-label', 'Move task ' + r.n + ' down');
     up.addEventListener('click', function () { step(r.n, -1); }); dn.addEventListener('click', function () { step(r.n, 1); });
     h.appendChild(grip); h.appendChild(up); h.appendChild(dn); li.appendChild(h);
-    li.appendChild(el('span', 'tnum', '#' + r.n));
+    li.appendChild(el('span', 'tnum', num(r.n)));
+    if (state.done[r.n]) li.classList.add('isdone');
     var m = el('div', 'main');
     var tr = el('div', 'titlerow'), tg = el('button', 'toggle', collapsed[r.n] ? '▸' : '▾');
     tg.type = 'button'; tg.id = 'toggle-' + r.n; tg.setAttribute('aria-expanded', String(!collapsed[r.n]));
@@ -346,6 +352,11 @@ details.fold p { margin-top: 4px; color: var(--muted); }
     tg.addEventListener('click', function () { if (collapsed[r.n]) delete collapsed[r.n]; else collapsed[r.n] = 1; keepCollapsed(); render(); focusToggle(r.n); });
     tr.appendChild(tg); tr.appendChild(el('div', 'title', r.title));
     if (collapsed[r.n] && (KIDS[r.n] || []).length) tr.appendChild(el('span', 'meta', '· checklist ' + (KIDS[r.n] || []).filter(function (k) { return state.done[k]; }).length + '/' + (KIDS[r.n] || []).length));
+    // Done (Ron, 2026-12-08): a ticked card leaves TODO.md at the next apply, with its checklist
+    var dl = el('label', 'donebox'), dc = el('input'); dc.type = 'checkbox'; dc.id = 'done-' + r.n; dc.checked = !!state.done[r.n];
+    dc.setAttribute('aria-label', 'Task ' + num(r.n) + ' is done');
+    dc.addEventListener('change', function () { state.done[r.n] = dc.checked; changed(); render(); var b = document.getElementById('done-' + r.n); if (b) b.focus(); });
+    dl.appendChild(dc); dl.appendChild(document.createTextNode('Done')); tr.appendChild(dl);
     m.appendChild(tr);
     if (collapsed[r.n]) li.classList.add('collapsed');
     m.appendChild(el('div', 'reason', r.reason));
@@ -360,7 +371,7 @@ details.fold p { margin-top: 4px; color: var(--muted); }
         var cb = el('input'); cb.type = 'checkbox'; cb.id = 'done-' + k; cb.checked = !!state.done[k];
         cb.setAttribute('aria-label', 'Done: task ' + k);
         cb.addEventListener('change', function () { state.done[k] = cb.checked; changed(); render(); });
-        it.appendChild(cb); it.appendChild(el('span', 'tnum', '#' + k));
+        it.appendChild(cb); it.appendChild(el('span', 'tnum', num(k)));
         var im = el('div', 'main'); im.appendChild(el('div', 'title', c.title));
         if (c.reason) im.appendChild(el('div', 'reason', c.reason));
         im.appendChild(metaRow(c, false)); folds(im, c); it.appendChild(im); cl.appendChild(it);

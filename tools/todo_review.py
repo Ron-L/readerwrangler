@@ -67,7 +67,7 @@ def write(lines):
 def fmt_review(n, f):
     keys = ["bucket", "group", "test", "kind", "size", "rank", "waits", "reason"]
     parts = [f"{k}={str(f[k]).replace('|', '/').replace('-->', '—>')}" for k in keys if f.get(k) not in (None, "")]
-    return f"<!-- review #{n} | " + " | ".join(parts) + " -->"
+    return f"<!-- review #{int(n):03d} | " + " | ".join(parts) + " -->"   # three digits: a search for #010 finds one task
 
 
 def parse_review(line):
@@ -229,10 +229,23 @@ def apply(state_path):
     kind = {int(k): v for k, v in (s.get("kind") or {}).items()}
     notes = {int(k): v for k, v in (s.get("note") or {}).items()}
     done = {int(k): v for k, v in (s.get("done") or {}).items()}
+    # Finished cards leave TODO.md (Ron, 2026-12-08: "I'd check the checkboxes… and you'd take them out of the list as
+    # part of apply"). A card = a task with no parent task; its checklist goes with it — so every item must be done.
+    by_h = {t["hline"]: t for t in tasks(lines)}
+    is_done = lambda t: done[t["fields"]["n"]] if t["fields"]["n"] in done else t["done"]   # noqa: E731
+    gone = [t for t in T if is_done(t) and not ((by_h.get(t["parent_hline"]) or {}).get("id"))]
+    gone_h = {t["hline"] for t in gone}
+    still_open = [f"#{c['fields']['n']:03d} {c['title']!r} (in #{by_h[c['parent_hline']]['fields']['n']:03d})"
+                  for c in T if c["parent_hline"] in gone_h and not is_done(c)]
+    if still_open:
+        sys.exit("todo_review: NOT applied — nothing changed. A card ticked Done still has open checklist items: "
+                 + "; ".join(still_open) + ". Tick them too, or untick the card.")
     changes = 0
     # edits from the bottom up, so earlier line numbers stay valid
     for t in sorted(T, key=lambda t: -t["hline"]):
         n = t["fields"]["n"]
+        if t["hline"] in gone_h or t["parent_hline"] in gone_h:
+            continue                                   # leaving below — nothing to edit in it
         f = dict(t["fields"])
         if n in rank: f["rank"] = rank[n]
         if n in bucket and bucket[n] in BUCKETS: f["bucket"] = bucket[n]
@@ -258,9 +271,29 @@ def apply(state_path):
             hashes, title = hm.group(1), hm.group(2).replace("✅", "").strip()
             lines[t["hline"]] = f"{hashes} ✅ {title}" if done[n] else f"{hashes} {title}"
             changes += 1
+    removed = remove_tasks(lines, [t["id"] for t in gone])
     write(lines)
     toc()
     print(f"todo_review: applied — {changes} change(s); the table of contents regenerated")
+    if removed:
+        print(f"todo_review: {len(removed)} finished task(s) taken out — the commit message must say: done "
+              + ", ".join(removed))
+    return removed
+
+
+def remove_tasks(lines, ids):
+    """Take each task (by ID) out of `lines`, with its sub-tasks: its header up to the next header at its own level or
+    higher. Returns every ID removed (the sub-tasks' too) — the commit says `done <id>` for each (check 11)."""
+    removed = []
+    by_id = {t["id"]: t for t in tasks(lines) if t["id"]}
+    for t in sorted((by_id[i] for i in ids), key=lambda t: -t["hline"]):
+        stop = re.compile(r"^#{2,%d} " % t["level"])
+        j = t["hline"] + 1
+        while j < len(lines) and not stop.match(lines[j]):
+            j += 1
+        removed += [ID_RE.match(lines[k]).group(1) for k in range(t["hline"], j) if ID_RE.match(lines[k])]
+        del lines[t["hline"]:j]
+    return removed
 
 
 def slug(text):
