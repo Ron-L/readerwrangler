@@ -69,10 +69,20 @@ const readSaved = (name, fallback, rightKind, { onDamaged, storage } = {}) => {
 };
 
 // ===== Amazon =====
-const AMAZON_AFFILIATE_TAG = 'rclewent-20';
+// 7.35.0 (TODO 20261021-1401a, Ron 2026-10-21) - the app's own tracking ID, so ReaderWrangler's clicks and sales are
+// counted apart from Ron's articles (which keep his older tag).
+const AMAZON_AFFILIATE_TAG = 'readerwrangler-20';
 
-// Build Amazon URL with affiliate tag (v4.4.0)
-const getAmazonUrl = (asin) => `https://www.amazon.com/dp/${asin}?tag=${AMAZON_AFFILIATE_TAG}`;
+// THE link to a book on Amazon (v4.4.0) — the only place one is built: book details, the book list's link column, Share
+// and Copy Amazon Link on the desktop, and the phone's book details all call it (test/amazonUrl.test.js AMAZON-005).
+// 7.35.0 (TODO 20261021-1401, decided Ron + Claude 2026-10-21, widened 2026-11-20) - the tag is left off where the
+// page's one answer says so: isAffiliateTagOff() (readerwrangler.html) — the test rig, and the owner's own browsers.
+// Asked at every link, so a switch takes effect on the next one. A page or test without that answer gets production
+// links, tag on.
+const getAmazonUrl = (asin) => {
+    const tagOff = typeof isAffiliateTagOff === 'function' && isAffiliateTagOff();   // eslint-disable-line no-undef
+    return `https://www.amazon.com/dp/${asin}` + (tagOff ? '' : `?tag=${AMAZON_AFFILIATE_TAG}`);
+};
 
 // ===== Price Parsing =====
 // Parse price string (e.g., "$5.99") to number, returns null if invalid
