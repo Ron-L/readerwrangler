@@ -343,6 +343,33 @@ with App(relay=True) as app:
          "folders and Book Lists with no repair reported; the books it doesn't name are still kept; a book arriving in "
          "the same Import counts as \"1 new\"", deletion_removes_book)
 
+    # 7.35.0 (review queue Q-055, Ron 2026-12-09: "Agreed. Say it once.") - wishlist books and books no longer at Amazon
+    # never come back to the cloud library, so the "Kept N…" line would repeat on every Import. It is said only when the
+    # count differs from the one last said in this browser; back at 0 it says nothing. The log records it every time.
+    def kept_line_said_once():
+        fixture_book = {b["asin"]: b for b in json.load(open(FIXTURE, encoding="utf-8"))["books"]["items"]}
+
+        def import_once(send=()):
+            if send:
+                app.upload_fetch([fixture_book[a] for a in send])
+            n = len(app.console)
+            text = app.import_from_relay()
+            app.wait_console(AFTER_CHECK, LIMIT_S, since=n)
+            return text, n
+        # IMPORT-016 just said "Kept 2…": the same two, unchanged — not said again, but the log still has the count
+        text, n = import_once()
+        check("Kept" not in text, "the same kept count was said again: " + text)
+        check(app.console_matching(r"Kept 2 books the incoming copy doesn't have", since=n),
+              "the log didn't record the kept count on the Import that didn't say it")
+        # a fetch brings Good Omens into the cloud library: one kept now — a different count, said again
+        text, _ = import_once(send=["TST0000005"])
+        check("Kept 1 book that isn't in your cloud library." in text, "a changed kept count wasn't said: " + text)
+        # …and the last one: none kept — nothing to say
+        text, _ = import_once(send=["TST0000020"])
+        check("Kept" not in text, "a kept line at 0: " + text)
+    test("IMPORT-018", "the kept line is said once: not repeated when the count is unchanged, said again when it changes, "
+         "silent at 0", kept_line_said_once)
+
     test("IMPORT-017", "no unexpected console messages, and no requests to a real relay or Amazon",
          lambda: (check(not app.unexpected_console(), app.unexpected_console()),
                   check(not app.violations, app.violations)))

@@ -157,7 +157,7 @@ if (window._appMountTimer) {clearTimeout(window._appMountTimer);window._appMount
 // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
 // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
 var POSITION_HINT = 'e.g., 3 or 2.5';
-var ORGANIZER_VERSION = "7.35.0-alpha.2"; // Build version for this file
+var ORGANIZER_VERSION = "7.35.0-alpha.3"; // Build version for this file
 // The build line a copy of the diagnostics carries under its first line — Diagnostics' Copy and Help → Report a
 // problem… (7.29.0: one copy, so the two can't drift)
 var DIAGNOSTICS_HEADER = [`Desktop app ${ORGANIZER_VERSION} (page ${APP_VERSION})`];
@@ -6052,6 +6052,20 @@ function ReaderWrangler() {
   // v5.0.0-alpha.175.48 - Removed saveSettings function (dead code)
 
   // v6.0.0 - Import library data from Cloudflare relay
+  // 7.35.0-alpha.3 (review queue Q-055, Ron 2026-12-09: "Agreed. Say it once.") - the Import's "Kept N books…" line
+  // is said only when it's news: when the count differs from the one last said in this browser (more, fewer, or
+  // the first time). Wishlist books and books no longer at Amazon never come back to the cloud library, so the
+  // same count would otherwise repeat on every Import. Back at 0 it says nothing (nothing is kept — the usual
+  // state) but 0 is remembered, so books kept again later are said again. Per browser; the log (storage.js
+  // "Kept N books the incoming copy doesn't have…") records the count on every Import. Test: IMPORT-018.
+  var KEPT_SAID_KEY = 'readerwrangler-kept-said';
+  var keptLineOnce = (keptN) => {
+    var said = readSaved(KEPT_SAID_KEY, 0, 'number');
+    try {localStorage.setItem(KEPT_SAID_KEY, JSON.stringify(keptN));} catch {/* not remembered: said again next time */}
+    return keptN > 0 && keptN !== said ?
+    `\n\nKept ${keptN} book${keptN !== 1 ? 's' : ''} that ${keptN !== 1 ? "aren't" : "isn't"} in your cloud library.` :
+    '';
+  };
   // v6.0.0-alpha.45 - Progress dialog with delta count and 30s timeout
   var RELAY_IMPORT_TIMEOUT = 30000; // 30 seconds
   var importFromRelay = async () => {
@@ -6187,11 +6201,9 @@ function ReaderWrangler() {
       `\n\n🧹 ${removedN} book${removedN !== 1 ? 's are' : ' is'} no longer in your Amazon library. Review now, or find ${removedN !== 1 ? 'them' : 'it'} any time under Tools → Removed books…` :
       '';
       // 7.35.0 (TODO #017) - books here that your cloud library doesn't have are kept, and said — never removed in
-      // silence (a new key, a first fetch cut short, an older backup restored on another computer)
-      var keptN = result.keptCount || 0;
-      var keptLine = keptN > 0 ?
-      `\n\nKept ${keptN} book${keptN !== 1 ? 's' : ''} that ${keptN !== 1 ? "aren't" : "isn't"} in your cloud library.` :
-      '';
+      // silence (a new key, a first fetch cut short, an older backup restored on another computer); said once per
+      // count (keptLineOnce, above)
+      var keptLine = keptLineOnce(result.keptCount || 0);
       // v7.19.0-alpha.11 (Ron) - one click for "kept their price goals — clear if no longer wanted" (it took
       // filtering + sorting by hand before). Clears through applyPriceGoal: undoable, with its receipt.
       var goalIds = result.upgradedGoalIds || [];
