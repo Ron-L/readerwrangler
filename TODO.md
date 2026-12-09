@@ -126,8 +126,8 @@
       - [Small fixes](#small-fixes)
         - [A new message glides in from the old one's spot instead of appearing where you clicked](#a-new-message-glides-in-from-the-old-ones-spot-instead-of-appearing-where-you-clicked)
         - [Tidy up the notes](#tidy-up-the-notes)
-        - [Leave the affiliate tag off Amazon links on the test rig](#leave-the-affiliate-tag-off-amazon-links-on-the-test-rig)
-        - [Switch the affiliate tag to "readerwrangler-20"](#switch-the-affiliate-tag-to-readerwrangler-20)
+        - [✅ Leave the affiliate tag off Amazon links on the test rig](#leave-the-affiliate-tag-off-amazon-links-on-the-test-rig)
+        - [✅ Switch the affiliate tag to "readerwrangler-20"](#switch-the-affiliate-tag-to-readerwrangler-20)
         - [Tooltips where they help: icon-only, disabled, non-obvious, cut-off](#tooltips-where-they-help-icon-only-disabled-non-obvious-cut-off)
         - [Menus keep their items in place: disable, don't hide](#menus-keep-their-items-in-place-disable-dont-hide)
         - [A book's hover popup stays up after the book is deleted](#a-books-hover-popup-stays-up-after-the-book-is-deleted)
@@ -145,7 +145,7 @@
       - [A refused Restore shows a false "Restore Warning" box a minute later](#a-refused-restore-shows-a-false-restore-warning-box-a-minute-later)
       - [Share Library: a copy of your library for a friend, without your Cloud Sync Key](#share-library-a-copy-of-your-library-for-a-friend-without-your-cloud-sync-key)
       - [Deleted folders go to the Trash, like books](#deleted-folders-go-to-the-trash-like-books)
-      - [The Import's 30-second limit really stops the Import](#the-imports-30-second-limit-really-stops-the-import)
+      - [✅ The Import's 30-second limit really stops the Import](#the-imports-30-second-limit-really-stops-the-import)
       - [Phone: remove "Save Credentials to File"](#phone-remove-save-credentials-to-file)
   - [🗄️ After launch](#after-launch)
     - [Speed](#speed)
@@ -203,6 +203,9 @@
     - [Tests find what they click and type into by a hidden test name — never by the words on screen](#tests-find-what-they-click-and-type-into-by-a-hidden-test-name--never-by-the-words-on-screen)
     - ["Coming Soon" becomes "Planned" — what's planned, never when](#coming-soon-becomes-planned--whats-planned-never-when)
     - [The launch forecast for Monday grooming: the backlog report learns the review's buckets](#the-launch-forecast-for-monday-grooming-the-backlog-report-learns-the-reviews-buckets)
+    - [The pre-build gate didn't stop an agent's first app edits in its working copy](#the-pre-build-gate-didnt-stop-an-agents-first-app-edits-in-its-working-copy)
+    - [Sprint 13's small findings around Import and Restore (each found by an agent, not yet decided)](#sprint-13s-small-findings-around-import-and-restore-each-found-by-an-agent-not-yet-decided)
+    - [The affiliate tag's loose ends](#the-affiliate-tags-loose-ends)
 
 <!-- /TOC -->
 
@@ -1547,7 +1550,7 @@ library. Found or confirmed by the cold review of this TODO (2026-11-19), every 
 6. **Relay Setup's connection test is hard-wired to the production relay** (readerwrangler.js ~1953) — use the relay
    the app is set to ("Relay Setup's connection test checks the wrong relay on dev", below in this gate, item 1–2 only;
    its planned commit check falls under Law 23).
-7. **Switch the affiliate tag to the app's own, "readerwrangler-20"** (Ron, 2026-11-19: before launch, so launch
+7. ✅ **Built 2026-12-08 (sprint 13, `fix/affiliate-tag`).** **Switch the affiliate tag to the app's own, "readerwrangler-20"** (Ron, 2026-11-19: before launch, so launch
    traffic is counted separately from his WordPress articles from day one) — the Polish → Small fixes item "Switch the
    affiliate tag to 'readerwrangler-20'", built here. It earns nothing by itself; only clicks do.
 
@@ -1573,7 +1576,7 @@ library. Found or confirmed by the cold review of this TODO (2026-11-19), every 
     outlive Ron). The Commons Clause stays. Ron's word on the exact wording first.
 14. **The affiliate disclosure on the phone** — one line on the phone's book details screen, where the cover and the
     title open Amazon (mobile.js ~2103, ~2128); the phone has the links but no disclosure today.
-15. **Ron's own purchases untagged** — Polish → Small fixes, "Leave the affiliate tag off Amazon links on the test rig"
+15. ✅ **Built 2026-12-08 (sprint 13, `fix/affiliate-tag`) — Ron turns it on once per browser: open readerwrangler.com/readerwrangler.html?remove_affiliate_tag=on.** **Ron's own purchases untagged** — Polish → Small fixes, "Leave the affiliate tag off Amazon links on the test rig"
     (widened 2026-11-20 to any browser Ron uses), built here: Associates pays nothing on your own purchases.
 16. **Cloud Sync's description says how long your organization is kept** (outside review 3, item 10; Ron
     2026-11-22) — wherever Cloud Sync is described (the glossary's "your cloud library", Cloud Sync Setup, the security
@@ -3078,6 +3081,25 @@ and Ron, reasonably, had believed every theme and area was tested.
 5. **Honest limits:** text over pictures (book covers) or gradients can't be measured reliably — a short by-eye list
    instead.
 
+**Phase 1 — every menu — built 2026-12-08** (sprint 13, `fix/dark-menus`; Ron agreed the split): 36 menus in all four
+themes (the menu bar's, every right-click menu, every button menu), measured by `test/ui/test_readable.py`; the catalogue
+`test/ui/surfaces.py`; `test/test_surfaces_listed.py` fails when a menu exists with no entry. **The cause was not the one
+above:** every popup is moved to the page's `<body>` (7.18.0), outside the box that sets the theme's text colour, so text
+with no colour of its own fell back to black — one rule (`.rw-popup`) fixed them all; the theme's muted and Dark's accent
+colours were raised app-wide (Q-056). Worst after: 4.62 (Dark). **Phase 2 — still to do:**
+1. **Windows** (each `<Dialog>`, by title), **the old-style boxes** (`showConfirmDialog` & co.), **the other popups**
+   (the catalogue's `LATER` list, `HoverPopup`, Show Columns), **strips** (with #139), **notes (toasts)**, **the phone
+   view** (`App(touch=True)`), **the site pages** — each a new kind in surfaces.py with a finder and an opener.
+2. **Hover colours** fail in every theme (Light 4.24–4.41; Dark 3.38–4.07; High-contrast light worst — red 3.01, the
+   Tags "×" 2.34; High-contrast dark 3.56) — Q-057, Ron's choice of look; a per-item hover probe exists.
+3. **The palette's own pairs:** danger red on hover/selected, accent on selected (Light), secondary on hover (Dark),
+   muted on hover/selected (High-contrast dark) fail as defined — a cheap tier-1 test of the pairs would pin them.
+4. **Dark's Tailwind overrides copy the theme's colours by hand** (`.text-blue-600` = `#60a5fa`…) and no longer match
+   the variables (Law 22) — with "Dark theme: fix the unreadable bar…".
+5. Light outside menus: Tailwind's light grey (2.54:1 on white) at about 105 places.
+6. Small: the filter buttons say `aria-haspopup="listbox"` but open a menu; File ▸ Data Status sets an invalid `color:`;
+   on Windows "▶" draws as a blue emoji box.
+
 #### Every strip that asks for your attention gets noticed — one look, a few levels
 <!-- id 20261208-1116 -->
 <!-- review #139 | bucket=Must | group=Notices & reports | test=c | size=M | rank=46 | reason=Ron didn't notice the removed-books strip, in Dark or in Light; each strip was styled on its own. Before any screen or video capture. -->
@@ -3347,6 +3369,11 @@ in):
          answers the Import fix's question — "Import from Relay keeps the books…", item 5: with the demo loaded, an
          import never mixes; clear the demo first.)
       3. **A test for each road above:** demo loaded → try it → nothing demo reaches the cloud, no import mixes.
+      4. **Found 2026-12-08 (sprint 13, the #017 agent):** today the demo can't be recognised after a Restore at all —
+         no marker survives (only its old fetch date and its 119 ASINs point at it). And **restoring the demo with
+         Cloud Sync already set up replaces the cloud library's Fetched Copy with the demo** — every later Import brings
+         the demo back (before and after #017). #017 ("Import from Relay keeps the books…") waits on this task's marker
+         (Q-054).
 4. **The demo marked as the demo**, so the app can treat it as one: no "Set up cloud sync to keep your library in sync"
    in its Restore box; no red "Obsolete" for its old fetch date.
 5. **A demo that organizes cleanly** — today Auto-Organize leaves three "Miscellaneous" folders and co-author folders
@@ -4585,7 +4612,7 @@ behavior. **How:** a new message starts where it belongs (no transition for the 
 
 _Why it matters:_ Housekeeping — a few notes are in the wrong place. Details: see TODO notes.
 
-##### Leave the affiliate tag off Amazon links on the test rig
+##### ✅ Leave the affiliate tag off Amazon links on the test rig
 <!-- id 20261021-1401 -->
 <!-- review #109 | bucket=Must | group=Hosting & operations | test=d | size=S | rank=2 | reason=Keeps launch statistics clean; small. -->
 
@@ -4610,7 +4637,7 @@ muddying the stats, and Associates doesn't pay on your own purchases (repeated o
   in "A one-day truth-and-safety release" (item 15), before launch. (The Associates summary of 2026-11-20 again showed
   items ordered and $0 earned — most likely Ron's own purchases.)
 
-##### Switch the affiliate tag to "readerwrangler-20"
+##### ✅ Switch the affiliate tag to "readerwrangler-20"
 <!-- id 20261021-1401a -->
 <!-- review #110 | bucket=Must | group=Hosting & operations | test=- | size=S | rank=3 | reason=Your call on 11-19: before launch, so launch traffic is counted separately. -->
 
@@ -5019,7 +5046,7 @@ undo lives in memory (50 steps), gone at the next reload. Books go to the Trash;
    Trash puts it back where it was (Ron: "Keep the folder org in the trash? Doable I'd think").
 2. Design first: what the Trash shows for a folder, and emptying it (a stored-format change — Ron sees it).
 
-#### The Import's 30-second limit really stops the Import
+#### ✅ The Import's 30-second limit really stops the Import
 <!-- id 20261125-1441 -->
 <!-- review #128 | bucket=Must | group=Recovery & data safety | test=a | size=S+ | rank=14 | reason=A second Import or Restore can start on top of a running one. -->
 
@@ -6196,6 +6223,11 @@ tool tests are fragile under load.
    release run (2026-12-08) with "git rev-parse HEAD failed:" and no message; passed alone, and in that day's first run.
    A third tool test, the same shape — git or a file in a fresh temp folder, busy for a moment under load.
 
+4. **COPY-013** (`test/test_copies.py`) — failed once 2026-12-08 while three working copies were being made at once
+   (sprint 13), the same "a program still has a file open"; and **IMPORT-007** (`test/ui/test_import_from_relay.py`)
+   failed once with four browser files running (the "books are ready" window open after the reload — perhaps
+   IMPORT-002's background combine not finished; wait for "Saved a new combined copy"). Both passed alone.
+
 **If either fails again** (Ron, 2026-12-06 — filed, not fixed in 7.34.2): let each test wait briefly — a second or two,
 polling — for the lock to free or the file to close, instead of checking once. A test-only change, with Ron's OK.
 **2026-12-08:** three different tool tests in two releases — the pattern is real, not one bad test. Proposed: fix all
@@ -6380,3 +6412,42 @@ the real figure; and it still lists an old "Before launch" section that's always
    by count, ≈ 110 working days ≈ 18 weeks by size.
 3. **The net change since last Monday** — up or down, and how many arrived in Before launch.
 4. Drop the old "Before launch" section from the report's list.
+
+### The pre-build gate didn't stop an agent's first app edits in its working copy
+<!-- id 20261208-2100 -->
+
+_Why it matters:_ The gate is the checkpoint before app code changes. Sprint 13's #017 agent (2026-12-08) reported its
+first app edits — to `storage.js`, and earlier `readerwrangler.js` edits — went through without the checklist; the gate
+first refused a later edit. `storage.js` IS covered by the gate's rule (`git-hooks/shipped_paths.py`, every root .js),
+so the cause is elsewhere — perhaps the once-per-turn state as an agent sees it. The other agents' reports: #019's agent
+was asked to note what it saw.
+
+**To do:** reproduce it with an agent in a copy (first app edit of its first turn); find the cause; fix it. Enforcement
+code (`.claude/hooks/gate-check.py`) — Ron's word before changing it.
+
+### Sprint 13's small findings around Import and Restore (each found by an agent, not yet decided)
+<!-- id 20261208-2101 -->
+
+_Why it matters:_ Each is small and real; none was in its task's scope (2026-12-08).
+1. **File → Import from Relay is greyed with no reason while an Import runs** (readerwrangler.js ~9834 — its tooltip
+   covers only "set up Cloud Sync first"; Law 16).
+2. **Two things wait while an Import runs:** a permanent delete's message to the cloud (~3602) and the device-state push
+   (~5378). An Import past its time limit now makes that wait longer — what happens to a delete message that was
+   skipped is unchecked.
+3. **A refused Restore asks first:** "Restore?" comes up, and only after you say yes is it refused because an Import is
+   running (the running check sits in performRestore, not before the question).
+4. **Deletion records stay in the cloud library for good:** a book added back here after an old deletion (e.g. a Restore
+   whose push to the cloud failed) is removed again at the next Import (as before #017).
+5. (The time-out box that says "Import Failed" while the Import goes on is Q-053 in the review queue.)
+
+### The affiliate tag's loose ends
+<!-- id 20261208-2102 -->
+
+_Why it matters:_ Found building "Leave the affiliate tag off…" (2026-12-08); small, and mostly only Ron sees them.
+1. The wishlist "View on Amazon" tooltips say "Opens Amazon with affiliate link" (readerwrangler.js ~14076, ~14097) —
+   untrue in a browser with the tag switched off.
+2. Nothing on screen says the tag is off in this browser (contributor mode has its badge).
+3. On an iPhone, ReaderWrangler opened from a Home Screen icon keeps its own storage — switching the tag off in Safari
+   may not reach it (unverified).
+4. Q-051 (Share from your own browsers goes out untagged) and Q-052 (the switch-off link works for anyone) are in the
+   review queue.
