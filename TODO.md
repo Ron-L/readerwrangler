@@ -21,7 +21,7 @@
       - [Keep your tabs and browsers in step: catch up quietly, never overwrite newer changes](#keep-your-tabs-and-browsers-in-step-catch-up-quietly-never-overwrite-newer-changes)
       - [Book details window: one Save — nothing changes until you click it, and nothing is lost without asking](#book-details-window-one-save--nothing-changes-until-you-click-it-and-nothing-is-lost-without-asking)
       - [Import from Relay keeps the books the cloud doesn't have — it never removes an owned book silently](#import-from-relay-keeps-the-books-the-cloud-doesnt-have--it-never-removes-an-owned-book-silently)
-      - [The "Something went wrong" screen: when the app didn't load, say so — never recommend a reset](#the-something-went-wrong-screen-when-the-app-didnt-load-say-so--never-recommend-a-reset)
+      - [✅ The "Something went wrong" screen: when the app didn't load, say so — never recommend a reset](#the-something-went-wrong-screen-when-the-app-didnt-load-say-so--never-recommend-a-reset)
       - [✅ A saved organization that can't be read is kept aside, never replaced at the next start](#a-saved-organization-that-cant-be-read-is-kept-aside-never-replaced-at-the-next-start)
       - [A save that fails part-way is undone, not kept — a failed Restore leaves no fragment](#a-save-that-fails-part-way-is-undone-not-kept--a-failed-restore-leaves-no-fragment)
       - [Restore, made whole: one safe path, from a file or from the cloud](#restore-made-whole-one-safe-path-from-a-file-or-from-the-cloud)
@@ -205,6 +205,7 @@
     - [The launch forecast for Monday grooming: the backlog report learns the review's buckets](#the-launch-forecast-for-monday-grooming-the-backlog-report-learns-the-reviews-buckets)
     - [The pre-build gate didn't stop an agent's first app edits in its working copy](#the-pre-build-gate-didnt-stop-an-agents-first-app-edits-in-its-working-copy)
     - [Sprint 13's small findings around Import and Restore (each found by an agent, not yet decided)](#sprint-13s-small-findings-around-import-and-restore-each-found-by-an-agent-not-yet-decided)
+    - [When the app can't start: what the #018 build found (2026-12-08)](#when-the-app-cant-start-what-the-018-build-found-2026-12-08)
     - [Saving and resetting: what the #019 build found (2026-12-08)](#saving-and-resetting-what-the-019-build-found-2026-12-08)
     - [The affiliate tag's loose ends](#the-affiliate-tags-loose-ends)
 
@@ -991,7 +992,7 @@ before fetching the library. Outside review 3, ranked item 3 (one of its two sil
    demo and cleared when real setup begins — or the person told plainly to start fresh (the public demo library task,
    "a clear way to leave the demo"). One more test case: an Import into a browser holding the demo.
 
-#### The "Something went wrong" screen: when the app didn't load, say so — never recommend a reset
+#### ✅ The "Something went wrong" screen: when the app didn't load, say so — never recommend a reset
 <!-- id 20261125-1431 -->
 <!-- review #018 | bucket=Must | group=Recovery & data safety | test=a | size=S | rank=15 | reason=The error screen recommends a reset, which erases everything. -->
 
@@ -6226,7 +6227,11 @@ tool tests are fragile under load.
 
 4. **COPY-013** (`test/test_copies.py`) — failed once 2026-12-08 while three working copies were being made at once
    (sprint 13), the same "a program still has a file open" — and **COPY-003** an hour later, making a copy while
-   nothing else ran (the same words); and **IMPORT-007** (`test/ui/test_import_from_relay.py`)
+   nothing else ran (the same words), and **COPY-005** in #018's merge run ("git init failed", passed alone 14/14);
+   **PHONESTART-003** (`test/ui/test_phone_start.py`, "a phone with nothing saved… Check the cloud then brings the
+   library in") failed once in #018's merge run (95 s instead of ~20; the phone logged "loaded: 0 books" before the
+   cloud's 118) and once for #018's agent under load — passed alone and in every other run that night. #018 moved the
+   phone's start-up timer, so watch this one with that in mind; and **IMPORT-007** (`test/ui/test_import_from_relay.py`)
    failed once with four browser files running (the "books are ready" window open after the reload — perhaps
    IMPORT-002's background combine not finished; wait for "Saved a new combined copy"). Both passed alone.
 
@@ -6441,6 +6446,22 @@ _Why it matters:_ Each is small and real; none was in its task's scope (2026-12-
 4. **Deletion records stay in the cloud library for good:** a book added back here after an old deletion (e.g. a Restore
    whose push to the cloud failed) is removed again at the next Import (as before #017).
 5. (The time-out box that says "Import Failed" while the Import goes on is Q-053 in the review queue.)
+
+### When the app can't start: what the #018 build found (2026-12-08)
+<!-- id 20261208-2104 -->
+
+_Why it matters:_ Found building the "Something went wrong" screen (sprint 13); none was in its scope.
+1. **A failure after the first drawing still leaves a blank page** — e.g. the book-store script not downloaded fails in
+   the app's first effects, after the start-up watch has ended. Catching it needs a watch beyond start-up.
+2. **Three copies of "save a file: the file window first, else a download"** — Save Backup, Save as Spreadsheet, and the
+   new "Save my data" (Law 22).
+3. **Restore's refusal of a file that isn't a backup** says "Library data now syncs automatically through the cloud." —
+   it fits neither this file nor most others.
+4. **For "Reset App: one honest message in all four places":** reset.html (~38) still says the app "won't load due to
+   damaged data"; and the screen's Erase clears 11 saved items while reset.js clears 8 (it misses the phone's
+   preferences, the theme and the view choice) — with the four differing reset lists in "Saving and resetting…" below.
+5. **The phone's own 45-second screen has no screen test.**
+6. SUPPORT-KB (~994) describes the old screen — for the release sweep.
 
 ### Saving and resetting: what the #019 build found (2026-12-08)
 <!-- id 20261208-2103 -->
