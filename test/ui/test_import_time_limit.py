@@ -40,10 +40,12 @@ with App(relay=True) as app:
 
     # The relay's answers, held while `hold["on"]`: each held request waits here until released (its route kept).
     relay_at = app.relay.url.rstrip("/")
-    hold = {"on": False, "routes": []}
+    hold = {"on": False, "routes": [], "fail": False}
 
     def maybe_hold(route):
-        if hold["on"]:
+        if hold["fail"]:
+            route.abort()           # the relay can't be reached
+        elif hold["on"]:
             hold["routes"].append(route)
         else:
             route.fallback()
@@ -57,6 +59,7 @@ with App(relay=True) as app:
 
     def timed_out_import():
         hold["on"] = True
+        check(not hold["routes"], "requests still held from before")
         started = time.monotonic()
         app.menu("File", "Import from Relay").click()
         ok = app.page.locator(".rw-imperative-overlay [data-progress-ok]")
@@ -109,6 +112,24 @@ with App(relay=True) as app:
         check(re.search(r"No new books found|Library updated", text), "a new Import after the end: " + text)
     test("IMPORT-016", "once the held Import really ends, it says so in the log, its books are in, and a new Import "
          "runs", ends_then_free)
+
+    # The other way a held Import ends: it FAILS after the limit (the relay can't be reached) — the mark is cleared then too.
+    def fails_late_then_free():
+        timed_out_import()
+        n0 = len(app.console)
+        app.menu("File", "Import from Relay").click()
+        check("An Import " + RUNNING in app.toast(RUNNING), "a second Import wasn't refused while the held one ran")
+        hold["fail"] = True
+        routes, hold["routes"] = hold["routes"], []
+        for r in routes:
+            r.abort()
+        line = app.wait_console(LATE_END, LIMIT_S, since=n0)
+        check("it failed" in line, "the held Import should have ended by failing: " + line)
+        hold["fail"] = hold["on"] = False
+        text = app.import_from_relay()
+        check(re.search(r"No new books found", text), "a new Import after the failed one ended: " + text)
+    test("IMPORT-018", "a held Import that FAILS after the limit clears the mark too: refused while it runs, a new "
+         "Import runs once it has failed", fails_late_then_free)
 
     expected = r"IMPORT-01 · |IMPORT-02 · Import from Relay failed — the relay couldn't be reached: Import timed out|BACKUP-01 · "
     test("IMPORT-017", "no unexpected console messages beyond the refusals and the time limit, and no requests to a "

@@ -157,7 +157,7 @@
         // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
         // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
         const POSITION_HINT = 'e.g., 3 or 2.5';
-        const ORGANIZER_VERSION = "7.35.0-alpha.1";  // Build version for this file
+        const ORGANIZER_VERSION = "7.35.0-alpha.2";  // Build version for this file
         // The build line a copy of the diagnostics carries under its first line — Diagnostics' Copy and Help → Report a
         // problem… (7.29.0: one copy, so the two can't drift)
         const DIAGNOSTICS_HEADER = [`Desktop app ${ORGANIZER_VERSION} (page ${APP_VERSION})`];
@@ -6122,7 +6122,7 @@
                         const wasPastLimit = phase === 'past-limit';
                         phase = 'ended';
                         if (wasPastLimit) {
-                            rwLog.log('info', 'IMPORT', `The Import that went past its time limit has ended (${end.ok ? 'it finished' : `it failed: ${(end.err && end.err.message) || end.err}`}) — a new Import or a Restore can start now`);
+                            rwLog.log('info', 'IMPORT', `The Import that went past its time limit has ended (${end.ok ? 'it finished' : `it failed: ${(end.err && end.err.message) || end.err}`})`);
                         }
                     });
                     const timeout = new Promise((_, reject) => {
