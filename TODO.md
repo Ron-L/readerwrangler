@@ -1002,7 +1002,10 @@ the words are Ron's from 2026-12-06)
 <!-- review #017 | bucket=Must | group=Recovery & data safety | test=a | size=M | rank=12 | waits=#140 | reason=An Import can silently remove owned books. -->
 
 **Built 2026-12-08 on `fix/import-keeps-books` (sprint 13) — waits for "The demo knows it's the demo" (#140)** (Ron,
-2026-12-09, Q-054). Q-055 ("Kept N books…" said once) is added on the same branch.
+2026-12-09, Q-054). Q-055 ("Kept N books…" said once) is added on the same branch (b831c44). **Before it merges:**
+renumber its tests IMPORT-013…018 (test_import_from_relay.py; named also in storage.js ~112 and readerwrangler.js
+~6060) to IMPORT-019…024 — #128's tests in test_import_time_limit.py already use IMPORT-013…018 (the runner doesn't
+refuse duplicate IDs, but one ID must mean one test).
 
 _Why it matters:_ An Import from Relay keeps only the books the Fetched Copy holds, plus wishlist books it lacks — so
 every **owned** book the Fetched Copy doesn't hold is removed from this browser, with its own fields and its places in
