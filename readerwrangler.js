@@ -157,7 +157,7 @@
         // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
         // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
         const POSITION_HINT = 'e.g., 3 or 2.5';
-        const ORGANIZER_VERSION = "7.35.0-alpha.1";  // Build version for this file
+        const ORGANIZER_VERSION = "7.35.0-alpha.2";  // Build version for this file
         // The build line a copy of the diagnostics carries under its first line — Diagnostics' Copy and Help → Report a
         // problem… (7.29.0: one copy, so the two can't drift)
         const DIAGNOSTICS_HEADER = [`Desktop app ${ORGANIZER_VERSION} (page ${APP_VERSION})`];
@@ -7159,9 +7159,15 @@
                 // the op type. Books removed by this merge (tombstones absorbed from other devices)
                 // invalidate any history entry naming them; same shape-blind matcher as the Empty-Trash
                 // purge (alpha.21). Backup restores skip this — alpha.22 blanks their whole history.
+                const mergedIdSet = new Set(mergedBooks.map(b => b.id));
+                const removedIds = isBackupRestore ? [] : [...existingIds].filter(id => !mergedIdSet.has(id));
+                // 7.35.0 (TODO #017) - …and take them out of the folders and Book Lists below, as the Import's own step (as
+                // Empty Trash does here). Until 7.35.0 the check below found them still in folders and reported a "Library
+                // repair" (INTEG-06) for every deletion that came from another computer — and Book Lists kept them.
+                const removedIdSet = new Set(removedIds);
+                const withoutRemoved = (list) => removedIdSet.size === 0 ? list
+                    : list.map(x => ({ ...x, bookIds: (x.bookIds || []).filter(id => !removedIdSet.has(id)) }));
                 if (!isBackupRestore) {
-                    const mergedIdSet = new Set(mergedBooks.map(b => b.id));
-                    const removedIds = [...existingIds].filter(id => !mergedIdSet.has(id));
                     if (removedIds.length > 0) {
                         const mentionsRemoved = (a) => { const s = JSON.stringify(a); return removedIds.some(id => s.includes(id)); };
                         setUndoStack(prev => prev.filter(a => !mentionsRemoved(a)));
@@ -7262,10 +7268,10 @@
                     // lists intact rather than wiping them (fix: import-from-relay was erasing local lists).
                     if (Array.isArray(orgToRestore.bookLists)) {
                         // v6.12.0 - Deny-list spread: keep every field the source carries (mirrors serialization)
-                        const restoredBookLists = orgToRestore.bookLists.map(bl => ({ ...bl, bookIds: bl.bookIds || [] }));
+                        const restoredBookLists = withoutRemoved(orgToRestore.bookLists.map(bl => ({ ...bl, bookIds: bl.bookIds || [] })));
                         setBookLists(restoredBookLists); // guarded blob save persists this (F1)
                         pushOrgOverride.bookLists = restoredBookLists; // v7.6.0-alpha.19
-                    }
+                    } else if (removedIds.length > 0) setBookLists(prev => withoutRemoved(prev));   // 7.35.0
 
                     // v5.0.0-alpha.99 - Restore folders from backup (if present)
                     if (orgToRestore.folders && Array.isArray(orgToRestore.folders)) {
@@ -7290,7 +7296,7 @@
                         // check below would report as a repair. Books in the Trash stay out of folders, as always.
                         const noFolderHoldsABook = isBackupRestore && !restoredFolders.some(f => (f.bookIds || []).length > 0);
                         if (noFolderHoldsABook) rwLog.log('info', 'BACKUP', "The backup's folders hold no books — its books go to the Inbox");
-                        const placedFolders = !isBackupRestore ? fileNewBooksInInbox(restoredFolders, newBookIds)
+                        const placedFolders = !isBackupRestore ? fileNewBooksInInbox(withoutRemoved(restoredFolders), newBookIds)
                             : noFolderHoldsABook ? fileNewBooksInInbox(restoredFolders, mergedBooks.filter(b => !b.isDeleted).map(b => b.id))
                             : restoredFolders;
 
@@ -7310,7 +7316,7 @@
                         // No folders in backup - preserve existing folders from localStorage (backward compatibility)
                         // (an Import only: a restore always has a folder list — backupOrganization makes a missing one empty)
                         loadNote("This browser's saved organization has no folders — the folders here were kept");
-                        if (!isBackupRestore && newBookIds.length > 0) setFolders(prev => fileNewBooksInInbox(prev, newBookIds)); // 7.26.0-alpha.3
+                        if (!isBackupRestore && (newBookIds.length > 0 || removedIds.length > 0)) setFolders(prev => fileNewBooksInInbox(withoutRemoved(prev), newBookIds)); // 7.26.0-alpha.3; 7.35.0
                     }
 
                     // v5.0.0-alpha.101 - Restore Explorer settings from backup (if present)
@@ -7401,7 +7407,8 @@
                 }
 
                 // No organization found, start fresh
-                if (!isBackupRestore && newBookIds.length > 0) setFolders(prev => fileNewBooksInInbox(prev, newBookIds)); // 7.26.0-alpha.3
+                if (!isBackupRestore && (newBookIds.length > 0 || removedIds.length > 0)) setFolders(prev => fileNewBooksInInbox(withoutRemoved(prev), newBookIds)); // 7.26.0-alpha.3; 7.35.0
+                if (removedIds.length > 0) setBookLists(prev => withoutRemoved(prev));   // 7.35.0
                 setDataSource('enriched');
                 setLastSyncTime(Date.now());
                 setSyncStatus('fresh');

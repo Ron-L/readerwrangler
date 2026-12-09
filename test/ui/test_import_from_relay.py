@@ -326,13 +326,18 @@ with App(relay=True) as app:
         text = app.import_from_relay()
         app.wait_console(AFTER_CHECK, LIMIT_S, since=n1)
         after = by_asin()
-        check(not [t for a, t in gone.items() if a in after], f"a deleted book is still here: {[t for a, t in gone.items() if a in after]}")
+        still = [t for a, t in gone.items() if a in after]
+        check(not still, f"a deleted book is still here: {still}")
         check("TST0000005" in after and "TST0000020" in after, "the two kept books the deletion didn't name were removed")
         org = app.settled(ORG_JS)
         check(not any(a in ids for ids in org["folders"].values() for a in gone), "a deleted book is still in a folder")
+        check("TST0000016" in org_before["lists"].get("Read Next", []), "the wishlist book wasn't in Read Next to begin with")
+        check(not any(a in ids for ids in org["lists"].values() for a in gone), "a deleted book is still in a Book List")
+        # taken out of its folders by the Import itself, as Empty Trash does — not found there afterwards and "repaired"
+        check(not app.console_matching(REPAIR, since=n1), "a repair was reported: " + str(app.console_matching(REPAIR, since=n1)))
         check("Kept 2 books that aren't in your cloud library." in text, "the Import's report: " + text)
-    test("IMPORT-016", "a deletion from another computer removes the book here (an owned one and a wishlist one), and from "
-         "its folders; the books it doesn't name are still kept", deletion_removes_book)
+    test("IMPORT-016", "a deletion from another computer removes the book here (an owned one and a wishlist one), from its "
+         "folders and Book Lists with no repair reported; the books it doesn't name are still kept", deletion_removes_book)
 
     test("IMPORT-017", "no unexpected console messages, and no requests to a real relay or Amazon",
          lambda: (check(not app.unexpected_console(), app.unexpected_console()),
