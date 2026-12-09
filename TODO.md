@@ -6445,7 +6445,8 @@ first app edits — to `storage.js`, and earlier `readerwrangler.js` edits — w
 first refused a later edit. `storage.js` IS covered by the gate's rule (`git-hooks/shipped_paths.py`, every root .js),
 so the cause is elsewhere — perhaps the once-per-turn state as an agent sees it. The other agents' reports: #019's and
 #018's agents WERE stopped at their first app edit; **Q-051's agent (2026-12-09, the affiliate-tag copy) was never
-stopped at all**, its first edit to `uiHelpers.js` included. Two of six agents — so it's real and intermittent.
+stopped at all**, its first edit to `uiHelpers.js` included; nor Q-053's (the import-time-limit copy). Three of seven
+agents — real, and maybe tied to working in a copy that an earlier agent already used.
 
 **To do:** reproduce it with an agent in a copy (first app edit of its first turn); find the cause; fix it. Enforcement
 code (`.claude/hooks/gate-check.py`) — Ron's word before changing it.
@@ -6463,7 +6464,14 @@ _Why it matters:_ Each is small and real; none was in its task's scope (2026-12-
    running (the running check sits in performRestore, not before the question).
 4. **Deletion records stay in the cloud library for good:** a book added back here after an old deletion (e.g. a Restore
    whose push to the cloud failed) is removed again at the next Import (as before #017).
-5. (The time-out box that says "Import Failed" while the Import goes on is Q-053 in the review queue.)
+5. (The time-out box that says "Import Failed" while the Import goes on — Q-053 — is built on `fix/import-time-limit`,
+   with a hard stop at 3 minutes, Ron 2026-12-09.)
+6. **Past the 30-second note, the "books are ready" strip offers [Import them]** — and clicking it is refused (an Import
+   is still running). Grey it with the reason while an Import runs (Law 16).
+7. **The "Import Failed" box shows the raw error** ("Failed to fetch") — builders' words.
+8. **The damaged-copy recovery path (IMPORT-05) has no test**, in time or late.
+9. **A slow Import's books land on top of organizing done meanwhile**, and the steps after a late result use functions
+   from the moment the Import began (Clear goals, Review) — as an on-time result window left open already does.
 
 ### When the app can't start: what the #018 build found (2026-12-08)
 <!-- id 20261208-2104 -->
