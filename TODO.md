@@ -22,7 +22,7 @@
       - [Book details window: one Save — nothing changes until you click it, and nothing is lost without asking](#book-details-window-one-save--nothing-changes-until-you-click-it-and-nothing-is-lost-without-asking)
       - [Import from Relay keeps the books the cloud doesn't have — it never removes an owned book silently](#import-from-relay-keeps-the-books-the-cloud-doesnt-have--it-never-removes-an-owned-book-silently)
       - [The "Something went wrong" screen: when the app didn't load, say so — never recommend a reset](#the-something-went-wrong-screen-when-the-app-didnt-load-say-so--never-recommend-a-reset)
-      - [A saved organization that can't be read is kept aside, never replaced at the next start](#a-saved-organization-that-cant-be-read-is-kept-aside-never-replaced-at-the-next-start)
+      - [✅ A saved organization that can't be read is kept aside, never replaced at the next start](#a-saved-organization-that-cant-be-read-is-kept-aside-never-replaced-at-the-next-start)
       - [A save that fails part-way is undone, not kept — a failed Restore leaves no fragment](#a-save-that-fails-part-way-is-undone-not-kept--a-failed-restore-leaves-no-fragment)
       - [Restore, made whole: one safe path, from a file or from the cloud](#restore-made-whole-one-safe-path-from-a-file-or-from-the-cloud)
         - [One backup writer: Save Backup and the copy sent to the relay are built twice and already differ](#one-backup-writer-save-backup-and-the-copy-sent-to-the-relay-are-built-twice-and-already-differ)
@@ -205,6 +205,7 @@
     - [The launch forecast for Monday grooming: the backlog report learns the review's buckets](#the-launch-forecast-for-monday-grooming-the-backlog-report-learns-the-reviews-buckets)
     - [The pre-build gate didn't stop an agent's first app edits in its working copy](#the-pre-build-gate-didnt-stop-an-agents-first-app-edits-in-its-working-copy)
     - [Sprint 13's small findings around Import and Restore (each found by an agent, not yet decided)](#sprint-13s-small-findings-around-import-and-restore-each-found-by-an-agent-not-yet-decided)
+    - [Saving and resetting: what the #019 build found (2026-12-08)](#saving-and-resetting-what-the-019-build-found-2026-12-08)
     - [The affiliate tag's loose ends](#the-affiliate-tags-loose-ends)
 
 <!-- /TOC -->
@@ -1006,7 +1007,7 @@ see this screen sooner or later; some will follow it. Outside review 3, ranked i
    the saved items and the book store, needing no app.
 3. Wording is Ron's (GLOSSARY first). The planned reset-message task covers the words; this covers the cause.
 
-#### A saved organization that can't be read is kept aside, never replaced at the next start
+#### ✅ A saved organization that can't be read is kept aside, never replaced at the next start
 <!-- id 20261125-1432 -->
 <!-- review #019 | bucket=Must | group=Recovery & data safety | test=a | size=S+ | rank=12 | reason=An unreadable organization is replaced at the next start — every folder lost. -->
 
@@ -6224,7 +6225,8 @@ tool tests are fragile under load.
    A third tool test, the same shape — git or a file in a fresh temp folder, busy for a moment under load.
 
 4. **COPY-013** (`test/test_copies.py`) — failed once 2026-12-08 while three working copies were being made at once
-   (sprint 13), the same "a program still has a file open"; and **IMPORT-007** (`test/ui/test_import_from_relay.py`)
+   (sprint 13), the same "a program still has a file open" — and **COPY-003** an hour later, making a copy while
+   nothing else ran (the same words); and **IMPORT-007** (`test/ui/test_import_from_relay.py`)
    failed once with four browser files running (the "books are ready" window open after the reload — perhaps
    IMPORT-002's background combine not finished; wait for "Saved a new combined copy"). Both passed alone.
 
@@ -6439,6 +6441,21 @@ _Why it matters:_ Each is small and real; none was in its task's scope (2026-12-
 4. **Deletion records stay in the cloud library for good:** a book added back here after an old deletion (e.g. a Restore
    whose push to the cloud failed) is removed again at the next Import (as before #017).
 5. (The time-out box that says "Import Failed" while the Import goes on is Q-053 in the review queue.)
+
+### Saving and resetting: what the #019 build found (2026-12-08)
+<!-- id 20261208-2103 -->
+
+_Why it matters:_ Found while building "A saved organization that can't be read is kept aside…" (sprint 13); each is
+small, none was in its scope.
+1. **The four reset key lists differ** (Reset App, reset.js, the emergency list in readerwrangler.html, the phone's):
+   the Book Lists key only in Reset App, the view choice only in the emergency list. One list (Law 22).
+2. **A Restore after a failed start doesn't save its organization** (the start never left "loading"; unchanged).
+3. **While saving is held, an Import still reads the unusable organization** (in memory only — nothing is saved, so
+   nothing is lost).
+4. **A Restore from the held state with Cloud Sync set up may log a STORE-13 warning** (the cloud push reads the saved
+   time before the save lands) — diagnostics only.
+5. **The new strip isn't measured by the readability test** — it uses the warning toast's colours (defined in every
+   theme); for #139 / #138's next phase.
 
 ### The affiliate tag's loose ends
 <!-- id 20261208-2102 -->
