@@ -138,8 +138,10 @@
         // of hand-copied inline style + two JS hover handlers (~15 copies); the look now lives in readerwrangler.css
         // (.rw-menu-item — hover is a CSS rule). Options: disabled, danger (red, e.g. Reset App), checked (true/false
         // draws View's ✓ column; omit for plain items), style (the two odd ones: Relay Setup's icon, Theme's ▶).
-        const MenuBarItem = ({ onClick, disabled, title, danger, checked, style, children }) => (
+        // 7.35.0 - haspopup: the item opens a sub-menu (View's Theme ▶) — said to screen readers, and how a test finds it
+        const MenuBarItem = ({ onClick, disabled, title, danger, checked, style, haspopup, children }) => (
             <button type="button" onClick={onClick} disabled={disabled} title={title || undefined} style={style}
+                aria-haspopup={haspopup ? 'menu' : undefined}
                 className={`rw-menu-item${danger ? ' rw-menu-item--danger' : ''}${checked !== undefined ? ' rw-menu-item--check' : ''}`}>
                 {checked && <span className="rw-menu-item__check">✓</span>}
                 {children}
@@ -157,7 +159,7 @@
         // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
         // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
         const POSITION_HINT = 'e.g., 3 or 2.5';
-        const ORGANIZER_VERSION = "7.35.0-alpha.3";  // Build version for this file
+        const ORGANIZER_VERSION = "7.35.0-alpha.4";  // Build version for this file
         // The build line a copy of the diagnostics carries under its first line — Diagnostics' Copy and Help → Report a
         // problem… (7.29.0: one copy, so the two can't drift)
         const DIAGNOSTICS_HEADER = [`Desktop app ${ORGANIZER_VERSION} (page ${APP_VERSION})`];
@@ -9915,11 +9917,11 @@
                                                 <div style={{ position: 'relative' }}
                                                     onMouseEnter={() => setThemeSubmenuOpen(true)}
                                                     onMouseLeave={() => setThemeSubmenuOpen(false)}>
-                                                    <MenuBarItem style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                                    <MenuBarItem haspopup style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                                                         Theme <span style={{ fontSize: '10px' }}>▶</span>
                                                     </MenuBarItem>
                                                     {themeSubmenuOpen && (
-                                                        <div style={{
+                                                        <div role="menu" aria-label="Theme" style={{
                                                             position: 'absolute', left: '100%', top: 0,
                                                             background: 'var(--bg-elevated)', border: '1px solid var(--border-strong)',
                                                             borderRadius: '4px', boxShadow: '0 4px 6px rgba(0,0,0,0.1)',
@@ -13235,6 +13237,7 @@
                     {autoOrgMenu && (
                         <Popover x={autoOrgMenu.x} y={autoOrgMenu.y} onClose={() => setAutoOrgMenu(null)}
                             className="bg-white border border-gray-300 shadow-lg rounded py-1 max-h-[360px] overflow-y-auto z-[75]"
+                            role="menu" ariaLabel="Add to a Book List"
                             onClick={(e) => e.stopPropagation()}>
                                 <div className="px-4 py-1.5 text-xs text-gray-500 border-b border-gray-100">Add {autoOrgMenu.bookIds.length} book{autoOrgMenu.bookIds.length !== 1 ? 's' : ''} to a Book List</div>
                                 <div className="px-4 py-2 hover:bg-gray-100 cursor-pointer flex items-center gap-2 font-medium text-blue-700"
@@ -18599,7 +18602,7 @@
                                         onClick={(e) => e.stopPropagation()}>
                                         <div
                                             className={`px-4 py-2 ${books.length > 0 ? 'hover:bg-gray-100 cursor-pointer' : 'opacity-50 cursor-not-allowed'} flex items-center gap-3`}
-                                            role="menuitem"
+                                            role="menuitem" aria-disabled={books.length === 0 ? 'true' : undefined}
                                             onClick={() => {
                                                 if (books.length === 0) return;
                                                 setWizardModalOpen(true);
@@ -19532,6 +19535,7 @@
                                 {(clipboardCount() === 0 || pasteRefusal(selectedFolderId)) ? (
                                     <div
                                         className="px-4 py-2 text-gray-400 cursor-not-allowed flex items-center gap-3"
+                                        role="menuitem" aria-disabled="true"
                                         title={pasteRefusal(selectedFolderId) || "Nothing to paste"}>
                                         <span>📥</span>
                                         <span>Paste</span>
