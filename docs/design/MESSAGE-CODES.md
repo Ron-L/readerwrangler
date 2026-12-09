@@ -2,7 +2,7 @@
 
 _Written by `py tools/message_codes.py` from every `rwLog.log(…)` call in the code (docs/design/LOGGING.md §6). The commit check refuses a commit whose copy is out of date. Support: find the code a user reports; the level says how serious it is._
 
-88 numbered codes. (166 general lines — info and debug, coded by their area alone — not listed.)
+90 numbered codes. (168 general lines — info and debug, coded by their area alone — not listed.)
 
 | Code | Level | Message | File |
 |---|---|---|---|
@@ -15,6 +15,8 @@ _Written by `py tools/message_codes.py` from every `rwLog.log(…)` call in the 
 | BACKUP-07 | warning | That file can't be restored: … | readerwrangler.js |
 | BACKUP-08 | warning | Save Backup refused: the library hasn't finished loading | readerwrangler.js |
 | BACKUP-09 | warning | Save Backup refused: the saved folders couldn't be read, so a backup would be missing them | readerwrangler.js |
+| BACKUP-10 | error | Save my data failed: … | saveMyData.js |
+| BACKUP-11 | warning | Save my data: the book store couldn't be read — the file holds the saved items only: … | saveMyData.js |
 | BOOT-01 | critical | Your library couldn't be loaded. | readerwrangler.js |
 | BOOT-03 | warning | A saved view setting had the wrong shape — the defaults are used for the rest | readerwrangler.js |
 | COVER-02 | warning | The cover cache couldn't be read — covers load from Amazon instead | storage.js |

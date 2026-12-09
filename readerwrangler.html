@@ -23,6 +23,28 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+    <!-- 7.35.0 (TODO 20261125-1431) - THE load's record, the page's first script so it sees every script after it (it was
+         after the libraries, so a React that never downloaded showed up only as the app's "React is not defined"):
+         _failedScripts — the scripts that didn't download (an error event on a script: refused, cut, blocked, missing);
+         _loadErrors — how many errors code that DID arrive threw; _lastLoadError — the first of either, in words (v7.4.0:
+         the screen below shows it on a local server, and the diagnostics carry it). The usage-statistics script is no
+         part of the app (an ad blocker often stops it), so it's never counted. Read by whyAppDidntStart(), below. -->
+    <script>
+        window._failedScripts = [];
+        window._loadErrors = 0;
+        window.addEventListener('error', function(e) {
+            var t = e && e.target;
+            if (t && t.tagName === 'SCRIPT') {
+                if (t.hasAttribute('data-goatcounter')) return;
+                var name = (t.src || '').split('/').pop().split('?')[0];
+                window._failedScripts.push(name);
+                if (!window._lastLoadError) window._lastLoadError = 'Failed to load: ' + name;
+            } else if (e && e.message) {
+                window._loadErrors++;
+                if (!window._lastLoadError) window._lastLoadError = e.message + (e.filename ? '\n' + e.filename.split('/').pop() + ':' + e.lineno : '');
+            }
+        }, true);
+    </script>
     <!-- v5.5.7 - Theme detection (runs before paint to prevent flash) -->
     <script>
         (function() {
@@ -145,6 +167,9 @@
          Plain script, right after the logger, so the "Something went wrong" screen below can use it when the app didn't
          load; the app's Help → Report a problem… uses it too -->
     <script src="reportProblem.js?v=7.29.1"></script>
+    <!-- 7.35.0 - "Save my data to a file first" (window.RWSaveMyData): the saved items and the book store in one file,
+         with no app code — for the "Something went wrong" screen below and the reset page (TODO 20261125-1431) -->
+    <script src="saveMyData.js?v=7.35.0-alpha.10"></script>
     <!-- 7.28.0 - the logging kit's Diagnostics window (JSX, built ahead of time like the app: tools/build.py) — before
          the app, which shows it -->
     <script src="dist/logkit/diagnostics-window.js?v=7.29.1"></script>
@@ -170,18 +195,7 @@
     <script src="relay-crypto.js?v=7.0.0"></script>
     <script src="relay-compress.js?v=7.0.0"></script>
     <script src="relay-client.js?v=7.34.0"></script>
-    <!-- v7.4.0 - Capture the first load error so the emergency screen can SHOW it on localhost
-         (a dev's 'Something went wrong' is usually a syntax error, not corrupted data) -->
-    <script>
-        window.addEventListener('error', function(e) {
-            if (window._lastLoadError) return; // first error is the story
-            if (e && e.message) {
-                window._lastLoadError = e.message + (e.filename ? '\n' + e.filename.split('/').pop() + ':' + e.lineno : '');
-            } else if (e && e.target && e.target.src) {
-                window._lastLoadError = 'Failed to load: ' + e.target.src.split('/').pop().split('?')[0];
-            }
-        }, true);
-    </script>
+    <!-- (v7.4.0's capture of the first load error moved to the page's first script — 7.35.0) -->
     <!-- v6.0.0 - QR code generation for mobile pairing (desktop only, ~4KB) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
@@ -298,7 +312,9 @@
         }
         var viewDecision = whichView();
         var isMobile = viewDecision.view === 'compact';     // the name this page has always used for the compact view
-        rwLog.log('info', 'BOOT', 'View: ' + viewDecision.view + ' (' + viewDecision.why + ')');
+        // 7.35.0 - asked first: with the logging kit not downloaded, this line threw and the app was never even asked
+        // for — the start screen stayed up for good, with no "couldn't load" (EMERG-016)
+        if (window.rwLog) rwLog.log('info', 'BOOT', 'View: ' + viewDecision.view + ' (' + viewDecision.why + ')');
         {
             // Dynamically load the appropriate app with version-based cache busting
             window._appLoading = true; // Signal to emergency reset timer
@@ -366,41 +382,81 @@
             })();
         }
     </script>
-    <!-- Emergency reset fallback: offer reset if app fails to mount -->
+    <!-- The screen when the app doesn't start (v5.5.11's emergency reset). 7.35.0 (TODO 20261125-1431, decided Ron + Claude
+         2026-11-22): it tells the two causes apart and says the true one — the reset it used to recommend erases
+         everything in this browser and cures neither:
+         - couldn't load: a script the page needs didn't download, or the app's code never arrived (nothing failed and
+           nothing went wrong, yet it hasn't started — a slow or stalled download). Check the connection and reload; NO
+           reset button.
+         - broke: the code arrived and an error stopped it — before it finished, or while it first drew itself (where a
+           saved value it couldn't handle may be the cause). Reload; "Save my data to a file first" (saveMyData.js) above
+           Reset. The words don't guess the cause ("damaged data" was a guess: until 7.35.0 the app stopped this timer
+           at the top of its code, before it read anything saved — checked 2026-12-08 — so a crash while it drew left a
+           blank page and this screen never came; now the app stops it only once it has drawn itself). -->
     <!-- (7.33.0: the "desktop mode" interstitial that could skip this timer is gone - the app always loads) -->
     <script>
+        // THE answer to "why didn't the app start?" — 'couldnt-load' | 'broke' — from the page's load record (its first script)
+        function whyAppDidntStart() {
+            return (window._failedScripts || []).length > 0 || !window._loadErrors ? 'couldnt-load' : 'broke';
+        }
         if (window._appLoading) window._appMountTimer = setTimeout(function() {
+            // (the app stops this timer once it has drawn itself — its last line). Still here: it never got that far.
             var splash = document.getElementById('splash');
-            if (!splash) return; // React mounted and replaced splash — all good
+            var root = document.getElementById('root');
+            if (!splash) {
+                // 7.35.0 - its first drawing failed: React took the start screen away and left the page empty
+                if (!root || root.childElementCount > 0) return;   // something is on screen — leave it be
+                splash = document.createElement('div');
+                splash.id = 'splash';
+                splash.style.cssText = 'display:flex; flex-direction:column; align-items:center; justify-content:center; height:100vh; background:var(--bg-page, #ffffff);';
+                root.appendChild(splash);
+            }
+            var broke = whyAppDidntStart() === 'broke';
+            var muted = 'color:var(--text-muted,#64748b); font-size:0.95em; line-height:1.6; margin-bottom:16px;';
+            if (window.rwLog) rwLog.log('info', 'BOOT', broke ? 'The app stopped with an error while starting — the "Something went wrong" screen'
+                : "The app couldn't load — " + ((window._failedScripts || []).length ? "didn't download: " + window._failedScripts.join(', ')
+                    : 'its code never arrived') + ' — the "couldn\'t load" screen');
             splash.innerHTML =
                 '<div style="text-align:center; padding:40px 20px; max-width:400px;">' +
                     '<div style="font-size:2em; margin-bottom:16px;">&#9888;&#65039;</div>' +
-                    '<div style="font-family:\'Libre Baskerville\',Georgia,serif; font-size:1.4em; font-weight:700; color:var(--text-primary,#1e293b); margin-bottom:12px;">Something went wrong</div>' +
-                    '<div style="color:var(--text-muted,#64748b); font-size:0.95em; line-height:1.6; margin-bottom:24px;">' +
-                        'ReaderWrangler failed to load. This may be caused by damaged data. ' +
-                        'You can reset the app to fix this. ' +
-                        // 7.27.1 - a shared reset sentence, word for word (test/test_reset_words.py); no "save a backup
-                        // first" tip here: a backup can't be saved from a library that didn't load
-                        'Your saved backup files are not touched.' +
-                    '</div>' +
+                    '<div style="font-family:\'Libre Baskerville\',Georgia,serif; font-size:1.4em; font-weight:700; color:var(--text-primary,#1e293b); margin-bottom:12px;">' +
+                        (broke ? 'Something went wrong' : "ReaderWrangler couldn't load") + '</div>' +
+                    '<div style="' + muted + '">' + (broke
+                        ? 'ReaderWrangler hit a problem while starting. Reload to try again.'
+                        : "Check your connection and reload. Part of ReaderWrangler didn't download, so it couldn't start — "
+                          + 'your library in this browser is not affected.') + '</div>' +
+                    '<button id="emergencyReloadBtn" style="padding:10px 22px; background:#2563eb; color:white; border:none; border-radius:8px; font-size:1em; font-weight:600; cursor:pointer; margin-bottom:20px;">Reload</button>' +
                     (isLocalServer() && window._lastLoadError /* v7.21.0 - any local server: a self-hoster debugging a broken page needs it too */
                         ? '<pre style="text-align:left; background:#fef2f2; border:1px solid #fecaca; border-radius:8px; padding:10px 12px; font-size:0.78em; color:#991b1b; white-space:pre-wrap; word-break:break-word; margin-bottom:20px;">' +
                           String(window._lastLoadError).replace(/&/g,'&amp;').replace(/</g,'&lt;') + '</pre>'
                         : '') +
                     '<div id="emergencyReport"></div>' +
-                    '<button id="emergencyResetBtn" style="padding:12px 24px; background:#dc2626; color:white; border:none; border-radius:8px; font-size:1em; font-weight:600; cursor:pointer; margin-bottom:12px;">Reset App</button>' +
-                    '<div style="color:var(--text-muted,#64748b); font-size:0.8em; margin-top:8px;">To get everything back afterwards: File → Restore Backup… with your backup file.</div>' +
+                    (broke
+                        ? '<div id="emergencySave"></div>' +
+                          // 7.27.1 - a shared reset sentence, word for word (test/test_reset_words.py)
+                          '<div style="' + muted + '">Your saved backup files are not touched.</div>' +
+                          '<button id="emergencyResetBtn" style="padding:12px 24px; background:#dc2626; color:white; border:none; border-radius:8px; font-size:1em; font-weight:600; cursor:pointer; margin-bottom:12px;">Reset App</button>' +
+                          '<div style="color:var(--text-muted,#64748b); font-size:0.8em; margin-top:8px;">To get everything back afterwards: File → Restore Backup… with your backup file.</div>'
+                        : '') +
                 '</div>';
+            document.getElementById('emergencyReloadBtn').addEventListener('click', function() { location.reload(); });
             // 7.29.0 (TODO 20261111-1104a; Law 20) - Copy diagnostics and Report this problem, above Reset App — offered
             // before anyone reaches the reset, and not on its "Erase and Reset" confirmation (one place). The logging module
             // loaded first and survives a failed app, so the copy has the kept log; it also carries the build and the error
             // that stopped the load (shown above only on a local server). reportProblem.js draws them (plain page elements).
             if (window.RWReport) {
                 RWReport.addButtons(document.getElementById('emergencyReport'), {
-                    lead: RWReport.TEXT.pleaseTell, build: APP_VERSION, where: 'the "Something went wrong" screen',
+                    lead: RWReport.TEXT.pleaseTell, build: APP_VERSION,
+                    where: broke ? 'the "Something went wrong" screen' : 'the "couldn\'t load" screen',
                     headerLines: [(typeof isMobile !== 'undefined' && isMobile ? 'Phone' : 'Desktop') + " app didn't open (page " + APP_VERSION + ')',
                         'Load error: ' + (window._lastLoadError ? String(window._lastLoadError).replace(/\n/g, ' — ') : 'none recorded')]
                 });
+            }
+            if (!broke) return;   // couldn't load: nothing to save from, nothing to reset
+            // 7.35.0 (TODO 20261125-1431 item 2) - "Save my data to a file first", above Reset: the saved items and the book
+            // store in one file, with no app code (saveMyData.js — the same piece as the reset page's)
+            if (window.RWSaveMyData) {
+                RWSaveMyData.addButton(document.getElementById('emergencySave'), { from: 'the "Something went wrong" screen', build: APP_VERSION });
             }
             // v7.4.0 - App-styled confirm (React is dead on this screen, but the stylesheet
             // isn't — a hand-rolled DOM dialog beats the native "localhost:8000 says" box)
