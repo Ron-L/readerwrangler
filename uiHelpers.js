@@ -73,16 +73,23 @@ const readSaved = (name, fallback, rightKind, { onDamaged, storage } = {}) => {
 // counted apart from Ron's articles (which keep his older tag).
 const AMAZON_AFFILIATE_TAG = 'readerwrangler-20';
 
-// THE link to a book on Amazon (v4.4.0) — the only place one is built: book details, the book list's link column, Share
-// and Copy Amazon Link on the desktop, and the phone's book details all call it (test/amazonUrl.test.js AMAZON-005).
-// 7.35.0 (TODO 20261021-1401, decided Ron + Claude 2026-10-21, widened 2026-11-20) - the tag is left off where the
-// page's one answer says so: isAffiliateTagOff() (readerwrangler.html) — the test rig, and the owner's own browsers.
-// Asked at every link, so a switch takes effect on the next one. A page or test without that answer gets production
-// links, tag on.
-const getAmazonUrl = (asin) => {
-    const tagOff = typeof isAffiliateTagOff === 'function' && isAffiliateTagOff();   // eslint-disable-line no-undef
-    return `https://www.amazon.com/dp/${asin}` + (tagOff ? '' : `?tag=${AMAZON_AFFILIATE_TAG}`);
-};
+// THE link to a book on Amazon (v4.4.0) — the only place one is built (test/amazonUrl.test.js AMAZON-005), in two kinds
+// that differ only in whether the tag may be left off (AMAZON-007 holds which call sites use which):
+//   getAmazonUrl(asin)      — a link the person OPENS: book details, the book list's link column, Open in Amazon on the
+//                             desktop; the phone's book details. 7.35.0 (TODO 20261021-1401, decided Ron + Claude
+//                             2026-10-21, widened 2026-11-20) - the tag is left off where the page's one answer says so:
+//                             isAffiliateTagOff() (readerwrangler.html) — the test rig, and the owner's own browsers.
+//                             Asked at every link, so a switch takes effect on the next one. A page or test without that
+//                             answer gets production links, tag on.
+//   getAmazonShareUrl(asin) — a link the person SHARES or COPIES for someone else: Share…, Email to a Friend, Copy Amazon
+//                             Link(s). 7.35.0-alpha.2 (Ron on review-queue Q-051, 2026-12-09: "Keep on share and copy") -
+//                             always tagged, even in a tag-off browser: a friend who buys through it is a real referral.
+// A named function rather than an option on getAmazonUrl, so each call site says which kind it is and AMAZON-007 can
+// tell them apart by reading the code.
+const amazonBookUrl = (asin, tagged) => `https://www.amazon.com/dp/${asin}` + (tagged ? `?tag=${AMAZON_AFFILIATE_TAG}` : '');
+const getAmazonUrl = (asin) =>
+    amazonBookUrl(asin, !(typeof isAffiliateTagOff === 'function' && isAffiliateTagOff()));   // eslint-disable-line no-undef
+const getAmazonShareUrl = (asin) => amazonBookUrl(asin, true);
 
 // ===== Price Parsing =====
 // Parse price string (e.g., "$5.99") to number, returns null if invalid
@@ -300,7 +307,7 @@ const datePresetEarlierYears = (books, today = new Date()) => {
 // where these are plain globals). v7.16.0 - added so bookFields.js (the wire packer/unpacker) + its test can reach them.
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
-        parsePrice, getAmazonUrl, isWishlisted, normalizeBook,
+        parsePrice, getAmazonUrl, getAmazonShareUrl, isWishlisted, normalizeBook,
         calculateFreshness, calendarDaysBetween, daysAgoWords, readSaved, SAVED_KINDS,
         datePresetRange, datePresetLabel, datePresetOptions, datePresetEarlierYears, bookAcquiredYear,
         seriesPositionText, seriesNumber, compareSeriesPositions, bookOrderTiebreak,

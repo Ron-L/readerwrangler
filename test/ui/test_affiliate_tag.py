@@ -12,12 +12,17 @@
 # with ?remove_affiliate_tag=on (or =off), remembered in this browser, then taken out of the address bar. Unlike the
 # contributor flag it works on every address: it is for the owner's everyday browsers on readerwrangler.com.
 # The function itself, and "one place builds the link": test/amazonUrl.test.js.
+#
+# 7.35.0-alpha.2 (Ron's verdict on review-queue Q-051, 2026-12-09: "Keep on share and copy") - in a browser where the tag
+# is off, a link the person SHARES or COPIES for someone else still carries it (a friend's purchase is a real referral);
+# only the links the person opens are plain. AFFTAG-007..008 press the real Share and Copy items (uiHelpers.js
+# getAmazonShareUrl) and the real open links (getAmazonUrl) on a restored library.
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from harness import check, done, test   # noqa: E402
-from rw import APP_TIMEOUT_MS, App       # noqa: E402
+from rw import APP_TIMEOUT_MS, FIXTURE, LIMIT_MS, App   # noqa: E402
 
 ASIN = "B001ODEQ7A"
 TAGGED = f"https://www.amazon.com/dp/{ASIN}?tag=readerwrangler-20"
@@ -80,6 +85,90 @@ with App() as app:
         open_at(app, base + "?contributor=off&remove_affiliate_tag=off")
     test("AFFTAG-005", "both switches in one address are both remembered and both leave it; anything else in the "
          "address stays", both_switches_at_once)
+
+    # --- shared and copied links keep the tag in a tag-off browser; opened links don't (Q-051) -------------------------
+    BOOK, BOOK_ASIN = "Good Omens", "TST0000005"               # test/fixtures/make-small-fixture.js
+    SECOND, SECOND_ASIN = "A Book With No Description", "TST0000018"
+
+    def tagged(asin):
+        return f"https://www.amazon.com/dp/{asin}?tag=readerwrangler-20"
+
+    def plain(asin):
+        return f"https://www.amazon.com/dp/{asin}"
+
+    open_at(app, base + "?remove_affiliate_tag=on")
+    app.restore(FIXTURE)
+    app.menu("View", "List View").click()
+    all_books = page.get_by_text("All Books", exact=True).first
+    app.click_reachable(all_books)
+    page.wait_for_function("el => !!el.closest('.bg-blue-100')", arg=all_books.element_handle(), timeout=APP_TIMEOUT_MS)
+    app.stub_outside()
+    # the system's share sheet, recorded like the clipboard (headless Chrome may have none: then the Share… item isn't
+    # drawn) — set before any menu draws, so the menus offer Share…
+    page.evaluate("""() => { window._shared = []; Object.defineProperty(navigator, 'share', { configurable: true,
+        value: async (d) => { window._shared.push(d.text || ''); } }); }""")
+
+    def book_window_share_and_copy():
+        check(page.evaluate("() => isAffiliateTagOff()"), "setup: the tag should be off in this browser")
+        page.locator("tbody tr", has_text=BOOK).first.dblclick()
+        page.get_by_role("button", name="Copy title").wait_for(timeout=LIMIT_MS)
+        try:
+            opened = page.locator('a[title="View on Amazon"]').first.get_attribute("href")
+            check(opened == plain(BOOK_ASIN), f"the book window's own link (opened by the person) carries a tag: {opened}")
+            share = page.get_by_title("Share this book")
+            c0 = len(app.copied())
+            app.click_reachable(share)
+            app.click_reachable(page.get_by_role("menuitem").filter(has_text="Copy Amazon Link").first)
+            app.until(lambda: len(app.copied()) > c0)
+            check(app.copied()[-1] == tagged(BOOK_ASIN), f"Copy Amazon Link copied {app.copied()[-1]!r}")
+            app.click_reachable(share)
+            app.click_reachable(page.get_by_role("menuitem").filter(has_text="Share…").first)
+            app.until(lambda: page.evaluate("() => window._shared.length") > 0)
+            text = page.evaluate("() => window._shared[window._shared.length - 1]")
+            check(f"View on Amazon: {tagged(BOOK_ASIN)}" in text, f"Share… sent {text!r}")
+            app.click_reachable(share)
+            app.click_reachable(page.get_by_role("menuitem").filter(has_text="Email to a Friend").first)
+            window = page.get_by_role("heading", name="Share by Email")
+            window.wait_for(timeout=LIMIT_MS)
+            c1 = len(app.copied())
+            app.click_reachable(page.get_by_role("button", name="Copy to clipboard"))
+            app.until(lambda: len(app.copied()) > c1)
+            check(f"View on Amazon: {tagged(BOOK_ASIN)}" in app.copied()[-1], f"Email to a Friend copied {app.copied()[-1]!r}")
+            window.wait_for(state="detached", timeout=LIMIT_MS)
+        finally:
+            page.keyboard.press("Escape")
+            page.get_by_role("button", name="Copy title").wait_for(state="detached", timeout=LIMIT_MS)
+    test("AFFTAG-007", "a tag-off browser, the book window: Share ▾ → Copy Amazon Link, Share… and Email to a Friend all "
+         "carry readerwrangler-20 (a friend's purchase is a referral); the window's own link to Amazon is plain",
+         book_window_share_and_copy)
+
+    def right_click_share_and_copy():
+        menu = page.get_by_role("menu", name="Book options")
+        page.locator("tbody tr", has_text=BOOK).first.click()
+        page.locator("tbody tr", has_text=BOOK).first.click(button="right")
+        menu.wait_for(timeout=LIMIT_MS)
+        o0 = len(app.opened())
+        app.click_reachable(menu.get_by_role("menuitem").filter(has_text="Open in Amazon").first)
+        app.until(lambda: len(app.opened()) > o0)
+        check(app.opened()[-1][0] == plain(BOOK_ASIN), f"Open in Amazon opened {app.opened()[-1]!r}")
+        page.locator("tbody tr", has_text=SECOND).first.click(modifiers=["Control"])
+        page.locator("tbody tr", has_text=BOOK).first.click(button="right")
+        menu.wait_for(timeout=LIMIT_MS)
+        app.hover(menu.locator(".submenu-trigger", has_text="Share").first)
+        sub = page.locator('[aria-label="Share options"]')
+        sub.wait_for(timeout=LIMIT_MS)
+        c0 = len(app.copied())
+        try:
+            app.click_reachable(sub.get_by_text("Copy Amazon Links", exact=True).first)
+            app.until(lambda: len(app.copied()) > c0)
+            got = sorted(app.copied()[-1].splitlines())
+            check(got == sorted([tagged(BOOK_ASIN), tagged(SECOND_ASIN)]), f"Copy Amazon Links copied {got!r}")
+        finally:
+            page.keyboard.press("Escape")
+    test("AFFTAG-008", "a tag-off browser, the right-click menu: Share ▶ Copy Amazon Links (2 books) carry "
+         "readerwrangler-20; Open in Amazon is plain", right_click_share_and_copy)
+
+    open_at(app, base + "?remove_affiliate_tag=off")
 
     # readerwrangler.com, played by a made-up public address whose every request our own server answers
     app.ctx.route(lambda u: u.startswith(PUBLIC),

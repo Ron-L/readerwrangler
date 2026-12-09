@@ -157,7 +157,7 @@
         // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
         // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
         const POSITION_HINT = 'e.g., 3 or 2.5';
-        const ORGANIZER_VERSION = "7.35.0-alpha.1";  // Build version for this file
+        const ORGANIZER_VERSION = "7.35.0-alpha.2";  // Build version for this file
         // The build line a copy of the diagnostics carries under its first line — Diagnostics' Copy and Help → Report a
         // problem… (7.29.0: one copy, so the two can't drift)
         const DIAGNOSTICS_HEADER = [`Desktop app ${ORGANIZER_VERSION} (page ${APP_VERSION})`];
@@ -263,7 +263,7 @@
         document.title = IS_CONTRIBUTOR ? "ReaderWrangler (local · contributor)" : IS_LOCAL_HOST ? "ReaderWrangler (local)" : "ReaderWrangler";
         // Constants and helper functions moved to uiHelpers.js and storage.js (v5.0.0)
         // saveBooksToIndexedDB, saveBooksIfChanged, loadBooksFromIndexedDB, deleteBookStore, onBookStoreGone - see storage.js
-        // normalizeBook, parsePrice, getAmazonUrl, calculateFreshness, daysAgoWords, readSaved - see uiHelpers.js
+        // normalizeBook, parsePrice, getAmazonUrl, getAmazonShareUrl, calculateFreshness, daysAgoWords, readSaved - see uiHelpers.js
         // clearCoverCache - see storage.js (7.27.0: the desktop keeps no cover copies; buildCoverUrlMap and
         // populateCoverCache serve the phone)
 
@@ -2104,13 +2104,15 @@
             };
 
             // v6.10.0-alpha.9 - Share book helper: generates share data for single or multiple books
+            // 7.35.0-alpha.2 (Ron on Q-051: "Keep on share and copy") - the links go to someone else: getAmazonShareUrl,
+            // tagged even in a tag-off browser (uiHelpers.js)
             const getShareData = (booksOrBook) => {
                 const bookArray = Array.isArray(booksOrBook) ? booksOrBook : [booksOrBook];
                 const count = bookArray.length;
                 const book = bookArray[0];
 
                 if (count === 1) {
-                    const url = book.asin ? getAmazonUrl(book.asin) : null;
+                    const url = book.asin ? getAmazonShareUrl(book.asin) : null;
                     const ratingText = book.rating ? `⭐ ${book.rating} on Amazon` : '';
                     const descSnippet = book.description
                         ? book.description.substring(0, 150).trim() + '…'
@@ -2140,10 +2142,10 @@
                 }
 
                 // Multiple books
-                const urls = bookArray.filter(b => b.asin).map(b => getAmazonUrl(b.asin));
+                const urls = bookArray.filter(b => b.asin).map(b => getAmazonShareUrl(b.asin));
                 const bookLines = bookArray.map(b => {
                     const rating = b.rating ? ` · ⭐ ${b.rating}` : '';
-                    const link = b.asin ? `\nView on Amazon: ${getAmazonUrl(b.asin)}` : '';
+                    const link = b.asin ? `\nView on Amazon: ${getAmazonShareUrl(b.asin)}` : '';
                     return `"${b.title}" by ${b.author}${rating}${link}`;
                 }).join('\n\n');
 
@@ -7481,7 +7483,7 @@
                                         rwLog.log('info', 'SHARE', 'No Amazon link available for this book', null, { toast: true });
                                     } else {
                                         // 7.29.1 - through the logging kit's one copy routine: "copied" only when it was (Law 22)
-                                        rwLog.copyText(getAmazonUrl(modalBook.asin), { what: 'Link', toast: true });
+                                        rwLog.copyText(getAmazonShareUrl(modalBook.asin), { what: 'Link', toast: true });
                                     }
                                     setShareDropdownOpen(false);
                                 }}>
@@ -19593,7 +19595,7 @@
                                                                 } else {
                                                                     // 7.29.1 - one copy for the three cases, through the logging kit's one copy routine
                                                                     const missing = count - booksWithAsin.length;
-                                                                    rwLog.copyText(booksWithAsin.map(b => getAmazonUrl(b.asin)).join('\n'), {
+                                                                    rwLog.copyText(booksWithAsin.map(b => getAmazonShareUrl(b.asin)).join('\n'), {
                                                                         what: count === 1 ? 'Link' : missing ? `${booksWithAsin.length} of ${count} links` : `${count} Amazon links`,
                                                                         next: missing ? `${missing} book${missing === 1 ? ' has' : 's have'} no Amazon link` : undefined,
                                                                         toast: true });

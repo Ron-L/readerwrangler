@@ -119,8 +119,8 @@ ignore it. A phone needs it only if it opens the app from your PC's server.
 
 **Contributor mode means:** the app uses the **dev relay** (separate from production data); Relay Setup offers the
 LOCAL and DEV bookmarklets (both send to the dev relay); developer self-check popups are on; usage statistics are
-labeled `dev-` so they don't count as real use; links to Amazon carry no affiliate tag, so test clicks aren't counted
-as referrals.
+labeled `dev-` so they don't count as real use; links to Amazon that you open carry no affiliate tag, so test clicks
+aren't counted as referrals (links you share or copy for someone else keep it).
 
 **The badge is your check.** With contributor mode on, the header shows **LOCAL · CONTRIBUTOR** in orange (and the
 tab title says "local · contributor"). Plain **LOCAL** means it's off — you're behaving like a self-hoster.
