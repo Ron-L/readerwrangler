@@ -11,6 +11,13 @@
 # importFromRelay's finally), so a second Import or a Restore could start on top of it. Written to fail before the fix.
 # The Import is made slow by holding the relay's answers here (the browser's own request routing) — the app's real
 # 30-second limit, not a shortened one: this file takes about half a minute longer than its steps.
+#
+# Review queue Q-053 (Ron, 2026-12-09: "Agreed"): at the limit the person was told "Import Failed — Import timed out
+# after 30 seconds…" while the Import went on, and when it ended the books just appeared — no word, and none of the
+# usual after-Import steps (the "books are ready" strip stayed, the relay's copy wasn't combined, the after-check didn't
+# run, a late failure was only a log line). Now: at the limit, a note that it's taking longer and goes on (no "Failed");
+# when it ends, the usual result — or the usual failure box — and the usual after-Import steps, exactly as for an Import
+# that ended in time (IMPORT-013, -016, -018; written to fail before the change).
 import os
 import re
 import sys
@@ -23,6 +30,11 @@ from rw import FIXTURE, LIMIT_S, App   # noqa: E402
 LIMIT_SECONDS = 30                      # the app's own (readerwrangler.js RELAY_IMPORT_TIMEOUT)
 RUNNING = "is already running — it will finish in a moment."   # the existing words (IMPORT-01, BACKUP-01)
 LATE_END = r"^info · IMPORT · The Import that went past its time limit has ended"
+# what the person is told at the limit (Q-053 — Ron's words, "This" made "The Import": the note stands alone, its window
+# gone) — a warning: it can legitimately happen, so it's amber and holds long enough to read (LOGGING.md §1)
+SLOW = "The Import is taking longer than usual — it keeps going, and you'll be told when it's done."
+SLOW_LINE = r"^warning · IMPORT-06 · " + re.escape(SLOW)
+STRIP_WORDS = "Books you sent from Amazon are ready."
 
 NOW_MS = int(time.time() * 1000)
 NEW_BOOKS = [{
@@ -37,6 +49,15 @@ with App(relay=True) as app:
     check("23 books restored" in app.restore(FIXTURE), "the fixture didn't restore")
     app.upload_fetch(NEW_BOOKS)
     books_before = app.left_count("All Books")
+    # the "books are ready" strip for those books: coming back to the tab checks the cloud library at once (the
+    # 90-second gap shortened, as test_waiting_books.py does); its window asks — Not now leaves the strip
+    strip = app.page.locator("[data-waiting-strip]")
+    ask = app.page.get_by_role("dialog").filter(has_text="Your books from Amazon are ready")
+    app.page.evaluate("() => { window._rwReturnGapMs = 0; window.dispatchEvent(new Event('focus')); }")
+    ask.wait_for(timeout=LIMIT_S * 1000)
+    ask.get_by_role("button", name="Not now").click()
+    ask.wait_for(state="detached")
+    check(strip.is_visible() and STRIP_WORDS in strip.inner_text(), "the 'books are ready' strip didn't come up")
 
     # The relay's answers, held while `hold["on"]`: each held request waits here until released (its route kept).
     relay_at = app.relay.url.rstrip("/")
@@ -60,18 +81,34 @@ with App(relay=True) as app:
     def timed_out_import():
         hold["on"] = True
         check(not hold["routes"], "requests still held from before")
+        n0 = len(app.console)
         started = time.monotonic()
         app.menu("File", "Import from Relay").click()
-        ok = app.page.locator(".rw-imperative-overlay [data-progress-ok]")
-        ok.wait_for(timeout=(LIMIT_SECONDS + LIMIT_S) * 1000)
+        app.page.locator(".rw-imperative-overlay").wait_for()   # the Import's window
+        # at the limit its window goes (before Q-053 it stayed, saying "Import Failed", with an OK to press)
+        app.page.wait_for_function(
+            "() => !document.querySelector('.rw-imperative-overlay') "
+            "|| !!document.querySelector('.rw-imperative-overlay [data-progress-ok]')",
+            timeout=(LIMIT_SECONDS + LIMIT_S) * 1000)
         took = time.monotonic() - started
-        text = ok.locator("xpath=ancestor::div[contains(@class, 'rw-imperative-overlay')]").inner_text()
-        ok.click()
-        check("Import timed out after 30 seconds" in text, "the box after the limit: " + text)
-        check(took >= LIMIT_SECONDS - 1, f"the box came after {took:.1f} s — before the limit")
+        ok = app.page.locator(".rw-imperative-overlay [data-progress-ok]")
+        if ok.count():
+            text = ok.locator("xpath=ancestor::div[contains(@class, 'rw-imperative-overlay')]").inner_text()
+            ok.click()
+            check(False, "at the limit a box the person must close, not a note — it said: " + text)
+        said = app.toast(SLOW)
+        check(SLOW in said, "at the limit the person should be told it's taking longer and goes on; the toast: "
+                            + repr(said))
+        look = app.amber_look(SLOW)
+        check("warning" in look["cls"], f"the note should be a warning's (amber, held long enough to read): {look}")
+        check(app.console_matching(SLOW_LINE, since=n0), "no IMPORT-06 line for the note")
+        check(not app.console_matching(r'"Import Failed"|timed out', since=n0),
+              "at the limit nothing may say the Import failed or timed out: "
+              + repr(app.console_matching(r'"Import Failed"|timed out', since=n0)))
+        check(took >= LIMIT_SECONDS - 1, f"the note came after {took:.1f} s — before the limit")
         check(hold["routes"], "no request to the relay was held — the Import wasn't slowed")
-    test("IMPORT-013", "an Import slower than 30 seconds tells the person it timed out (the relay's answers held)",
-         timed_out_import)
+    test("IMPORT-013", "an Import slower than 30 seconds says it's taking longer and goes on — a note, no 'Failed' box "
+         "(the relay's answers held)", timed_out_import)
 
     def second_import_refused():
         n0 = len(app.console)
@@ -102,24 +139,37 @@ with App(relay=True) as app:
     test("IMPORT-015", "while that Import still runs, a Restore Backup is refused with the same words", restore_refused)
 
     def ends_then_free():
+        check(strip.is_visible(), "the 'books are ready' strip should still be up while the held Import runs")
         n0 = len(app.console)
         release()
         app.wait_console(LATE_END, LIMIT_S, since=n0)
+        # the usual result, as for an Import that ended in time (before Q-053: no word at all)
+        ok = app.page.locator(".rw-imperative-overlay [data-progress-ok]")
+        try:
+            ok.wait_for(timeout=LIMIT_S * 1000)
+        except Exception:   # noqa: BLE001 — no window is the answer the check below gives
+            pass
+        check(ok.count(), "the held Import ended with no word — the usual result window should show")
+        text = ok.locator("xpath=ancestor::div[contains(@class, 'rw-imperative-overlay')]").inner_text()
+        check(re.search(r"Library updated: \d+ books \(3 new\)", text), "the late Import's result: " + text)
+        check("Failed" not in text and "timed out" not in text, "the late Import's result: " + text)
+        # the usual after-Import steps: the strip cleared, the after-check run, the relay's copy combined (in the
+        # background — waited for, so the next test's unreachable relay can't interrupt it)
+        check(app.heard(r"After-Import check sees \d+ books", since=n0), "the after-Import check didn't run")
+        line = app.wait_console(r"Saved a new combined copy on the relay|Combining the relay's copy was put off",
+                                LIMIT_S, since=n0)
+        check("Saved a new combined copy" in line, line)
+        ok.click()
+        check(strip.count() == 0, "the 'books are ready' strip is still up after the held Import brought them in")
         check(app.left_count("All Books") == books_before + 3,
               f"All Books = {app.left_count('All Books')}, expected {books_before + 3} — the held Import's books")
-        n1 = len(app.console)
         text = app.import_from_relay()
         check("timed out" not in text and "already running" not in text, "a new Import after the end: " + text)
-        check(re.search(r"No new books found|Library updated", text), "a new Import after the end: " + text)
-        # the held Import ended past its limit without combining the relay's copy; this one does (in the background) —
-        # waited for, so the next test's unreachable relay can't interrupt it
-        line = app.wait_console(r"Saved a new combined copy on the relay|Combining the relay's copy was put off",
-                                LIMIT_S, since=n1)
-        check("Saved a new combined copy" in line, line)
-    test("IMPORT-016", "once the held Import really ends, it says so in the log, its books are in, and a new Import "
-         "runs", ends_then_free)
+        check(re.search(r"No new books found", text), "a new Import after the end (all already in): " + text)
+    test("IMPORT-016", "once the held Import really ends: the usual result window, the strip cleared, the after-Import "
+         "check run and the relay's copy combined — and a new Import runs", ends_then_free)
 
-    EXPECTED = r"IMPORT-01 · |IMPORT-02 · Import from Relay failed — the relay couldn't be reached: Import timed out|BACKUP-01 · "
+    EXPECTED = r"IMPORT-01 · |IMPORT-06 · |BACKUP-01 · "
     test("IMPORT-017", "no unexpected console messages beyond the refusals and the time limit, and no requests to a "
          "real relay or Amazon",
          lambda: (check(not [x for x in app.unexpected_console() if not re.search(EXPECTED, x)],
@@ -139,15 +189,28 @@ with App(relay=True) as app:
             r.abort()
         line = app.wait_console(LATE_END, LIMIT_S, since=n0)
         check("it failed" in line, "the held Import should have ended by failing: " + line)
+        # the usual failure handling, as for an Import that failed in time: its line and the "Import Failed" box
+        ok = app.page.locator(".rw-imperative-overlay [data-progress-ok]")
+        try:
+            ok.wait_for(timeout=LIMIT_S * 1000)
+        except Exception:   # noqa: BLE001 — no window is the answer the check below gives
+            pass
         hold["fail"] = hold["on"] = False
+        check(ok.count(), "the held Import failed with no word — the usual 'Import Failed' box should show")
+        text = ok.locator("xpath=ancestor::div[contains(@class, 'rw-imperative-overlay')]").inner_text()
+        ok.click()
+        check("Import Failed" in text, "the late failure's box: " + text)
+        check(app.console_matching(r"^warning · IMPORT-02 · Import from Relay failed — the relay couldn't be reached",
+                                   since=n0), "no IMPORT-02 line for the late failure")
         text = app.import_from_relay()
         check(re.search(r"No new books found", text), "a new Import after the failed one ended: " + text)
-        # only what this test caused: the refusal, the time limit, and the browser's own lines for the refused requests
+        # only what this test caused: the refusal, the note at the limit, the late failure, and the browser's own lines
+        # for the refused requests
         relay_refused = r"^Failed to load resource: net::ERR_FAILED \[" + re.escape(relay_at)
         odd = [f"{t}: {x[:200]}" for t, x in app.console[n_start:] if t in ("error", "warning")
-               and not re.search(EXPECTED, x) and not re.search(relay_refused, x)]
+               and not re.search(EXPECTED + "|IMPORT-02 · ", x) and not re.search(relay_refused, x)]
         check(not odd, odd)
-    test("IMPORT-018", "a held Import that FAILS after the limit clears the mark too: refused while it runs, a new "
-         "Import runs once it has failed", fails_late_then_free)
+    test("IMPORT-018", "a held Import that FAILS after the limit gets the usual 'Import Failed' box and clears the mark "
+         "too: refused while it runs, a new Import runs once it has failed", fails_late_then_free)
 
 done()

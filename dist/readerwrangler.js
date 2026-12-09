@@ -157,7 +157,7 @@ if (window._appMountTimer) {clearTimeout(window._appMountTimer);window._appMount
 // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
 // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
 var POSITION_HINT = 'e.g., 3 or 2.5';
-var ORGANIZER_VERSION = "7.35.0-alpha.2"; // Build version for this file
+var ORGANIZER_VERSION = "7.35.0-alpha.3"; // Build version for this file
 // The build line a copy of the diagnostics carries under its first line — Diagnostics' Copy and Help → Report a
 // problem… (7.29.0: one copy, so the two can't drift)
 var DIAGNOSTICS_HEADER = [`Desktop app ${ORGANIZER_VERSION} (page ${APP_VERSION})`];
@@ -6070,10 +6070,29 @@ function ReaderWrangler() {
     // 7.35.0 (TODO #128, Ron 2026-11-22) - The 30-second limit only changes what the person is told: the work
     // goes on, and the running mark (dataOpInProgressRef) stays until it has really ended — finished or failed —
     // so a second Import or a Restore can't start on top of it (it used to be cleared at the limit). The work's
-    // own states: 'running' → 'ended', or 'running' → 'past-limit' (the person was told it timed out) → 'ended'.
+    // own states: 'running' → 'ended', or 'running' → 'past-limit' → 'ended'.
+    // alpha.3 (review queue Q-053, Ron 2026-12-09: "Agreed") - at the limit no "Import Failed": the window closes
+    // and a note says it's taking longer and goes on — a note, not a window: the work needs nothing from the
+    // person, so nothing should wait for a click while it runs (Law 18); a warning, so it's amber and holds
+    // long enough to read. Its end — in time or late — is ONE path, the code below the await: the usual result
+    // (or failure box / recovery window) and the usual after-Import steps (Law 22). A late end opens a new
+    // window to tell it in (`told`), since the first one closed at the limit.
     var phase = 'running';
-    var limitTimer = null;
-    var workEnded = Promise.resolve(); // settles (never rejects) once the work has ended; set with the work
+    var told = progress; // the window the end is told in; null once closed at the limit
+    var tellEnd = () => told || (told = showProgressDialog('IMPORT', 'Relay Import', 'The Import has ended.'));
+    var limitTimer = setTimeout(() => {
+      phase = 'past-limit';
+      progress.close();
+      told = null;
+      setRelayImporting(false); // its window is gone: the menu item works again, and says what's running
+      rwLog.log('warning', 'IMPORT-06', "The Import is taking longer than usual — it keeps going, and you'll be told when it's done.",
+      null, { toast: true });
+    }, RELAY_IMPORT_TIMEOUT);
+    var workEnded = (outcome) => {// the work has ended (finished or failed) — before anything is said of it
+      clearTimeout(limitTimer);
+      if (phase === 'past-limit') rwLog.log('info', 'IMPORT', `The Import that went past its time limit has ended (${outcome})`);
+      phase = 'ended';
+    };
     try {
       // v6.19.0 - Relay write redesign Phase 1 (docs/design/RELAY-WRITE-REDESIGN.md):
       // import = canonical (pointer → fallback → legacy) + pending mailbox letters,
@@ -6116,28 +6135,14 @@ function ReaderWrangler() {
         return result; // { totalBooks, newBookIds, upgradedCount, __consolidate?, __reclaimAbsorbed }
       };
 
-      var work = importWork();
-      workEnded = work.then(() => ({ ok: true }), (err) => ({ ok: false, err })).then((end) => {
-        clearTimeout(limitTimer);
-        var wasPastLimit = phase === 'past-limit';
-        phase = 'ended';
-        if (wasPastLimit) {
-          rwLog.log('info', 'IMPORT', `The Import that went past its time limit has ended (${end.ok ? 'it finished' : `it failed: ${end.err && end.err.message || end.err}`})`);
-        }
-      });
-      var timeout = new Promise((_, reject) => {
-        limitTimer = setTimeout(() => {
-          phase = 'past-limit';
-          reject(new Error('Import timed out after 30 seconds. Check your internet connection and try again.'));
-        }, RELAY_IMPORT_TIMEOUT);
-      });
-
-      var result = await Promise.race([work, timeout]);
+      var result = await importWork().then(
+        (r) => {workEnded('it finished');return r;},
+        (err) => {workEnded(`it failed: ${err && err.message || err}`);throw err;});
 
       if (result.empty) {
         // 7.26.0-alpha.2 (Ron) - The relay can't tell "nothing sent yet" from "credentials that don't match the
         // bookmarklet's" (a mistyped Channel ID is just an empty channel), so name both. Test: IMPORT-006.
-        await progress.finish('Relay Import', 'Nothing is on the relay for these credentials yet.\n\n• New here? On your Amazon library page, click the ReaderWrangler bookmarklet and choose Download Library (then Download Collections). Then come back and Import from Relay.\n\n• Already did that? Then this app and your bookmarklet are using different credentials. Open File → Relay Setup, check them, and update your bookmarklet.');
+        await tellEnd().finish('Relay Import', 'Nothing is on the relay for these credentials yet.\n\n• New here? On your Amazon library page, click the ReaderWrangler bookmarklet and choose Download Library (then Download Collections). Then come back and Import from Relay.\n\n• Already did that? Then this app and your bookmarklet are using different credentials. Open File → Relay Setup, check them, and update your bookmarklet.');
         return;
       }
       setIntegrityCheckPending(true); // 7.26.0-alpha.10 - a library loaded: arm the after-check (not on "nothing found" / failure)
@@ -6211,7 +6216,7 @@ function ReaderWrangler() {
       if (removedN > 0) extras.push({ key: 'review', label: 'Review…' });
       if (firstImport) extras.push({ key: 'auto-organize', label: 'Auto-Organize by author and series…', primary: true });
       if (firstImport) trackOnce('first-import'); // 7.33.3 - the last step of a newcomer's road, once per browser
-      var choice = await progress.finish('Relay Import', message + removedLine, extras, firstImport ? 'Look around first' : 'OK');
+      var choice = await tellEnd().finish('Relay Import', message + removedLine, extras, firstImport ? 'Look around first' : 'OK');
       if (choice === 'auto-organize') setWizardModalOpen(true); // the same window as Tools → Auto-Organize…
       if (choice === 'review') openRemovedBooks();
       if (choice === 'clear-goals') {applyPriceGoal(goalIds, null);rwLog.log('info', 'IMPORT', `Cleared ${goalIds.length === 1 ? 'the price goal' : `${goalIds.length} price goals`} on books you now own`, null, { toast: true });}
@@ -6229,15 +6234,16 @@ function ReaderWrangler() {
       if (err && err.isCorruption) {
         // v6.17.1 - Synced copy failed its integrity check — dismiss the progress SILENTLY and show ONE
         // recovery dialog (no raw error, no intermediate "see the steps" modal to click through).
-        progress.close();
+        progress.close(); // (already closed when the end came past the limit — closing is idempotent)
         setCorruptionRecovery(true);
       } else {
-        await progress.finish('Import Failed', err.message);
+        await tellEnd().finish('Import Failed', err.message);
       }
     } finally {
-      setRelayImporting(false); // the Import's window is done (what the person was told)
-      var clearMark = () => {dataOpInProgressRef.current = null;};
-      workEnded.then(clearMark, clearMark); // the mark: once the work has ended too (a log that throws can't keep it)
+      // the work has ended (the await above waits for it, in time or late) and its end has been told: the
+      // window is done and the mark is cleared
+      setRelayImporting(false);
+      dataOpInProgressRef.current = null;
       // (7.26.0-alpha.10 - the after-check is armed on success above, not here: an Import that found nothing or
       // failed left it armed for the next operation)
     }

@@ -60,6 +60,8 @@ RETIRED_CLAIMS = [
     (r"encrypted relay to your local browser", "the library is stored in your cloud library, not passed through"),
     # 2026-12-08 (the TODO re-review, reading "Series positions: one Position dialog…"; TODO #28 item 19)
     (r"e\.g\., 1, 1\.5", "the Position boxes take one number — a typed comma never appears; say 'e.g., 3 or 2.5'"),
+    # 2026-12-09 (review queue Q-053, Ron): at 30 seconds an Import said it failed while it went on and later finished
+    (r"Import timed out after", "an Import past its 30 seconds goes on — say it's taking longer and goes on (7.35.0)"),
 ]
 
 
