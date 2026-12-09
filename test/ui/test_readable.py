@@ -3,6 +3,7 @@
 # against what's really behind it (rw.App.readings: 4.5:1, or 3:1 for large text).
 # tags: theme, menus, tier 2
 # covers: readerwrangler.js, readerwrangler.css, test/ui/surfaces.py
+# shards: 4
 # Run: py tools/run_tests.py --id READ-001     (or --tier 2; or directly with the venv's Python)
 #
 # TODO "Every window, menu and panel readable in all four themes" (Ron, 2026-12-07): in Dark, the book's right-click menu
@@ -15,6 +16,8 @@
 # them no minimum — their readings are in the table all the same), text only of emoji (drawn in their own colours), and
 # text over a picture or gradient (no single colour to measure) — those are listed as the by-eye list, never as passed.
 # Every reading is written to a table in the screenshots folder (its path is printed) — the before / after for a report.
+# Shards: one process per theme (READ-001–004, listed by --list-cells, which starts nothing; RW_CELLS=READ-002 runs Dark
+# alone) — the four are independent, and phase 2 will add many windows to each. READ-005 runs in every process.
 import os
 import sys
 
@@ -25,7 +28,15 @@ import surfaces                          # noqa: E402
 
 THEMES = [("light", "Light"), ("dark", "Dark"), ("hc-light", "High-contrast light"), ("hc-dark", "High-contrast dark")]
 KNOWN_LABELS = {s.label for s in surfaces.CATALOGUE}
-TABLE = os.path.join(ARTIFACTS, "readable-readings.txt")
+LIST_CELLS = "--list-cells" in sys.argv
+ONLY = [x.strip() for x in os.environ.get("RW_CELLS", "").split(",") if x.strip()]
+CELLS = [(f"READ-00{i}", theme, name) for i, (theme, name) in enumerate(THEMES, start=1)]
+if LIST_CELLS:
+    for tid, _, _ in CELLS:
+        print(tid)
+    sys.exit(0)
+CELLS = [c for c in CELLS if not ONLY or c[0] in ONLY]
+TABLE = os.path.join(ARTIFACTS, "readable-readings" + ("-" + "-".join(t for t, _, _ in CELLS) if ONLY else "") + ".txt")
 
 with App() as app:
     page = app.page
@@ -77,14 +88,19 @@ with App() as app:
                 problems.append(f"{s.name}: {len(bad)} of {len(rs)} hard to read, worst {say(w)}")
         check(not problems, f"{len(problems)} surface(s) in {theme_name}:\n" + "\n".join(problems))
 
-    for i, (theme, theme_name) in enumerate(THEMES, start=1):
-        test(f"READ-00{i}", f"every menu is readable in {theme_name} (every piece of text 4.5:1, large text 3:1)",
+    for tid, theme, theme_name in CELLS:
+        test(tid, f"every menu is readable in {theme_name} (every piece of text 4.5:1, large text 3:1)",
              lambda t=theme, n=theme_name: every_surface_readable(t, n))
     page.evaluate("() => localStorage.setItem('readerwrangler-theme', 'light')")
 
     def every_open_menu_listed():
         check(not unlisted, "menus seen open that the catalogue doesn't list (test/ui/surfaces.py): " + ", ".join(sorted(unlisted)))
     test("READ-005", "every menu seen open while measuring has a catalogue entry", every_open_menu_listed)
+
+    def quiet_console():
+        found = app.unexpected_console()
+        check(not found, "unexpected console messages:\n" + "\n".join(found[:12]))
+    test("READ-006", "no unexpected console messages (opening every menu in every theme)", quiet_console)
 
     os.makedirs(ARTIFACTS, exist_ok=True)
     with open(TABLE, "w", encoding="utf-8") as f:
