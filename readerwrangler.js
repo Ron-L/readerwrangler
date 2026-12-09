@@ -159,7 +159,7 @@
         // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
         // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
         const POSITION_HINT = 'e.g., 3 or 2.5';
-        const ORGANIZER_VERSION = "7.35.0-alpha.5";  // Build version for this file
+        const ORGANIZER_VERSION = "7.35.0-alpha.6";  // Build version for this file
         // The build line a copy of the diagnostics carries under its first line — Diagnostics' Copy and Help → Report a
         // problem… (7.29.0: one copy, so the two can't drift)
         const DIAGNOSTICS_HEADER = [`Desktop app ${ORGANIZER_VERSION} (page ${APP_VERSION})`];
@@ -5295,13 +5295,13 @@
                             rwLog.log('critical', 'STORE-01', "Your saved folders, Book Lists and Searches couldn't be read, so ReaderWrangler isn't saving any changes for now.",
                                 { problem: orgProblem, keptAside: orgKeptAside, books: loadedBooks.length },
                                 { advice: "Don't save a backup — it would be missing them. Restore your latest backup instead: File → Restore Backup…. "
-                                    + 'No backup? Send us this: press Copy details, then Help → Report a problem…. '
+                                    + 'No backup? Send us this: Help → Report a problem…. '
                                     + "What couldn't be read is kept in this browser." });
                         } else if (orgProblem) {
                             rwLog.log('critical', 'STORE-14', `Your saved folders, Book Lists and Searches couldn't be read. A copy is kept in this browser, and ReaderWrangler started ${foundFolderList ? 'from an older list of your folders' : 'with an empty Inbox'}.`,
                                 { problem: orgProblem, books: loadedBooks.length },
                                 { advice: 'If you have a backup, restore it: File → Restore Backup…. '
-                                    + 'If this keeps happening, press Copy details, then Help → Report a problem….' });
+                                    + 'If this keeps happening, tell us: Help → Report a problem….' });
                         }
 
                         // Loading complete - set syncStatus to indicate we're done loading
