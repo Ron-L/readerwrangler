@@ -1,6 +1,6 @@
 // mobile.js — ReaderWrangler Mobile Viewer
 // MOBILE_VERSION tracks mobile-specific iterations
-var MOBILE_VERSION = '1.14.0'; // suffix mirrors ORGANIZER_VERSION's -alpha.N in any alpha commit touching this file (Ron, 2026-08-30: invisible changes + no build marker = guaranteed mystery)
+var MOBILE_VERSION = '1.14.1-alpha.5'; // suffix mirrors ORGANIZER_VERSION's -alpha.N in any alpha commit touching this file (Ron, 2026-08-30: invisible changes + no build marker = guaranteed mystery)
 rwLog.log('info', 'BOOT', `Phone app ${MOBILE_VERSION} running (page ${APP_VERSION})`);
 
 // 1.12.3 (TODO 20261201-1205) - how long the phone waits for the cloud before saying so (a test may shorten it), and
@@ -111,6 +111,11 @@ function restoreOrganization(org, bookIds, sourceStamp, sourceGen) {
     ...bl,
     bookIds: (bl.bookIds || []).filter((id) => validIds.has(id))
   }));
+
+  // 1.14.1 (7.35.0, TODO 20261125-1432) - before the cloud's copy is saved over this browser's organization, one that
+  // can't be used (unreadable, or another shape) is kept aside, byte for byte — the full view's start does the same
+  // (uiHelpers.js readSavedOrganization, the one reading). The cloud's copy is a whole organization, so it is saved.
+  readSavedOrganization();
 
   // v1.8.0-alpha.1 (F1 consolidation) - The blob below is the SINGLE folder store; the
   // legacy FOLDERS_KEY write is gone (readCachedFolders() falls back to it read-only
@@ -2888,7 +2893,7 @@ function MobileApp() {
   // Reset App: clear all data and return to pairing screen
   var handleReset = () => {
     if (!confirm('This will clear all ReaderWrangler data from this device, including your pairing credentials.\n\nYou will need to re-pair with your desktop (scan QR code or enter credentials manually) to restore your library.\n\nTip: Use Save Credentials in the Sync section before resetting.\n\nContinue?')) return;
-    var keys = ['readerwrangler-state', 'readerwrangler-enriched-cache', 'readerwrangler-settings', 'readerwrangler-status', 'readerwrangler-filters', 'readerwrangler-explorer', 'readerwrangler-folders', 'readerwrangler-mobile-prefs', 'readerwrangler-theme', 'readerwrangler-relay', 'readerwrangler-mobile-nav'];
+    var keys = ['readerwrangler-state', ORG_SET_ASIDE_KEY, 'readerwrangler-enriched-cache', 'readerwrangler-settings', 'readerwrangler-status', 'readerwrangler-filters', 'readerwrangler-explorer', 'readerwrangler-folders', 'readerwrangler-mobile-prefs', 'readerwrangler-theme', 'readerwrangler-relay', 'readerwrangler-mobile-nav'];
     keys.forEach((k) => localStorage.removeItem(k));
     // 1.10.2 (7.25.1) - the one delete: a delete another tab blocks is WAITED for, saying why (reloading on
     // "blocked" hung the reload behind the pending delete)
