@@ -107,14 +107,28 @@ with App(relay=True) as app:
         app.wait_console(LATE_END, LIMIT_S, since=n0)
         check(app.left_count("All Books") == books_before + 3,
               f"All Books = {app.left_count('All Books')}, expected {books_before + 3} — the held Import's books")
+        n1 = len(app.console)
         text = app.import_from_relay()
         check("timed out" not in text and "already running" not in text, "a new Import after the end: " + text)
         check(re.search(r"No new books found|Library updated", text), "a new Import after the end: " + text)
+        # the held Import ended past its limit without combining the relay's copy; this one does (in the background) —
+        # waited for, so the next test's unreachable relay can't interrupt it
+        line = app.wait_console(r"Saved a new combined copy on the relay|Combining the relay's copy was put off",
+                                LIMIT_S, since=n1)
+        check("Saved a new combined copy" in line, line)
     test("IMPORT-016", "once the held Import really ends, it says so in the log, its books are in, and a new Import "
          "runs", ends_then_free)
 
+    EXPECTED = r"IMPORT-01 · |IMPORT-02 · Import from Relay failed — the relay couldn't be reached: Import timed out|BACKUP-01 · "
+    test("IMPORT-017", "no unexpected console messages beyond the refusals and the time limit, and no requests to a "
+         "real relay or Amazon",
+         lambda: (check(not [x for x in app.unexpected_console() if not re.search(EXPECTED, x)],
+                        [x for x in app.unexpected_console() if not re.search(EXPECTED, x)]),
+                  check(not app.violations, app.violations)))
+
     # The other way a held Import ends: it FAILS after the limit (the relay can't be reached) — the mark is cleared then too.
     def fails_late_then_free():
+        n_start = len(app.console)
         timed_out_import()
         n0 = len(app.console)
         app.menu("File", "Import from Relay").click()
@@ -128,14 +142,12 @@ with App(relay=True) as app:
         hold["fail"] = hold["on"] = False
         text = app.import_from_relay()
         check(re.search(r"No new books found", text), "a new Import after the failed one ended: " + text)
+        # only what this test caused: the refusal, the time limit, and the browser's own lines for the refused requests
+        relay_refused = r"^Failed to load resource: net::ERR_FAILED \[" + re.escape(relay_at)
+        odd = [f"{t}: {x[:200]}" for t, x in app.console[n_start:] if t in ("error", "warning")
+               and not re.search(EXPECTED, x) and not re.search(relay_refused, x)]
+        check(not odd, odd)
     test("IMPORT-018", "a held Import that FAILS after the limit clears the mark too: refused while it runs, a new "
          "Import runs once it has failed", fails_late_then_free)
-
-    expected = r"IMPORT-01 · |IMPORT-02 · Import from Relay failed — the relay couldn't be reached: Import timed out|BACKUP-01 · "
-    test("IMPORT-017", "no unexpected console messages beyond the refusals and the time limit, and no requests to a "
-         "real relay or Amazon",
-         lambda: (check(not [x for x in app.unexpected_console() if not re.search(expected, x)],
-                        [x for x in app.unexpected_console() if not re.search(expected, x)]),
-                  check(not app.violations, app.violations)))
 
 done()
