@@ -157,7 +157,7 @@ if (window._appMountTimer) {clearTimeout(window._appMountTimer);window._appMount
 // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
 // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
 var POSITION_HINT = 'e.g., 3 or 2.5';
-var ORGANIZER_VERSION = "7.34.3"; // Build version for this file
+var ORGANIZER_VERSION = "7.35.0-alpha.1"; // Build version for this file
 // The build line a copy of the diagnostics carries under its first line — Diagnostics' Copy and Help → Report a
 // problem… (7.29.0: one copy, so the two can't drift)
 var DIAGNOSTICS_HEADER = [`Desktop app ${ORGANIZER_VERSION} (page ${APP_VERSION})`];
@@ -6155,7 +6155,9 @@ function ReaderWrangler() {
       }
 
       var totalBooks = result.totalBooks;
-      var newBooks = totalBooks - booksBefore;
+      // 7.35.0 - the books this Import added (those it filed in the Inbox), not the change in the total: a
+      // deletion from another computer in the same Import made the difference undercount them
+      var newBooks = (result.newBookIds || []).length;
       var upgraded = result.upgradedCount || 0;
       // v6.17.1 - Report ownership upgrades (a wishlist/sample book that's now owned) separately. They
       // don't change the total, so "N new" alone hid them (and an upgrade-only import wrongly read
@@ -6184,6 +6186,12 @@ function ReaderWrangler() {
       var removedLine = removedN > 0 ?
       `\n\n🧹 ${removedN} book${removedN !== 1 ? 's are' : ' is'} no longer in your Amazon library. Review now, or find ${removedN !== 1 ? 'them' : 'it'} any time under Tools → Removed books…` :
       '';
+      // 7.35.0 (TODO #017) - books here that your cloud library doesn't have are kept, and said — never removed in
+      // silence (a new key, a first fetch cut short, an older backup restored on another computer)
+      var keptN = result.keptCount || 0;
+      var keptLine = keptN > 0 ?
+      `\n\nKept ${keptN} book${keptN !== 1 ? 's' : ''} that ${keptN !== 1 ? "aren't" : "isn't"} in your cloud library.` :
+      '';
       // v7.19.0-alpha.11 (Ron) - one click for "kept their price goals — clear if no longer wanted" (it took
       // filtering + sorting by hand before). Clears through applyPriceGoal: undoable, with its receipt.
       var goalIds = result.upgradedGoalIds || [];
@@ -6192,7 +6200,7 @@ function ReaderWrangler() {
       if (removedN > 0) extras.push({ key: 'review', label: 'Review…' });
       if (firstImport) extras.push({ key: 'auto-organize', label: 'Auto-Organize by author and series…', primary: true });
       if (firstImport) trackOnce('first-import'); // 7.33.3 - the last step of a newcomer's road, once per browser
-      var choice = await progress.finish('Relay Import', message + removedLine, extras, firstImport ? 'Look around first' : 'OK');
+      var choice = await progress.finish('Relay Import', message + keptLine + removedLine, extras, firstImport ? 'Look around first' : 'OK');
       if (choice === 'auto-organize') setWizardModalOpen(true); // the same window as Tools → Auto-Organize…
       if (choice === 'review') openRemovedBooks();
       if (choice === 'clear-goals') {applyPriceGoal(goalIds, null);rwLog.log('info', 'IMPORT', `Cleared ${goalIds.length === 1 ? 'the price goal' : `${goalIds.length} price goals`} on books you now own`, null, { toast: true });}
@@ -7133,9 +7141,18 @@ function ReaderWrangler() {
     // (isBackupRestore: defined at the top)
     phase(`Restoring ${processedBooks.length.toLocaleString()} books…`);
     var existingIds = new Set((await loadBooksFromIndexedDB()).map((b) => b.id));
-    var mergedBooks = await saveBooksToIndexedDB(processedBooks, !isBackupRestore);
+    // 7.35.0 (TODO #017) - an Import keeps the books here that the incoming set lacks; the deletions it carries
+    // (another computer's permanent delete — relay-client.js composeCanonical keeps them) are the only books
+    // it removes. A Restore replaces everything, so it passes none.
+    var deletedAsins = new Set((parsedData.tombstones && parsedData.tombstones.items || []).map((t) => t && t.asin).filter(Boolean));
+    var mergedBooks = await saveBooksToIndexedDB(processedBooks, !isBackupRestore, { deletedAsins });
     var newBookIds = mergedBooks.filter((b) => !existingIds.has(b.id) && !b.isDeleted).map((b) => b.id);
     setBooks(mergedBooks);
+    // what the load reports to its caller (both ends below) — keptCount: books kept that the incoming set lacks
+    var loadResult = () => ({ totalBooks: mergedBooks.length, newBookIds, upgradedCount: mergedBooks.wishlistToOwnedCount || 0,
+      upgradedGoalCount: mergedBooks.wishlistToOwnedGoalCount || 0, keptCount: mergedBooks.keptAbsentCount || 0,
+      removedReviewCount: mergedBooks.filter((b) => amazonRemovalState(b) === 'review').length,
+      upgradedGoalIds: mergedBooks.wishlistToOwnedGoalIds || [] });
 
     // v7.6.0-alpha.23 - Referential-liveness purge at the import boundary (Ron-ratified): the
     // fundamental invalidator of an undo entry is a referenced entity ceasing to exist — not
@@ -7380,7 +7397,7 @@ function ReaderWrangler() {
       setLastSyncTime(Date.now());
       setSyncStatus('fresh');
       if (onComplete) setTimeout(() => onComplete(metadata.totalBooks), 0);
-      return { totalBooks: mergedBooks.length, newBookIds, upgradedCount: mergedBooks.wishlistToOwnedCount || 0, upgradedGoalCount: mergedBooks.wishlistToOwnedGoalCount || 0, removedReviewCount: mergedBooks.filter((b) => amazonRemovalState(b) === 'review').length, upgradedGoalIds: mergedBooks.wishlistToOwnedGoalIds || [] };
+      return loadResult();
     }
 
     // No organization found, start fresh
@@ -7389,7 +7406,7 @@ function ReaderWrangler() {
     setLastSyncTime(Date.now());
     setSyncStatus('fresh');
     if (onComplete) setTimeout(() => onComplete(metadata.totalBooks), 0);
-    return { totalBooks: mergedBooks.length, newBookIds, upgradedCount: mergedBooks.wishlistToOwnedCount || 0, upgradedGoalCount: mergedBooks.wishlistToOwnedGoalCount || 0, removedReviewCount: mergedBooks.filter((b) => amazonRemovalState(b) === 'review').length, upgradedGoalIds: mergedBooks.wishlistToOwnedGoalIds || [] };
+    return loadResult();
   };
 
   var checkIfBlankImage = (img, bookId) => {

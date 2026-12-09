@@ -104,7 +104,13 @@ let _dbWriteQueue = Promise.resolve();
 // v7.8.0 (item 0) - Wishlist decisions use isWishlisted() (uiHelpers.js, loads first) —
 // ownershipType is the only decision source; onWishlist is copied through as wire baggage only.
 // v5.0.0-alpha.173.1 - Add preserveUserData param to control merge behavior
-const saveBooksToIndexedDB = async (books, preserveUserData = false) => {
+// 7.35.0 (TODO #017) - An Import keeps EVERY book this browser has that the incoming set lacks — owned books too, with
+// their own fields (and so their places in folders: nothing takes them out) — unless a deletion from another computer
+// names it (deletedAsins: the ASINs of the deletions the cloud library carries). Until 7.35.0 only wishlist books were kept:
+// every owned book the cloud library lacked (a new key, a first fetch cut short, an older backup restored on another
+// computer) was removed under "No new books found", and a wishlist book deleted on another computer stayed. The count
+// kept rides the result (keptAbsentCount) so the Import can say it. Tests: IMPORT-013..016 (test_import_from_relay.py).
+const saveBooksToIndexedDB = async (books, preserveUserData = false, { deletedAsins = null } = {}) => {
     // Acquire write lock: queue behind any in-flight write
     let releaseLock;
     const myTurn = new Promise(r => { releaseLock = r; });
@@ -119,10 +125,11 @@ const saveBooksToIndexedDB = async (books, preserveUserData = false) => {
 
         let existingByAsin = new Map();
         let allBooks = books;
+        let keptAbsentCount = 0;
 
         // Only merge with existing data during imports, not React saves
         if (preserveUserData) {
-            // Step 1: Load existing books BEFORE clearing (to preserve orphan wishlists)
+            // Step 1: Load existing books BEFORE clearing (to keep the ones the incoming set lacks)
             const existingBooks = await new Promise((resolve, reject) => {
                 const readTxn = db.transaction([BOOKS_STORE], 'readonly');
                 const readStore = readTxn.objectStore(BOOKS_STORE);
@@ -139,20 +146,26 @@ const saveBooksToIndexedDB = async (books, preserveUserData = false) => {
             // Build set of ASINs in the new import
             const newAsins = new Set(books.map(b => b.asin));
 
-            // Step 2: Find orphan wishlist items (in existing but not in new import)
-            const orphanWishlists = [];
+            // Step 2: The books here that the incoming set lacks — kept (7.35.0: owned or wishlist), unless a deletion names them
+            const keptBooks = [];
+            let deletedCount = 0;
             for (const [asin, existingBook] of existingByAsin) {
-                if (!newAsins.has(asin) && isWishlisted(existingBook)) {
-                    orphanWishlists.push(existingBook);
-                }
+                if (newAsins.has(asin)) continue;
+                if (deletedAsins && deletedAsins.has(asin)) { deletedCount++; continue; }
+                keptBooks.push(existingBook);
+            }
+            keptAbsentCount = keptBooks.length;
+
+            if (keptBooks.length > 0) {
+                const wishlisted = keptBooks.filter(isWishlisted).length;
+                rwLog.log('info', 'STORE', `Kept ${keptBooks.length} books the incoming copy doesn't have (${keptBooks.length - wishlisted} owned, ${wishlisted} on the wishlist)`);
+            }
+            if (deletedCount > 0) {
+                rwLog.log('info', 'STORE', `Removed ${deletedCount} books a deletion from another computer names`);
             }
 
-            if (orphanWishlists.length > 0) {
-                rwLog.log('debug', 'STORE', `Keeping ${orphanWishlists.length} wishlist books the incoming copy doesn't have`);
-            }
-
-            // Step 3: Combine new books with orphan wishlists
-            allBooks = [...books, ...orphanWishlists];
+            // Step 3: Combine the incoming books with the kept ones
+            allBooks = [...books, ...keptBooks];
         }
 
         // Step 4: Deduplicate by ASIN (owned books take priority, preserve user metadata)
@@ -234,6 +247,7 @@ const saveBooksToIndexedDB = async (books, preserveUserData = false) => {
         }
 
         const uniqueBooks = Array.from(booksByAsin.values());
+        uniqueBooks.keptAbsentCount = keptAbsentCount;   // 7.35.0 (TODO #017) - the Import says it
         // v6.17.1 - Surface the ownership-upgrade count (wishlist/sample → owned this import) so the import
         // summary can report it separately — upgrades don't change the total, so "N new" alone hid them.
         uniqueBooks.wishlistToOwnedCount = wishlistToOwned.length;
