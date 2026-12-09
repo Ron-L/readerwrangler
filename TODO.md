@@ -6443,8 +6443,9 @@ the real figure; and it still lists an old "Before launch" section that's always
 _Why it matters:_ The gate is the checkpoint before app code changes. Sprint 13's #017 agent (2026-12-08) reported its
 first app edits — to `storage.js`, and earlier `readerwrangler.js` edits — went through without the checklist; the gate
 first refused a later edit. `storage.js` IS covered by the gate's rule (`git-hooks/shipped_paths.py`, every root .js),
-so the cause is elsewhere — perhaps the once-per-turn state as an agent sees it. The other agents' reports: #019's agent
-was asked to note what it saw.
+so the cause is elsewhere — perhaps the once-per-turn state as an agent sees it. The other agents' reports: #019's and
+#018's agents WERE stopped at their first app edit; **Q-051's agent (2026-12-09, the affiliate-tag copy) was never
+stopped at all**, its first edit to `uiHelpers.js` included. Two of six agents — so it's real and intermittent.
 
 **To do:** reproduce it with an agent in a copy (first app edit of its first turn); find the cause; fix it. Enforcement
 code (`.claude/hooks/gate-check.py`) — Ron's word before changing it.
