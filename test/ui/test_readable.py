@@ -12,6 +12,9 @@
 # exists in the code with no entry (test/test_surfaces_listed.py). Phase 1 (7.35.0): every menu. Later phases add their
 # surfaces to the same catalogue; this file takes them in unchanged. Written to fail before the fix.
 #
+# What state: each menu as it opens (the item under the pointer then is hovered, and a sub-menu's item while its sub-menu
+# shows) — NOT every item's hover colour yet: a probe that pointed at every item (2026-12-08) found red, blue and grey
+# text too faint on the hover greys in every theme (High-contrast light worst, 2.34) — a palette decision, left to #138.
 # What counts: every visible piece of text, a field's typed words and its hint. Not counted: greyed-out items (WCAG sets
 # them no minimum — their readings are in the table all the same), text only of emoji (drawn in their own colours), and
 # text over a picture or gradient (no single colour to measure) — those are listed as the by-eye list, never as passed.
@@ -89,7 +92,7 @@ with App() as app:
         check(not problems, f"{len(problems)} surface(s) in {theme_name}:\n" + "\n".join(problems))
 
     for tid, theme, theme_name in CELLS:
-        test(tid, f"every menu is readable in {theme_name} (every piece of text 4.5:1, large text 3:1)",
+        test(tid, f"every menu, as it opens, is readable in {theme_name} (every piece of text 4.5:1, large text 3:1)",
              lambda t=theme, n=theme_name: every_surface_readable(t, n))
     page.evaluate("() => localStorage.setItem('readerwrangler-theme', 'light')")
 
