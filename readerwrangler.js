@@ -157,7 +157,7 @@
         // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
         // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
         const POSITION_HINT = 'e.g., 3 or 2.5';
-        const ORGANIZER_VERSION = "7.34.3";  // Build version for this file
+        const ORGANIZER_VERSION = "7.35.0-alpha.1";  // Build version for this file
         // The build line a copy of the diagnostics carries under its first line — Diagnostics' Copy and Help → Report a
         // problem… (7.29.0: one copy, so the two can't drift)
         const DIAGNOSTICS_HEADER = [`Desktop app ${ORGANIZER_VERSION} (page ${APP_VERSION})`];
@@ -6067,6 +6067,13 @@
                 const booksBefore = books.length;
                 setRelayImporting(true);
                 const progress = showProgressDialog('IMPORT', 'Relay Import', 'Importing from relay…');
+                // 7.35.0 (TODO #128, Ron 2026-11-22) - The 30-second limit only changes what the person is told: the work
+                // goes on, and the running mark (dataOpInProgressRef) stays until it has really ended — finished or failed —
+                // so a second Import or a Restore can't start on top of it (it used to be cleared at the limit). The work's
+                // own states: 'running' → 'ended', or 'running' → 'past-limit' (the person was told it timed out) → 'ended'.
+                let phase = 'running';
+                let limitTimer = null;
+                let workEnded = Promise.resolve();   // settles (never rejects) once the work has ended; set with the work
                 try {
                     // v6.19.0 - Relay write redesign Phase 1 (docs/design/RELAY-WRITE-REDESIGN.md):
                     // import = canonical (pointer → fallback → legacy) + pending mailbox letters,
@@ -6109,11 +6116,23 @@
                         return result; // { totalBooks, newBookIds, upgradedCount, __consolidate?, __reclaimAbsorbed }
                     };
 
-                    const timeout = new Promise((_, reject) =>
-                        setTimeout(() => reject(new Error('Import timed out after 30 seconds. Check your internet connection and try again.')), RELAY_IMPORT_TIMEOUT)
-                    );
+                    const work = importWork();
+                    workEnded = work.then(() => ({ ok: true }), (err) => ({ ok: false, err })).then((end) => {
+                        clearTimeout(limitTimer);
+                        const wasPastLimit = phase === 'past-limit';
+                        phase = 'ended';
+                        if (wasPastLimit) {
+                            rwLog.log('info', 'IMPORT', `The Import that went past its time limit has ended (${end.ok ? 'it finished' : `it failed: ${(end.err && end.err.message) || end.err}`}) — a new Import or a Restore can start now`);
+                        }
+                    });
+                    const timeout = new Promise((_, reject) => {
+                        limitTimer = setTimeout(() => {
+                            phase = 'past-limit';
+                            reject(new Error('Import timed out after 30 seconds. Check your internet connection and try again.'));
+                        }, RELAY_IMPORT_TIMEOUT);
+                    });
 
-                    const result = await Promise.race([importWork(), timeout]);
+                    const result = await Promise.race([work, timeout]);
 
                     if (result.empty) {
                         // 7.26.0-alpha.2 (Ron) - The relay can't tell "nothing sent yet" from "credentials that don't match the
@@ -6216,8 +6235,9 @@
                         await progress.finish('Import Failed', err.message);
                     }
                 } finally {
-                    setRelayImporting(false);
-                    dataOpInProgressRef.current = null;
+                    setRelayImporting(false);   // the Import's window is done (what the person was told)
+                    const clearMark = () => { dataOpInProgressRef.current = null; };
+                    workEnded.then(clearMark, clearMark);   // the mark: once the work has ended too (a log that throws can't keep it)
                     // (7.26.0-alpha.10 - the after-check is armed on success above, not here: an Import that found nothing or
                     // failed left it armed for the next operation)
                 }
