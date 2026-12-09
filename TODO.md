@@ -202,7 +202,7 @@
   - [📥 Backlog](#backlog)
     - [Tests find what they click and type into by a hidden test name — never by the words on screen](#tests-find-what-they-click-and-type-into-by-a-hidden-test-name--never-by-the-words-on-screen)
     - ["Coming Soon" becomes "Planned" — what's planned, never when](#coming-soon-becomes-planned--whats-planned-never-when)
-    - [How we work, written down: the weekly sorting, the expedite lane, the launch forecast](#how-we-work-written-down-the-weekly-sorting-the-expedite-lane-the-launch-forecast)
+    - [The launch forecast for Monday grooming: the backlog report learns the review's buckets](#the-launch-forecast-for-monday-grooming-the-backlog-report-learns-the-reviews-buckets)
 
 <!-- /TOC -->
 
@@ -6365,18 +6365,18 @@ are always subject to change").
 2. The same rule for the User Guide's "planned" lines — the release checklist checks each still names a live task
    (CLAUDE.md, 2026-12-08).
 
-### How we work, written down: the weekly sorting, the expedite lane, the launch forecast
+### The launch forecast for Monday grooming: the backlog report learns the review's buckets
 <!-- id 20261208-1900 -->
 
-_Why it matters:_ The TODO re-review (closed 2026-12-08) left a way of working that so far lives only in a conversation:
-new tasks wait in this Backlog section; a short sorting session each Monday places them, decides what not to do, and
-picks what's next; a work-in-progress limit with one sanctioned way around it (a fix quicker to do than to file ships as
-its own small release, as 7.34.3 did); a launch forecast at each sorting; time-boxed investigations. Ron, 2026-12-08:
-"Agile is a toolbox, not a process. We should take what makes sense."
+_Why it matters:_ Each Monday grooming reads one line — "Before launch: N tasks, about X weeks at this pace" — to see
+whether the date still holds or scope must go (docs/design/HOW-WE-WORK.md). The backlog report can't say it yet: it
+counts every task in "Up next" as the launch, the 58 After-launch tasks included, so its "~26 weeks" is about twice
+the real figure; and it still lists an old "Before launch" section that's always 0.
 
-**To do** (discussed with Ron 2026-12-08, right after the re-review closed)
-1. A page for Ron — how we work — and the CLAUDE.md lines for Claude, each for Ron's OK. Carried from the re-review's
-   item 10, not yet OK'd: *"New tasks go to the TODO's Backlog section (at its end), never straight into place; a short
-   sorting after each sprint places them."*
-2. The backlog report learns the review's buckets, so the forecast can say "Before launch: N tasks, about X weeks at
-   this pace" (today it reads the old sections — "Before launch 0").
+**To do** (Ron + Claude, 2026-12-08; the how-we-work page and CLAUDE.md's section were written that day)
+1. Read each task's bucket from its review line: Before launch, If it fits, After launch.
+2. Two forecasts, side by side — they check each other: **by count** (open Before-launch tasks ÷ tasks done per week)
+   and **by size** (the size guesses' working days ÷ Ron's ~6 working days a week). On 2026-12-08: 58 tasks ≈ 11 weeks
+   by count, ≈ 110 working days ≈ 18 weeks by size.
+3. **The net change since last Monday** — up or down, and how many arrived in Before launch.
+4. Drop the old "Before launch" section from the report's list.

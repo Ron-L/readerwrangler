@@ -61,6 +61,19 @@ is blocked.
 
 ---
 
+## How we work — the weekly cycle (Ron, 2026-12-08; the why and the how: `docs/design/HOW-WE-WORK.md`)
+
+The rules — word for word that page's "The rules" (`test/test_how_we_work.py` holds the two in step; change both):
+1. New tasks go to the Backlog, the section at the end of TODO.md — never straight into place.
+2. Every Monday, a short grooming places the Backlog, decides what not to do, and picks what's next.
+3. A sprint is one release; one sprint at a time.
+4. The expedite lane: a fix that's quicker to do and test than to write up ships as its own small release, with Ron's
+   word.
+5. Every investigation gets a time limit before it starts; at the limit, write down what's known and check in.
+6. Words about the future say what's planned, never when.
+
+---
+
 ## New dialog/modal/popup → build it on the overlay primitive
 
 **Every new dialog, modal, menu or popup is built with `<Dialog>` (modal) or `<Popover>` (menu/popup; add `fence` if it
