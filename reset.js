@@ -93,6 +93,12 @@ document.addEventListener('DOMContentLoaded', () => {
         RWReport.addButtons(document.getElementById('resetReport'), {
             lead: RWReport.TEXT.pleaseTell, where: 'the reset page', headerLines: ['From the reset page (reset.html)'] });
     }
+    // 7.35.0 (TODO 20261125-1431) - "Save my data to a file first", above Reset App: people land here when the app won't
+    // open, so Save Backup can't be reached — this saves the saved items and the book store with no app (saveMyData.js,
+    // the same piece as the "Something went wrong" screen's).
+    if (window.RWSaveMyData) {
+        RWSaveMyData.addButton(document.getElementById('resetSave'), { from: 'the reset page' });
+    }
 
     const resetButton = document.getElementById('resetButton');
 

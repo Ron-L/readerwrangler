@@ -71,6 +71,10 @@
              puts them here), before the reset -->
         <div id="resetReport" class="text-center"></div>
 
+        <!-- 7.35.0 (TODO 20261125-1431) - "Save my data to a file first", above Reset App (saveMyData.js draws it; reset.js
+             puts it here — the same piece as the "Something went wrong" screen's) -->
+        <div id="resetSave" class="text-center"></div>
+
         <!-- Action Buttons -->
         <div class="flex gap-4 justify-center">
             <a href="readerwrangler.html"
@@ -95,8 +99,9 @@
     <script src="logkit-settings.js?v=7.31.0"></script> <!-- 7.28.0 - RW's settings for the logging module, just before it -->
     <script src="logkit/logger.js?v=7.31.0"></script> <!-- 7.26.0 - storage.js logs through rwLog; 7.28.0 - moved into logkit/ -->
     <script src="reportProblem.js?v=7.29.1"></script> <!-- 7.29.0 - THE "report a problem" helper (window.RWReport) -->
+    <script src="saveMyData.js?v=7.35.0-alpha.8"></script> <!-- 7.35.0 - "Save my data to a file first" (window.RWSaveMyData) -->
     <script src="storage.js?v=7.27.0"></script> <!-- 7.25.1 - deleteBookStore, the one delete (waits when another tab blocks it) -->
-    <script src="reset.js?v=7.35.0-alpha.7"></script> <!-- 7.26.0 - had no cache-buster at all -->
+    <script src="reset.js?v=7.35.0-alpha.8"></script> <!-- 7.26.0 - had no cache-buster at all -->
 
 </body>
 </html>

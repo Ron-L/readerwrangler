@@ -781,21 +781,30 @@ class App:
         """Every text the page wrote to the clipboard since stub_outside(), oldest first."""
         return (page or self.page).evaluate("() => window._copied")
 
-    def open_broken_app(self, body="this is not javascript {"):
+    def open_broken_app(self, body="this is not javascript {", route=None, expect="Something went wrong", ctx=None,
+                        wait_until="load"):
         """A second tab whose app code fails to load ON PURPOSE (the way 7.27.1's screenshots reached it): the built
         dist/readerwrangler.js is answered with `body` (by default a syntax error, as a damaged or half-updated copy would
         be), so the app never starts and the page's own "Something went wrong" screen appears. That screen waits 15 s for
-        the app (readerwrangler.html) — the tab's clock is moved past it, not waited for. Returns (page, its console)."""
-        page = self.ctx.new_page()
+        the app (readerwrangler.html) — the tab's clock is moved past it, not waited for. Returns (page, its console).
+        7.35.0 (TODO 20261125-1431): route=(test, handler) in place of that answer — a script refused, blocked or never
+        answered, so the "couldn't load" screen appears; expect: the heading to wait for; ctx: another browser context (a
+        browser with nothing saved in it)."""
+        page = (ctx or self.ctx).new_page()
         log = []
         page.on("console", lambda m: log.append((m.type, m.text)))
         page.on("pageerror", lambda e: log.append(("crash", str(e))))
-        page.route(lambda u: "/dist/readerwrangler.js" in u,
-                   lambda r: r.fulfill(status=200, content_type="application/javascript", body=body))
+        if route:
+            page.route(*route)
+        else:
+            page.route(lambda u: "/dist/readerwrangler.js" in u,
+                       lambda r: r.fulfill(status=200, content_type="application/javascript", body=body))
         page.clock.install()
-        page.goto(f"http://localhost:{self.port}/readerwrangler.html")
+        # "load" waits for every script to arrive (or fail) before the clock moves; a script that never answers holds
+        # the load forever, so that case passes wait_until="domcontentloaded" (EMERG-015)
+        page.goto(f"http://localhost:{self.port}/readerwrangler.html", wait_until=wait_until)
         page.clock.fast_forward(16_000)
-        page.get_by_text("Something went wrong", exact=True).wait_for(timeout=LIMIT_MS)
+        page.get_by_text(expect, exact=True).wait_for(timeout=LIMIT_MS)
         return page, log
 
     # --- reading the screen -------------------------------------------------------------------------------------
