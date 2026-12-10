@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [7.35.0] - 2026-12-10
+
+### Fixed
+- **Menus are readable in every theme.** In the Dark and High-contrast dark themes, right-click menus showed black
+  words on a dark background. Every menu now uses the theme's own text colour, and greyed hints — keyboard shortcuts,
+  counts, the hints in boxes — are easier to read in every theme. A new check opens every menu in all four themes and
+  measures it, so one can't go unreadable again unnoticed.
+- **A slow Import tells the truth, and nothing starts on top of it.** After 30 seconds it used to say "Import Failed"
+  while it kept going. Now a note says it's taking longer than usual and that ReaderWrangler will tell you when it's
+  done; it ends with the usual result. Meanwhile a second Import or a Restore Backup waits instead of starting on top of
+  it. If it still hasn't finished after 3 minutes, it's stopped and says so: ReaderWrangler couldn't reach your cloud
+  library.
+
+### Changed
+- **Links to Amazon carry ReaderWrangler's own referral tag**, so the app's referrals are counted apart from our
+  articles. Test copies of the app leave the tag off links you open; links you share or copy for someone else always
+  carry it.
+
 ## [7.34.3] - 2026-12-08
 
 ### Fixed

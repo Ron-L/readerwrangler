@@ -8,7 +8,7 @@ and page implies a question; (2) **real usage** — the working-session transcri
 **any support-shaped answer lands here (facts/fixes) or in WORKFLOW-PATTERNS.md (usage
 patterns) in the same breath as answering.** The Release Checklist backstops it._
 
-_**Up to date as of 2026-12-08 (through release 7.34.3)** — all sections human-reviewed (§1–21) except 7.31.2's one
+_**Up to date as of 2026-12-09 (through release 7.35.0)** — all sections human-reviewed (§1–21) except 7.31.2's one
 added passage (§2, "Regenerating doesn't shut out the old key"), 7.31.4's one §19 row (a slow start when opened as
 a file) and 7.31.5's §17 passages (the phone's start). 7.31.3 combed (regenerating, "temporary copy", the bookmarklet's
 server): nothing to change. 7.31.4 combed (cloud storage, tracking, accounts, the trademark notice, opening the app as a
@@ -727,6 +727,14 @@ blue strip under the menu bar says **"Books you sent from Amazon are ready."** (
 books, even across reloads; File → Import from Relay any time) (Before 7.34.0 a pale bar, "New library
 data available" — easy to miss, and its words were invisible in the dark theme.) Before 7.33.1 a tab where the key had
 just been made never checked until it was reloaded — reload, or use File → Import from Relay.
+
+**The Import says it's "taking longer than usual" — is it stuck?** (7.35.0) No: after 30 seconds a note says **"The
+Import is taking longer than usual — it keeps going, and ReaderWrangler will tell you when it's done."** It keeps
+going, and when it ends you get the usual result. Meanwhile another Import or a Restore Backup is refused with **"An
+Import is still running — you'll see when it's done."** If it still hasn't ended after 3 minutes, it's stopped and you
+see **"Import Failed — ReaderWrangler couldn't reach your cloud library."** — check the connection and import again.
+(Before 7.35.0 a box said "Import Failed — Import timed out after 30 seconds" while the Import went on, and a second
+Import or a Restore could start on top of it.)
 
 **Two Amazon pages, one bookmarklet.** Your library comes from amazon.com/yourbooks — run the
 bookmarklet there and choose **Download Library**. Your Kindle Collections (and read status) live on a
