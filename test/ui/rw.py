@@ -128,6 +128,18 @@ BROWSER = os.environ.get("RW_BROWSER", "chrome")
 TEST_CHANNEL = "44444444-5555-4666-8777-888888888888"
 TEST_PASSPHRASE = "screen-test-passphrase"
 
+# The contrast of an element's words against the first background behind them (WCAG's formula) — locator.evaluate(CONTRAST).
+# WCAG AA asks 4.5 to 1 for ordinary text. (2026-12-09: one copy here, for test_newcomer_breakages.py and test_demo_marker.py.)
+CONTRAST = """(el) => {
+    const lum = (c) => { const [r, g, b] = c.match(/[\\d.]+/g).slice(0, 3).map(Number).map(v => { v /= 255;
+        return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    let bgEl = el, bg = getComputedStyle(el).backgroundColor;
+    while (/rgba\\(0, 0, 0, 0\\)|transparent/.test(bg) && bgEl.parentElement) { bgEl = bgEl.parentElement; bg = getComputedStyle(bgEl).backgroundColor; }
+    const a = lum(getComputedStyle(el).color), b = lum(bg);
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}"""
+WCAG_AA = 4.5
+
 
 class App:
     def __init__(self, headed=None, relay=False, zoom=1.0, size=(1400, 900), log=True, before_load=None, touch=False):
@@ -538,6 +550,8 @@ class App:
     # they lived in the files that first needed them: until / toast in test_delete_key.py and test_rename_key.py (each with
     # its own LIMIT_MS), caught_up / settled / heard / held / amber_look in test_cells.py. A wait that proves something
     # does NOT happen is the exception — a fixed window, said in its line: "# timed on purpose: …".
+    # The tool tests' wait (no browser — a lock, a held file, a git busy for a moment) is harness.wait_until, its time
+    # harness.TOOL_SETTLE_S: in harness.py, which the tool tests import without Playwright (2026-12-10).
     def wait_console(self, pattern, timeout_s=LIMIT_S, since=0):
         """Wait until a console line matching `pattern` has appeared (a condition, never a fixed sleep — §7). since: only
         lines from that many on (len(app.console) taken before the action — so an earlier line can't answer). Lines the

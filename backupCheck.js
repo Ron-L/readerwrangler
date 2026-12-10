@@ -73,7 +73,27 @@ const backupRefusalText = (problems) => {
     return `This backup can't be restored: ${clauses.join(', and ')}. Nothing was changed.\n\nChoose a backup made with File → Save Backup.`;
 };
 
+// THE reading of what a file says it is — its markers, at its top (7.36.0, TODO #140 "The demo knows it's the demo";
+// decided Ron + Claude, 2026-12-09). Restore reads them HERE and nowhere else: today the demo ("demo": true — the exact
+// value, so a hand-edited word or number stays a normal backup); "One backup writer…" (#043, items 6–13) adds its own
+// here — partial (a part that says it's missing, in its own place) and shareable (credentials left out) — as properties,
+// never exclusive. Older versions don't read them: there the file restores as a normal backup.
+const backupMarkers = (file) => {
+    const f = _isTable(file) ? file : {};
+    return { demo: f.demo === true };
+};
+
+// THE writing of the markers — the other half of backupMarkers, beside it (7.36.0, Q-063; Ron, 2026-12-10): a backup saved
+// while the demo is loaded is a demo file, like the published one — "demo": true at its top, and never a Cloud Sync Key
+// (`relay`; Restore never takes one from a demo file either). Any other backup is returned as built. A new object: the
+// one built is left as it was.
+const withBackupMarkers = (data, markers) => {
+    if (!(markers && markers.demo === true)) return data;
+    const { relay, demo, ...rest } = data;   // the key left out; the mark put first, below
+    return { demo: true, ...rest };
+};
+
 // Node export for unit tests (no-op in the browser classic-script context).
 if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { BACKUP_PARTS, backupProblems, backupOrganization, backupRefusalText };
+    module.exports = { BACKUP_PARTS, backupProblems, backupOrganization, backupRefusalText, backupMarkers, withBackupMarkers };
 }

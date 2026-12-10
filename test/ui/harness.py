@@ -11,10 +11,13 @@ assertion's code) with a line "ENVIRONMENT FAILURE: <reason>", and the runner re
 trouble is a test failure (exit 1) — it happened while the machine was fine. Trouble that failed nothing exits 0.
 on_failure(fn): fn(label) saves a screenshot for a failing test and returns its path, printed under the failure (rw.App
 registers one for its page).
+wait_until(condition, what) — the tool tests' one wait for something busy for a moment (a lock, a held file, a git that
+never got going), its time set once: TOOL_SETTLE_S (2026-12-10; the section "the tool tests' wait" below).
 """
 import os
 import re
 import sys
+import time
 import traceback
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "tools"))
@@ -191,6 +194,51 @@ def remove_tree(top):
         except OSError as err:
             left.append(f"{top}: {err}")
     return left
+
+
+# --- the tool tests' wait: ONE helper, its time set once (Ron, 2026-12-08; TODO "Tool tests that failed once each under
+# load") -----------------------------------------------------------------------------------------------------------------
+# Under load on Windows a tool test met something busy for a moment: a slot lock its dead holder's real process still
+# held (RUN-047 — the venv's python.exe is a launcher; its child ends a moment later), a file a just-exiting git or the
+# virus scanner held in a fresh temp folder (COPY-002, -003, -013: "a program still has a file open"), a git that failed
+# without a word (COPY-005 "git init failed", MERGE-005 "git rev-parse HEAD failed"). Each checked ONCE; now each waits
+# here — a condition, polled, never a moment (docs/design/TESTING.md §7). The screen tests' waits are rw.App's (rw.py,
+# "the waits"; their limit rw.LIMIT_MS) — on the page's clock, so they stay there. "If the true solution becomes
+# something else (maybe it has to be 3 seconds) or something else entirely, you only update 1 place" (Ron): the time is
+# TOOL_SETTLE_S, named nowhere else.
+TOOL_SETTLE_S = 10      # what a moment's busyness may take under load; only a real failure waits it all out
+TOOL_POLL_S = 0.1       # a poll's step, not a wait for a moment
+
+
+def wait_until(condition, what, seconds=TOOL_SETTLE_S, done=bool, last=False):
+    """Call condition() until done(its answer) — returns that answer at once (the first try, when nothing was busy).
+    After `seconds`: raises AssertionError naming `what` — or, last=True, returns the last answer, so the caller's own
+    check reports it in its own words: the original error stands, never hidden. A wait that was needed is said, and one
+    that ran out (a line under the test), so a run's output shows how often the machine was busy."""
+    start = time.monotonic()
+    tries = 0
+    while True:
+        got = condition()
+        tries += 1
+        waited = time.monotonic() - start
+        if done(got):
+            if tries > 1:
+                print(f"      (waited {waited:.1f} s, {tries} tries, for {what})", flush=True)
+            return got
+        if waited >= seconds:
+            break
+        time.sleep(TOOL_POLL_S)
+    if not last:
+        raise AssertionError(f"{what} — still not so after {seconds:g} s ({tries} tries)")
+    print(f"      ({what} — still not so after {seconds:g} s, {tries} tries; the last answer stands)", flush=True)
+    return got
+
+
+def said_nothing(r):
+    """A process (a subprocess.run result) that failed without a word: an exit code, and nothing on stdout or stderr —
+    under load, a git that never got going (COPY-005, MERGE-005). A real git error says what it is. A command that fails
+    silently on purpose (rev-parse --verify --quiet, cat-file -e) is one the caller expects may fail — never retried."""
+    return r.returncode != 0 and not ((r.stdout or "") + (r.stderr or "")).strip()
 
 
 def _exit_code():

@@ -102,6 +102,38 @@ def tally_also():
     check(plain == ["1 passed, 0 failed"] and code2 == 0, f"without it, as before: {plain} exit {code2}")
 
 
+def the_tool_tests_wait():
+    """harness.wait_until — the tool tests' one wait (RUN-047, COPY-002/003/005/013, MERGE-005; Ron, 2026-12-08)."""
+    import time
+    from harness import TOOL_SETTLE_S, said_nothing, wait_until
+    calls = []
+
+    def busy_twice():
+        calls.append(1)
+        return "free" if len(calls) > 2 else None
+    t0 = time.monotonic()
+    got = wait_until(busy_twice, "a sample to free")
+    check(got == "free" and len(calls) == 3 and time.monotonic() - t0 < TOOL_SETTLE_S,
+          f"polls until the condition holds and returns its answer at once: {got!r} after {len(calls)} tries")
+    calls.clear()
+    check(wait_until(lambda: calls.append(1) or 42, "a sample") == 42 and len(calls) == 1,
+          f"a condition that holds the first time: one try, no wait ({len(calls)} tries)")
+    try:
+        wait_until(lambda: None, "a sample that never frees", seconds=0.3)
+    except AssertionError as e:
+        check("a sample that never frees" in str(e) and "0.3 s" in str(e), f"the failure names what was waited for: {e}")
+    else:
+        raise AssertionError("a condition that never held didn't fail after its time")
+    last = wait_until(lambda: (1, "still held"), "a sample", seconds=0.3, done=lambda got: got[0] == 0, last=True)
+    check(last == (1, "still held"), f"last=True: after the time, the last answer stands (the caller reports it): {last}")
+    import inspect
+    check(TOOL_SETTLE_S > 0 and inspect.signature(wait_until).parameters["seconds"].default == TOOL_SETTLE_S,
+          "its time is set once: TOOL_SETTLE_S, wait_until's default")
+    r = subprocess.CompletedProcess
+    check(said_nothing(r([], 1, "", "")) and not said_nothing(r([], 128, "", "fatal: not a git repository"))
+          and not said_nothing(r([], 0, "", "")), "said_nothing: a failure with no words — not a git error, not a success")
+
+
 try:
     for tid, what, body, code, lines in CASES:
         test(tid, what, case(tid.lower().replace("-", "_"), body, code, lines))
@@ -109,6 +141,8 @@ try:
          "uncaught trouble outside any test both)", ends_through_tally)
     test("HARNESS-008", "tally's summary holds other counts where they're asked for (also=…: the harness's 'differ today'), "
          "between the failed and the stopped — and without them, as before", tally_also)
+    test("HARNESS-009", "the tool tests' one wait (wait_until, its time TOOL_SETTLE_S): polls until a condition holds and "
+         "returns at once; after its time fails naming what — or (last=True) the last answer stands", the_tool_tests_wait)
 finally:
     remove_tree(folder)
 done()

@@ -159,7 +159,7 @@ if (window._appMountTimer) {clearTimeout(window._appMountTimer);window._appMount
 // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
 // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
 var POSITION_HINT = 'e.g., 3 or 2.5';
-var ORGANIZER_VERSION = "7.35.0"; // Build version for this file
+var ORGANIZER_VERSION = "7.36.0"; // Build version for this file
 // The build line a copy of the diagnostics carries under its first line — Diagnostics' Copy and Help → Report a
 // problem… (7.29.0: one copy, so the two can't drift)
 var DIAGNOSTICS_HEADER = [`Desktop app ${ORGANIZER_VERSION} (page ${APP_VERSION})`];
@@ -1959,10 +1959,30 @@ function ReaderWrangler() {
   var deviceStateBootBaselineRef = useRef(false); // v7.7.0-alpha.3 - Set at load end, consumed by the device-state effect's first unguarded run: the boot render is a baseline, not a change (each boot was pushing a full identical gen on first blur)
   var blobSaveFailWarnedRef = useRef(false); // v7.7.0-alpha.1 - One loud toast per session on organization save failure
 
+  // 7.36.0 (TODO #140 "The demo knows it's the demo"; decided Ron + Claude, 2026-12-09) - what this browser's
+  // library IS: 'own' or 'demo' (uiHelpers.js libraryKind — the saved setting is the truth; every guard reads it
+  // there). libraryKindShown is its copy for drawing (the strip), moved ONLY by markLibrary, with the setting.
+  var [libraryKindShown, setLibraryKindShown] = useState(libraryKind);
+  var markLibrary = (kind) => {saveLibraryKind(kind);setLibraryKindShown(kind);};
+  var [leavingDemo, setLeavingDemo] = useState(false); // the strip's window: "This clears the Demo Library…"
+  // Where the roads meet — a key made, entered or loaded (relayOp, below), an Import (importFromRelay): with the
+  // Demo Library loaded, ask first (Ron's words, 2026-12-06); "Clear it and continue" clears it — the same clearing
+  // as Reset App's (clearThisLibrary) — and the road goes on. true = go on; false = stop (Keep looking, or the
+  // clearing failed and said so). Logged in STORE, the area of the clearing it offers.
+  var leaveDemoFirst = async () => {
+    if (!isDemoLibrary()) return true;
+    var go = await showConfirmDialog('STORE', 'Demo Library',
+    'The Demo Library is loaded. Clear it and set up with your own books?', 'Clear it and continue', 'Keep looking');
+    return go ? clearThisLibrary('demo') : false;
+  };
+
   // v6.9.0 - Single gateway for all relay credential and status changes.
   // Every key change and relay network result goes through here.
   // Owns: localStorage (credentials + status), RWRelay.initFromStorage(), React state.
+  // 7.36.0 (TODO #140) - answers true when done; false when a key was to be made, entered or loaded with the Demo
+  // Library loaded and the person chose Keep looking (nothing changed) — its callers then stop.
   var relayOp = async (op, data) => {
+    if ((op === 'generate' || op === 'setKeys') && !(await leaveDemoFirst())) return false;
     switch (op) {
       case 'generate':{
           // data = { channelId, passphrase } — freshly generated, known-good
@@ -2045,6 +2065,7 @@ function ReaderWrangler() {
           break;
         }
     }
+    return true;
   };
 
   // v5.0.0 - Special folders
@@ -3605,7 +3626,9 @@ function ReaderWrangler() {
     // future merge honors it, which kills the resurrection race (a concurrent fetch
     // built from the pre-delete canonical can no longer bring the book back — the old
     // full re-upload here was exactly that unsafe competing write).
-    if (window.RWRelay && window.RWRelay.isConfigured() && !dataOpInProgressRef.current) {
+    // 7.36.0 (TODO #140) - never from the Demo Library: its deletion letter would name the same books in the
+    // person's own cloud library (a classic they own too would be deleted there)
+    if (window.RWRelay && window.RWRelay.isConfigured() && !dataOpInProgressRef.current && !isDemoLibrary()) {
       try {
         var deletedAsins = deletedBooksForRelay.map((b) => b.asin).filter(Boolean);
         if (deletedAsins.length > 0) {
@@ -5371,6 +5394,9 @@ function ReaderWrangler() {
     // "writes still a bit high" residue). It also mis-armed the close-nag on boots
     // where nothing changed.
     if (deviceStateBootBaselineRef.current) {deviceStateBootBaselineRef.current = false;return;}
+    // 7.36.0 (TODO #140) - nothing of the Demo Library goes to the cloud library (after the baseline above is
+    // consumed, so the first real change once it's cleared is pushed)
+    if (isDemoLibrary()) return;
 
     // A real change occurred → mark pending + show unsynced.
     deviceStatePendingRef.current = true;
@@ -5382,6 +5408,9 @@ function ReaderWrangler() {
       if (!deviceStatePendingRef.current) return; // nothing new to push
       if (deviceStatePushingRef.current) return; // already pushing
       if (dataOpInProgressRef.current) return; // skip during import/restore
+      // 7.36.0 (TODO #140) - the Demo Library arrived since this was scheduled (a Restore): what's pending
+      // would now be sent as the demo's — dropped, never sent
+      if (isDemoLibrary()) {deviceStatePendingRef.current = false;return;}
       deviceStatePushingRef.current = true;
       deviceStatePendingRef.current = false; // optimistic: a change mid-push re-sets this true
       try {
@@ -6058,6 +6087,20 @@ function ReaderWrangler() {
   // v5.0.0-alpha.175.48 - Removed saveSettings function (dead code)
 
   // v6.0.0 - Import library data from Cloudflare relay
+  // 7.35.0-alpha.3 (review queue Q-055, Ron 2026-12-09: "Agreed. Say it once.") - the Import's "Kept N books…" line
+  // is said only when it's news: when the count differs from the one last said in this browser (more, fewer, or
+  // the first time). Wishlist books and books no longer at Amazon never come back to the cloud library, so the
+  // same count would otherwise repeat on every Import. Back at 0 it says nothing (nothing is kept — the usual
+  // state) but 0 is remembered, so books kept again later are said again. Per browser; the log (storage.js
+  // "Kept N books the incoming copy doesn't have…") records the count on every Import. Test: IMPORT-025.
+  var KEPT_SAID_KEY = 'readerwrangler-kept-said';
+  var keptLineOnce = (keptN) => {
+    var said = readSaved(KEPT_SAID_KEY, 0, 'number');
+    try {localStorage.setItem(KEPT_SAID_KEY, JSON.stringify(keptN));} catch {/* not remembered: said again next time */}
+    return keptN > 0 && keptN !== said ?
+    `\n\nKept ${keptN} book${keptN !== 1 ? 's' : ''} that ${keptN !== 1 ? "aren't" : "isn't"} in your cloud library.` :
+    '';
+  };
   // v6.0.0-alpha.45 - Progress dialog with delta count and 30s timeout
   var RELAY_IMPORT_TIMEOUT = 30000; // 30 seconds — then a note says it's taking longer (the Import goes on)
   // 7.35.0 (TODO #128, Ron 2026-12-09) - the hard stop: an Import still running 3 minutes after it began has its
@@ -6077,8 +6120,13 @@ function ReaderWrangler() {
       null, { toast: true });
       return;
     }
+    // 7.36.0 (TODO #140) - an Import is NEVER merged with the Demo Library, whatever road led here (File → Import
+    // from Relay, the strip's and the arrival window's Import them, the bookmarklet menu's): asked first; Clear it
+    // and continue clears it, and this Import then brings only the cloud library's books — a first import.
+    var fromTheDemo = isDemoLibrary();
+    if (fromTheDemo && !(await leaveDemoFirst())) return;
     dataOpInProgressRef.current = 'import';
-    var booksBefore = books.length;
+    var booksBefore = fromTheDemo ? 0 : books.length; // (this render's books are still the demo's)
     setRelayImporting(true);
     var progress = showProgressDialog('IMPORT', 'Relay Import', 'Importing from relay…');
     // 7.35.0 (TODO #128, Ron 2026-11-22) - The 30-second limit only changes what the person is told: the work
@@ -6210,7 +6258,9 @@ function ReaderWrangler() {
       }
 
       var totalBooks = result.totalBooks;
-      var newBooks = totalBooks - booksBefore;
+      // 7.35.0 - the books this Import added (those it filed in the Inbox), not the change in the total: a
+      // deletion from another computer in the same Import made the difference undercount them
+      var newBooks = (result.newBookIds || []).length;
       var upgraded = result.upgradedCount || 0;
       // v6.17.1 - Report ownership upgrades (a wishlist/sample book that's now owned) separately. They
       // don't change the total, so "N new" alone hid them (and an upgrade-only import wrongly read
@@ -6239,6 +6289,10 @@ function ReaderWrangler() {
       var removedLine = removedN > 0 ?
       `\n\n🧹 ${removedN} book${removedN !== 1 ? 's are' : ' is'} no longer in your Amazon library. Review now, or find ${removedN !== 1 ? 'them' : 'it'} any time under Tools → Removed books…` :
       '';
+      // 7.35.0 (TODO #017) - books here that your cloud library doesn't have are kept, and said — never removed in
+      // silence (a new key, a first fetch cut short, an older backup restored on another computer); said once per
+      // count (keptLineOnce, above)
+      var keptLine = keptLineOnce(result.keptCount || 0);
       // v7.19.0-alpha.11 (Ron) - one click for "kept their price goals — clear if no longer wanted" (it took
       // filtering + sorting by hand before). Clears through applyPriceGoal: undoable, with its receipt.
       var goalIds = result.upgradedGoalIds || [];
@@ -6247,7 +6301,7 @@ function ReaderWrangler() {
       if (removedN > 0) extras.push({ key: 'review', label: 'Review…' });
       if (firstImport) extras.push({ key: 'auto-organize', label: 'Auto-Organize by author and series…', primary: true });
       if (firstImport) trackOnce('first-import'); // 7.33.3 - the last step of a newcomer's road, once per browser
-      var choice = await tellEnd().finish('Relay Import', message + removedLine, extras, firstImport ? 'Look around first' : 'OK');
+      var choice = await tellEnd().finish('Relay Import', message + keptLine + removedLine, extras, firstImport ? 'Look around first' : 'OK');
       if (choice === 'auto-organize') setWizardModalOpen(true); // the same window as Tools → Auto-Organize…
       if (choice === 'review') openRemovedBooks();
       if (choice === 'clear-goals') {applyPriceGoal(goalIds, null);rwLog.log('info', 'IMPORT', `Cleared ${goalIds.length === 1 ? 'the price goal' : `${goalIds.length} price goals`} on books you now own`, null, { toast: true });}
@@ -6338,6 +6392,12 @@ function ReaderWrangler() {
   var sendRestoreToRelay = async (parsedData) => {
     if (!window.RWRelay || !window.RWRelay.isConfigured()) return;
     if (!parsedData.books || !parsedData.books.items) return;
+    // 7.36.0 (TODO #140; found 2026-12-08: restoring the demo with Cloud Sync set up replaced the cloud library's
+    // books with the demo's, and every later Import brought it back) - the demo is never sent
+    if (isDemoLibrary()) {
+      rwLog.log('info', 'SYNC', 'The Demo Library was restored here — nothing of it was sent to the cloud library');
+      return;
+    }
     try {
       var resetPayload = JSON.stringify({
         schemaVersion: parsedData.schemaVersion || '2.3',
@@ -6374,11 +6434,17 @@ function ReaderWrangler() {
       return;
     }
     dataOpInProgressRef.current = 'restore';
+    // 7.36.0 (TODO #140) - what the file says it is: its markers, read in the ONE place (backupCheck.js
+    // backupMarkers). The library it brings is the demo, or the person's own — remembered in this browser below,
+    // before anything that asks (the credentials) or sends (the cloud pushes).
+    var markers = backupMarkers(parsedData);
+    var kindBefore = libraryKind();
     // v7.14.3 - Decide credential handling BEFORE the progress dialog (RELAY-CRED-MISMATCH):
     // never silently overwrite existing creds; on a DIFFERENT channel, ask once (mismatch
     // only), keeping current by default. Decided here so the confirm isn't stacked on progress.
+    // 7.36.0 (TODO #140) - a key in a demo file is never taken: the demo is shareable, it carries none.
     var adoptBackupCreds = false;
-    if (parsedData.relay && parsedData.relay.channelId) {
+    if (parsedData.relay && parsedData.relay.channelId && !markers.demo) {
       var currentCreds = readSaved(RELAY_KEY, null, 'object');
       var haveCurrent = currentCreds && currentCreds.channelId;
       if (!haveCurrent || currentCreds.channelId === parsedData.relay.channelId) {
@@ -6396,6 +6462,8 @@ function ReaderWrangler() {
     // dismissed dialog with nothing on screen reads as "done" or "dead".
     var progress = showProgressDialog('BACKUP', 'Restoring Backup', 'Taking your library back to the backup’s state…\nThis can take a little while for a large library.');
     try {
+      // 7.36.0 (TODO #140) - the demo file marks this browser's library as the demo; any other file clears it
+      markLibrary(markers.demo ? 'demo' : 'own');
       // 7.26.0 - The backup's organization with every missing part EMPTY (backupCheck.js): Restore
       // replaces — only the credentials merge, and only after asking (Ron, 2026-11-08). The file was
       // checked when it was picked (restoreBackup).
@@ -6468,6 +6536,10 @@ function ReaderWrangler() {
       } else {
         rwLog.log('error', 'BACKUP-04', `Restore failed: ${msg}`, { stack: error && error.stack });
       }
+      // 7.36.0 (TODO #140) - a failed Restore leaves the mark as it was: over the demo, still the demo (nothing
+      // of it can reach the cloud library); over the person's own library, never marked as the demo (its strip's
+      // button would clear their books)
+      markLibrary(kindBefore);
       showInfoDialog('BACKUP', 'Restore Error', `Failed to load backup file: ${msg}`);
     } finally {
       dataOpInProgressRef.current = null;
@@ -6824,7 +6896,11 @@ function ReaderWrangler() {
         };
       }
 
-      var blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+      // 7.36.0-alpha.4 (Q-063; Ron, 2026-12-10) - saved while the Demo Library is loaded, the backup is a demo
+      // file: "demo": true at its top and no Cloud Sync Key — so restored anywhere, it's the demo again
+      // (backupCheck.js withBackupMarkers, beside the reading)
+      var fileData = withBackupMarkers(exportData, { demo: isDemoLibrary() });
+      var blob = new Blob([JSON.stringify(fileData, null, 2)], { type: 'application/json' });
       var savedName;
       if (fileHandle) {
         // v7.6.2-alpha.4 - Real write to the user's chosen destination: completion here
@@ -6931,16 +7007,20 @@ function ReaderWrangler() {
     }
   };
 
-  var clearLibrary = () => {
-    setResetConfirmOpen(true);
-  };
+  // (7.36.0 - the unused clearLibrary, which only opened the box below, is gone: Reset App opens it from its menu)
 
-  var confirmReset = async () => {
-    setResetConfirmOpen(false);
+  // THE clearing of this browser's library — Reset App, and leaving the Demo Library ([Start with my own books], or
+  // "Clear it and continue" where the roads meet: a key made, entered or loaded; an Import). 7.36.0 (TODO #140):
+  // taken out of Reset App so the two can't drift (Law 22). The books, folders, Book Lists, Searches, tags, filters
+  // and view settings go — and the demo's mark; the Cloud Sync Key stays (Reset App never touched it; the demo's
+  // way out goes on to set one up). why: 'reset' | 'demo'. Answers true when cleared; a failure says so (its box)
+  // and answers false.
+  var clearThisLibrary = async (why) => {
+    var what = why === 'demo' ? 'Demo Library' : 'Reset App';
     try {
       // 7.25.1 - a delete another tab blocks is WAITED for, saying why (it said "done" before — RESET-004)
       var waitBox = null;
-      await deleteBookStore({ onBlocked: () => {if (!waitBox) waitBox = showProgressDialog('STORE', 'Reset App', BOOK_STORE_TEXT.blocked);} });
+      await deleteBookStore({ onBlocked: () => {if (!waitBox) waitBox = showProgressDialog('STORE', what, BOOK_STORE_TEXT.blocked);} });
       if (waitBox) waitBox.close();
       localStorage.removeItem(STORAGE_KEY);
       localStorage.removeItem(CACHE_KEY);
@@ -6984,13 +7064,34 @@ function ReaderWrangler() {
       setSavedSearches([]); // v6.10.0-alpha.16 - Clear saved searches on reset
       setBookLists([]); // v6.12.0 - Clear Book Lists on reset
       setExplorerView('list');
+      // 7.36.0 (TODO #140) - a new world, a blank history (as a Restore's — v7.6.0-alpha.22): an undo step
+      // left from the cleared library would replay it into the next one (the demo's moves into your own books)
+      setUndoStack([]);
+      setRedoStack([]);
+      markLibrary('own'); // 7.36.0 (TODO #140) - last: only a library really cleared stops being the demo
 
-      rwLog.log('info', 'STORE', 'Reset App: the library was cleared');
-      trackEvent('app-reset'); // v7.21.0 - labeled prod-/dev- (readerwrangler.html)
+      rwLog.log('info', 'STORE', why === 'demo' ? 'The Demo Library was cleared from this browser' : 'Reset App: the library was cleared');
+      return true;
     } catch (error) {
-      rwLog.log('error', 'STORE-03', `Reset App failed: ${error && error.message}`, { error: String(error) });
+      rwLog.log('error', 'STORE-03', `${what === 'Reset App' ? 'Reset App' : 'Clearing the Demo Library'} failed: ${error && error.message}`, { error: String(error) });
       showInfoDialog('STORE', 'Reset Error', 'Failed to clear library data.');
+      return false;
     }
+  };
+
+  var confirmReset = async () => {
+    setResetConfirmOpen(false);
+    if (await clearThisLibrary('reset')) trackEvent('app-reset'); // v7.21.0 - labeled prod-/dev- (readerwrangler.html)
+  };
+
+  // 7.36.0 (TODO #140; Ron's words, 2026-12-06) - the strip's window: [Start with my own books] clears the Demo
+  // Library, then opens the Welcome screen's setup (its "Set up Relay" button's window: Cloud Sync, the bookmarklet,
+  // the phone) — with a Cloud Sync Key already here, the same window shows it, and Import brings the books.
+  var startWithOwnBooks = async () => {
+    setLeavingDemo(false);
+    if (!(await clearThisLibrary('demo'))) return;
+    setRelaySetupOpen(true);
+    setRelaySetupSection(null);
   };
 
   var mergeCollectionsIntoBooks = async (booksToMerge) => {
@@ -7190,18 +7291,33 @@ function ReaderWrangler() {
     // (isBackupRestore: defined at the top)
     phase(`Restoring ${processedBooks.length.toLocaleString()} books…`);
     var existingIds = new Set((await loadBooksFromIndexedDB()).map((b) => b.id));
-    var mergedBooks = await saveBooksToIndexedDB(processedBooks, !isBackupRestore);
+    // 7.35.0 (TODO #017) - an Import keeps the books here that the incoming set lacks; the deletions it carries
+    // (another computer's permanent delete — relay-client.js composeCanonical keeps them) are the only books
+    // it removes. A Restore replaces everything, so it passes none.
+    var deletedAsins = new Set((parsedData.tombstones && parsedData.tombstones.items || []).map((t) => t && t.asin).filter(Boolean));
+    var mergedBooks = await saveBooksToIndexedDB(processedBooks, !isBackupRestore, { deletedAsins });
     var newBookIds = mergedBooks.filter((b) => !existingIds.has(b.id) && !b.isDeleted).map((b) => b.id);
     setBooks(mergedBooks);
+    // what the load reports to its caller (both ends below) — keptCount: books kept that the incoming set lacks
+    var loadResult = () => ({ totalBooks: mergedBooks.length, newBookIds, upgradedCount: mergedBooks.wishlistToOwnedCount || 0,
+      upgradedGoalCount: mergedBooks.wishlistToOwnedGoalCount || 0, keptCount: mergedBooks.keptAbsentCount || 0,
+      removedReviewCount: mergedBooks.filter((b) => amazonRemovalState(b) === 'review').length,
+      upgradedGoalIds: mergedBooks.wishlistToOwnedGoalIds || [] });
 
     // v7.6.0-alpha.23 - Referential-liveness purge at the import boundary (Ron-ratified): the
     // fundamental invalidator of an undo entry is a referenced entity ceasing to exist — not
     // the op type. Books removed by this merge (tombstones absorbed from other devices)
     // invalidate any history entry naming them; same shape-blind matcher as the Empty-Trash
     // purge (alpha.21). Backup restores skip this — alpha.22 blanks their whole history.
+    var mergedIdSet = new Set(mergedBooks.map((b) => b.id));
+    var removedIds = isBackupRestore ? [] : [...existingIds].filter((id) => !mergedIdSet.has(id));
+    // 7.35.0 (TODO #017) - …and take them out of the folders and Book Lists below, as the Import's own step (as
+    // Empty Trash does here). Until 7.35.0 the check below found them still in folders and reported a "Library
+    // repair" (INTEG-06) for every deletion that came from another computer — and Book Lists kept them.
+    var removedIdSet = new Set(removedIds);
+    var withoutRemoved = (list) => removedIdSet.size === 0 ? list :
+    list.map((x) => ({ ...x, bookIds: (x.bookIds || []).filter((id) => !removedIdSet.has(id)) }));
     if (!isBackupRestore) {
-      var mergedIdSet = new Set(mergedBooks.map((b) => b.id));
-      var removedIds = [...existingIds].filter((id) => !mergedIdSet.has(id));
       if (removedIds.length > 0) {
         var mentionsRemoved = (a) => {var s = JSON.stringify(a);return removedIds.some((id) => s.includes(id));};
         setUndoStack((prev) => prev.filter((a) => !mentionsRemoved(a)));
@@ -7302,10 +7418,10 @@ function ReaderWrangler() {
       // lists intact rather than wiping them (fix: import-from-relay was erasing local lists).
       if (Array.isArray(orgToRestore.bookLists)) {
         // v6.12.0 - Deny-list spread: keep every field the source carries (mirrors serialization)
-        var restoredBookLists = orgToRestore.bookLists.map((bl) => ({ ...bl, bookIds: bl.bookIds || [] }));
+        var restoredBookLists = withoutRemoved(orgToRestore.bookLists.map((bl) => ({ ...bl, bookIds: bl.bookIds || [] })));
         setBookLists(restoredBookLists); // guarded blob save persists this (F1)
         pushOrgOverride.bookLists = restoredBookLists; // v7.6.0-alpha.19
-      }
+      } else if (removedIds.length > 0) setBookLists((prev) => withoutRemoved(prev)); // 7.35.0
 
       // v5.0.0-alpha.99 - Restore folders from backup (if present)
       if (orgToRestore.folders && Array.isArray(orgToRestore.folders)) {
@@ -7330,7 +7446,7 @@ function ReaderWrangler() {
         // check below would report as a repair. Books in the Trash stay out of folders, as always.
         var noFolderHoldsABook = isBackupRestore && !restoredFolders.some((f) => (f.bookIds || []).length > 0);
         if (noFolderHoldsABook) rwLog.log('info', 'BACKUP', "The backup's folders hold no books — its books go to the Inbox");
-        var placedFolders = !isBackupRestore ? fileNewBooksInInbox(restoredFolders, newBookIds) :
+        var placedFolders = !isBackupRestore ? fileNewBooksInInbox(withoutRemoved(restoredFolders), newBookIds) :
         noFolderHoldsABook ? fileNewBooksInInbox(restoredFolders, mergedBooks.filter((b) => !b.isDeleted).map((b) => b.id)) :
         restoredFolders;
 
@@ -7350,7 +7466,7 @@ function ReaderWrangler() {
         // No folders in backup - preserve existing folders from localStorage (backward compatibility)
         // (an Import only: a restore always has a folder list — backupOrganization makes a missing one empty)
         loadNote("This browser's saved organization has no folders — the folders here were kept");
-        if (!isBackupRestore && newBookIds.length > 0) setFolders((prev) => fileNewBooksInInbox(prev, newBookIds)); // 7.26.0-alpha.3
+        if (!isBackupRestore && (newBookIds.length > 0 || removedIds.length > 0)) setFolders((prev) => fileNewBooksInInbox(withoutRemoved(prev), newBookIds)); // 7.26.0-alpha.3; 7.35.0
       }
 
       // v5.0.0-alpha.101 - Restore Explorer settings from backup (if present)
@@ -7406,7 +7522,10 @@ function ReaderWrangler() {
       if (isBackupRestore) {
         rwLog.log('info', 'BACKUP', `Backup restored: ${mergedBooks.length} books, ${(pushOrgOverride.folders || []).length} folders, ${(pushOrgOverride.bookLists || []).length} Book Lists, ${(pushOrgOverride.savedSearches || []).length} Searches`);
       }
-      if (organizationFromFile !== null && window.RWRelay && window.RWRelay.isConfigured()) {
+      // 7.36.0 (TODO #140) - the Demo Library is never sent, and its box says nothing about the cloud (#068
+      // item 4: no "Set up cloud sync…" for the demo) — the strip under the menus shows the way on
+      var demoLoaded = isBackupRestore && isDemoLibrary();
+      if (organizationFromFile !== null && !demoLoaded && window.RWRelay && window.RWRelay.isConfigured()) {
         try {
           phase('Preparing cloud sync…');
           var payload = await buildDeviceStatePayload();
@@ -7429,6 +7548,8 @@ function ReaderWrangler() {
           rwLog.log('warning', 'SYNC-08', `A backup restored here, but sending your organization to the relay failed: ${err && err.message}`);
         }
         showInfoDialog('BACKUP', 'Backup Restored', `${mergedBooks.length} books restored and synced to the cloud.`);
+      } else if (demoLoaded) {
+        showInfoDialog('BACKUP', 'Backup Restored', `${mergedBooks.length} books restored.`);
       } else if (organizationFromFile !== null) {
         showInfoDialog('BACKUP', 'Backup Restored', `${mergedBooks.length} books restored.\n\nSet up cloud sync (File → Relay Setup) to keep your library in sync.`);
       }
@@ -7437,16 +7558,17 @@ function ReaderWrangler() {
       setLastSyncTime(Date.now());
       setSyncStatus('fresh');
       if (onComplete) setTimeout(() => onComplete(metadata.totalBooks), 0);
-      return { totalBooks: mergedBooks.length, newBookIds, upgradedCount: mergedBooks.wishlistToOwnedCount || 0, upgradedGoalCount: mergedBooks.wishlistToOwnedGoalCount || 0, removedReviewCount: mergedBooks.filter((b) => amazonRemovalState(b) === 'review').length, upgradedGoalIds: mergedBooks.wishlistToOwnedGoalIds || [] };
+      return loadResult();
     }
 
     // No organization found, start fresh
-    if (!isBackupRestore && newBookIds.length > 0) setFolders((prev) => fileNewBooksInInbox(prev, newBookIds)); // 7.26.0-alpha.3
+    if (!isBackupRestore && (newBookIds.length > 0 || removedIds.length > 0)) setFolders((prev) => fileNewBooksInInbox(withoutRemoved(prev), newBookIds)); // 7.26.0-alpha.3; 7.35.0
+    if (removedIds.length > 0) setBookLists((prev) => withoutRemoved(prev)); // 7.35.0
     setDataSource('enriched');
     setLastSyncTime(Date.now());
     setSyncStatus('fresh');
     if (onComplete) setTimeout(() => onComplete(metadata.totalBooks), 0);
-    return { totalBooks: mergedBooks.length, newBookIds, upgradedCount: mergedBooks.wishlistToOwnedCount || 0, upgradedGoalCount: mergedBooks.wishlistToOwnedGoalCount || 0, removedReviewCount: mergedBooks.filter((b) => amazonRemovalState(b) === 'review').length, upgradedGoalIds: mergedBooks.wishlistToOwnedGoalIds || [] };
+    return loadResult();
   };
 
   var checkIfBlankImage = (img, bookId) => {
@@ -10008,6 +10130,28 @@ function ReaderWrangler() {
 
 
 
+    libraryKindShown === 'demo' && /*#__PURE__*/
+    React.createElement("div", { "data-demo-strip": true, className: "rw-demo-strip" }, /*#__PURE__*/
+    React.createElement("span", null, "You're looking at the Demo Library."), /*#__PURE__*/
+    React.createElement("button", { onClick: () => setLeavingDemo(true), className: "rw-demo-main" }, "Start with my own books")
+    ),
+
+    leavingDemo && /*#__PURE__*/
+    React.createElement(Dialog, { onClose: () => setLeavingDemo(false), title: "Start with my own books", maxWidthClassName: "max-w-md" }, /*#__PURE__*/
+    React.createElement("p", { "data-dialog-body": true, className: "p-4 text-sm text-gray-700" }, "This clears the Demo Library from this browser, then sets you up with your own: Cloud Sync, the bookmarklet, and your books from Amazon."
+
+
+    ), /*#__PURE__*/
+    React.createElement("div", { className: "flex justify-end gap-2 p-4 border-t border-gray-200" }, /*#__PURE__*/
+    React.createElement("button", { onClick: () => setLeavingDemo(false), className: "px-4 py-2 text-sm text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-100" }, "Keep looking"), /*#__PURE__*/
+    React.createElement("button", { autoFocus: true, onClick: startWithOwnBooks,
+      className: "px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium" }, "Start with my own books")
+    )
+    ),
+
+
+
+
     relayManifest && !relayImporting && /*#__PURE__*/
     React.createElement("div", { "data-waiting-strip": true, className: "rw-waiting-strip" }, /*#__PURE__*/
     React.createElement("span", { "data-waiting-words": true }, "\uD83D\uDCDA ", /*#__PURE__*/React.createElement("strong", null, "Books you sent from Amazon are ready.")), /*#__PURE__*/
@@ -11878,11 +12022,12 @@ function ReaderWrangler() {
         style: { background: 'var(--bg-muted)', color: 'var(--text-secondary)', border: '1px solid var(--border-default)', cursor: 'pointer' }
       }, 'Cancel'),
       React.createElement('button', {
-        onClick: () => {
+        onClick: async () => {
           var ch = document.getElementById('relay-manual-channel')?.value?.trim();
           var pp = document.getElementById('relay-manual-passphrase')?.value?.trim();
           if (!ch || !pp) {alert('Both Channel ID and Passphrase are required.');return;}
-          relayOp('setKeys', { channelId: ch, passphrase: pp });
+          // 7.36.0 (TODO #140) - false: the Demo Library is loaded and they chose Keep looking
+          if (!(await relayOp('setKeys', { channelId: ch, passphrase: pp }))) return;
           setRelayManualCreds(false);
           // Close and reopen to refresh state, stay on section 1
           setRelaySetupOpen(false);
@@ -11953,7 +12098,8 @@ function ReaderWrangler() {
           var arr = new Uint8Array(32);
           crypto.getRandomValues(arr);
           for (var i = 0; i < 32; i++) passphrase += chars[arr[i] % chars.length];
-          await relayOp('generate', { channelId, passphrase });
+          // 7.36.0 (TODO #140) - false: the Demo Library is loaded and they chose Keep looking
+          if (!(await relayOp('generate', { channelId, passphrase }))) return;
           trackEvent('relay-channel-created'); // v7.21.0 - labeled prod-/dev- (readerwrangler.html)
           setRelayManualCreds(false);
           setRelaySetupOpen(false);
@@ -11980,18 +12126,19 @@ function ReaderWrangler() {
             var file = e.target.files[0];
             if (!file) return;
             var reader = new FileReader();
-            reader.onload = (ev) => {
-              try {
-                var data = JSON.parse(ev.target.result);
-                if (data.relay && data.relay.channelId && data.relay.passphrase) {
-                  relayOp('setKeys', data.relay);
-                  setRelayManualCreds(false);
-                  setRelaySetupOpen(false);
-                  setTimeout(() => {setRelaySetupOpen(true);setRelaySetupSection('credentials');}, 100);
-                } else {
-                  showInfoDialog('SYNC', 'No credentials found', 'No credentials found in this file.');
-                }
-              } catch {showInfoDialog('SYNC', 'Invalid file', 'Could not read file. Make sure it is a ReaderWrangler backup (.json).');}
+            reader.onload = async (ev) => {
+              var data;
+              try {data = JSON.parse(ev.target.result);}
+              catch {showInfoDialog('SYNC', 'Invalid file', 'Could not read file. Make sure it is a ReaderWrangler backup (.json).');return;}
+              if (data && data.relay && data.relay.channelId && data.relay.passphrase) {
+                // 7.36.0 (TODO #140) - false: the Demo Library is loaded and they chose Keep looking
+                if (!(await relayOp('setKeys', data.relay))) return;
+                setRelayManualCreds(false);
+                setRelaySetupOpen(false);
+                setTimeout(() => {setRelaySetupOpen(true);setRelaySetupSection('credentials');}, 100);
+              } else {
+                showInfoDialog('SYNC', 'No credentials found', 'No credentials found in this file.');
+              }
             };
             reader.readAsText(file);
           };

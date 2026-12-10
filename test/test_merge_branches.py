@@ -16,7 +16,7 @@ import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "test", "ui"))
-from harness import check, done, remove_tree, test   # noqa: E402
+from harness import check, done, remove_tree, said_nothing, test, wait_until   # noqa: E402
 
 MERGE = os.path.join(ROOT, "tools", "merge_branches.py")
 COPIES = os.path.join(ROOT, "tools", "copies.py")      # the merge fetches a branch from a working copy (MERGE-006)
@@ -82,11 +82,22 @@ def todo(tasks):
 
 
 def git(cwd, *args, ok=True):
-    r = subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=cwd, env=CLEAN_ENV,
-                       capture_output=True, text=True, encoding="utf-8", errors="replace")
+    """ok: the step must succeed — one that failed without a word (a git that never got going under load, as MERGE-005's
+    and COPY-005's did, 2026-12-08) is run again until it works or harness.wait_until's time is up; then its error
+    stands."""
+    def run():
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=cwd, env=CLEAN_ENV,
+                              capture_output=True, text=True, encoding="utf-8", errors="replace")
+    r = wait_until(run, f"git {' '.join(args)} to run", done=lambda r: not said_nothing(r), last=True) if ok else run()
     if ok and r.returncode:
-        raise AssertionError(f"git {' '.join(args)} failed: {r.stdout}{r.stderr}")
+        raise AssertionError(f"git {' '.join(args)} failed (exit {r.returncode}): {r.stdout}{r.stderr}")
     return r.stdout.strip()
+
+
+# The merge stopped on one of ITS git steps that failed without a word ("git rev-parse HEAD failed:" and nothing after —
+# MERGE-005, 2026-12-08: a git that never got going under load) before the merge began (no merge state left behind:
+# nothing was touched) — run again until it doesn't, or harness.wait_until's time is up; then that output stands.
+SILENT_GIT = re.compile(r"^git [^\n]* failed:\s*\Z", re.M)
 
 
 class Repo:
@@ -141,9 +152,18 @@ class Repo:
         """fail_tests: True — the stand-in runner's tests fail (exit 1); "3" — none fails, but one is NOT PROVEN (the
         machine's trouble past the reruns: exit 3)."""
         env = dict(CLEAN_ENV, RW_STUB_FAIL="3" if fail_tests == "3" else "1" if fail_tests else "0")
-        r = subprocess.run([sys.executable, os.path.join(self.dir, "tools", "merge_branches.py"), *args], cwd=self.dir,
-                           env=env, capture_output=True, text=True, encoding="utf-8", errors="replace")
-        return r.returncode, r.stdout + r.stderr
+
+        def run():
+            r = subprocess.run([sys.executable, os.path.join(self.dir, "tools", "merge_branches.py"), *args],
+                               cwd=self.dir, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace")
+            return r.returncode, r.stdout + r.stderr
+
+        # merge_branches.py's state file: written as it switches to its scratch branch — before that it has only read, and
+        # fetched from working copies (the same again on a rerun)
+        def began():
+            return os.path.exists(os.path.join(self.dir, ".git", "rw-merge-state.json"))
+        return wait_until(run, f"merge_branches.py {' '.join(args)}: its git steps to run",
+                          done=lambda got: not SILENT_GIT.search(got[1]) or began(), last=True)
 
     def head(self, ref="HEAD"):
         return git(self.dir, "rev-parse", ref)

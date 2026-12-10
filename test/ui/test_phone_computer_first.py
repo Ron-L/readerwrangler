@@ -17,6 +17,7 @@ from rw import FORBIDDEN_HOSTS, LIMIT_MS, App   # noqa: E402
 
 SENTENCE = ("First set up ReaderWrangler and organize your library on a computer, in Chrome or Edge. "
             "Then your library is on your phone too, to browse.")
+SEND_WORDS = "Send this link to my computer"   # Ron, 2026-12-10 (Q-063): these words on every send button, from one place
 PHONE = dict(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
 # records what the share sheet was handed, instead of opening one
 SHARE_STUB = "window._shared = []; navigator.share = (d) => { window._shared.push(d); return Promise.resolve(); };"
@@ -38,7 +39,7 @@ with App() as app:
         box.wait_for(timeout=LIMIT_MS)
         check(box.is_visible(), "the phone box isn't shown on a phone")
         check(SENTENCE in " ".join(box.inner_text().split()), f"the sentence isn't Ron's: {box.inner_text()!r}")
-        box.get_by_role("button", name="Send this page to my computer").click()
+        box.get_by_role("button", name=SEND_WORDS, exact=True).click()
         shared = page.evaluate("() => window._shared")
         check(shared and shared[0].get("url") == base, f"the share sheet should get the site's front page {base}: {shared}")
         ctx.close()
@@ -65,7 +66,7 @@ with App() as app:
         check("Already set up on your computer? Pair to bring your library here." in text,
               "the pairing isn't introduced for people who already set up")
         check("Pair with your desktop" not in text, "the old 'desktop' line is still there")
-        page.get_by_role("button", name="Send this link to my computer").click()
+        page.get_by_role("button", name=SEND_WORDS, exact=True).click()
         shared = page.evaluate("() => window._shared")
         check(shared and shared[0].get("url") == base, f"the share sheet should get the site's front page {base}: {shared}")
         ctx.close()

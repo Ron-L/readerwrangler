@@ -237,6 +237,19 @@
     return _cryptoKey;
   }
 
+  // 7.36.0 (TODO #140 "The demo knows it's the demo"; decided Ron + Claude, 2026-12-09) - THE safety net where everything
+  // is written to the cloud library: while this browser holds the Demo Library (uiHelpers.js isDemoLibrary, on the app's
+  // own pages — a fetcher on Amazon's page holds no library), NOTHING is sent, whatever road led here. Every write calls
+  // it first: upload, the Complete Copy (putDeviceStateJournal, putDeviceStateLegacy), every batch (writeRun: a fetch, a
+  // Restore's reset, a deletion letter…) and every combined copy (commitGeneration). The app's own sends skip before they
+  // get here, quietly — so reaching it means a road missed its guard: logged as an error, so it's seen.
+  function refuseFromTheDemo(what) {
+    if (typeof isDemoLibrary !== 'function' || !isDemoLibrary()) return;   // eslint-disable-line no-undef
+    rwLog.log('error', 'SYNC-17', `Refused to send ${what} to the relay: this browser holds the Demo Library, and nothing of it goes to the cloud library`);
+    throw Object.assign(new Error('The Demo Library is loaded in this browser — nothing of it is sent to the cloud library'),
+      { demoLibrary: true });
+  }
+
   /**
    * Upload library JSON to relay.
    * Compresses, encrypts, chunks, and uploads to the Worker.
@@ -246,6 +259,7 @@
    */
   async function upload(jsonString, onProgress) {
     if (!isConfigured()) throw new Error('Relay not configured');
+    refuseFromTheDemo('the library');
     const notify = onProgress || (() => {});
 
     // Count books for manifest
@@ -484,6 +498,7 @@
    */
   async function putDeviceStateJournal(jsonString, onProgress, opts) {
     if (!isConfigured()) throw new Error('Relay not configured');
+    refuseFromTheDemo('the Complete Copy');
     const notify = onProgress || (() => {});
     const chunkSize = (opts && opts.chunkSize) || CHUNK_SIZE;
 
@@ -573,6 +588,7 @@
    *  dual-reader's fallback path); no production caller since v7.5.0. */
   async function putDeviceStateLegacy(jsonString) {
     if (!isConfigured()) throw new Error('Relay not configured');
+    refuseFromTheDemo('the Complete Copy');
     const packed = await pack(jsonString);
     const response = await signedFetch(`/device-state/${_channelId}`, {
       method: 'PUT',
@@ -697,6 +713,7 @@
    */
   async function writeRun(jsonString, kind, onProgress, opts) {
     if (!isConfigured()) throw new Error('Relay not configured');
+    refuseFromTheDemo(`a "${kind}" batch`);
     const notify = onProgress || (() => {});
     const letterSize = (opts && opts.letterSize) || LETTER_SIZE;
     const inlineMax = (opts && opts.inlineMax != null) ? opts.inlineMax : INLINE_LETTER_MAX;
@@ -901,6 +918,7 @@
    */
   async function commitGeneration(jsonString, absorbedRuns, onProgress, opts) {
     if (!isConfigured()) throw new Error('Relay not configured');
+    refuseFromTheDemo('a combined copy');
     const notify = onProgress || (() => {});
     // v7.21.1 (design §14a F3) - absorbedRuns has SET semantics (§9d); callers could pass a duplicate (seen in a dev
     // manifest). Dedupe here, at the one place every commit passes through.

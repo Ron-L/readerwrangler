@@ -34,7 +34,9 @@ PUBLIC = "http://rw-public-address.example"     # a stand-in for readerwrangler.
 
 
 def open_at(app, url):
-    app.page.goto(url, timeout=APP_TIMEOUT_MS)
+    # 2026-12-10: not the page's full "load" (every outside download — fonts, libraries); AFFTAG-006 timed out at exactly
+    # that step twice on bad network days (release-7.35.0's merge, sprint-14's). The app being ready is the next line.
+    app.page.goto(url, timeout=APP_TIMEOUT_MS, wait_until="domcontentloaded")
     app.page.wait_for_selector("#splash", state="detached", timeout=APP_TIMEOUT_MS)
 
 

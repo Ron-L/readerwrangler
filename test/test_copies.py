@@ -18,7 +18,7 @@ import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "test", "ui"))
-from harness import check, done, remove_tree, test   # noqa: E402
+from harness import check, done, remove_tree, said_nothing, test, wait_until   # noqa: E402
 
 COPIES = os.path.join(ROOT, "tools", "copies.py")
 LINKS = (".venv", "node_modules", "tools/build/node_modules", "relay/node_modules")
@@ -48,11 +48,22 @@ sys.exit(0 if ok else 1)
 
 
 def git(cwd, *args, ok=True):
-    r = subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "protocol.file.allow=always", *args],
-                       cwd=cwd, env=CLEAN_ENV, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    """ok: the step must succeed — one that failed without a word (a git that never got going under load: COPY-005's "git
+    init failed", 2026-12-08) is run again until it works or harness.wait_until's time is up; then its error stands."""
+    def run():
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "protocol.file.allow=always",
+                               *args], cwd=cwd, env=CLEAN_ENV, capture_output=True, text=True, encoding="utf-8",
+                              errors="replace")
+    r = wait_until(run, f"git {' '.join(args)} to run", done=lambda r: not said_nothing(r), last=True) if ok else run()
     if ok and r.returncode:
-        raise AssertionError(f"git {' '.join(args)} failed: {r.stderr}")
+        raise AssertionError(f"git {' '.join(args)} failed (exit {r.returncode}): {r.stderr}")
     return r
+
+
+# copies.py refuses to remove a copy — touching nothing — while a program has a file open in it, and says to run it again
+# (move_aside). In a fresh temp folder under load that's a just-exiting git or the virus scanner, for a moment (COPY-002,
+# -003, -013, 2026-12-06/08): run again until it isn't, or harness.wait_until's time is up — then the refusal stands.
+FILE_OPEN = "a program still has a file open"
 
 
 def write(path, text):
@@ -102,10 +113,13 @@ class World:
         return self
 
     def copies(self, *args, env=None):
-        r = subprocess.run([sys.executable, os.path.join(self.main, "tools", "copies.py"), *args], cwd=self.main,
-                           env=dict(CLEAN_ENV, **(env or {})), capture_output=True, text=True, encoding="utf-8",
-                           errors="replace")
-        return r.returncode, r.stdout + r.stderr
+        def run():
+            r = subprocess.run([sys.executable, os.path.join(self.main, "tools", "copies.py"), *args], cwd=self.main,
+                               env=dict(CLEAN_ENV, **(env or {})), capture_output=True, text=True, encoding="utf-8",
+                               errors="replace")
+            return r.returncode, r.stdout + r.stderr
+        return wait_until(run, f"copies.py {' '.join(args)}: no file held open in the copy",
+                          done=lambda got: FILE_OPEN not in got[1], last=True)
 
     def copy(self, name):
         return os.path.join(self.tmp, "RW-copies", name)
@@ -279,8 +293,9 @@ def list_shows_each_copy():
         code, out = w.copies("list")
         check(code == 0 and "(main folder)" in out and "one" in out and "branch one" in out, f"each copy listed:\n{out}")
         check("test stamp: NOT PROVEN" in out, f"with its stamp (run_tests.py --stamp there):\n{out}")
-        w.copies("remove", "one")
-        code, out = w.copies("list")
+        code, out = w.copies("remove", "one")
+        check(code == 0 and "REMOVED" in out, f"(setup: removed — exit {code}:\n{out})")   # 2026-12-10: unchecked, a
+        code, out = w.copies("list")                      # failed removal showed only as "none left" — what it said lost
         check("No working copies" in out, f"none left: {out}")
 test("COPY-004", "list: each copy with its branch, its commit and its test stamp", list_shows_each_copy)
 
