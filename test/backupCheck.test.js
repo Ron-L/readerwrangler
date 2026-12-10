@@ -7,7 +7,8 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
-const { backupProblems, backupOrganization, backupRefusalText, backupMarkers } = require('../backupCheck.js');
+const { backupProblems, backupOrganization, backupRefusalText, backupMarkers, withBackupMarkers } =
+    require('../backupCheck.js');
 
 const { test: t, done } = require('./harness');
 const ROOT = path.join(__dirname, '..');
@@ -119,6 +120,20 @@ t('BCHK-012', 'the published Demo Library carries the marker — and it is no pr
     assert.deepStrictEqual(backupProblems(demo), []);
     // the test fixture (a backup today's Save Backup writes) is not the demo
     assert.deepStrictEqual(backupMarkers(readJson('test/fixtures/small-fixture.json')), { demo: false });
+});
+
+// Q-063 (Ron, 2026-12-10): Save Backup writes the markers in ONE place too, beside the reading — a backup saved while the
+// demo is loaded is a demo file, like the published one: "demo": true at its top, and never a Cloud Sync Key.
+t('BCHK-013', 'the markers written: a backup of the demo starts with "demo": true and leaves the key out; any other is as built', () => {
+    const built = { schemaVersion: '2.4', isBackup: true, books: { items: [] }, relay: { channelId: 'a-test-channel' } };
+    const demo = withBackupMarkers(built, { demo: true });
+    assert.deepStrictEqual(Object.keys(demo), ['demo', 'schemaVersion', 'isBackup', 'books']);
+    assert.strictEqual(demo.demo, true);
+    assert.deepStrictEqual(backupMarkers(demo), { demo: true });          // Restore reads it back as the demo
+    assert.ok(built.relay, 'the object built is left as it was');
+    const own = withBackupMarkers(built, { demo: false });
+    assert.deepStrictEqual(own, built);                                     // your own library: the key kept, no mark
+    assert.deepStrictEqual(backupMarkers(own), { demo: false });
 });
 
 done();

@@ -929,8 +929,8 @@ Mode" choice carries over as the full view.
 
 **I found ReaderWrangler on my phone — can I start there?** (7.32) No — the setup (the bookmarklet on Amazon's page) and
 the organizing happen on a computer, in Chrome or Edge; the phone is for browsing afterwards. The home page (on a phone)
-and the phone's first screen say so, with **Send this page / link to my computer** — it opens the phone's share menu
-(or its email) with the link, so you can pick it up at the computer. We send nothing.
+and the phone's first screen say so, with **Send this link to my computer** (the Demo Library on a phone too, 7.36) — it
+opens the phone's share menu (or its email) with the link, so you can pick it up at the computer. We send nothing.
 
 **How do I set it up?** Relay Setup on desktop → pair your phone with the **QR code**. Your
 desktop **publishes your organized library** — books, folders, Book Lists, Searches, and order —

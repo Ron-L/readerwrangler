@@ -30,9 +30,20 @@ LEAVE_WORDS = ("This clears the Demo Library from this browser, then sets you up
                "bookmarklet, and your books from Amazon.")
 ASK_WORDS = "The Demo Library is loaded. Clear it and set up with your own books?"
 PHONE_WORDS = "Demo Library — ReaderWrangler is set up on a computer."
+SEND_WORDS = "Send this link to my computer"   # Ron, 2026-12-10 (Q-063): these words on every send button
 CLEARED = r"info · STORE · Reset App: the library was cleared"
 # records what the share sheet was handed, instead of opening one (as test_phone_computer_first.py)
 SHARE_STUB = "window._shared = []; navigator.share = (d) => { window._shared.push(d); return Promise.resolve(); };"
+# Save Backup's file picker is the computer's own window, which the driver can't answer: a stand-in that keeps what's
+# written to it (as test_reset_save_backup.py)
+PICKER = """() => {
+    window._savedBackups = [];
+    window.showSaveFilePicker = async (opts) => ({ name: opts.suggestedName, createWritable: async () => {
+        const parts = [];
+        return { write: async (b) => { parts.push(b); },
+                 close: async () => { window._savedBackups.push(await new Blob(parts).text()); } };
+    } });
+}"""
 
 
 def new_books():
@@ -287,6 +298,53 @@ with App(relay=True) as app:
     test("DMARK-011", "making a key with the demo loaded — Clear it and continue: the demo is cleared, then the key made",
          making_a_key_clears_first)
 
+    # Q-063 (Ron, 2026-12-10): a backup saved while the demo is loaded is a demo file too — marked at its top, no key.
+    def save_backup():
+        page.evaluate(PICKER)
+        n0 = len(app.console)
+        app.menu("File", "Save Backup").click()
+        app.wait_console(r"^info · BACKUP · Backup saved — ", LIMIT_S, since=n0)
+        saved = page.evaluate("() => window._savedBackups")
+        check(len(saved) == 1, f"{len(saved)} backup file(s) written, should be 1")
+        return saved[0]
+    demo_backup = {}
+
+    def demo_backup_is_a_demo_file():
+        # the setup DMARK-011 made the key in is still open over the empty library: start from a fresh page, the key kept
+        app.reload()
+        page.get_by_text("Welcome to ReaderWrangler").wait_for(timeout=LIMIT_MS)
+        restore_demo()
+        check(key(), "this test needs a Cloud Sync Key in this browser — the one the demo's backup must leave out")
+        text = save_backup()
+        data = json.loads(text)
+        check(list(data)[:1] == ["demo"] and data["demo"] is True,
+              f'the file should start with "demo": true: {list(data)[:3]}')
+        check("relay" not in data and key() not in text, "the demo's backup carries the Cloud Sync Key")
+        check(len(data["books"]["items"]) == 119, f"the demo's backup holds {len(data['books']['items'])} books")
+        path = os.path.join(tempfile.mkdtemp(prefix="rw-test-demo-"), "demo-backup.json")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+        demo_backup["path"] = path
+    test("DMARK-015", 'Save Backup with the demo loaded writes "demo": true at the file\'s top, and never the Cloud Sync '
+         "Key", demo_backup_is_a_demo_file)
+
+    def own_backup_unmarked_then_demo_backup_restored():
+        check("23 books restored" in app.restore(FIXTURE), "the fixture didn't restore")
+        check(mark() is None, "a normal Restore left the demo's mark")
+        own = json.loads(save_backup())
+        check("demo" not in own, 'a backup of your own library says "demo"')
+        check((own.get("relay") or {}).get("channelId") == key(), "a backup of your own library should keep the key")
+        w0 = len(writes)
+        text = app.restore(demo_backup["path"])   # (refuses a file carrying a key)
+        strip.wait_for(timeout=LIMIT_MS)
+        check("119 books restored." in text, f"the demo's backup didn't restore: {text!r}")
+        check(json.loads(mark() or "null") == "demo", f"the demo's backup wasn't remembered as the demo: {mark()!r}")
+        check(STRIP_WORDS in strip.inner_text(), f"the strip's words: {strip.inner_text()!r}")
+        page.wait_for_timeout(2000)   # timed on purpose: proving NOTHING is sent
+        check(writes[w0:] == [], f"something of the demo's backup was sent to the cloud library: {writes[w0:]}")
+    test("DMARK-016", "a backup of your own library has no demo mark; the demo's backup, restored, is the demo again — "
+         "marked, its strip, nothing sent", own_backup_unmarked_then_demo_backup_restored)
+
     # The phone with no key: it shows the demo (no pairing screen), with its strip and the way out.
     base = page.url.split("readerwrangler.html")[0]
     ctx = app.browser.new_context(viewport={"width": 1366, "height": 900})
@@ -311,10 +369,10 @@ with App(relay=True) as app:
         bar.wait_for(timeout=APP_TIMEOUT_MS)
         check(PHONE_WORDS in bar.inner_text(), f"the phone's strip: {bar.inner_text()!r}")
         check(phone.get_by_text("New here?").count() == 0, "the pairing screen hides the demo")
-        bar.get_by_role("button", name="Send this to my computer").click()
+        bar.get_by_role("button", name=SEND_WORDS, exact=True).click()
         shared = phone.evaluate("() => window._shared")
         check(shared and shared[0].get("url") == base, f"the share sheet should get the site's front page: {shared}")
-    test("DMARK-012", "the compact view with no key shows the demo, with its strip and [Send this to my computer]",
+    test("DMARK-012", f"the compact view with no key shows the demo, with its strip and [{SEND_WORDS}]",
          phone_shows_the_demo)
 
     def phone_clears_the_demo():
