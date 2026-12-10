@@ -1004,7 +1004,8 @@ tr.rw-cut-pending {
 .rw-waiting-later { background: transparent; color: var(--text-on-accent); border: 1px solid var(--text-on-accent); }
 
 /* 7.36.0 (TODO #140) - the strip while the Demo Library is loaded ("You're looking at the Demo Library."): news, not a
-   warning — the selected-item tint of each theme, its one button in the accent (the main action). */
+   warning — the selected-item tint of each theme, its one button in the darker accent (the main action; the plain accent
+   with white words is 3.68 to 1 in the light theme — DMARK-014 measures every theme). */
 .rw-demo-strip {
     background: var(--bg-selected); color: var(--text-primary);
     border-bottom: 1px solid var(--border-accent); padding: 10px 16px;
@@ -1012,7 +1013,7 @@ tr.rw-cut-pending {
 }
 .rw-demo-main {
     padding: 7px 18px; font-size: 14px; border-radius: 6px; cursor: pointer;
-    background: var(--bg-accent); color: var(--text-on-accent); font-weight: 700; border: none;
+    background: var(--bg-accent-hover); color: var(--text-on-accent); font-weight: 700; border: none;
 }
 
 /* v7.19.0-alpha.4 (Ron + UX) - Button LABELS inside a window are never part of a text selection — so Ctrl+A on a

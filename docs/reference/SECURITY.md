@@ -29,7 +29,7 @@ This document covers: what data exists, where it lives, how it's protected, and 
 | Column widths, sort settings, explorer state | localStorage | Layout preferences |
 | Integrity check results | localStorage (`readerwrangler-integrity`) | Auto-repair audit log |
 | The upload of waiting books last asked about, and the one last hidden (their times only) | localStorage (`readerwrangler-waiting-asked`, `readerwrangler-waiting-hidden`) | 7.34.0 — the "Your books from Amazon are ready" window asks once per upload; the strip's Hide lasts for that upload |
-| Whether this browser's library is the Demo Library (the word `"demo"`, or nothing) | localStorage (`readerwrangler-library-kind`) | 7.35.0 — set by restoring the Demo Library file (it carries `"demo": true` at its top); while set, nothing of the library is sent to the cloud library and no Import mixes with it. Never leaves the browser; cleared by any other library arriving and by every reset |
+| Whether this browser's library is the Demo Library (the word `"demo"`, or nothing) | localStorage (`readerwrangler-library-kind`) | 7.36.0 — set by restoring the Demo Library file (it carries `"demo": true` at its top); while set, nothing of the library is sent to the cloud library and no Import mixes with it. Never leaves the browser; cleared by any other library arriving and by every reset |
 
 This data leaves the browser only through the **encrypted relay** — Cloud Sync's server (see Section 2) — AES-256-GCM encrypted before it leaves; the server stores what it cannot read and keeps it as the user's cloud library (not a temporary pass-through). The app loads static files from GitHub Pages and runs entirely in the browser, with the relay as the sole network dependency for data transfer.
 
@@ -187,7 +187,7 @@ The organizational backup file (`readerwrangler-backup-*.json`) contains:
 **The backup file should be treated as sensitive.** It is the only file a user saves locally that contains relay credentials.
 
 The published Demo Library (`readerwrangler-demo-library.json`) is a backup file too, with no credentials (a commit check
-refuses any) and one marker at its top, `"demo": true` (7.35.0): restored, it is kept out of the cloud library — see
+refuses any) and one marker at its top, `"demo": true` (7.36.0): restored, it is kept out of the cloud library — see
 "Whether this browser's library is the Demo Library" in Section 1.
 
 ### Recommendations for users
