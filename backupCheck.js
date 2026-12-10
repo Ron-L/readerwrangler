@@ -73,7 +73,17 @@ const backupRefusalText = (problems) => {
     return `This backup can't be restored: ${clauses.join(', and ')}. Nothing was changed.\n\nChoose a backup made with File → Save Backup.`;
 };
 
+// THE reading of what a file says it is — its markers, at its top (7.36.0, TODO #140 "The demo knows it's the demo";
+// decided Ron + Claude, 2026-12-09). Restore reads them HERE and nowhere else: today the demo ("demo": true — the exact
+// value, so a hand-edited word or number stays a normal backup); "One backup writer…" (#043, items 6–13) adds its own
+// here — partial (a part that says it's missing, in its own place) and shareable (credentials left out) — as properties,
+// never exclusive. Older versions don't read them: there the file restores as a normal backup.
+const backupMarkers = (file) => {
+    const f = _isTable(file) ? file : {};
+    return { demo: f.demo === true };
+};
+
 // Node export for unit tests (no-op in the browser classic-script context).
 if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { BACKUP_PARTS, backupProblems, backupOrganization, backupRefusalText };
+    module.exports = { BACKUP_PARTS, backupProblems, backupOrganization, backupRefusalText, backupMarkers };
 }

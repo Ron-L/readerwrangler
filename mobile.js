@@ -1,6 +1,6 @@
 // mobile.js — ReaderWrangler Mobile Viewer
 // MOBILE_VERSION tracks mobile-specific iterations
-const MOBILE_VERSION = '1.14.0'; // suffix mirrors ORGANIZER_VERSION's -alpha.N in any alpha commit touching this file (Ron, 2026-08-30: invisible changes + no build marker = guaranteed mystery)
+const MOBILE_VERSION = '1.15.0-alpha.3'; // suffix mirrors ORGANIZER_VERSION's -alpha.N in any alpha commit touching this file (Ron, 2026-08-30: invisible changes + no build marker = guaranteed mystery)
 rwLog.log('info', 'BOOT', `Phone app ${MOBILE_VERSION} running (page ${APP_VERSION})`);
 
 // 1.12.3 (TODO 20261201-1205) - how long the phone waits for the cloud before saying so (a test may shorten it), and
@@ -918,7 +918,7 @@ function useCopyResult() {
 }
 const copyResultLabel = (result, label) => (result === 'copied' ? 'Copied' : result === 'failed' ? "Couldn't copy" : label);
 
-function AppMenu({ themePreference, viewMode, showDealsOnly, showHidden, onApplyTheme, onToggleViewMode, onToggleDeals, onToggleHidden, onDesktopMode, onUnpair, onPair, onReset, relayCreds, libraryAsOf, onClose }) {
+function AppMenu({ themePreference, viewMode, showDealsOnly, showHidden, onApplyTheme, onToggleViewMode, onToggleDeals, onToggleHidden, onDesktopMode, onUnpair, onPair, onReset, onClearDemo, relayCreds, libraryAsOf, onClose }) {
     const themeLabels = { auto: 'Auto', light: 'Light', dark: 'Dark' };
     const nextTheme = { auto: 'light', light: 'dark', dark: 'auto' };
     const [showCreds, setShowCreds] = useState(false);
@@ -1059,6 +1059,15 @@ function AppMenu({ themePreference, viewMode, showDealsOnly, showHidden, onApply
 
                 {/* Separator */}
                 <div style={{ borderTop: '1px solid var(--border-default, #e2e8f0)', margin: '4px 12px' }} />
+
+                {/* 7.36.0 (TODO #140; Ron, 2026-12-06) - only while the Demo Library is loaded: it can never apply to your own */}
+                {onClearDemo && (
+                    <button onClick={() => { onClose(); onClearDemo(); }}
+                        className="w-full text-left py-3 px-4 text-sm"
+                        style={{ color: 'var(--text-primary, #1e293b)', touchAction: 'manipulation' }}>
+                        Clear the Demo Library
+                    </button>
+                )}
 
                 {/* Reset App */}
                 <button onClick={() => { onClose(); onReset(); }}
@@ -2475,8 +2484,13 @@ function MobileApp() {
     const [pairingScreen, setPairingScreen] = useState(() => {
         // Show pairing screen if no relay credentials AND no local books
         if (readSaved(RELAY_KEY, null, 'object')?.channelId) return null; // Already paired
+        // 7.36.0 (TODO #140) - the Demo Library is loaded: show it, with its strip and the way out — not the pairing screen
+        if (isDemoLibrary()) return null;
         return 'prompt'; // 'prompt' | 'scanning' | 'success' | 'error'
     });
+    // 7.36.0 (TODO #140) - the library on screen is the Demo Library (uiHelpers.js libraryKind): its strip and the ⋮ menu's
+    // Clear the Demo Library. Set with what's shown (showSaved).
+    const [isDemo, setIsDemo] = useState(isDemoLibrary);
     const [pairingError, setPairingError] = useState(null);
     const [pairChannel, setPairChannel] = useState('');
     const [pairPassphrase, setPairPassphrase] = useState('');
@@ -2635,12 +2649,15 @@ function MobileApp() {
                         // from the cache either way, so a skip DISPLAYS the fresher local data.
                         // Transition: unstamped payload (pre-alpha.6 push) = stamp 0 → never overwrites an
                         // existing blob; a truly empty universe (new phone pairing) accepts it anyway.
-                        const localSavedAt = readSaved(STORAGE_KEY, {}, 'object').savedAt || 0;
+                        // 7.36.0 (TODO #140) - the Demo Library here is never "fresher": with a key, the cloud library's copy
+                        // always replaces it (pairing replaces the demo by itself — Ron, 2026-12-06), and the mark goes with it
+                        const localSavedAt = isDemoLibrary() ? 0 : (readSaved(STORAGE_KEY, {}, 'object').savedAt || 0);
                         const payloadSavedAt = data.organization?.savedAt || 0;
                         if (payloadSavedAt > localSavedAt || !localSavedAt) {
                             await saveBooksToIndexedDB(mappedBooks, false);
                             restoreOrganization(data.organization, mappedBooks.map(b => b.id), payloadSavedAt,
                                 window.RWRelay.lastDeviceStateGen ? window.RWRelay.lastDeviceStateGen() : null); // v1.7.1
+                            saveLibraryKind('own');
                             rwLog.log('info', 'PHONE', "Saved the relay's copy on this phone");
                             return 'saved';
                         }
@@ -2702,6 +2719,7 @@ function MobileApp() {
     const showSaved = async () => {
         const loadedBooks = await loadBooksFromIndexedDB();
         setBooks(loadedBooks);
+        setIsDemo(isDemoLibrary());   // 7.36.0 (TODO #140) - read with the library it describes
 
         const savedFolders = readCachedFolders(); // v1.8.0-alpha.1 (F1) - blob-first
         setFolders(savedFolders);
@@ -2885,16 +2903,28 @@ function MobileApp() {
         title: BOOK_STORE_TEXT.goneTitle(state), body: BOOK_STORE_TEXT.goneBody, reload: true
     })), []);
 
-    // Reset App: clear all data and return to pairing screen
-    const handleReset = () => {
-        if (!confirm('This will clear all ReaderWrangler data from this device, including your pairing credentials.\n\nYou will need to re-pair with your desktop (scan QR code or enter credentials manually) to restore your library.\n\nTip: Use Save Credentials in the Sync section before resetting.\n\nContinue?')) return;
-        const keys = ['readerwrangler-state', 'readerwrangler-enriched-cache', 'readerwrangler-settings', 'readerwrangler-status', 'readerwrangler-filters', 'readerwrangler-explorer', 'readerwrangler-folders', 'readerwrangler-mobile-prefs', 'readerwrangler-theme', 'readerwrangler-relay', 'readerwrangler-mobile-nav'];
+    // 7.36.0 (TODO #140) - THE clearing of the library on this phone, then a reload: Reset App and Clear the Demo Library
+    // (Law 22 — one clearing, two lists). The library: its saved notes, the book store, and the demo's mark. Reset App
+    // takes the phone's own settings and the pairing too; clearing the demo keeps them — with a key, the reload brings the
+    // cloud library's copy; without one, the phone's first screen.
+    const PHONE_LIBRARY_KEYS = ['readerwrangler-state', 'readerwrangler-enriched-cache', 'readerwrangler-settings', 'readerwrangler-status', 'readerwrangler-filters', 'readerwrangler-explorer', 'readerwrangler-folders', 'readerwrangler-mobile-nav', LIBRARY_KIND_KEY];
+    const clearAndReload = (keys) => {
         keys.forEach(k => localStorage.removeItem(k));
         // 1.10.2 (7.25.1) - the one delete: a delete another tab blocks is WAITED for, saying why (reloading on
         // "blocked" hung the reload behind the pending delete)
         const reload = () => location.reload();
         deleteBookStore({ onBlocked: () => setStoreNotice({ title: '', body: BOOK_STORE_TEXT.blocked, reload: false }) })
             .then(reload, reload);
+    };
+    // Reset App: clear all data and return to pairing screen
+    const handleReset = () => {
+        if (!confirm('This will clear all ReaderWrangler data from this device, including your pairing credentials.\n\nYou will need to re-pair with your desktop (scan QR code or enter credentials manually) to restore your library.\n\nTip: Use Save Credentials in the Sync section before resetting.\n\nContinue?')) return;
+        clearAndReload([...PHONE_LIBRARY_KEYS, 'readerwrangler-mobile-prefs', 'readerwrangler-theme', 'readerwrangler-relay']);
+    };
+    // 7.36.0 (TODO #140; Ron, 2026-12-06) - ⋮ → Clear the Demo Library: for someone who looked around and doesn't go on
+    const handleClearDemo = () => {
+        rwLog.log('info', 'PHONE', 'The Demo Library was cleared from this phone');
+        clearAndReload(PHONE_LIBRARY_KEYS);
     };
     const handleSelectFolder = (folderId) => {
         if (folderId === '__all__') {
@@ -3254,6 +3284,7 @@ function MobileApp() {
                     onUnpair={handleUnpair}
                     onPair={() => setPairingScreen('prompt')}
                     onReset={handleReset}
+                    onClearDemo={isDemo ? handleClearDemo : null}
                     relayCreds={readSaved(RELAY_KEY, null, 'object')}
                     libraryAsOf={libraryAsOf}
                     onClose={closeOverlay}
@@ -3262,6 +3293,23 @@ function MobileApp() {
 
             {/* Content area (below fixed header) */}
             <div style={{ paddingTop: '48px' }}>
+                {/* 7.36.0 (TODO #140; Ron's words, 2026-12-06) - the Demo Library on the phone: what it is and the next step
+                    (the setup happens on a computer), held under the header while you scroll. The button is the phone's
+                    existing send (sendToComputer.js — any element marked data-send-to-computer). */}
+                {isDemo && hasBooks && (
+                    <div data-demo-strip style={{
+                        position: 'sticky', top: '48px', zIndex: 30,
+                        background: 'var(--bg-selected, #dbeafe)', borderBottom: '1px solid var(--border-accent, #93c5fd)',
+                        padding: '8px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px',
+                        fontSize: '13px'
+                    }}>
+                        <span style={{ color: 'var(--text-primary, #1e293b)' }}>Demo Library — ReaderWrangler is set up on a computer.</span>
+                        <button data-send-to-computer style={{
+                            background: '#4f46e5', color: '#fff', border: 'none', borderRadius: '8px',
+                            padding: '6px 12px', fontSize: '13px', whiteSpace: 'nowrap', touchAction: 'manipulation'
+                        }}>Send this to my computer</button>
+                    </div>
+                )}
                 {!hasBooks ? (
                     <div className="flex flex-col items-center justify-center px-6 text-center" style={{ minHeight: 'calc(100vh - 48px)' }}>
                         <img src="icons/logo-transparent.png" alt="" className="w-20 h-20 mb-4" />
