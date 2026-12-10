@@ -80,7 +80,9 @@ with App(relay=True) as app:
     app.upload_fetch(new_books())
     app.import_from_relay()
     app.wait_console(r"Saved a new combined copy on the relay", LIMIT_S, since=n0)
-    OWN = app.left_count("All Books")
+    OWN = 23 + 3
+    app.until(lambda: app.left_count("All Books") == OWN)
+    check(app.left_count("All Books") == OWN, f"the setup should hold {OWN} books: {app.left_count('All Books')}")
 
     def demo_restored_nothing_sent():
         check(mark() is None, f"before the demo, the library shouldn't be marked: {mark()!r}")
@@ -129,6 +131,8 @@ with App(relay=True) as app:
             return out; }""")
         check(set(got.values()) == {"refused"}, f"with the demo loaded, every upload should be refused: {got}")
         check(writes[w0:] == [], f"something reached the cloud library: {writes[w0:]}")
+        # the refusals are errors on purpose (a road that missed its guard) — their banner would cover the strip
+        page.locator("#rw-log-banner").get_by_text("Dismiss", exact=True).click()
     test("DMARK-003", "the safety net where everything is written to the cloud: with the demo loaded, every upload is "
          "refused — whatever road led there", safety_net)
 
@@ -290,7 +294,7 @@ with App(relay=True) as app:
         bar.get_by_role("button", name="Send this to my computer").click()
         shared = phone.evaluate("() => window._shared")
         check(shared and shared[0].get("url") == base, f"the share sheet should get the site's front page: {shared}")
-    test("DMARK-P01", "the compact view with no key shows the demo, with its strip and [Send this to my computer]",
+    test("DMARK-012", "the compact view with no key shows the demo, with its strip and [Send this to my computer]",
          phone_shows_the_demo)
 
     def phone_clears_the_demo():
@@ -299,7 +303,7 @@ with App(relay=True) as app:
         phone.get_by_text("New here?").wait_for(timeout=APP_TIMEOUT_MS)          # reloaded: the pairing screen
         check(phone.evaluate(f"() => localStorage.getItem('{MARK}')") is None, "the demo's mark survived")
         check(phone.evaluate("async () => (await loadBooksFromIndexedDB()).length") == 0, "the demo's books survived")
-    test("DMARK-P02", "⋮ → Clear the Demo Library clears it: back to the phone's first screen", phone_clears_the_demo)
+    test("DMARK-013", "⋮ → Clear the Demo Library clears it: back to the phone's first screen", phone_clears_the_demo)
     ctx.close()
 
 done()
