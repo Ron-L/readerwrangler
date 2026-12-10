@@ -7,7 +7,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
-const { backupProblems, backupOrganization, backupRefusalText } = require('../backupCheck.js');
+const { backupProblems, backupOrganization, backupRefusalText, backupMarkers } = require('../backupCheck.js');
 
 const { test: t, done } = require('./harness');
 const ROOT = path.join(__dirname, '..');
@@ -99,6 +99,26 @@ t('BCHK-010', 'the public demo library (saved before Book Lists and Searches exi
     assert.deepStrictEqual(backupProblems(demo), []);
     assert.deepStrictEqual(backupOrganization(demo).bookLists, []);
     assert.deepStrictEqual(backupOrganization(demo).savedSearches, []);
+});
+
+// 7.36.0 (TODO #140 "The demo knows it's the demo", decided Ron + Claude 2026-12-09): a file says what it is by markers
+// at its top — today only "demo": true. Restore reads them in ONE place (backupMarkers), which "One backup writer…"
+// (#043, items 6–13: partial, shareable) extends. Older versions ignore the marker: the file is a normal backup there.
+t('BCHK-011', 'the markers: a file with "demo": true at its top is the demo; any other file is not', () => {
+    assert.deepStrictEqual(backupMarkers({ isBackup: true, demo: true }), { demo: true });
+    assert.deepStrictEqual(backupMarkers({ isBackup: true }), { demo: false });
+    // only the exact marker counts — a word or a 1 is not it (a hand-edited file stays a normal backup)
+    assert.deepStrictEqual(backupMarkers({ isBackup: true, demo: 'yes' }), { demo: false });
+    assert.deepStrictEqual(backupMarkers({ isBackup: true, demo: 1 }), { demo: false });
+    assert.deepStrictEqual(backupMarkers(null), { demo: false });
+});
+
+t('BCHK-012', 'the published Demo Library carries the marker — and it is no problem for the backup check', () => {
+    const demo = readJson('readerwrangler-demo-library.json');
+    assert.deepStrictEqual(backupMarkers(demo), { demo: true });
+    assert.deepStrictEqual(backupProblems(demo), []);
+    // the test fixture (a backup today's Save Backup writes) is not the demo
+    assert.deepStrictEqual(backupMarkers(readJson('test/fixtures/small-fixture.json')), { demo: false });
 });
 
 done();

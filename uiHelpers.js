@@ -68,6 +68,33 @@ const readSaved = (name, fallback, rightKind, { onDamaged, storage } = {}) => {
     return fallback;
 };
 
+// ===== What this browser's library IS — THE reading =====
+// 7.36.0 (TODO #140 "The demo knows it's the demo"; decided Ron + Claude, 2026-12-09) - restoring a file marked "demo": true
+// (backupCheck.js backupMarkers) remembers, in this browser, "this library is the demo"; every other way a library arrives
+// clears it: a normal Restore, an Import (asked first), Reset App (every reset's list), [Start with my own books], and on
+// the phone Clear the Demo Library and the cloud library's copy saved there. While it's the demo, nothing of it is sent to
+// the cloud library (relay-client.js refuses; the app's own sends skip first), no Import mixes with it, and making a key
+// asks first (readerwrangler.js relayOp). ONE saved setting with its legal states listed (Law 17): 'own' is stored as
+// nothing (the setting removed), 'demo' as "demo". Read through the one reader. Tests: test/libraryKind.test.js (LIBKIND-).
+const LIBRARY_KIND_KEY = "readerwrangler-library-kind";
+const LIBRARY_KINDS = Object.freeze(['own', 'demo']);
+const libraryKind = () => (readSaved(LIBRARY_KIND_KEY, 'own', 'string') === 'demo' ? 'demo' : 'own');
+const isDemoLibrary = () => libraryKind() === 'demo';
+const saveLibraryKind = (kind) => {
+    if (!LIBRARY_KINDS.includes(kind)) {
+        throw new TypeError(`saveLibraryKind: unknown library kind "${kind}" — one of ${LIBRARY_KINDS.join(', ')}`);
+    }
+    try {
+        if (kind === 'own') localStorage.removeItem(LIBRARY_KIND_KEY);
+        else localStorage.setItem(LIBRARY_KIND_KEY, JSON.stringify(kind));
+    } catch (e) {
+        // never silent: with the demo unmarked, only the app's own checks would stand between it and the cloud library
+        if (typeof rwLog !== 'undefined') {
+            rwLog.log('warning', 'STORE-15', `Couldn't remember that this library is ${kind === 'demo' ? 'the Demo Library' : 'your own'} — the browser refused: ${e && e.message}`);
+        }
+    }
+};
+
 // ===== Amazon =====
 // 7.35.0 (TODO 20261021-1401a, Ron 2026-10-21) - the app's own tracking ID, so ReaderWrangler's clicks and sales are
 // counted apart from Ron's articles (which keep his older tag).
@@ -309,6 +336,7 @@ if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
         parsePrice, getAmazonUrl, getAmazonShareUrl, isWishlisted, normalizeBook,
         calculateFreshness, calendarDaysBetween, daysAgoWords, readSaved, SAVED_KINDS,
+        LIBRARY_KIND_KEY, libraryKind, isDemoLibrary, saveLibraryKind,
         datePresetRange, datePresetLabel, datePresetOptions, datePresetEarlierYears, bookAcquiredYear,
         seriesPositionText, seriesNumber, compareSeriesPositions, bookOrderTiebreak,
     };
