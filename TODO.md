@@ -208,6 +208,7 @@
     - [A shareable copy of any backup file — without loading it](#a-shareable-copy-of-any-backup-file--without-loading-it)
     - [Restore folders before the books: the library check keeps entries for books not here yet](#restore-folders-before-the-books-the-library-check-keeps-entries-for-books-not-here-yet)
     - [Say "beta" on the landing page until launch](#say-beta-on-the-landing-page-until-launch)
+    - [Tools' git calls that fail without a word under load](#tools-git-calls-that-fail-without-a-word-under-load)
     - [What the #140 build found (2026-12-09)](#what-the-140-build-found-2026-12-09)
     - [Saving and resetting: what the #019 build found (2026-12-08)](#saving-and-resetting-what-the-019-build-found-2026-12-08)
     - [A backup browser: your backups folder as a table — complete or partial, shareable, the demo](#a-backup-browser-your-backups-folder-as-a-table--complete-or-partial-shareable-the-demo)
@@ -6270,6 +6271,15 @@ third release run (the same "a program still has a file open") — this entry's 
 2026-12-08):** the wait lives in ONE shared helper — beside the screen tests' shared waits in `test/ui/rw.py` — with its
 time set once, and all three tests call it: "if the true solution becomes something else (maybe it has to be 3 seconds)
 or something else entirely, you only update 1 place."
+**Built 2026-12-10 (sprint 14, 954aa6e):** `wait_until` and its one time, `TOOL_SETTLE_S = 10`, in `test/ui/harness.py`
+(every tool test loads it; rw.py's waits section points to it — rw.py itself pulls in the browser machinery); used by
+RUN-047, COPY-002/003/005/013 and MERGE-005 — each waits only where it used to check once, and after the limit the
+original error stands. Under load, RUN-047's wait was needed once, at exactly the moment that failed on 12-06. **Still
+to watch:** the screen tests that fail once under load — IMPORT-007, PHONESTART-003, ENV-003 and AFFTAG-006 (both met an
+outside download; AFFTAG-006's test now waits for the page's own content, ce661b0), VIEW-002, and **DMARK-016** (sprint
+14): it saw a cloud request while restoring the demo's backup. By construction that can't be the demo (Restore marks the
+library first; relay-client then refuses every write) — it was the own-library half of the same test saving late under
+load; the test should wait for that save to settle before restoring the demo.
 
 ## 🧊 Someday
 
@@ -6552,6 +6562,16 @@ worthwhile").
 _Why it matters:_ Ron, 2026-12-10: "we have not announced a launch, so trying it now is considered beta level (maybe we
 should put that on the landing page)". New words people see — Ron's to decide (GLOSSARY first).
 
+### Tools' git calls that fail without a word under load
+<!-- id 20261210-1505 -->
+
+_Why it matters:_ Under heavy load (many test browsers), a git or Python process sometimes fails at once with no output
+(MERGE-005, COPY-005; sprint 14's COPY-004). The tests now retry around it (`wait_until`), but the tools' own git
+wrappers (`tools/copies.py` `git()` — mostly `check=False`, reading an empty answer as "nothing"; `tools/merge_branches.py`
+`Repo.git`) are where it belongs: a silent failure there could mislead a real copy or merge. Enforcement code — Ron's
+word before changing it. Also: many `copies("new", …)` setup steps in test_copies.py are unchecked, so a failed setup
+shows up later as a confusing failure.
+
 ### What the #140 build found (2026-12-09)
 <!-- id 20261209-1910 -->
 
@@ -6563,7 +6583,8 @@ _Why it matters:_ Found building "The demo knows it's the demo" (sprint 13, nigh
    from Cloud Sync" (#044).
 3. **Strips: one at a time isn't built** — the demo strip stacks above the others; and the other strips put their accent
    button first with no contrast test (with #139 and "Buttons in the same order everywhere").
-4. **The phone says both "Send this to my computer" and "Send this link to my computer"** — Q-063.
+4. ✅ **The phone says both "Send this to my computer" and "Send this link to my computer"** — Q-063: done in sprint 14
+   (7.36.0-alpha.5) — "Send this link to my computer" everywhere, from one constant in sendToComputer.js.
 
 ### Saving and resetting: what the #019 build found (2026-12-08)
 <!-- id 20261208-2103 -->
