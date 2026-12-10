@@ -2,7 +2,7 @@
 # mark that says "an Import is running" stays until it has really ended, so a second Import or a Restore Backup can't
 # start on top of it.
 # tags: import, sync, relay, restore, tier 2
-# covers: readerwrangler.js
+# covers: readerwrangler.js, relay-client.js
 # Run: py tools/run_tests.py --tier 2     (or directly with the venv's Python). Starts its own LOCAL relay
 # (App(relay=True) — tools/local_relay.py) with a throwaway test channel — never the dev or production relay.
 #
@@ -18,6 +18,14 @@
 # run, a late failure was only a log line). Now: at the limit, a note that it's taking longer and goes on (no "Failed");
 # when it ends, the usual result — or the usual failure box — and the usual after-Import steps, exactly as for an Import
 # that ended in time (IMPORT-013, -016, -018; written to fail before the change).
+#
+# The hard stop (Ron, 2026-12-09): the relay's requests had no time limit, so an Import whose request stalled never
+# ended — its running mark never cleared, and every later Import or Restore was refused until the page was reloaded.
+# Now an Import still running 3 minutes after it began has its requests to the cloud library cancelled and ends as a
+# failure, through the same end as any other (IMPORT-019, written to fail before the change). Three minutes is shortened
+# for that one test — window._rwImportStopMs, read when an Import starts, the way the phone's cloud wait
+# (window._rwCloudLimitMs) and the tab-return gap (window._rwReturnGapMs) are shortened — to just past the real
+# 30-second note, so the stop comes in the same order it does for real. The other tests run with the real limits.
 import os
 import re
 import sys
@@ -28,11 +36,17 @@ from harness import check, done, test   # noqa: E402
 from rw import FIXTURE, LIMIT_S, App   # noqa: E402
 
 LIMIT_SECONDS = 30                      # the app's own (readerwrangler.js RELAY_IMPORT_TIMEOUT)
-RUNNING = "is already running — it will finish in a moment."   # the existing words (IMPORT-01, BACKUP-01)
+# the refusal while an Import runs (IMPORT-01, and BACKUP-01 for a Restore) — Ron's words, 2026-12-09 (it was "…is
+# already running — it will finish in a moment.", a promise an Import past its limit can't keep)
+RUNNING = "is still running — you'll see when it's done."
 LATE_END = r"^info · IMPORT · The Import that went past its time limit has ended"
 # what the person is told at the limit (Q-053 — Ron's words, "This" made "The Import": the note stands alone, its window
-# gone) — a warning: it can legitimately happen, so it's amber and holds long enough to read (LOGGING.md §1)
-SLOW = "The Import is taking longer than usual — it keeps going, and you'll be told when it's done."
+# gone; "ReaderWrangler will tell you" — Ron, 2026-12-09) — a warning: it can legitimately happen, so it's amber and
+# holds long enough to read (LOGGING.md §1)
+SLOW = "The Import is taking longer than usual — it keeps going, and ReaderWrangler will tell you when it's done."
+# the hard stop (readerwrangler.js RELAY_IMPORT_STOP, 3 minutes) shortened for IMPORT-019 — still after the note
+STOP_FOR_TEST_S = LIMIT_SECONDS + 5
+STOPPED = "ReaderWrangler couldn't reach your cloud library."   # the failure box's reason at the hard stop (Ron's words)
 SLOW_LINE = r"^warning · IMPORT-06 · " + re.escape(SLOW)
 STRIP_WORDS = "Books you sent from Amazon are ready."
 
@@ -115,13 +129,13 @@ with App(relay=True) as app:
         app.menu("File", "Import from Relay").click()
         said = app.toast(RUNNING)
         check("An Import " + RUNNING in said, "a second Import while the first still runs should be refused with the "
-                                              "existing words; the toast: " + repr(said))
-        check(app.console_matching(r"^warning · IMPORT-01 · An Import is already running", since=n0),
+                                              "'still running' words; the toast: " + repr(said))
+        check(app.console_matching(r"^warning · IMPORT-01 · An Import " + re.escape(RUNNING), since=n0),
               "no IMPORT-01 line for the refused second Import")
         check(not app.page.locator(".rw-imperative-overlay [data-progress-ok], .rw-imperative-overlay").count(),
               "a second Import's window opened")
-    test("IMPORT-014", "while that Import still runs (past the limit), a second Import is refused with the existing "
-         "'already running' words", second_import_refused)
+    test("IMPORT-014", "while that Import still runs (past the limit), a second Import is refused with the 'still "
+         "running' words", second_import_refused)
 
     def restore_refused():
         n0 = len(app.console)
@@ -132,8 +146,8 @@ with App(relay=True) as app:
         app.page.get_by_role("button", name="Restore", exact=True).first.click()   # the "restore?" box: Restore
         said = app.toast(RUNNING)
         check("An Import " + RUNNING in said, "a Restore while the Import still runs should be refused with the "
-                                              "existing words; the toast: " + repr(said))
-        check(app.console_matching(r"^warning · BACKUP-01 · An Import is already running", since=n0),
+                                              "same words; the toast: " + repr(said))
+        check(app.console_matching(r"^warning · BACKUP-01 · An Import " + re.escape(RUNNING), since=n0),
               "no BACKUP-01 line for the refused Restore")
         check(not app.console_matching(r"Backup restored", since=n0), "the Restore ran on top of the Import")
     test("IMPORT-015", "while that Import still runs, a Restore Backup is refused with the same words", restore_refused)
@@ -164,7 +178,7 @@ with App(relay=True) as app:
         check(app.left_count("All Books") == books_before + 3,
               f"All Books = {app.left_count('All Books')}, expected {books_before + 3} — the held Import's books")
         text = app.import_from_relay()
-        check("timed out" not in text and "already running" not in text, "a new Import after the end: " + text)
+        check("timed out" not in text and "still running" not in text, "a new Import after the end: " + text)
         check(re.search(r"No new books found", text), "a new Import after the end (all already in): " + text)
     test("IMPORT-016", "once the held Import really ends: the usual result window, the strip cleared, the after-Import "
          "check run and the relay's copy combined — and a new Import runs", ends_then_free)
@@ -212,5 +226,65 @@ with App(relay=True) as app:
         check(not odd, odd)
     test("IMPORT-018", "a held Import that FAILS after the limit gets the usual 'Import Failed' box and clears the mark "
          "too: refused while it runs, a new Import runs once it has failed", fails_late_then_free)
+
+    # The hard stop: the relay's answers held FOREVER (never released, never refused) — the Import must end by itself.
+    def stalled_import_stopped():
+        n_start = len(app.console)
+        cancelled = []          # the relay requests the browser reports cancelled (net::ERR_ABORTED)
+
+        def on_failed(req):
+            if req.url.startswith(relay_at):
+                cancelled.append(req.failure or "")
+        app.page.on("requestfailed", on_failed)
+        app.page.evaluate(f"() => {{ window._rwImportStopMs = {STOP_FOR_TEST_S * 1000}; }}")
+        try:
+            started = time.monotonic()
+            timed_out_import()              # held from its start; at 30 s the note (checked there)
+            n0 = len(app.console)
+            ok = app.page.locator(".rw-imperative-overlay [data-progress-ok]")
+            try:
+                ok.wait_for(timeout=(STOP_FOR_TEST_S - LIMIT_SECONDS + LIMIT_S) * 1000)
+            except Exception:   # noqa: BLE001 — no box is the answer the check below gives
+                pass
+            stopped = bool(ok.count())
+            took = time.monotonic() - started
+            if not stopped:     # (before the hard stop) end it the old way, so what follows starts clean
+                release()
+                ok.wait_for(timeout=LIMIT_S * 1000)
+            text = ok.locator("xpath=ancestor::div[contains(@class, 'rw-imperative-overlay')]").inner_text()
+            ok.click()
+            check(stopped, "the stalled Import was never stopped — its requests have no time limit, so it would never "
+                           "end (released by hand here); the box after release: " + text)
+            check("Import Failed" in text and STOPPED in text,
+                  "at the hard stop: the usual 'Import Failed' box, saying " + repr(STOPPED) + " — it said: " + text)
+            check(took >= STOP_FOR_TEST_S - 1, f"the stop came after {took:.1f} s — before its limit")
+            line = app.wait_console(LATE_END, LIMIT_S, since=n0) if stopped else ""
+            check("stopped" in line, "the late-end line should say the Import was stopped: " + repr(line))
+            check(app.console_matching(r"^warning · IMPORT-02 · Import from Relay failed — the relay couldn't be reached",
+                                       since=n0), "no IMPORT-02 line for the stopped Import")
+            app.caught_up()
+            check(cancelled and all("ERR_ABORTED" in f for f in cancelled),
+                  f"the stalled requests to the relay should have been cancelled: {cancelled}")
+        finally:
+            app.page.remove_listener("requestfailed", on_failed)
+            app.page.evaluate("() => { delete window._rwImportStopMs; }")
+            hold["on"] = False
+            routes, hold["routes"] = hold["routes"], []
+            for r in routes:        # cancelled by the page; settled here so none is left waiting when the browser closes
+                try:
+                    r.abort()
+                except Exception:   # noqa: BLE001 — a route its request no longer needs may refuse; nothing to settle
+                    pass
+        n1 = len(app.console)
+        text = app.import_from_relay()
+        check(re.search(r"No new books found", text), "a new Import after the stopped one: " + text)
+        check(not app.console_matching(r"IMPORT-01 · ", since=n1), "the new Import was refused as 'still running'")
+        relay_refused = r"^Failed to load resource: net::ERR_(FAILED|ABORTED) \[" + re.escape(relay_at)
+        odd = [f"{t}: {x[:200]}" for t, x in app.console[n_start:] if t in ("error", "warning")
+               and not re.search(EXPECTED + "|IMPORT-02 · ", x) and not re.search(relay_refused, x)]
+        check(not odd, odd)
+    test("IMPORT-019", "a stalled Import (the relay's answers held forever) is stopped at its time limit: its requests "
+         "cancelled, the usual 'Import Failed' box saying it couldn't reach the cloud library, the mark cleared — a new "
+         "Import runs", stalled_import_stopped)
 
 done()

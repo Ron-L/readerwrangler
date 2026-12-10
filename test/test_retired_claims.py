@@ -62,6 +62,9 @@ RETIRED_CLAIMS = [
     (r"e\.g\., 1, 1\.5", "the Position boxes take one number — a typed comma never appears; say 'e.g., 3 or 2.5'"),
     # 2026-12-09 (review queue Q-053, Ron): at 30 seconds an Import said it failed while it went on and later finished
     (r"Import timed out after", "an Import past its 30 seconds goes on — say it's taking longer and goes on (7.35.0)"),
+    # 2026-12-09 (Ron): the "already running" refusal promised the end "in a moment" — an Import past its 30 seconds can
+    # run for minutes (its hard stop is at 3)
+    (r"it will finish in a moment", "a running Import can take minutes — say \"you'll see when it's done\" (7.35.0)"),
 ]
 
 
