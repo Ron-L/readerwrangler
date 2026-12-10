@@ -188,7 +188,9 @@ The organizational backup file (`readerwrangler-backup-*.json`) contains:
 
 The published Demo Library (`readerwrangler-demo-library.json`) is a backup file too, with no credentials (a commit check
 refuses any) and one marker at its top, `"demo": true` (7.36.0): restored, it is kept out of the cloud library — see
-"Whether this browser's library is the Demo Library" in Section 1.
+"Whether this browser's library is the Demo Library" in Section 1. A backup saved while the Demo Library is loaded is a
+demo file the same way: `"demo": true` at its top, and **no credentials**, even when this browser has a Cloud Sync Key
+(7.36.0; Restore never takes a key from a demo file either).
 
 ### Recommendations for users
 

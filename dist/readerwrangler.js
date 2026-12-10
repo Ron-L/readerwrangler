@@ -159,7 +159,7 @@ if (window._appMountTimer) {clearTimeout(window._appMountTimer);window._appMount
 // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
 // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
 var POSITION_HINT = 'e.g., 3 or 2.5';
-var ORGANIZER_VERSION = "7.36.0-alpha.3"; // Build version for this file
+var ORGANIZER_VERSION = "7.36.0-alpha.5"; // Build version for this file
 // The build line a copy of the diagnostics carries under its first line — Diagnostics' Copy and Help → Report a
 // problem… (7.29.0: one copy, so the two can't drift)
 var DIAGNOSTICS_HEADER = [`Desktop app ${ORGANIZER_VERSION} (page ${APP_VERSION})`];
@@ -6896,7 +6896,11 @@ function ReaderWrangler() {
         };
       }
 
-      var blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+      // 7.36.0-alpha.4 (Q-063; Ron, 2026-12-10) - saved while the Demo Library is loaded, the backup is a demo
+      // file: "demo": true at its top and no Cloud Sync Key — so restored anywhere, it's the demo again
+      // (backupCheck.js withBackupMarkers, beside the reading)
+      var fileData = withBackupMarkers(exportData, { demo: isDemoLibrary() });
+      var blob = new Blob([JSON.stringify(fileData, null, 2)], { type: 'application/json' });
       var savedName;
       if (fileHandle) {
         // v7.6.2-alpha.4 - Real write to the user's chosen destination: completion here

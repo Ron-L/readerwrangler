@@ -83,7 +83,17 @@ const backupMarkers = (file) => {
     return { demo: f.demo === true };
 };
 
+// THE writing of the markers — the other half of backupMarkers, beside it (7.36.0, Q-063; Ron, 2026-12-10): a backup saved
+// while the demo is loaded is a demo file, like the published one — "demo": true at its top, and never a Cloud Sync Key
+// (`relay`; Restore never takes one from a demo file either). Any other backup is returned as built. A new object: the
+// one built is left as it was.
+const withBackupMarkers = (data, markers) => {
+    if (!(markers && markers.demo === true)) return data;
+    const { relay, demo, ...rest } = data;   // the key left out; the mark put first, below
+    return { demo: true, ...rest };
+};
+
 // Node export for unit tests (no-op in the browser classic-script context).
 if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { BACKUP_PARTS, backupProblems, backupOrganization, backupRefusalText, backupMarkers };
+    module.exports = { BACKUP_PARTS, backupProblems, backupOrganization, backupRefusalText, backupMarkers, withBackupMarkers };
 }

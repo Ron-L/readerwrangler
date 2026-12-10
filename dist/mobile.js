@@ -1,6 +1,6 @@
 // mobile.js — ReaderWrangler Mobile Viewer
 // MOBILE_VERSION tracks mobile-specific iterations
-var MOBILE_VERSION = '1.15.0-alpha.3'; // suffix mirrors ORGANIZER_VERSION's -alpha.N in any alpha commit touching this file (Ron, 2026-08-30: invisible changes + no build marker = guaranteed mystery)
+var MOBILE_VERSION = '1.15.0-alpha.5'; // suffix mirrors ORGANIZER_VERSION's -alpha.N in any alpha commit touching this file (Ron, 2026-08-30: invisible changes + no build marker = guaranteed mystery)
 rwLog.log('info', 'BOOT', `Phone app ${MOBILE_VERSION} running (page ${APP_VERSION})`);
 
 // 1.12.3 (TODO 20261201-1205) - how long the phone waits for the cloud before saying so (a test may shorten it), and
@@ -3092,7 +3092,7 @@ function MobileApp() {
       React.createElement("button", { "data-send-to-computer": true, style: {
           display: 'block', width: '100%', padding: '10px 14px', background: '#4f46e5', color: '#fff',
           border: 'none', borderRadius: '8px', fontSize: '0.95em', fontWeight: 600, cursor: 'pointer'
-        } }, "Send this link to my computer")
+        } }, SEND_TO_COMPUTER_WORDS)
       ), /*#__PURE__*/
       React.createElement("div", { style: { textAlign: 'center', color: 'var(--text-secondary, #475569)', fontSize: '0.95em', lineHeight: 1.6, marginBottom: '16px' } }, "Already set up on your computer? Pair to bring your library here."
 
@@ -3307,7 +3307,7 @@ function MobileApp() {
     React.createElement("button", { "data-send-to-computer": true, style: {
         background: '#4f46e5', color: '#fff', border: 'none', borderRadius: '8px',
         padding: '6px 12px', fontSize: '13px', whiteSpace: 'nowrap', touchAction: 'manipulation'
-      } }, "Send this to my computer")
+      } }, SEND_TO_COMPUTER_WORDS)
     ),
 
     !hasBooks ? /*#__PURE__*/
