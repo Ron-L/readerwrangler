@@ -148,7 +148,7 @@
     <!-- 7.28.0 - the logging kit's Diagnostics window (JSX, built ahead of time like the app: tools/build.py) — before
          the app, which shows it -->
     <script src="dist/logkit/diagnostics-window.js?v=7.29.1"></script>
-    <script src="uiHelpers.js?v=7.33.1"></script>
+    <script src="uiHelpers.js?v=7.35.0-alpha.6"></script>
     <script src="sendToComputer.js?v=7.32.0"></script> <!-- 7.32.0 - "Send this link to my computer" on the phone's first screen (one implementation with the landing page) -->
     <!-- v7.17.0 - The ONE book-field table (merge classes + wire mapping) + serialize/deserialize; node-unit-tested; loads before bookMerge/storage -->
     <script src="bookFields.js?v=7.19.0"></script>
@@ -206,6 +206,9 @@
         //   isDevSite()        — the readerwranglerdev GitHub Pages site
         //   isContributor()    — local server AND readerwrangler-contributor = on (always false elsewhere)
         //   isTestingTraffic() — contributor OR dev site: labels usage statistics "dev-" instead of "prod-"
+        //   isAffiliateTagOff() — testing traffic OR this browser's readerwrangler-remove-affiliate-tag = on (7.35.0): the
+        //                         Amazon links the person opens carry no affiliate tag (uiHelpers.js getAmazonUrl asks it at
+        //                         every link); links shared or copied for someone else keep it (getAmazonShareUrl)
         const CONTRIBUTOR_KEY = 'readerwrangler-contributor';
         function isLocalServer() { var h = location.hostname; return h === 'localhost' || h === '127.0.0.1' || /^(10|192\.168)\./.test(h); }
         function isDevSite() { return location.hostname === 'ron-l.github.io' && location.pathname.indexOf('/readerwranglerdev') === 0; }
@@ -214,6 +217,17 @@
             try { return localStorage.getItem(CONTRIBUTOR_KEY) === 'on'; } catch (e) { return false; }
         }
         function isTestingTraffic() { return isContributor() || isDevSite(); }
+        // 7.35.0 (TODO 20261021-1401, decided Ron + Claude 2026-10-21, widened 2026-11-20) - no affiliate tag on the test
+        // rig (testing traffic; a plain local server is a self-hoster and keeps the tag) NOR in a browser whose owner
+        // turned it off with the switch below — Ron's own computer and phone, so his own clicks and purchases never go
+        // through the tag (Associates pays nothing on them, and they muddy its statistics). 7.35.0-alpha.2 (Ron on Q-051,
+        // 2026-12-09: "Keep on share and copy") - it governs only the links the person opens: a link shared or copied for
+        // someone else keeps the tag here too, since a friend who buys through it is a real referral.
+        const AFFILIATE_TAG_OFF_KEY = 'readerwrangler-remove-affiliate-tag';
+        function isAffiliateTagOff() {
+            if (isTestingTraffic()) return true;
+            try { return localStorage.getItem(AFFILIATE_TAG_OFF_KEY) === 'on'; } catch (e) { return false; }
+        }
         // v7.21.0 (Ron) - THE usage-statistics event: every app event goes through here, labeled "prod-" (real use:
         // readerwrangler.com AND self-hosters) or "dev-" (testing: contributor mode or the dev site). Unlabeled events in
         // the history are pre-7.21.0 and mixed — read them as such. (Page views are separate: GoatCounter's script
@@ -232,18 +246,31 @@
                 trackEvent(name);
             } catch (e) { /* statistics are best-effort */ }
         }
-        // The switch: open the app once with ?contributor=on (or =off) — saved in THIS browser for this address+port,
-        // then removed from the address bar. Ignored anywhere but a local server.
+        // The switches: open the app once with ?<name>=on (or =off) — saved in THIS browser for this address+port, then
+        // removed from the address bar (anything else in the address stays). 7.35.0 - one list, one mechanism (was the
+        // contributor switch alone):
+        //   contributor          — contributor mode. Ignored anywhere but a local server.
+        //   remove_affiliate_tag — no affiliate tag on the links opened in this browser (isAffiliateTagOff; shared and
+        //                          copied links keep it). Works on every address: it is
+        //                          for the owner's everyday browsers on readerwrangler.com, his computer and his phone.
         (function () {
+            var switches = [
+                { name: 'contributor', key: CONTRIBUTOR_KEY, localOnly: true },
+                { name: 'remove_affiliate_tag', key: AFFILIATE_TAG_OFF_KEY, localOnly: false }
+            ];
             try {
-                var p = new URLSearchParams(location.search).get('contributor');
-                if (p !== 'on' && p !== 'off') return;
-                if (isLocalServer()) {
-                    if (p === 'on') localStorage.setItem(CONTRIBUTOR_KEY, 'on'); else localStorage.removeItem(CONTRIBUTOR_KEY);
-                }
-                var u = new URL(location.href); u.searchParams.delete('contributor');
-                history.replaceState(null, '', u.pathname + u.search + u.hash);
-            } catch (e) { /* storage blocked: the badge will show plain LOCAL — the fail-safe */ }
+                var u = new URL(location.href), seen = false;
+                switches.forEach(function (s) {
+                    var p = u.searchParams.get(s.name);
+                    if (p !== 'on' && p !== 'off') return;
+                    seen = true;
+                    if (!s.localOnly || isLocalServer()) {
+                        if (p === 'on') localStorage.setItem(s.key, 'on'); else localStorage.removeItem(s.key);
+                    }
+                    u.searchParams.delete(s.name);
+                });
+                if (seen) history.replaceState(null, '', u.pathname + u.search + u.hash);
+            } catch (e) { /* storage blocked: the badge will show plain LOCAL — the fail-safe; the tag stays on */ }
         })();
 
         // 7.33.0 (TODO 20261201-1206; Ron, 2026-12-01: "There should be a single function that decides which mode") -

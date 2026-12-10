@@ -159,7 +159,7 @@ if (window._appMountTimer) {clearTimeout(window._appMountTimer);window._appMount
 // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
 // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
 var POSITION_HINT = 'e.g., 3 or 2.5';
-var ORGANIZER_VERSION = "7.35.0-alpha.5"; // Build version for this file
+var ORGANIZER_VERSION = "7.35.0-alpha.6"; // Build version for this file
 // The build line a copy of the diagnostics carries under its first line — Diagnostics' Copy and Help → Report a
 // problem… (7.29.0: one copy, so the two can't drift)
 var DIAGNOSTICS_HEADER = [`Desktop app ${ORGANIZER_VERSION} (page ${APP_VERSION})`];
@@ -265,7 +265,7 @@ var IS_CONTRIBUTOR = isContributor();
 document.title = IS_CONTRIBUTOR ? "ReaderWrangler (local · contributor)" : IS_LOCAL_HOST ? "ReaderWrangler (local)" : "ReaderWrangler";
 // Constants and helper functions moved to uiHelpers.js and storage.js (v5.0.0)
 // saveBooksToIndexedDB, saveBooksIfChanged, loadBooksFromIndexedDB, deleteBookStore, onBookStoreGone - see storage.js
-// normalizeBook, parsePrice, getAmazonUrl, calculateFreshness, daysAgoWords, readSaved - see uiHelpers.js
+// normalizeBook, parsePrice, getAmazonUrl, getAmazonShareUrl, calculateFreshness, daysAgoWords, readSaved - see uiHelpers.js
 // clearCoverCache - see storage.js (7.27.0: the desktop keeps no cover copies; buildCoverUrlMap and
 // populateCoverCache serve the phone)
 
@@ -2106,13 +2106,15 @@ function ReaderWrangler() {
   };
 
   // v6.10.0-alpha.9 - Share book helper: generates share data for single or multiple books
+  // 7.35.0-alpha.2 (Ron on Q-051: "Keep on share and copy") - the links go to someone else: getAmazonShareUrl,
+  // tagged even in a tag-off browser (uiHelpers.js)
   var getShareData = (booksOrBook) => {
     var bookArray = Array.isArray(booksOrBook) ? booksOrBook : [booksOrBook];
     var count = bookArray.length;
     var book = bookArray[0];
 
     if (count === 1) {
-      var url = book.asin ? getAmazonUrl(book.asin) : null;
+      var url = book.asin ? getAmazonShareUrl(book.asin) : null;
       var ratingText = book.rating ? `⭐ ${book.rating} on Amazon` : '';
       var descSnippet = book.description ?
       book.description.substring(0, 150).trim() + '…' :
@@ -2142,10 +2144,10 @@ function ReaderWrangler() {
     }
 
     // Multiple books
-    var urls = bookArray.filter((b) => b.asin).map((b) => getAmazonUrl(b.asin));
+    var urls = bookArray.filter((b) => b.asin).map((b) => getAmazonShareUrl(b.asin));
     var bookLines = bookArray.map((b) => {
       var rating = b.rating ? ` · ⭐ ${b.rating}` : '';
-      var link = b.asin ? `\nView on Amazon: ${getAmazonUrl(b.asin)}` : '';
+      var link = b.asin ? `\nView on Amazon: ${getAmazonShareUrl(b.asin)}` : '';
       return `"${b.title}" by ${b.author}${rating}${link}`;
     }).join('\n\n');
 
@@ -7483,7 +7485,7 @@ function ReaderWrangler() {
         rwLog.log('info', 'SHARE', 'No Amazon link available for this book', null, { toast: true });
       } else {
         // 7.29.1 - through the logging kit's one copy routine: "copied" only when it was (Law 22)
-        rwLog.copyText(getAmazonUrl(modalBook.asin), { what: 'Link', toast: true });
+        rwLog.copyText(getAmazonShareUrl(modalBook.asin), { what: 'Link', toast: true });
       }
       setShareDropdownOpen(false);
     } }, /*#__PURE__*/
@@ -19597,7 +19599,7 @@ function ReaderWrangler() {
             } else {
               // 7.29.1 - one copy for the three cases, through the logging kit's one copy routine
               var missing = count - booksWithAsin.length;
-              rwLog.copyText(booksWithAsin.map((b) => getAmazonUrl(b.asin)).join('\n'), {
+              rwLog.copyText(booksWithAsin.map((b) => getAmazonShareUrl(b.asin)).join('\n'), {
                 what: count === 1 ? 'Link' : missing ? `${booksWithAsin.length} of ${count} links` : `${count} Amazon links`,
                 next: missing ? `${missing} book${missing === 1 ? ' has' : 's have'} no Amazon link` : undefined,
                 toast: true });
