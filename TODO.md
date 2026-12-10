@@ -20,8 +20,8 @@
         - [Safari deletes a library after 7 days without a visit: warn, and help people restore](#safari-deletes-a-library-after-7-days-without-a-visit-warn-and-help-people-restore)
       - [Keep your tabs and browsers in step: catch up quietly, never overwrite newer changes](#keep-your-tabs-and-browsers-in-step-catch-up-quietly-never-overwrite-newer-changes)
       - [Book details window: one Save — nothing changes until you click it, and nothing is lost without asking](#book-details-window-one-save--nothing-changes-until-you-click-it-and-nothing-is-lost-without-asking)
-      - [The demo knows it's the demo: marked, a way out always on screen, and guards where the roads meet](#the-demo-knows-its-the-demo-marked-a-way-out-always-on-screen-and-guards-where-the-roads-meet)
-      - [Import from Relay keeps the books the cloud doesn't have — it never removes an owned book silently](#import-from-relay-keeps-the-books-the-cloud-doesnt-have--it-never-removes-an-owned-book-silently)
+      - [✅ The demo knows it's the demo: marked, a way out always on screen, and guards where the roads meet](#the-demo-knows-its-the-demo-marked-a-way-out-always-on-screen-and-guards-where-the-roads-meet)
+      - [✅ Import from Relay keeps the books the cloud doesn't have — it never removes an owned book silently](#import-from-relay-keeps-the-books-the-cloud-doesnt-have--it-never-removes-an-owned-book-silently)
       - [🚧 The "Something went wrong" screen: when the app didn't load, say so — never recommend a reset](#the-something-went-wrong-screen-when-the-app-didnt-load-say-so--never-recommend-a-reset)
       - [🚧 A saved organization that can't be read is kept aside, never replaced at the next start](#a-saved-organization-that-cant-be-read-is-kept-aside-never-replaced-at-the-next-start)
       - [A save that fails part-way is undone, not kept — a failed Restore leaves no fragment](#a-save-that-fails-part-way-is-undone-not-kept--a-failed-restore-leaves-no-fragment)
@@ -204,6 +204,7 @@
     - [The pre-build gate didn't stop an agent's first app edits in its working copy](#the-pre-build-gate-didnt-stop-an-agents-first-app-edits-in-its-working-copy)
     - [Sprint 13's small findings around Import and Restore (each found by an agent, not yet decided)](#sprint-13s-small-findings-around-import-and-restore-each-found-by-an-agent-not-yet-decided)
     - [When the app can't start: what the #018 build found (2026-12-08)](#when-the-app-cant-start-what-the-018-build-found-2026-12-08)
+    - [What the #140 build found (2026-12-09)](#what-the-140-build-found-2026-12-09)
     - [Saving and resetting: what the #019 build found (2026-12-08)](#saving-and-resetting-what-the-019-build-found-2026-12-08)
     - [A backup browser: your backups folder as a table — complete or partial, shareable, the demo](#a-backup-browser-your-backups-folder-as-a-table--complete-or-partial-shareable-the-demo)
     - [The affiliate tag's loose ends](#the-affiliate-tags-loose-ends)
@@ -968,7 +969,7 @@ Decided:
   undo step. Completes the edit-in-place pattern in OWNERSHIP-MODEL §4. Rationale and Ron's context-keying principle:
   UNDO-MODEL.md, section "fully transactional".
 
-#### The demo knows it's the demo: marked, a way out always on screen, and guards where the roads meet
+#### ✅ The demo knows it's the demo: marked, a way out always on screen, and guards where the roads meet
 <!-- id 20261209-1730 -->
 <!-- review #140 | bucket=Must | group=Recovery & data safety | test=a | size=M+ | rank=11 | reason=Split from #068 (Ron, 2026-12-09, Q-054): #017 waits on it — without it, an Import mixes a restored demo into a real library. -->
 
@@ -997,7 +998,7 @@ the words are Ron's from 2026-12-06)
 4. **A test for each road:** demo loaded → each road → nothing of the demo reaches the cloud, no Import mixes.
 5. Then #017 merges (its branch `fix/import-keeps-books` is built and waiting).
 
-#### Import from Relay keeps the books the cloud doesn't have — it never removes an owned book silently
+#### ✅ Import from Relay keeps the books the cloud doesn't have — it never removes an owned book silently
 <!-- id 20261125-1430 -->
 <!-- review #017 | bucket=Must | group=Recovery & data safety | test=a | size=M | rank=12 | waits=#140 | reason=An Import can silently remove owned books. -->
 
@@ -6497,6 +6498,19 @@ _Why it matters:_ Found building the "Something went wrong" screen (sprint 13); 
    preferences, the theme and the view choice) — with the four differing reset lists in "Saving and resetting…" below.
 5. **The phone's own 45-second screen has no screen test.**
 6. SUPPORT-KB (~994) describes the old screen — for the release sweep.
+
+### What the #140 build found (2026-12-09)
+<!-- id 20261209-1910 -->
+
+_Why it matters:_ Found building "The demo knows it's the demo" (sprint 13, night 2); none was in its scope.
+1. **What Data Status shows for the demo** (#068 item 4's second half: no red "Obsolete" for its old fetch date) —
+   undecided, not built.
+2. **Restoring the demo over a real library replaces its folders on this computer** (Restore's normal behaviour, and its
+   box warns); the folders survive only in the cloud's Complete Copy, which the full view can't read back until "Restore
+   from Cloud Sync" (#044).
+3. **Strips: one at a time isn't built** — the demo strip stacks above the others; and the other strips put their accent
+   button first with no contrast test (with #139 and "Buttons in the same order everywhere").
+4. **The phone says both "Send this to my computer" and "Send this link to my computer"** — Q-063.
 
 ### Saving and resetting: what the #019 build found (2026-12-08)
 <!-- id 20261208-2103 -->
