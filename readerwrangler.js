@@ -157,7 +157,7 @@
         // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
         // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
         const POSITION_HINT = 'e.g., 3 or 2.5';
-        const ORGANIZER_VERSION = "7.35.0-alpha.3";  // Build version for this file
+        const ORGANIZER_VERSION = "7.35.0-alpha.4";  // Build version for this file
         // The build line a copy of the diagnostics carries under its first line — Diagnostics' Copy and Help → Report a
         // problem… (7.29.0: one copy, so the two can't drift)
         const DIAGNOSTICS_HEADER = [`Desktop app ${ORGANIZER_VERSION} (page ${APP_VERSION})`];
@@ -6057,7 +6057,7 @@
             // the first time). Wishlist books and books no longer at Amazon never come back to the cloud library, so the
             // same count would otherwise repeat on every Import. Back at 0 it says nothing (nothing is kept — the usual
             // state) but 0 is remembered, so books kept again later are said again. Per browser; the log (storage.js
-            // "Kept N books the incoming copy doesn't have…") records the count on every Import. Test: IMPORT-018.
+            // "Kept N books the incoming copy doesn't have…") records the count on every Import. Test: IMPORT-025.
             const KEPT_SAID_KEY = 'readerwrangler-kept-said';
             const keptLineOnce = (keptN) => {
                 const said = readSaved(KEPT_SAID_KEY, 0, 'number');

@@ -109,7 +109,7 @@ let _dbWriteQueue = Promise.resolve();
 // names it (deletedAsins: the ASINs of the deletions the cloud library carries). Until 7.35.0 only wishlist books were kept:
 // every owned book the cloud library lacked (a new key, a first fetch cut short, an older backup restored on another
 // computer) was removed under "No new books found", and a wishlist book deleted on another computer stayed. The count
-// kept rides the result (keptAbsentCount) so the Import can say it. Tests: IMPORT-013..016 (test_import_from_relay.py).
+// kept rides the result (keptAbsentCount) so the Import can say it. Tests: IMPORT-020..023 (test_import_from_relay.py).
 const saveBooksToIndexedDB = async (books, preserveUserData = false, { deletedAsins = null } = {}) => {
     // Acquire write lock: queue behind any in-flight write
     let releaseLock;

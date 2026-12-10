@@ -292,7 +292,7 @@ with App(relay=True) as app:
                        if stored_before[a].get(f) != after[a].get(f)}
             check(not changed, f"{KEPT[a]}: its own fields changed (before, after): {changed}")
         check(app.left_count("All Books") == all_before, f"All Books went from {all_before} to {app.left_count('All Books')}")
-    test("IMPORT-013", "an Import whose cloud library lacks three owned books keeps them, with their own fields (note, "
+    test("IMPORT-020", "an Import whose cloud library lacks three owned books keeps them, with their own fields (note, "
          "tags, rating)", import_keeps_owned_books)
 
     def kept_books_keep_their_places():
@@ -308,9 +308,9 @@ with App(relay=True) as app:
         check("TST0000020" in org["lists"].get("Read Next", []), "Deep in the Folders should still be in Read Next")
         check(not app.console_matching(REPAIR, since=kept_run.get("n0", 0)),
               "a repair was reported: " + str(app.console_matching(REPAIR, since=kept_run.get("n0", 0))))
-    test("IMPORT-014", "…and their places: in their folders (one in two) and in a Book List", kept_books_keep_their_places)
+    test("IMPORT-021", "…and their places: in their folders (one in two) and in a Book List", kept_books_keep_their_places)
 
-    test("IMPORT-015", "the Import's message says how many books it kept that your cloud library doesn't have",
+    test("IMPORT-022", "the Import's message says how many books it kept that your cloud library doesn't have",
          lambda: check("Kept 3 books that aren't in your cloud library." in kept_run.get("text", ""),
                        "the Import's report: " + kept_run.get("text", "")))
 
@@ -339,7 +339,7 @@ with App(relay=True) as app:
         # taken out of its folders by the Import itself, as Empty Trash does — not found there afterwards and "repaired"
         check(not app.console_matching(REPAIR, since=n1), "a repair was reported: " + str(app.console_matching(REPAIR, since=n1)))
         check("Kept 2 books that aren't in your cloud library." in text and "(1 new)" in text, "the Import's report: " + text)
-    test("IMPORT-016", "a deletion from another computer removes the book here (an owned one and a wishlist one), from its "
+    test("IMPORT-023", "a deletion from another computer removes the book here (an owned one and a wishlist one), from its "
          "folders and Book Lists with no repair reported; the books it doesn't name are still kept; a book arriving in "
          "the same Import counts as \"1 new\"", deletion_removes_book)
 
@@ -356,7 +356,7 @@ with App(relay=True) as app:
             text = app.import_from_relay()
             app.wait_console(AFTER_CHECK, LIMIT_S, since=n)
             return text, n
-        # IMPORT-016 just said "Kept 2…": the same two, unchanged — not said again, but the log still has the count
+        # IMPORT-023 just said "Kept 2…": the same two, unchanged — not said again, but the log still has the count
         text, n = import_once()
         check("Kept" not in text, "the same kept count was said again: " + text)
         check(app.console_matching(r"Kept 2 books the incoming copy doesn't have", since=n),
@@ -367,10 +367,10 @@ with App(relay=True) as app:
         # …and the last one: none kept — nothing to say
         text, _ = import_once(send=["TST0000020"])
         check("Kept" not in text, "a kept line at 0: " + text)
-    test("IMPORT-018", "the kept line is said once: not repeated when the count is unchanged, said again when it changes, "
+    test("IMPORT-025", "the kept line is said once: not repeated when the count is unchanged, said again when it changes, "
          "silent at 0", kept_line_said_once)
 
-    test("IMPORT-017", "no unexpected console messages, and no requests to a real relay or Amazon",
+    test("IMPORT-024", "no unexpected console messages, and no requests to a real relay or Amazon",
          lambda: (check(not app.unexpected_console(), app.unexpected_console()),
                   check(not app.violations, app.violations)))
 
