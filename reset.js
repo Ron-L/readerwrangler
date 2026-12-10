@@ -11,7 +11,8 @@ const STORAGE_KEYS = [
     'readerwrangler-status',
     'readerwrangler-filters',
     'readerwrangler-explorer',
-    'readerwrangler-folders'
+    'readerwrangler-folders',
+    'readerwrangler-library-kind'       // 7.35.0 (TODO #140) - "this library is the demo" (uiHelpers.js LIBRARY_KIND_KEY)
 ];
 
 // The book store is deleted by storage.js's deleteBookStore (7.25.1 — loaded before this file by reset.html): the one

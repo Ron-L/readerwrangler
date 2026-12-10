@@ -2,7 +2,7 @@
 
 _Written by `py tools/message_codes.py` from every `rwLog.log(…)` call in the code (docs/design/LOGGING.md §6). The commit check refuses a commit whose copy is out of date. Support: find the code a user reports; the level says how serious it is._
 
-90 numbered codes. (168 general lines — info and debug, coded by their area alone — not listed.)
+92 numbered codes. (170 general lines — info and debug, coded by their area alone — not listed.)
 
 | Code | Level | Message | File |
 |---|---|---|---|
@@ -58,7 +58,7 @@ _Written by `py tools/message_codes.py` from every `rwLog.log(…)` call in the 
 | PREF-04 | warning | Your Auto-Organize settings couldn't be saved (is the browser's storage full?) | readerwrangler.js |
 | STORE-01 | critical | Your saved folders, Book Lists and Searches couldn't be read, so ReaderWrangler isn't saving any changes for now. | readerwrangler.js |
 | STORE-02 | critical | Your library organization could not be saved — browser storage may be full. | readerwrangler.js |
-| STORE-03 | error | Reset App failed: … | readerwrangler.js |
+| STORE-03 | error | … failed: … | readerwrangler.js |
 | STORE-04 | warning | Could not read the saved organization while loading a library — the folders were left as they are | readerwrangler.js |
 | STORE-05 | warning | … books arrived twice (the same ASIN) — the owned copy was kept | storage.js |
 | STORE-06 | critical | Your books could not be saved in this browser. | storage.js |
@@ -70,6 +70,7 @@ _Written by `py tools/message_codes.py` from every `rwLog.log(…)` call in the 
 | STORE-12 | error | The emergency reset failed: … | reset.js |
 | STORE-13 | warning | The saved "…" couldn't be read (…) — the default is used | uiHelpers.js |
 | STORE-14 | critical | Your saved folders, Book Lists and Searches couldn't be read. A copy is kept in this browser, and ReaderWrangler started …. | readerwrangler.js |
+| STORE-15 | warning | Couldn't remember that this library is … — the browser refused: … | uiHelpers.js |
 | SYNC-01 | warning | A permanent delete worked here, but telling the relay failed — if the book comes back after a fetch, delete it again | readerwrangler.js |
 | SYNC-02 | warning | Couldn't check the relay for news: … | readerwrangler.js |
 | SYNC-03 | warning | The background relay poll failed: … | readerwrangler.js |
@@ -86,6 +87,7 @@ _Written by `py tools/message_codes.py` from every `rwLog.log(…)` call in the 
 | SYNC-14 | error | The relay's library could not be read: … | relay-client.js |
 | SYNC-15 | warning | Sending to the relay failed (it can be retried): … | relay-client.js |
 | SYNC-16 | warning | Checking for old batches on the relay was skipped: … | relay-client.js |
+| SYNC-17 | error | Refused to send … to the relay: this browser holds the Demo Library, and nothing of it goes to the cloud library | relay-client.js |
 | UI-01 | error | A popup's button is missing {...popupTrigger(isOpen)} — spread it onto the button so other popups switch to it in one click (a coding slip) | readerwrangler.js |
 | UI-02 | error | A logging call was malformed: … | logkit/logger.js |
 | UI-03 | error | Uncaught error: … | logkit/logger.js |
