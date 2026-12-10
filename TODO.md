@@ -6421,6 +6421,15 @@ are always subject to change").
 2. The same rule for the User Guide's "planned" lines — the release checklist checks each still names a live task
    (CLAUDE.md, 2026-12-08).
 
+**Pointers — work that joined a waiting task** (Rule 1, 2026-12-09):
+- Added to #043 "One backup writer…": items 6–13, the backup markers design (never lock out a backup; partial,
+  shareable and demo markers in place; one writer incl. the emergency save; Report a problem's shareable copy) — size
+  M → L?
+- Added to #021 "Restore Backup asks whenever…": item 5, the question shows the file's kind (complete/partial,
+  shareable, demo).
+- Added to #138 "Every window, menu and panel readable…": phase 2's list (windows, boxes, popups, strips, toasts, the
+  phone, site pages; hovers; the palette's pairs) — phase 1 shipped in sprint 13.
+
 ### The launch forecast for Monday grooming: the backlog report learns the review's buckets
 <!-- id 20261208-1900 -->
 

@@ -10,7 +10,14 @@ in "The rules" below, and CLAUDE.md repeats them word for word for Claude._
 
 1. **A new task lands in the Backlog** — the section at the end of TODO.md — with its ID line and a "why it matters"
    line. Never straight into its place in the order: about 18 tasks arrive a week, and placing each on arrival is how
-   the order drifted before.
+   the order drifted before. **Two exceptions, each a judgment** (Ron, 2026-12-09 — "the rules are to serve us, not
+   bind us"): work that fixes something we just broke or blocks work in progress goes straight in (sprint 13's hard stop
+   on a stalled Import); and work that is the same as an existing task may join it — the same code or the same decision
+   — but only if joining doesn't hold that task back (the demo marker and the backup markers looked like the same work,
+   yet joining would have held the demo marker waiting on a design). When it's a question with Ron here, it's his;
+   working alone, Claude predicts and logs it in DECISIONS.md. **A pointer keeps the grooming honest:** if the task isn't
+   in the current sprint, one line in the Backlog ("Added to #043: … size M → L?") — so a task can't grow quietly; a task
+   in the sprint needs none (Ron sees it at the sprint review).
 2. **Every Monday, a short grooming** — 15 to 30 minutes on the review page:
    1. place each Backlog task: its bucket, kind, group and spot in the order;
    2. **decide what NOT to do** — drop it, move it after launch, or to Someday. About 18 tasks arrive a week and about
@@ -85,7 +92,10 @@ wording.) Everything else on this page — the why, the tables — is explanatio
 
 ## The rules
 
-1. New tasks go to the Backlog, the section at the end of TODO.md — never straight into place.
+1. New work goes to the Backlog, the section at the end of TODO.md — never straight into place. Exceptions, judged case
+   by case: work that fixes something we just broke or blocks work in progress goes straight in; work that is the same
+   as an existing task may join it, if joining doesn't hold that task back. Either way, if the task isn't in the current
+   sprint, a one-line pointer in the Backlog lets the next grooming see it.
 2. Every Monday, a short grooming places the Backlog, decides what not to do, and picks what's next.
 3. A sprint is one release; one sprint at a time.
 4. The expedite lane: a fix that's quicker to do and test than to write up ships as its own small release, with Ron's word.
