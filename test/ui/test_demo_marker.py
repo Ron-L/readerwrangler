@@ -80,9 +80,11 @@ with App(relay=True) as app:
     app.upload_fetch(new_books())
     app.import_from_relay()
     app.wait_console(r"Saved a new combined copy on the relay", LIMIT_S, since=n0)
+    # the person's own books, as the cloud library holds them: the fixture's 23 (one of them in the Trash) and the three
     OWN = 23 + 3
-    app.until(lambda: app.left_count("All Books") == OWN)
-    check(app.left_count("All Books") == OWN, f"the setup should hold {OWN} books: {app.left_count('All Books')}")
+    app.until(lambda: len(asins()) == OWN)
+    OWN_ASINS = set(asins())
+    check(len(OWN_ASINS) == OWN, f"the setup should hold {OWN} books: {len(OWN_ASINS)}")
 
     def demo_restored_nothing_sent():
         check(mark() is None, f"before the demo, the library shouldn't be marked: {mark()!r}")
@@ -185,10 +187,11 @@ with App(relay=True) as app:
         text = ok.locator("xpath=ancestor::div[contains(@class, 'rw-imperative-overlay')]").inner_text()
         ok.click()
         check(f"{OWN} books are in your Inbox." in text, f"the Import should be a first import of the cloud's {OWN}: {text!r}")
-        app.until(lambda: app.left_count("All Books") == OWN)
-        check(app.left_count("All Books") == OWN, f"the library should hold only the cloud's {OWN} books: "
-              f"{app.left_count('All Books')}")
-        check(DEMO_ASIN not in asins(), "a demo book is still in the library — the Import mixed them")
+        app.until(lambda: set(asins()) == OWN_ASINS)
+        got = set(asins())
+        check(got == OWN_ASINS, f"the library should hold exactly the cloud's {OWN} books: {len(got)} — "
+              f"{len(got - OWN_ASINS)} others, {len(OWN_ASINS - got)} missing")
+        check(DEMO_ASIN not in got, "a demo book is still in the library — the Import mixed them")
         check(mark() is None and strip.count() == 0, "the demo's mark or strip survived")
     test("DMARK-006", "Clear it and continue: the demo is cleared first, then the Import brings only the cloud's books",
          import_clears_then_brings_own)
