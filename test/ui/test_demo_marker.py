@@ -19,8 +19,8 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from harness import check, done, test   # noqa: E402
-from rw import (APP_TIMEOUT_MS, FIXTURE, FORBIDDEN_HOSTS, LIMIT_MS, LIMIT_S, ROOT, TEST_CHANNEL,   # noqa: E402
-                TEST_PASSPHRASE, App)
+from rw import (APP_TIMEOUT_MS, CONTRAST, FIXTURE, FORBIDDEN_HOSTS, LIMIT_MS, LIMIT_S, ROOT,   # noqa: E402
+                TEST_CHANNEL, WCAG_AA, App)
 
 DEMO = os.path.join(ROOT, "readerwrangler-demo-library.json")      # the published Demo Library ("demo": true)
 DEMO_ASIN = "0060783354"                                             # a book only the demo has
@@ -116,6 +116,23 @@ with App(relay=True) as app:
         strip.wait_for(timeout=LIMIT_MS)
         check(STRIP_WORDS in strip.inner_text(), "after a reload, the strip is gone")
     test("DMARK-002", "the strip stays across reloads while the demo is loaded", remembered_across_reloads)
+
+    # (the waiting-books strip's words were invisible in the dark theme for months — 7.34.0; this one is measured)
+    def readable_in_every_theme():
+        bad = []
+        for theme in ("light", "dark", "hc-light", "hc-dark"):
+            page.evaluate(f"() => localStorage.setItem('readerwrangler-theme', '{theme}')")
+            app.reload()
+            strip.wait_for(timeout=LIMIT_MS)
+            for what, loc in (("its words", strip.locator("span")), ("its button", strip.get_by_role("button"))):
+                ratio = loc.evaluate(CONTRAST)
+                if ratio < WCAG_AA:
+                    bad.append(f"{theme}: {what} {ratio:.2f} to 1")
+        page.evaluate("() => localStorage.setItem('readerwrangler-theme', 'light')")
+        app.reload()
+        strip.wait_for(timeout=LIMIT_MS)
+        check(not bad, f"the strip below {WCAG_AA} to 1: {bad}")
+    test("DMARK-014", "the strip's words and its button are readable in every theme", readable_in_every_theme)
 
     def safety_net():
         app.expect("SYNC-17")
