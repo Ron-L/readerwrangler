@@ -36,7 +36,7 @@
             }
         })();
     </script>
-    <link rel="stylesheet" href="readerwrangler.css?v=7.36.0-alpha.3">
+    <link rel="stylesheet" href="readerwrangler.css?v=7.36.0">
     <!-- v5.5.11 - Splash screen styles (no Tailwind dependency) -->
     <style>
         @keyframes splash-spin {
@@ -148,8 +148,8 @@
     <!-- 7.28.0 - the logging kit's Diagnostics window (JSX, built ahead of time like the app: tools/build.py) — before
          the app, which shows it -->
     <script src="dist/logkit/diagnostics-window.js?v=7.29.1"></script>
-    <script src="uiHelpers.js?v=7.36.0-alpha.3"></script>
-    <script src="sendToComputer.js?v=7.36.0-alpha.5"></script> <!-- 7.32.0 - "Send this link to my computer" on the phone's first screen (one implementation with the landing page); 7.36.0 - the words too (SEND_TO_COMPUTER_WORDS, every send button — Q-063) -->
+    <script src="uiHelpers.js?v=7.36.0"></script>
+    <script src="sendToComputer.js?v=7.36.0"></script> <!-- 7.32.0 - "Send this link to my computer" on the phone's first screen (one implementation with the landing page); 7.36.0 - the words too (SEND_TO_COMPUTER_WORDS, every send button — Q-063) -->
     <!-- v7.17.0 - The ONE book-field table (merge classes + wire mapping) + serialize/deserialize; node-unit-tested; loads before bookMerge/storage -->
     <script src="bookFields.js?v=7.19.0"></script>
     <!-- v7.17.0 - Book-merge implementation (reads the table above); node-unit-tested; loads before storage.js -->
@@ -160,7 +160,7 @@
     <!-- v6.3.0 - Data integrity checks -->
     <script src="integrity.js?v=7.31.0"></script>
     <!-- 7.26.0 - What Restore needs from a backup file, checked all at once (pure; node-unit-tested) -->
-    <script src="backupCheck.js?v=7.36.0-alpha.5"></script>
+    <script src="backupCheck.js?v=7.36.0"></script>
     <!-- v6.13.0-alpha.1 - Pure Auto-Organize engine (shared by the wizard + the right-click; node-unit-tested) -->
     <script src="organizeEngine.js?v=7.30.0"></script>
     <!-- 7.28.1 - The one table: what each gesture does in each place — its first rows, the Delete key (pure; node-unit-tested;
@@ -169,7 +169,7 @@
     <!-- v6.0.0 - Relay modules (encrypt, compress, client) -->
     <script src="relay-crypto.js?v=7.0.0"></script>
     <script src="relay-compress.js?v=7.0.0"></script>
-    <script src="relay-client.js?v=7.36.0-alpha.3"></script>
+    <script src="relay-client.js?v=7.36.0"></script>
     <!-- v7.4.0 - Capture the first load error so the emergency screen can SHOW it on localhost
          (a dev's 'Something went wrong' is usually a syntax error, not corrupted data) -->
     <script>
@@ -189,7 +189,7 @@
     <script>
         // APP_VERSION - Single source of truth for cache busting
         // Update this on each release to force browsers to fetch new code
-        const APP_VERSION = "7.35.0";
+        const APP_VERSION = "7.36.0";
 
         // v7.21.2 - Every year the code actually changed, listed — About shows "Copyright © ‹this›". A list, not a range:
         // a year with no changes is skipped (a range like 2025–2030 would claim the gap years too), and nothing is

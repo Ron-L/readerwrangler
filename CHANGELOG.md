@@ -5,6 +5,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [7.36.0] - 2026-12-20
+
+### Fixed
+- **An Import no longer removes books your cloud library doesn't have.** Until now, an Import removed every book in
+  this browser that your cloud library lacked — with its notes, ratings, tags and places in folders — and said "No new
+  books found". That could happen after a new key, a first fetch cut short, or an older backup restored on another
+  computer. Now those books stay, and the Import says how many, once: "Kept 3 books that aren't in your cloud library."
+  A book is removed only when it was emptied from the Trash on another computer — and then it leaves its folders and
+  Book Lists too. "N new" now counts the books the Import actually added.
+
+### Added
+- **The Demo Library knows it's the demo.** Before, once restored, it looked like any library — and an Import could
+  mix your own books in with it. Now, while you look around in it, a strip says so, with **Start with my own books**:
+  it clears the demo and opens the setup. Nothing from the demo ever goes to your cloud library or mixes into your own
+  books — making a key or importing with the demo loaded asks you first. A backup made from the demo stays the demo.
+  On a phone, the demo shows with **Send this link to my computer**, and the ⋮ menu can clear it.
+
+### Changed
+- **Reset App also clears Undo and Redo,** so a step from before the reset can't replay into a fresh library.
+- **"Send this link to my computer"** is now the one wording on every send button (it was also "Send this to…" and
+  "Send this page to…").
+
 ## [7.35.0] - 2026-12-10
 
 ### Fixed
