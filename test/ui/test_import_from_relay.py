@@ -1,6 +1,6 @@
 # Screen test: File → Import from Relay brings a fetch's new books in — filed in the Inbox, with no false "repair".
 # tags: import, sync, relay, integrity, tier 2
-# covers: readerwrangler.js, relay-client.js, integrity.js, relay/relay-worker.js
+# covers: readerwrangler.js, relay-client.js, integrity.js, relay/relay-worker.js, storage.js
 # Run: py tools/run_tests.py --tier 2     (or directly with the venv's Python). Starts its own LOCAL relay
 # (App(relay=True) — tools/local_relay.py) with a throwaway test channel — never the dev or production relay.
 #
@@ -8,6 +8,7 @@
 # Import's library load runs the integrity check while the new books are in no folder yet, so it "repairs" them into the
 # Inbox and logs a repair on every normal Import. Written to fail before the fix (Ron's rule: a bug fix starts with a
 # failing test). IMPORT-006 runs first, while the channel is still empty; IMPORT-007 is the task's part 2.
+import json
 import os
 import re
 import sys
@@ -226,5 +227,151 @@ with App(relay=True) as app:
         check(len([u for u in counts if u.endswith("first-import")]) == 1, f"the first import should be counted once: {counts}")
     test("IMPORT-012", "a newcomer's road is counted once per browser: the Welcome screen seen by a person (not before "
          "they move), then the first import", newcomer_counts)
+
+# 7.35.0 (TODO #017 "Import from Relay keeps the books the cloud doesn't have — it never removes an owned book silently"):
+# an Import kept only the books your cloud library holds (plus wishlist books it lacked) — every OWNED book it lacked was
+# removed from this browser, with its own fields and its places in folders, under "No new books found". Decided (Ron +
+# Claude, 2026-11-22): keep them, remove a book only when a deletion names it (a permanent delete on another computer),
+# and say how many were kept. Written to fail before the fix (a bug fix starts with a failing test).
+# The way in used here: another computer restores an older backup that lacks three books — its Restore replaces what your
+# cloud library holds (readerwrangler.js sendRestoreToRelay: a "reset" batch, written here exactly as it writes it).
+KEPT = {"TST0000019": "A Book With a Note",     # a note, a tag, a rating; in Old Favorites
+        "TST0000005": "Good Omens",              # in two folders: Fantasy and Science Fiction
+        "TST0000020": "Deep in the Folders"}     # a tag; in Old Favorites and in the Read Next Book List
+OWN_FIELDS = ("title", "ownershipType", "tags", "userNote", "myRating", "isHidden", "priceTrigger", "isDeleted")
+STORE_JS = """() => new Promise((resolve, reject) => {
+    const r = indexedDB.open('ReaderWranglerDB');
+    r.onerror = () => reject(r.error);
+    r.onsuccess = () => { const q = r.result.transaction(['books']).objectStore('books').getAll();
+        q.onsuccess = () => { r.result.close(); resolve(q.result); }; q.onerror = () => reject(q.error); };
+})"""
+ORG_JS = """() => { const o = (JSON.parse(localStorage.getItem('readerwrangler-state') || '{}').organization) || {};
+    return { folders: Object.fromEntries((window.folders || []).map(f => [f.id, f.bookIds || []])),
+             lists: Object.fromEntries((o.bookLists || []).map(l => [l.name, l.bookIds || []])) }; }"""
+
+
+def fixture_without(asins):
+    """The fixture's books and collections less `asins` — an older backup, as another computer's Restore sends it."""
+    d = json.load(open(FIXTURE, encoding="utf-8"))
+    items = [b for b in d["books"]["items"] if b["asin"] not in asins]
+    return {"schemaVersion": d["schemaVersion"], "source": "app-restore",
+            "books": dict(d["books"], items=items, totalBooks=len(items)),
+            "collections": dict(d["collections"], items=[c for c in d["collections"]["items"] if c["asin"] not in asins])}
+
+
+with App(relay=True) as app:
+    app.page.evaluate("() => window.rwLog.setSwitch('logDetail', true)")
+    n0 = len(app.console)
+    check("23 books restored" in app.restore(FIXTURE), "the fixture didn't restore")
+    check("Restore pushed to relay" in app.wait_console(r"Restore pushed to relay|relay push failed", LIMIT_S, since=n0),
+          "the Restore didn't reach the relay")
+    app.wait_console(AFTER_CHECK, LIMIT_S, since=n0)
+    by_asin = lambda: {b["asin"]: b for b in app.page.evaluate(STORE_JS)}   # noqa: E731
+    stored_before = by_asin()
+    org_before = app.settled(ORG_JS)
+    all_before = app.left_count("All Books")
+    kept_run = {}
+
+    def import_keeps_owned_books():
+        # the setup is there: the three books are here, owned, with their fields and their places
+        check(all(a in stored_before and stored_before[a]["ownershipType"] == "purchased" for a in KEPT),
+              "the fixture's three owned books aren't in the book store before the Import")
+        check(stored_before["TST0000019"].get("userNote") and stored_before["TST0000019"].get("myRating") == 3,
+              "the book with a note has no note or rating before the Import — the test would prove nothing")
+        check("TST0000019" in org_before["folders"].get("f-old", []), "the book with a note isn't in Old Favorites to begin with")
+        app.page.evaluate("async (p) => { await window.RWRelay.writeRun(JSON.stringify(p), 'reset', () => {}); }",
+                          fixture_without(set(KEPT)))
+        kept_run["n0"] = len(app.console)
+        kept_run["text"] = app.import_from_relay()
+        app.wait_console(AFTER_CHECK, LIMIT_S, since=kept_run["n0"])
+        after = by_asin()
+        missing = [t for a, t in KEPT.items() if a not in after]
+        check(not missing, f"the Import removed owned books your cloud library didn't have: {missing}")
+        for a in KEPT:
+            changed = {f: (stored_before[a].get(f), after[a].get(f)) for f in OWN_FIELDS
+                       if stored_before[a].get(f) != after[a].get(f)}
+            check(not changed, f"{KEPT[a]}: its own fields changed (before, after): {changed}")
+        check(app.left_count("All Books") == all_before, f"All Books went from {all_before} to {app.left_count('All Books')}")
+    test("IMPORT-020", "an Import whose cloud library lacks three owned books keeps them, with their own fields (note, "
+         "tags, rating)", import_keeps_owned_books)
+
+    def kept_books_keep_their_places():
+        org = app.settled(ORG_JS)
+        for fid, ids in org_before["folders"].items():
+            lost = [KEPT[a] for a in KEPT if a in ids and a not in org["folders"].get(fid, [])]
+            check(not lost, f"folder {fid} lost {lost}")
+        for name, ids in org_before["lists"].items():
+            lost = [KEPT[a] for a in KEPT if a in ids and a not in org["lists"].get(name, [])]
+            check(not lost, f"Book List {name!r} lost {lost}")
+        check("TST0000005" in org["folders"]["f-fantasy"] and "TST0000005" in org["folders"]["f-scifi"],
+              "Good Omens should still be in both Fantasy and Science Fiction")
+        check("TST0000020" in org["lists"].get("Read Next", []), "Deep in the Folders should still be in Read Next")
+        check(not app.console_matching(REPAIR, since=kept_run.get("n0", 0)),
+              "a repair was reported: " + str(app.console_matching(REPAIR, since=kept_run.get("n0", 0))))
+    test("IMPORT-021", "…and their places: in their folders (one in two) and in a Book List", kept_books_keep_their_places)
+
+    test("IMPORT-022", "the Import's message says how many books it kept that your cloud library doesn't have",
+         lambda: check("Kept 3 books that aren't in your cloud library." in kept_run.get("text", ""),
+                       "the Import's report: " + kept_run.get("text", "")))
+
+    def deletion_removes_book():
+        # another computer permanently deletes (empties the Trash of) an owned book and the wishlist book — the deletion
+        # it sends to the cloud library, exactly as readerwrangler.js's permanent delete writes it
+        gone = {"TST0000019": "A Book With a Note", "TST0000016": "Owned as wishlist"}
+        check(all(a in by_asin() for a in gone), "the books to delete aren't here before the Import")
+        app.page.evaluate("""async (asins) => { const deletedAt = new Date().toISOString();
+            await window.RWRelay.writeRun(JSON.stringify({ schemaVersion: '2.3', source: 'app-permanent-delete',
+                tombstones: { items: asins.map(asin => ({ asin, deletedAt })) } }), 'tombstone', () => {}); }""", list(gone))
+        # …and a fetch brings one new book in the same Import: "1 new" counts it (the total went DOWN by one — the count
+        # was the change in the total until 7.35.0, so it said nothing new)
+        app.upload_fetch([dict(NEW_BOOKS[0], asin="TST0000060", title="Arrived With a Deletion")])
+        n1 = len(app.console)
+        text = app.import_from_relay()
+        app.wait_console(AFTER_CHECK, LIMIT_S, since=n1)
+        after = by_asin()
+        still = [t for a, t in gone.items() if a in after]
+        check(not still, f"a deleted book is still here: {still}")
+        check("TST0000005" in after and "TST0000020" in after, "the two kept books the deletion didn't name were removed")
+        org = app.settled(ORG_JS)
+        check(not any(a in ids for ids in org["folders"].values() for a in gone), "a deleted book is still in a folder")
+        check("TST0000016" in org_before["lists"].get("Read Next", []), "the wishlist book wasn't in Read Next to begin with")
+        check(not any(a in ids for ids in org["lists"].values() for a in gone), "a deleted book is still in a Book List")
+        # taken out of its folders by the Import itself, as Empty Trash does — not found there afterwards and "repaired"
+        check(not app.console_matching(REPAIR, since=n1), "a repair was reported: " + str(app.console_matching(REPAIR, since=n1)))
+        check("Kept 2 books that aren't in your cloud library." in text and "(1 new)" in text, "the Import's report: " + text)
+    test("IMPORT-023", "a deletion from another computer removes the book here (an owned one and a wishlist one), from its "
+         "folders and Book Lists with no repair reported; the books it doesn't name are still kept; a book arriving in "
+         "the same Import counts as \"1 new\"", deletion_removes_book)
+
+    # 7.35.0 (review queue Q-055, Ron 2026-12-09: "Agreed. Say it once.") - wishlist books and books no longer at Amazon
+    # never come back to the cloud library, so the "Kept N…" line would repeat on every Import. It is said only when the
+    # count differs from the one last said in this browser; back at 0 it says nothing. The log records it every time.
+    def kept_line_said_once():
+        fixture_book = {b["asin"]: b for b in json.load(open(FIXTURE, encoding="utf-8"))["books"]["items"]}
+
+        def import_once(send=()):
+            if send:
+                app.upload_fetch([fixture_book[a] for a in send])
+            n = len(app.console)
+            text = app.import_from_relay()
+            app.wait_console(AFTER_CHECK, LIMIT_S, since=n)
+            return text, n
+        # IMPORT-023 just said "Kept 2…": the same two, unchanged — not said again, but the log still has the count
+        text, n = import_once()
+        check("Kept" not in text, "the same kept count was said again: " + text)
+        check(app.console_matching(r"Kept 2 books the incoming copy doesn't have", since=n),
+              "the log didn't record the kept count on the Import that didn't say it")
+        # a fetch brings Good Omens into the cloud library: one kept now — a different count, said again
+        text, _ = import_once(send=["TST0000005"])
+        check("Kept 1 book that isn't in your cloud library." in text, "a changed kept count wasn't said: " + text)
+        # …and the last one: none kept — nothing to say
+        text, _ = import_once(send=["TST0000020"])
+        check("Kept" not in text, "a kept line at 0: " + text)
+    test("IMPORT-025", "the kept line is said once: not repeated when the count is unchanged, said again when it changes, "
+         "silent at 0", kept_line_said_once)
+
+    test("IMPORT-024", "no unexpected console messages, and no requests to a real relay or Amazon",
+         lambda: (check(not app.unexpected_console(), app.unexpected_console()),
+                  check(not app.violations, app.violations)))
 
 done()
