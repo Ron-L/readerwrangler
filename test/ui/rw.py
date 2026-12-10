@@ -128,6 +128,18 @@ BROWSER = os.environ.get("RW_BROWSER", "chrome")
 TEST_CHANNEL = "44444444-5555-4666-8777-888888888888"
 TEST_PASSPHRASE = "screen-test-passphrase"
 
+# The contrast of an element's words against the first background behind them (WCAG's formula) — locator.evaluate(CONTRAST).
+# WCAG AA asks 4.5 to 1 for ordinary text. (2026-12-09: one copy here, for test_newcomer_breakages.py and test_demo_marker.py.)
+CONTRAST = """(el) => {
+    const lum = (c) => { const [r, g, b] = c.match(/[\\d.]+/g).slice(0, 3).map(Number).map(v => { v /= 255;
+        return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    let bgEl = el, bg = getComputedStyle(el).backgroundColor;
+    while (/rgba\\(0, 0, 0, 0\\)|transparent/.test(bg) && bgEl.parentElement) { bgEl = bgEl.parentElement; bg = getComputedStyle(bgEl).backgroundColor; }
+    const a = lum(getComputedStyle(el).color), b = lum(bg);
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}"""
+WCAG_AA = 4.5
+
 
 class App:
     def __init__(self, headed=None, relay=False, zoom=1.0, size=(1400, 900), log=True, before_load=None, touch=False):

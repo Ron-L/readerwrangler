@@ -15,22 +15,13 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from harness import check, done, test   # noqa: E402
-from rw import FORBIDDEN_HOSTS, LIMIT_MS, App   # noqa: E402
+from rw import CONTRAST, FORBIDDEN_HOSTS, LIMIT_MS, WCAG_AA, App   # noqa: E402
 
 THEMES = ("light", "dark", "hc-light", "hc-dark")
-WCAG_AA = 4.5
 # the landing page's start buttons are large bold text (WCAG AA: 3 to 1 for that); the site's blue with white is 3.68
 # to 1 in the light theme — passing that bar, below 4.5 (a design question for Ron, 2026-12-02)
 LARGE_BOLD = 3.0
-# the contrast of an element's words against the first background behind them (WCAG's formula)
-CONTRAST = """(el) => {
-    const lum = (c) => { const [r, g, b] = c.match(/[\\d.]+/g).slice(0, 3).map(Number).map(v => { v /= 255;
-        return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-    let bgEl = el, bg = getComputedStyle(el).backgroundColor;
-    while (/rgba\\(0, 0, 0, 0\\)|transparent/.test(bg) && bgEl.parentElement) { bgEl = bgEl.parentElement; bg = getComputedStyle(bgEl).backgroundColor; }
-    const a = lum(getComputedStyle(el).color), b = lum(bg);
-    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-}"""
+# (CONTRAST, WCAG's formula, and WCAG_AA: rw.py — one copy since 2026-12-09)
 
 with App() as app:
     base = app.page.url.split("readerwrangler.html")[0]
