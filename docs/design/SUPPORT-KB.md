@@ -732,7 +732,7 @@ just been made never checked until it was reloaded — reload, or use File → I
 Import is taking longer than usual — it keeps going, and ReaderWrangler will tell you when it's done."** It keeps
 going, and when it ends you get the usual result. Meanwhile another Import or a Restore Backup is refused with **"An
 Import is still running — you'll see when it's done."** If it still hasn't ended after 3 minutes, it's stopped and you
-see **"Import Failed — ReaderWrangler couldn't reach your cloud library."** — check the connection and import again.
+see **"Import Failed — ReaderWrangler couldn't reach your cloud library. Check your connection and try again."**
 (Before 7.35.0 a box said "Import Failed — Import timed out after 30 seconds" while the Import went on, and a second
 Import or a Restore could start on top of it.)
 
