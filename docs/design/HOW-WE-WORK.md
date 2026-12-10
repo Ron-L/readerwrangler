@@ -18,6 +18,10 @@ in "The rules" below, and CLAUDE.md repeats them word for word for Claude._
    working alone, Claude predicts and logs it in DECISIONS.md. **A pointer keeps the grooming honest:** if the task isn't
    in the current sprint, one line in the Backlog ("Added to #043: … size M → L?") — so a task can't grow quietly; a task
    in the sprint needs none (Ron sees it at the sprint review).
+   **The shape of a task** (Ron, 2026-12-10 — "the primary line is often not written as what to do"): its title says
+   **what to do**; then **"How it works now"** (what a person sees today — the problem, made explicit, not left to "Why it
+   matters" to imply) and **"How it will work"** (what they'll see after). Every new task from 2026-12-10; the older
+   ones are rewritten as each is groomed or picked up — the "Before launch" ones in one overnight pass after Ron's trip.
 2. **Every Monday, a short grooming** — 15 to 30 minutes on the review page:
    1. place each Backlog task: its bucket, kind, group and spot in the order;
    2. **decide what NOT to do** — drop it, move it after launch, or to Someday. About 18 tasks arrive a week and about

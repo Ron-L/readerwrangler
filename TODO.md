@@ -204,6 +204,10 @@
     - [The pre-build gate didn't stop an agent's first app edits in its working copy](#the-pre-build-gate-didnt-stop-an-agents-first-app-edits-in-its-working-copy)
     - [Sprint 13's small findings around Import and Restore (each found by an agent, not yet decided)](#sprint-13s-small-findings-around-import-and-restore-each-found-by-an-agent-not-yet-decided)
     - [When the app can't start: what the #018 build found (2026-12-08)](#when-the-app-cant-start-what-the-018-build-found-2026-12-08)
+    - [A support file for us: everything this browser holds, the Cloud Sync Key searched out, private details hidden](#a-support-file-for-us-everything-this-browser-holds-the-cloud-sync-key-searched-out-private-details-hidden)
+    - [A shareable copy of any backup file — without loading it](#a-shareable-copy-of-any-backup-file--without-loading-it)
+    - [Restore folders before the books: the library check keeps entries for books not here yet](#restore-folders-before-the-books-the-library-check-keeps-entries-for-books-not-here-yet)
+    - [Say "beta" on the landing page until launch](#say-beta-on-the-landing-page-until-launch)
     - [What the #140 build found (2026-12-09)](#what-the-140-build-found-2026-12-09)
     - [Saving and resetting: what the #019 build found (2026-12-08)](#saving-and-resetting-what-the-019-build-found-2026-12-08)
     - [A backup browser: your backups folder as a table — complete or partial, shareable, the demo](#a-backup-browser-your-backups-folder-as-a-table--complete-or-partial-shareable-the-demo)
@@ -5618,6 +5622,11 @@ different" — the only real difference is room on the screen.
    that edits is "a writer under the same rule" ("Phone: change Book Lists and tags", above).
 4. **Bookmarklets on a phone:** no browser lets a page detect them; the setup stays computer-shaped — a phone that can
    run one (desktop mode?) is simply allowed to try (the v7 switch makes that testable).
+5. **The Demo Library through the cloud** (Ron, 2026-12-10, Q-063): once the phone can organize or edit, someone trying
+   the demo should see changes travel between computer and phone — so the demo would go to a cloud library. Today's
+   rule is the opposite ("The demo knows it's the demo": nothing of the demo reaches the cloud; the phone shows the same
+   demo file on its own). Claude's caution: a demo in the cloud needs a key just to look around, and "Start with my own
+   books" must then clear the cloud library too — more ways to mix demo and real books. Decide here, with the redesign.
 
 **Placement:** after launch, after the big component is split along its seams (commit a03450e's map) — to be confirmed
 at "Re-review the TODO's order after the outside reviews". **v7's answer** shipped in 7.33.0 (2026-12-02): one function
@@ -6498,6 +6507,50 @@ _Why it matters:_ Found building the "Something went wrong" screen (sprint 13); 
    preferences, the theme and the view choice) — with the four differing reset lists in "Saving and resetting…" below.
 5. **The phone's own 45-second screen has no screen test.**
 6. SUPPORT-KB (~994) describes the old screen — for the release sweep.
+
+### A support file for us: everything this browser holds, the Cloud Sync Key searched out, private details hidden
+<!-- id 20261210-1415 -->
+
+_Why it matters:_ When something goes wrong, we need to see what this browser really holds — even what doesn't fit our
+format (a damaged or foreign section). Today the advice varies by message and a backup file carries the Cloud Sync Key.
+Ron, 2026-12-10: one dump of everything, from Help and from every message that asks for data.
+
+**Decided** (Ron + Claude, 2026-12-10 — design: docs/design/BACKUP-MARKERS.md, branch `design/backup-markers`)
+1. **One function saves everything raw** — every settings item and every record in every part of ReaderWrangler's
+   database, whether or not it fits our format — offered from Help and as a button in every message that asks for data;
+   the standard advice everywhere becomes this.
+2. **The key can't slip out:** the key's own item is left out AND everything written is searched for the key's actual
+   values (channel ID, passphrase), replacing any match (Ron proposed a separate store for the key; the search gives the
+   same guarantee without moving it).
+3. **Privacy:** a "Hide titles, authors and notes" box, ON by default — stand-ins keep counts and structure (ASINs
+   replaced consistently); stripping notes leaves a marker and a character count.
+4. Backups are for restoring; this file is for support. Its name and button words are open (design §9: "dump" is a
+   builder's word — "Save a support file for us"?).
+
+### A shareable copy of any backup file — without loading it
+<!-- id 20261210-1416 -->
+
+_Why it matters:_ A backup that won't restore can't be loaded to save a shareable copy, and every backup carries the
+Cloud Sync Key. Ron, 2026-12-10: low priority (the User Guide's FAQ explains removing it by hand meanwhile).
+
+**Decided:** Help → "Make a shareable copy of a backup file" reads a file, removes its key (the `relay` section), saves
+"…(shareable).json"; also a button on Restore's refusal and in the "send us your backup" instructions.
+
+### Restore folders before the books: the library check keeps entries for books not here yet
+<!-- id 20261210-1417 -->
+
+_Why it matters:_ Someone whose books are gone but whose organization survived could restore the folders first and get
+every book back in place as the books are imported. Today the library check (integrity.js ~26-43) drops folder entries
+for books that aren't present, so only "import the books first, then restore" works (Ron, 2026-12-10: "that is
+worthwhile").
+
+**To decide first:** how long an entry for a missing book is kept, and how the person sees which folders wait for books.
+
+### Say "beta" on the landing page until launch
+<!-- id 20261210-1418 -->
+
+_Why it matters:_ Ron, 2026-12-10: "we have not announced a launch, so trying it now is considered beta level (maybe we
+should put that on the landing page)". New words people see — Ron's to decide (GLOSSARY first).
 
 ### What the #140 build found (2026-12-09)
 <!-- id 20261209-1910 -->
