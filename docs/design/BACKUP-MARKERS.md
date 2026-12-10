@@ -588,5 +588,38 @@ dump add to it).
     missing restores as EMPTY, never as keep what's here" (`backupCheck.js:3-5`, 55-61) for the organization's
     sections. _Recommend: confirm_ — one rule for absent, marked and wrong (kept), which on an empty app gives exactly
     "books to the Inbox". `collections` keeps today's meaning for absent (none fetched).
-14. **To file** (Rule 1, Backlog), not to decide: the library check keeps folder entries for books not here yet (B.5);
-    the shareable copy of a backup file (F).
+_(Not a question — done: the two Backlog tasks below were filed 2026-12-10. Ron: a list of questions should hold only
+questions; say "this is not a question" or keep such items apart.)_
+14. **Filed** (Rule 1, Backlog): the library check keeps folder entries for books not here yet (B.5) — "Restore folders
+    before the books"; the shareable copy of a backup file (F) — "A shareable copy of any backup file".
+
+## 10. Ron's answers to §9 (2026-12-10, second round)
+
+1. **Report a problem offers the database file** (Claude's reading confirmed). Reading one: Claude reads and analyses it;
+   for Ron's own eyes some day, perhaps a fresh browser profile — speculative, not filed (Ron: "if the need arises, the
+   idea will resurface").
+2. A file with no version stamp — keep refusing. **Agreed.**
+3. The database file on the phone, from its ⋮ menu. **Agreed.**
+4. Diagnostics messages left as they are. **Agreed.**
+5. **Hide names too** — folder, Book List, Search and tag names replaced with stand-ins ("Folder 1", "Folder 2"…, or a
+   marker as for titles). A very short title surviving the cleaner is accepted (Ron: "a 3-letter title… is not really
+   information").
+6. "Reload this page to get it" (not "update"). **Agreed.**
+7. **The strip says both** what pauses and what doesn't (Ron: a person won't deduce what IS saved from what isn't):
+   _"Your saved folders couldn't be read, so changes to your folders, Book Lists and Searches aren't being saved. Changes
+   to your books — tags, notes, ratings — still are."_ (draft; the false claim is already in test_retired_claims.py).
+8. The shareable copy keeps the file's name + " (shareable)". **Agreed.**
+9. A demo backup is named "… (demo).json". **Agreed.**
+10. **Cover pictures and their addresses left out** of the database file — either one shows the title (Ron).
+11. **The name:** not "dump" (accurate but misleading without its key quality) and not "support file" (vague — hides that
+    it could hold private data). Button: **"Save your database for us (anonymized)"**; tooltip: _"Titles, authors,
+    notes, and folder, Book List, Search and tag names are replaced; your Cloud Sync Key is left out."_ File:
+    `readerwrangler-database-<date> <time> (anonymized).json` — or `(full)` when support asks for the privacy box off;
+    the words beside the box say which. "Backup" stays the word for what Restore opens. (Ron's "Your Database —
+    Anonymized", Claude's form; Ron: "Agreed".)
+12. **An empty list of books counts as "no books"** — this browser's books are kept and the organization applied; an
+    empty browser refuses with "import your books first". **Agreed.**
+13. **Absent sections are kept** (11-08's "restores as empty" reversed for best effort). **No checkboxes** (Ron chose the
+    UX recommendation over a per-section choice): Restore's question lists what's missing and what happens — _"Not in
+    this backup — kept as you have them: Folders (12), Book Lists (3)."_ Wiping stays available on purpose: Reset App, or
+    a complete backup.
