@@ -550,6 +550,8 @@ class App:
     # they lived in the files that first needed them: until / toast in test_delete_key.py and test_rename_key.py (each with
     # its own LIMIT_MS), caught_up / settled / heard / held / amber_look in test_cells.py. A wait that proves something
     # does NOT happen is the exception — a fixed window, said in its line: "# timed on purpose: …".
+    # The tool tests' wait (no browser — a lock, a held file, a git busy for a moment) is harness.wait_until, its time
+    # harness.TOOL_SETTLE_S: in harness.py, which the tool tests import without Playwright (2026-12-10).
     def wait_console(self, pattern, timeout_s=LIMIT_S, since=0):
         """Wait until a console line matching `pattern` has appeared (a condition, never a fixed sleep — §7). since: only
         lines from that many on (len(app.console) taken before the action — so an earlier line can't answer). Lines the

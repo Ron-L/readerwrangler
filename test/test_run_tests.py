@@ -30,6 +30,8 @@ atexit.register(shutil.rmtree, SELF_SLOTS, True)       # gone when this file end
 spec = importlib.util.spec_from_file_location("run_tests", os.path.join(ROOT, "tools", "run_tests.py"))
 rt = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(rt)
+sys.path.insert(0, os.path.join(ROOT, "test", "ui"))
+from harness import wait_until   # noqa: E402 — the tool tests' one wait for something busy a moment (TOOL_SETTLE_S)
 
 HARNESS = os.path.join(ROOT, "test", "harness.js").replace("\\", "/")
 results = []
@@ -781,7 +783,9 @@ done()
     taken = sl2.try_acquire("while-held")
     holder.kill()           # the one process this test started, by its exact id (no children)
     holder.wait(10)
-    freed = sl2.try_acquire("after-crash")
+    # The venv's python.exe is a launcher: its real child — the one holding the lock — ends a moment after it (the
+    # RUN-057 lesson; under load the slot was still held at the one check, 2026-12-06). Waited for, never a moment.
+    freed = wait_until(lambda: sl2.try_acquire("after-crash"), "the dead holder's slot to free", last=True)
     row("RUN-047", "a holder that dies frees its slot by itself — nothing stale to clean up",
         held and taken is None and freed is not None, f"held {held}, taken while held {taken}, after {freed}")
     for s in (freed,):
