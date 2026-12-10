@@ -2,11 +2,11 @@
 
 _Written by `py tools/message_codes.py` from every `rwLog.log(…)` call in the code (docs/design/LOGGING.md §6). The commit check refuses a commit whose copy is out of date. Support: find the code a user reports; the level says how serious it is._
 
-86 numbered codes. (164 general lines — info and debug, coded by their area alone — not listed.)
+87 numbered codes. (165 general lines — info and debug, coded by their area alone — not listed.)
 
 | Code | Level | Message | File |
 |---|---|---|---|
-| BACKUP-01 | warning | … is already running — it will finish in a moment. | readerwrangler.js |
+| BACKUP-01 | warning | … is still running — you'll see when it's done. | readerwrangler.js |
 | BACKUP-02 | warning | Refused a backup: … — nothing was changed | readerwrangler.js |
 | BACKUP-03 | warning | The restore took longer than 60 seconds to finish — asked the person to reload the page | readerwrangler.js |
 | BACKUP-04 | error | Restore failed: … | readerwrangler.js |
@@ -23,11 +23,12 @@ _Written by `py tools/message_codes.py` from every `rwLog.log(…)` call in the 
 | FIELD-02 | error | A book field doesn't survive a save and load (the round-trip self-check): … | readerwrangler.js |
 | FIELD-03 | warning | The book-field self-check couldn't run: … | readerwrangler.js |
 | FIELD-04 | error | Book field(s) nothing knows are on stored books: … — add to KNOWN_BOOK_FIELDS (bookFields.js) if legitimate, else a phantom or misnamed field leaked in | storage.js |
-| IMPORT-01 | warning | … is already running — it will finish in a moment. | readerwrangler.js |
+| IMPORT-01 | warning | … is still running — you'll see when it's done. | readerwrangler.js |
 | IMPORT-02 | warning | Import from Relay failed — the relay couldn't be reached: … | readerwrangler.js |
 | IMPORT-03 | error | Sorting the books by date added crashed: … | readerwrangler.js |
 | IMPORT-04 | error | Import from Relay failed unexpectedly: … | readerwrangler.js |
 | IMPORT-05 | error | The relay's copy failed its integrity check — the recovery steps were shown (this device's library is safe): … | readerwrangler.js |
+| IMPORT-06 | warning | The Import is taking longer than usual — it keeps going, and ReaderWrangler will tell you when it's done. | readerwrangler.js |
 | INTEG-01 | error | The integrity check itself crashed: … | readerwrangler.js |
 | INTEG-02 | error | Library repair on load: … issue… fixed — see Data Status | readerwrangler.js |
 | INTEG-03 | error | The integrity check found … problem(s) it couldn't fix (on load) | readerwrangler.js |

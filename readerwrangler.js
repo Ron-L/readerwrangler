@@ -159,7 +159,7 @@
         // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
         // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
         const POSITION_HINT = 'e.g., 3 or 2.5';
-        const ORGANIZER_VERSION = "7.35.0-alpha.6";  // Build version for this file
+        const ORGANIZER_VERSION = "7.35.0-alpha.7";  // Build version for this file
         // The build line a copy of the diagnostics carries under its first line — Diagnostics' Copy and Help → Report a
         // problem… (7.29.0: one copy, so the two can't drift)
         const DIAGNOSTICS_HEADER = [`Desktop app ${ORGANIZER_VERSION} (page ${APP_VERSION})`];
@@ -1953,6 +1953,8 @@
             // v6.3.0 - Guards against overlapping import/restore operations. 7.26.0 - holds WHICH one runs (null | 'import' |
             // 'restore', one value — Law 17), so a skipped start can say what's running (LOGGING.md F2); readers ask only "any?"
             const dataOpInProgressRef = useRef(null);
+            // 7.35.0 - what's running, for the "still running" refusals of Import (IMPORT-01) and Restore (BACKUP-01)
+            const runningOpName = () => (dataOpInProgressRef.current === 'restore' ? 'A restore' : 'An Import');
             const orgLoadedRef = useRef(false); // v7.7.0-alpha.1 (F1) - Gate for ALL organization persistence: opens only when the load path completed
             const deviceStateBootBaselineRef = useRef(false); // v7.7.0-alpha.3 - Set at load end, consumed by the device-state effect's first unguarded run: the boot render is a baseline, not a change (each boot was pushing a full identical gen on first blur)
             const blobSaveFailWarnedRef = useRef(false); // v7.7.0-alpha.1 - One loud toast per session on organization save failure
@@ -6057,13 +6059,21 @@
 
             // v6.0.0 - Import library data from Cloudflare relay
             // v6.0.0-alpha.45 - Progress dialog with delta count and 30s timeout
-            const RELAY_IMPORT_TIMEOUT = 30000; // 30 seconds
+            const RELAY_IMPORT_TIMEOUT = 30000; // 30 seconds — then a note says it's taking longer (the Import goes on)
+            // 7.35.0 (TODO #128, Ron 2026-12-09) - the hard stop: an Import still running 3 minutes after it began has its
+            // requests to the cloud library cancelled and ends as a failure, saying why. (Its requests had no limit: one
+            // that stalled kept the Import — and its running mark — forever, refusing every later Import or Restore until a
+            // reload.) A test may shorten it: window._rwImportStopMs, read as each Import starts (test_import_time_limit.py;
+            // the phone's cloud wait is shortened the same way, window._rwCloudLimitMs).
+            const RELAY_IMPORT_STOP = 180000; // 3 minutes
+            const IMPORT_STOPPED_WORDS = "ReaderWrangler couldn't reach your cloud library.";
             const importFromRelay = async () => {
                 if (!window.RWRelay || !window.RWRelay.isConfigured()) return;
                 if (dataOpInProgressRef.current) {
-                    // F2 (Ron + Claude, 2026-11-07): no person can reach this today — it guards a double start — so if it's
-                    // ever reached, say what's running instead of doing nothing, and log it so we learn where from
-                    rwLog.log('warning', 'IMPORT-01', `${dataOpInProgressRef.current === 'restore' ? 'A restore' : 'An Import'} is already running — it will finish in a moment.`,
+                    // F2 (Ron + Claude, 2026-11-07): a guard against a double start — reachable since 7.35.0: past its 30
+                    // seconds an Import's window closes and it goes on (the menu item works again) — so say what's running
+                    // and log it. The words are Restore's too (BACKUP-01; Ron, 2026-12-09).
+                    rwLog.log('warning', 'IMPORT-01', `${runningOpName()} is still running — you'll see when it's done.`,
                         null, { toast: true });
                     return;
                 }
@@ -6071,17 +6081,56 @@
                 const booksBefore = books.length;
                 setRelayImporting(true);
                 const progress = showProgressDialog('IMPORT', 'Relay Import', 'Importing from relay…');
+                // 7.35.0 (TODO #128, Ron 2026-11-22) - The 30-second limit only changes what the person is told: the work
+                // goes on, and the running mark (dataOpInProgressRef) stays until it has really ended — finished or failed —
+                // so a second Import or a Restore can't start on top of it (it used to be cleared at the limit). The work's
+                // own states: 'running' → 'ended', or 'running' → 'past-limit' → 'ended'.
+                // alpha.3 (review queue Q-053, Ron 2026-12-09: "Agreed") - at the limit no "Import Failed": the window closes
+                // and a note says it's taking longer and goes on — a note, not a window: the work needs nothing from the
+                // person, so nothing should wait for a click while it runs (Law 18); a warning, so it's amber and holds
+                // long enough to read. Its end — in time or late — is ONE path, the code below the await: the usual result
+                // (or failure box / recovery window) and the usual after-Import steps (Law 22). A late end opens a new
+                // window to tell it in (`told`), since the first one closed at the limit.
+                // alpha.4 (Ron, 2026-12-09) - the hard stop (RELAY_IMPORT_STOP) is one more way to 'ended': it cancels the
+                // Import's requests to the cloud library (relay-client's reads put the signal on every request and end at
+                // once when it fires), so the work fails and ends through that same path — the usual "Import Failed" box,
+                // saying it couldn't reach the cloud library — and the mark clears. It guards only the cloud part: once
+                // every answer is in, its timer is cleared (the local load isn't cut off halfway).
+                let phase = 'running';
+                let told = progress;   // the window the end is told in; null once closed at the limit
+                const tellEnd = () => told || (told = showProgressDialog('IMPORT', 'Relay Import', 'The Import has ended.'));
+                const limitTimer = setTimeout(() => {
+                    phase = 'past-limit';
+                    progress.close();
+                    told = null;
+                    setRelayImporting(false);   // its window is gone: the menu item works again, and says what's running
+                    rwLog.log('warning', 'IMPORT-06', "The Import is taking longer than usual — it keeps going, and ReaderWrangler will tell you when it's done.",
+                        null, { toast: true });
+                }, RELAY_IMPORT_TIMEOUT);
+                const stop = new AbortController();   // the hard stop's cancel: the signal goes with every cloud request
+                const stopReason = new Error(IMPORT_STOPPED_WORDS);   // what a stopped Import fails with (its box's words)
+                const stopTimer = setTimeout(() => stop.abort(stopReason), window._rwImportStopMs || RELAY_IMPORT_STOP);
+                const workEnded = (outcome) => {   // the work has ended (finished or failed) — before anything is said of it
+                    clearTimeout(limitTimer);
+                    clearTimeout(stopTimer);
+                    if (phase === 'past-limit') rwLog.log('info', 'IMPORT', `The Import that went past its time limit has ended (${outcome})`);
+                    phase = 'ended';
+                };
                 try {
                     // v6.19.0 - Relay write redesign Phase 1 (docs/design/RELAY-WRITE-REDESIGN.md):
                     // import = canonical (pointer → fallback → legacy) + pending mailbox letters,
                     // composed by the shared deterministic merge, then loaded locally as one payload
                     // (so orphan-preservation, upgrade counting and Inbox placement work unchanged).
                     const importWork = async () => {
-                        const canonical = await window.RWRelay.readCanonical();
+                        const canonical = await window.RWRelay.readCanonical(null, { signal: stop.signal });
                         // 7.0.1 - Skip absorbed runs BEFORE downloading (their ids are visible in the
                         // listing; the ledger already retired them — no need to fetch/decrypt)
                         const absorbed = (canonical && canonical.manifest && canonical.manifest.absorbedRuns) || [];
-                        const mailbox = await window.RWRelay.readMailbox(null, { skipRunIds: new Set(absorbed) });
+                        const mailbox = await window.RWRelay.readMailbox(null, { skipRunIds: new Set(absorbed), signal: stop.signal });
+                        // every answer from the cloud library is in: nothing left for the hard stop to cancel — unless it
+                        // fired as they came back (then what came back is incomplete: never loaded)
+                        clearTimeout(stopTimer);
+                        if (stop.signal.aborted) throw stopReason;
                         const pending = (canonical && canonical.manifest)
                             ? window.RWRelay.unabsorbedRuns(mailbox.runs, canonical.manifest)
                             : mailbox.runs;
@@ -6113,16 +6162,18 @@
                         return result; // { totalBooks, newBookIds, upgradedCount, __consolidate?, __reclaimAbsorbed }
                     };
 
-                    const timeout = new Promise((_, reject) =>
-                        setTimeout(() => reject(new Error('Import timed out after 30 seconds. Check your internet connection and try again.')), RELAY_IMPORT_TIMEOUT)
-                    );
-
-                    const result = await Promise.race([importWork(), timeout]);
+                    const result = await importWork().then(
+                        (r) => { workEnded('it finished'); return r; },
+                        (err) => {
+                            // stopped: whatever a cancelled request threw, the Import's failure is the stop's
+                            if (stop.signal.aborted) { workEnded('it was stopped at its time limit — its requests to the cloud library were cancelled'); throw stopReason; }
+                            workEnded(`it failed: ${(err && err.message) || err}`); throw err;
+                        });
 
                     if (result.empty) {
                         // 7.26.0-alpha.2 (Ron) - The relay can't tell "nothing sent yet" from "credentials that don't match the
                         // bookmarklet's" (a mistyped Channel ID is just an empty channel), so name both. Test: IMPORT-006.
-                        await progress.finish('Relay Import', 'Nothing is on the relay for these credentials yet.\n\n• New here? On your Amazon library page, click the ReaderWrangler bookmarklet and choose Download Library (then Download Collections). Then come back and Import from Relay.\n\n• Already did that? Then this app and your bookmarklet are using different credentials. Open File → Relay Setup, check them, and update your bookmarklet.');
+                        await tellEnd().finish('Relay Import', 'Nothing is on the relay for these credentials yet.\n\n• New here? On your Amazon library page, click the ReaderWrangler bookmarklet and choose Download Library (then Download Collections). Then come back and Import from Relay.\n\n• Already did that? Then this app and your bookmarklet are using different credentials. Open File → Relay Setup, check them, and update your bookmarklet.');
                         return;
                     }
                     setIntegrityCheckPending(true); // 7.26.0-alpha.10 - a library loaded: arm the after-check (not on "nothing found" / failure)
@@ -6196,7 +6247,7 @@
                     if (removedN > 0) extras.push({ key: 'review', label: 'Review…' });
                     if (firstImport) extras.push({ key: 'auto-organize', label: 'Auto-Organize by author and series…', primary: true });
                     if (firstImport) trackOnce('first-import');   // 7.33.3 - the last step of a newcomer's road, once per browser
-                    const choice = await progress.finish('Relay Import', message + removedLine, extras, firstImport ? 'Look around first' : 'OK');
+                    const choice = await tellEnd().finish('Relay Import', message + removedLine, extras, firstImport ? 'Look around first' : 'OK');
                     if (choice === 'auto-organize') setWizardModalOpen(true);   // the same window as Tools → Auto-Organize…
                     if (choice === 'review') openRemovedBooks();
                     if (choice === 'clear-goals') { applyPriceGoal(goalIds, null); rwLog.log('info', 'IMPORT', `Cleared ${goalIds.length === 1 ? 'the price goal' : `${goalIds.length} price goals`} on books you now own`, null, { toast: true }); }
@@ -6206,7 +6257,7 @@
                     const msg = (err && err.message) || String(err);
                     if (err && err.isCorruption) {
                         rwLog.log('error', 'IMPORT-05', `The relay's copy failed its integrity check — the recovery steps were shown (this device's library is safe): ${msg}`);
-                    } else if (/timed out|failed to fetch|networkerror|load failed/i.test(msg) || (err && err.status >= 500)) {
+                    } else if (err === stopReason || /timed out|failed to fetch|networkerror|load failed/i.test(msg) || (err && err.status >= 500)) {
                         rwLog.log('warning', 'IMPORT-02', `Import from Relay failed — the relay couldn't be reached: ${msg}`, { status: err && err.status });
                     } else {
                         rwLog.log('error', 'IMPORT-04', `Import from Relay failed unexpectedly: ${msg}`, { stack: err && err.stack });
@@ -6214,12 +6265,14 @@
                     if (err && err.isCorruption) {
                         // v6.17.1 - Synced copy failed its integrity check — dismiss the progress SILENTLY and show ONE
                         // recovery dialog (no raw error, no intermediate "see the steps" modal to click through).
-                        progress.close();
+                        progress.close();   // (already closed when the end came past the limit — closing is idempotent)
                         setCorruptionRecovery(true);
                     } else {
-                        await progress.finish('Import Failed', err.message);
+                        await tellEnd().finish('Import Failed', err.message);
                     }
                 } finally {
+                    // the work has ended (the await above waits for it, in time or late) and its end has been told: the
+                    // window is done and the mark is cleared
                     setRelayImporting(false);
                     dataOpInProgressRef.current = null;
                     // (7.26.0-alpha.10 - the after-check is armed on success above, not here: an Import that found nothing or
@@ -6315,9 +6368,9 @@
             // keep/merge option was considered and rejected.
             const performRestore = async (text, parsedData, restoreOpts) => {
                 if (dataOpInProgressRef.current) {
-                    // F2 (LOGGING.md §4): no one can reach this today — a guard against a double start; if it's ever
-                    // reached, say what's running and log where from
-                    rwLog.log('warning', 'BACKUP-01', `${dataOpInProgressRef.current === 'restore' ? 'A restore' : 'An Import'} is already running — it will finish in a moment.`, null, { toast: true });
+                    // F2 (LOGGING.md §4): a guard against a double start — reachable since 7.35.0 (an Import past its 30
+                    // seconds goes on with its window closed): say what's running, in the Import refusal's words (IMPORT-01)
+                    rwLog.log('warning', 'BACKUP-01', `${runningOpName()} is still running — you'll see when it's done.`, null, { toast: true });
                     return;
                 }
                 dataOpInProgressRef.current = 'restore';
