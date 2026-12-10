@@ -344,15 +344,17 @@
    * Download library JSON from relay.
    * Downloads chunks, reassembles, decrypts, and decompresses.
    * @param {function} onProgress - Optional callback: (phase, detail) => void
+   * @param {object} opts - optional { signal } — the caller's stop (see stopIfAsked)
    * @returns {string} The library JSON string
    */
-  async function download(onProgress) {
+  async function download(onProgress, opts) {
     if (!isConfigured()) throw new Error('Relay not configured');
     const notify = onProgress || (() => {});
+    const signal = opts && opts.signal;
 
     // Step 1: Get manifest
     notify('checking', 'Checking relay...');
-    const manifestResponse = await fetch(`${workerUrl()}/status/${_channelId}`);
+    const manifestResponse = await fetch(`${workerUrl()}/status/${_channelId}`, { signal });
     if (manifestResponse.status === 404) throw new Error('No data available on relay');
     if (!manifestResponse.ok) throw new Error('Failed to get manifest');
 
@@ -363,7 +365,7 @@
     for (let i = 0; i < manifest.chunkCount; i++) {
       notify('downloading', `Downloading chunk ${i + 1} of ${manifest.chunkCount}...`);
 
-      const chunkResponse = await fetch(`${workerUrl()}/download/${_channelId}/chunk/${i}`);
+      const chunkResponse = await fetch(`${workerUrl()}/download/${_channelId}/chunk/${i}`, { signal });
       if (!chunkResponse.ok) throw new Error(`Chunk ${i} download failed`);
 
       chunks.push(await chunkResponse.arrayBuffer());
@@ -677,6 +679,15 @@
     return response;
   }
 
+  /** 7.35.0 (TODO #128, Ron 2026-12-09) - A read its caller stopped ends at once. The reads (readCanonical, readMailbox,
+   *  download) take opts.signal — an AbortSignal; the app's Import passes its 3-minute stop — and put it on EVERY request
+   *  they make, so a stalled request is cancelled. Where a read treats a failed request as "not there, look elsewhere"
+   *  (a missing generation, an unfinished batch), it asks this first: a cancelled request isn't a missing one, and must
+   *  never send the read on to the next place to look (with requests that would wait again). */
+  function stopIfAsked(signal) {
+    if (signal && signal.aborted) throw signal.reason || new Error('The read was stopped');
+  }
+
   /**
    * Write one run to the mailbox: pack the payload, split into ≤5MB letters, commit with a
    * run-manifest written LAST. Small payloads collapse to ONE self-committing inline letter.
@@ -734,9 +745,10 @@
    * Read the whole mailbox. Returns complete runs (decrypted) + ids of incomplete ones.
    * Completeness is proven by GETting every part — a run seen incomplete is "retry later",
    * NEVER "broken" (its producer may still be writing, or KV is still propagating).
-   * @param {object} opts - optional { skipRunIds: Set } — runs already absorbed by the live
+   * @param {object} opts - optional { skipRunIds: Set, signal } — runs already absorbed by the live
    *   generation are skipped BEFORE any letter download (their run ids are visible in the
-   *   listing keys; no need to fetch/decrypt letters the ledger says to ignore).
+   *   listing keys; no need to fetch/decrypt letters the ledger says to ignore); signal: the caller's stop
+   *   (stopIfAsked).
    * @returns {object} { runs: [{runId, kind, fetchDate, timestamp, parts, jsonString}], incomplete: [runId],
    *   absorbedPresent: [{runId, parts}] } — absorbedPresent lists skipped (ledger-absorbed) runs whose
    *   letters still occupy KV: reclamation candidates (v7.7.2 — reclamation used to get exactly one
@@ -747,9 +759,10 @@
     if (!isConfigured()) throw new Error('Relay not configured');
     const notify = onProgress || (() => {});
     const skip = (opts && opts.skipRunIds) || null;
+    const signal = opts && opts.signal;
 
     notify('checking', 'Checking mailbox...');
-    const listRes = await relayFetch(`/mail/${_channelId}/list`);
+    const listRes = await relayFetch(`/mail/${_channelId}/list`, { signal });
     const keys = (await listRes.json()).keys; // "{runId}:{seq}" or "{runId}:manifest"
 
     const byRun = new Map();
@@ -771,10 +784,10 @@
       try {
         if (info.hasManifest) {
           // Multi-letter run: manifest → parts → verify → unpack
-          const manifest = await (await relayFetch(`/mail/${_channelId}/${runId}/manifest`)).json();
+          const manifest = await (await relayFetch(`/mail/${_channelId}/${runId}/manifest`, { signal })).json();
           const parts = [];
           for (let i = 0; i < manifest.seqCount; i++) {
-            const r = await fetch(`${workerUrl()}/mail/${_channelId}/${runId}/letter/${i}`);
+            const r = await fetch(`${workerUrl()}/mail/${_channelId}/${runId}/letter/${i}`, { signal });
             if (!r.ok) throw new Error('part missing');
             parts.push(new Uint8Array(await r.arrayBuffer()));
           }
@@ -787,7 +800,7 @@
                       timestamp: idTimestamp(runId), jsonString: await unpack(bytes) });
         } else if (info.seqs.has(0) && info.seqs.size === 1) {
           // Possible inline single letter (self-committing; stored as JSON at seq 0)
-          const r = await fetch(`${workerUrl()}/mail/${_channelId}/${runId}/letter/0`);
+          const r = await fetch(`${workerUrl()}/mail/${_channelId}/${runId}/letter/0`, { signal });
           if (!r.ok) throw new Error('letter missing');
           const letter = JSON.parse(await r.text());
           if (!letter.inline) throw new Error('not inline'); // letters of an uncommitted multi-run
@@ -799,6 +812,7 @@
           throw new Error('no manifest'); // letters exist but run not committed
         }
       } catch {
+        stopIfAsked(signal);    // stopped: not an unfinished batch — the read ends here
         incomplete.push(runId); // retry on a later read — never mark dead
       }
     }
@@ -820,17 +834,20 @@
    * Pointer → verify → fall back to newest complete generation → fall back to legacy format.
    * @returns {object|null} { jsonString, gen, manifest, source } — source: 'pointer'|'fallback'|'legacy';
    *   null when the channel has no canonical at all (cold start).
+   * @param {object} opts - optional { signal } — the caller's stop (stopIfAsked): every request takes it, and no fallback
+   *   is tried once it has fired.
    */
-  async function readCanonical(onProgress) {
+  async function readCanonical(onProgress, opts) {
     if (!isConfigured()) throw new Error('Relay not configured');
     const notify = onProgress || (() => {});
+    const signal = opts && opts.signal;
 
     const tryGen = async (gen) => {
-      const manifest = await (await relayFetch(`/gen/${_channelId}/${gen}/manifest`)).json();
+      const manifest = await (await relayFetch(`/gen/${_channelId}/${gen}/manifest`, { signal })).json();
       const parts = [];
       for (let i = 0; i < manifest.chunkCount; i++) {
         notify('downloading', `Downloading part ${i + 1} of ${manifest.chunkCount}...`);
-        const r = await fetch(`${workerUrl()}/gen/${_channelId}/${gen}/chunk/${i}`);
+        const r = await fetch(`${workerUrl()}/gen/${_channelId}/${gen}/chunk/${i}`, { signal });
         if (!r.ok) throw new Error(`chunk ${i} missing`);
         parts.push(new Uint8Array(await r.arrayBuffer()));
       }
@@ -847,30 +864,30 @@
     notify('checking', 'Checking relay...');
     let pointedGen = null;
     try {
-      const p = await fetch(`${workerUrl()}/pointer/${_channelId}`);
+      const p = await fetch(`${workerUrl()}/pointer/${_channelId}`, { signal });
       if (p.ok) pointedGen = (await p.json()).gen;
-    } catch { /* fall through */ }
+    } catch { stopIfAsked(signal); /* fall through */ }
     if (pointedGen) {
       try { return { ...await tryGen(pointedGen), source: 'pointer' }; }
-      catch { /* corrupt/missing — self-heal via fallback */ }
+      catch { stopIfAsked(signal); /* corrupt/missing — self-heal via fallback */ }
     }
 
     // 2. Newest complete generation (list fallback)
     try {
-      const gens = (await (await relayFetch(`/gen/${_channelId}/list`)).json()).gens
+      const gens = (await (await relayFetch(`/gen/${_channelId}/list`, { signal })).json()).gens
         .sort((a, b) => idTimestamp(b) - idTimestamp(a));
       for (const gen of gens) {
         if (gen === pointedGen) continue; // already failed above
         try { return { ...await tryGen(gen), source: 'fallback' }; }
-        catch { /* try next-newest */ }
+        catch { stopIfAsked(signal); /* try next-newest */ }
       }
-    } catch { /* fall through to legacy */ }
+    } catch { stopIfAsked(signal); /* fall through to legacy */ }
 
     // 3. Legacy single-generation format (pre-redesign uploads)
     try {
-      const jsonString = await download(notify);
+      const jsonString = await download(notify, { signal });
       return { jsonString, gen: null, manifest: null, source: 'legacy' };
-    } catch { /* nothing readable */ }
+    } catch { stopIfAsked(signal); /* nothing readable */ }
 
     return null; // cold start — no canonical anywhere
   }

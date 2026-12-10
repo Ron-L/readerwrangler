@@ -13,6 +13,7 @@ test/ui/rw.py — the shared setup every screen test uses (docs/design/TESTING.m
         app.shot("name")                    # a screenshot in the artifacts folder
         app.covered_scroll_boxes()          # scroll areas something else covers (the status bar)
         app.show_boxes(locator, "name")     # outline a box and every box around it, each in its own color (Law 19)
+        app.readings(locator)               # every piece of text in it, measured against what's behind it (test_readable.py)
         app.stub_outside(page)              # window.open and the clipboard RECORDED, never a real mail program or web page
         app.open_broken_app()               # a tab whose app code is broken on purpose → the "Something went wrong" screen
 
@@ -797,6 +798,119 @@ class App:
         return page, log
 
     # --- reading the screen -------------------------------------------------------------------------------------
+    # 7.35.0 (TODO "Every window, menu and panel readable in all four themes", Ron 2026-12-07) - THE readability measure:
+    # every visible piece of text inside `root`, measured against what's really behind it — the text's own colour and
+    # each box behind it (the element, then each one around it, out to the page), with every see-through colour and every
+    # faded box (opacity) mixed in as the browser paints them. The standard (WCAG 1.4.3): 4.5:1, or 3:1 for large text
+    # (24 px, or 18.66 px bold). Each reading: {text, ratio, need, fg, bg, where, exempt, unmeasurable}.
+    #   exempt — 'disabled': a greyed-out control (disabled, or aria-disabled) — WCAG sets it no minimum; kept as a reading
+    #            so a report can still show it.
+    #   unmeasurable — a picture or a gradient shows through behind the text (no single colour to measure): the honest
+    #            limit — such text goes on the by-eye list, never counted as readable.
+    # Text that is only emoji is skipped (an emoji is drawn in its own colours, not the text colour); a typed value or a
+    # field's hint (placeholder) is measured too. Limit: "behind" means the boxes the text sits INSIDE — something laid
+    # over the page from elsewhere (a picture positioned beside it) isn't seen.
+    READABILITY_JS = r"""(root) => {
+        const parse = (s) => {
+            const m = /rgba?\(([^)]+)\)/.exec(s || '');
+            if (!m) return null;
+            const p = m[1].split(/[\s,\/]+/).filter(Boolean).map(Number);
+            return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 };
+        };
+        const over = (top, bot) => {            // top painted over bot (both {r,g,b,a})
+            const a = top.a + bot.a * (1 - top.a);
+            if (a === 0) return { r: 0, g: 0, b: 0, a: 0 };
+            const mix = k => (top[k] * top.a + bot[k] * bot.a * (1 - top.a)) / a;
+            return { r: mix('r'), g: mix('g'), b: mix('b'), a };
+        };
+        const lin = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+        const lum = c => 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b);
+        const hex = c => '#' + [c.r, c.g, c.b].map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+        const say = e => e.tagName.toLowerCase() + (typeof e.className === 'string' && e.className.trim()
+            ? '.' + e.className.trim().split(/\s+/).slice(0, 4).join('.') : '');
+        const WHITE = { r: 255, g: 255, b: 255, a: 1 };
+        // The text's pixel and the pixel beside it (no glyph), painted box by box from the text's element out to the page:
+        // each box's background goes under what's inside it, and a faded box (opacity) fades everything inside it.
+        const measure = (el, color) => {
+            let fg = color, bg = { r: 0, g: 0, b: 0, a: 0 };
+            for (let e = el; e; e = e.parentElement) {
+                const cs = getComputedStyle(e);
+                if (cs.backgroundImage && cs.backgroundImage !== 'none' && bg.a < 1)
+                    return { unmeasurable: 'a picture or gradient behind it (' + say(e) + ')' };
+                const c = parse(cs.backgroundColor);
+                if (c === null) return { unmeasurable: 'a colour it can\'t read: ' + cs.backgroundColor };
+                if (c.a > 0) { fg = over(fg, c); bg = over(bg, c); }
+                const o = parseFloat(cs.opacity);
+                if (o < 1) { fg = { ...fg, a: fg.a * o }; bg = { ...bg, a: bg.a * o }; }
+            }
+            fg = over(fg, WHITE); bg = over(bg, WHITE);     // the page's canvas
+            const a = lum(fg), b = lum(bg);
+            return { ratio: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), fg: hex(fg), bg: hex(bg) };
+        };
+        const large = cs => { const px = parseFloat(cs.fontSize), w = parseInt(cs.fontWeight, 10) || 400;
+                              return px >= 24 || (px >= 18.66 && w >= 700); };
+        // shown: drawn at all — a box faded to nothing (opacity 0, e.g. a ✕ that appears only on hover) isn't seen
+        const faded = (el) => {
+            for (let e = el; e; e = e.parentElement) if (parseFloat(getComputedStyle(e).opacity) === 0) return true;
+            return false;
+        };
+        const shown = (el) => { const cs = getComputedStyle(el); return cs.visibility === 'visible' && cs.display !== 'none'
+                                && el.getClientRects().length > 0 && !faded(el); };
+        const onlyEmoji = t => t.replace(/\p{Emoji_Presentation}|\p{Extended_Pictographic}️/gu, '')
+                                .replace(/[\s‍️]/g, '') === '';
+        const out = [];
+        const reading = (el, text, colorStr) => {
+            const cs = getComputedStyle(el);
+            const color = parse(colorStr);
+            const r = color ? measure(el, color) : { unmeasurable: 'a text colour it can\'t read: ' + colorStr };
+            const off = el.closest('[disabled], [aria-disabled="true"]');
+            out.push({ text: text.trim().replace(/\s+/g, ' ').slice(0, 50), need: large(cs) ? 3 : 4.5, where: say(el),
+                       exempt: off && root.contains(off) ? 'disabled' : null,
+                       ratio: r.ratio === undefined ? null : Math.round(r.ratio * 100) / 100,
+                       fg: r.fg || null, bg: r.bg || null, unmeasurable: r.unmeasurable || null });
+        };
+        const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        for (let n; (n = walk.nextNode());) {
+            const t = n.nodeValue;
+            if (!t.trim() || onlyEmoji(t)) continue;
+            const el = n.parentElement;
+            if (!el || !shown(el)) continue;
+            const range = document.createRange();
+            range.selectNodeContents(n);
+            if (![...range.getClientRects()].some(r => r.width > 0 && r.height > 0)) continue;
+            reading(el, t, getComputedStyle(el).color);
+        }
+        const fields = 'input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]), textarea';
+        for (const f of root.querySelectorAll(fields)) {
+            if (!shown(f)) continue;
+            if (f.value) reading(f, f.value, getComputedStyle(f).color);
+            else if (f.placeholder) reading(f, 'hint: ' + f.placeholder, getComputedStyle(f, '::placeholder').color);
+        }
+        return out;
+    }"""
+
+    def readings(self, root):
+        """Every visible piece of text inside `root` (a locator), measured against what's really behind it
+        (READABILITY_JS) — [{text, ratio, need, fg, bg, where, exempt, unmeasurable}, …] — once the colours have settled:
+        two readings a frame apart the same (a menu item fades its background in on hover — read mid-fade, it's neither).
+        Still changing at LIMIT_MS: a failure."""
+        got = root.evaluate(f"""async (root, limit) => {{
+            const read = {self.READABILITY_JS};
+            const frame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+            const end = performance.now() + limit;
+            let last = JSON.stringify(read(root));
+            for (;;) {{
+                await frame();
+                const now = JSON.stringify(read(root));
+                if (now === last) return {{ ok: true, value: JSON.parse(now) }};
+                if (performance.now() > end) return {{ ok: false }};
+                last = now;
+            }}
+        }}""", LIMIT_MS)
+        if not got["ok"]:
+            raise AssertionError(f"the colours never settled within {LIMIT_S} s (still changing)")
+        return got["value"]
+
     def left_count(self, label):
         """The (N) the left pane shows beside an entry, e.g. left_count("Inbox") → 2."""
         row = self.page.get_by_text(label, exact=True).first.locator("xpath=ancestor::*[contains(., '(')][1]")

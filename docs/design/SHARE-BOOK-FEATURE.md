@@ -99,7 +99,7 @@ window.location.href = `mailto:?subject=${subject}&body=${body}`;
 >
 > Nobody Owens, known as Bod, is a normal boy. He would be completely normal if he didn't live in a graveyard, being raised by ghosts…
 >
-> View on Amazon: https://www.amazon.com/dp/B001ODEQ7A?tag=rclewent-20
+> View on Amazon: https://www.amazon.com/dp/B001ODEQ7A?tag=readerwrangler-20
 
 **Example single-book email (no ASIN):**
 
@@ -138,13 +138,13 @@ window.location.href = `mailto:?subject=${subject}&body=${body}`;
 > I came across these books and thought you might enjoy them:
 >
 > "The Graveyard Book" by Neil Gaiman · ⭐ 4.6
-> View on Amazon: https://www.amazon.com/dp/B001ODEQ7A?tag=rclewent-20
+> View on Amazon: https://www.amazon.com/dp/B001ODEQ7A?tag=readerwrangler-20
 >
 > "Beartown" by Fredrik Backman · ⭐ 4.5
-> View on Amazon: https://www.amazon.com/dp/B01BGKTWWA?tag=rclewent-20
+> View on Amazon: https://www.amazon.com/dp/B01BGKTWWA?tag=readerwrangler-20
 >
 > "Red Tide" by Larry Niven · ⭐ 4.0
-> View on Amazon: https://www.amazon.com/dp/B00ABC1234?tag=rclewent-20
+> View on Amazon: https://www.amazon.com/dp/B00ABC1234?tag=readerwrangler-20
 
 **Multi-book format notes:**
 - No description snippets (too long with multiple books — title/author/rating/link is enough per entry)
@@ -316,7 +316,7 @@ Dropdown appears below the button with the same three options. Uses a small loca
 - **Multi-book support**: Context menu adapts — subject line, body format, and labels ("Copy Amazon Link" → "Copy Amazon Links") change based on selection count.
 - **Description in email**: Included for single book (150-char snippet). Omitted for multi-book to keep the email scannable.
 - **20-book cap on email**: `mailto:` URLs have ~2000 char browser limits. Cap at 20 with toast explanation.
-- **Affiliate link is transparent**: The link visibly contains `?tag=...`. Standard and expected. The "View on Amazon" button already uses the same affiliate link.
+- **Affiliate link is transparent**: The link visibly contains `?tag=...`. Standard and expected. The "View on Amazon" button already uses the same affiliate link. **7.35.0:** the tag is `readerwrangler-20` (the app's own), and it's left off on the test rig (contributor mode or the dev site) and in any browser with the `?remove_affiliate_tag=on` switch — `isAffiliateTagOff()` in readerwrangler.html, asked by `getAmazonUrl`. **7.35.0-alpha.2 (Ron on review-queue Q-051, 2026-12-09: "Keep on share and copy"):** that applies only to links the person opens — every link shared or copied here (Copy Amazon Link(s), Email to a Friend, Share…) is built by `getAmazonShareUrl` and keeps the tag everywhere, since a friend who buys through it is a real referral.
 - **Web Share API single-URL limitation**: For multi-book, passes the first book's Amazon link as the URL. The text field lists all titles. This is a platform constraint, not a UX choice.
 
 ---
@@ -332,7 +332,7 @@ Dropdown appears below the button with the same three options. Uses a small loca
 
 ## Verification
 
-1. Right-click a single book → Share → Copy Amazon Link → paste in notepad → verify affiliate tag present
+1. Right-click a single book → Share → Copy Amazon Link → paste in notepad → verify affiliate tag present — everywhere, the test rig and the no-tag switch included (only links you open leave it off there)
 2. Right-click a single book → Share → Email to a Friend → verify mail client opens with title in subject, description snippet, and affiliate link in body
 3. Right-click a single book → Share → Share… (Chrome only) → verify native share sheet with correct title, text, URL
 4. Select 3 books → Share → Copy Amazon Links → paste → verify 3 links, one per line

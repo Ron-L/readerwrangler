@@ -29,7 +29,9 @@
     /* Text */
     --text-primary: #1e293b;
     --text-secondary: #475569;
-    --text-muted: #94a3b8;
+    /* 7.35.0 - was #94a3b8: 2.56:1 on white — unreadable hints (TODO #138; test_readable.py). Now 4.6+ on every light
+       background a menu uses (white, --bg-surface-alt, --bg-hover). */
+    --text-muted: #607085;
     --text-accent: #2563eb;
     --text-accent-strong: #1e3a8a;
     --text-on-accent: #ffffff;
@@ -100,8 +102,10 @@
 
     --text-primary: #e2e8f0;
     --text-secondary: #a3b4c8;
-    --text-muted: #64748b;
-    --text-accent: #60a5fa;
+    /* 7.35.0 - were #64748b and #60a5fa: 2.18 and 4.07 on --bg-elevated, the dark menus' background (TODO #138;
+       test_readable.py). Now 4.6+ on every dark background a menu uses. */
+    --text-muted: #9eafc3;
+    --text-accent: #74b1fb;
     --text-accent-strong: #93c5fd;
     --text-on-accent: #ffffff;
     --text-danger: #f87171;
@@ -263,8 +267,7 @@
 [data-theme="dark"] .shadow-xl { box-shadow: 0 20px 25px -5px rgba(0,0,0,0.5), 0 10px 10px -5px rgba(0,0,0,0.3) !important; }
 [data-theme="dark"] .shadow-2xl { box-shadow: 0 25px 50px -12px rgba(0,0,0,0.6) !important; }
 
-/* Placeholder text */
-[data-theme="dark"] ::placeholder { color: #64748b; }
+/* Selection (placeholders: one rule for every theme — ":root ::placeholder", after the theme blocks) */
 [data-theme="dark"] ::selection { background: #1e3a5f; color: #e2e8f0; }
 
 /* Form elements (browsers default inputs to white bg) */
@@ -551,8 +554,7 @@
 [data-theme="hc-dark"] .shadow-xl { box-shadow: 0 20px 25px -5px rgba(0,0,0,0.7), 0 10px 10px -5px rgba(0,0,0,0.4) !important; }
 [data-theme="hc-dark"] .shadow-2xl { box-shadow: 0 25px 50px -12px rgba(0,0,0,0.8) !important; }
 
-/* Placeholder and selection */
-[data-theme="hc-dark"] ::placeholder { color: #888888; }
+/* Selection (placeholders: one rule for every theme — ":root ::placeholder", after the theme blocks) */
 [data-theme="hc-dark"] ::selection { background: #003366; color: #ffffff; }
 
 /* Form elements */
@@ -959,6 +961,21 @@ tr.rw-cut-pending {
    Restore Backup + Save Backup + Save Spreadsheet). Ron, 2026-10-07. Direct children only, so a row of buttons
    nested in a div (e.g. an action bar inside a popup) is unaffected. */
 .rw-popup > button { display: block; }
+
+/* 7.35.0 (TODO #138 "Every window, menu and panel readable in all four themes"; Ron, 2026-12-07: black text on navy in
+   the dark theme's right-click menu, measured 1.44) - a popup's text takes the THEME's text colour. Every popup is moved
+   to the page's <body> (<Popover>, 7.18.0-alpha.48), outside the app's box that sets the theme's text colour — so text
+   with no colour of its own fell back to the browser's black, whatever the theme painted behind it (every right-click
+   menu, the filter menus, the Share ▾ menus: 1.44 in Dark, 1.06 in High-contrast dark). One rule, every popup.
+   And Tailwind's fixed light grey (2.54:1 on white — the shortcut keys, the counts) takes the theme's muted text colour
+   inside a popup; the other themes already set their own (the .text-gray-400 rules above). test_readable.py measures
+   every menu in all four themes. */
+.rw-popup { color: var(--text-primary); }
+.rw-popup .text-gray-400 { color: var(--text-muted); }
+
+/* 7.35.0 - a field's hint (placeholder), every theme: the theme's muted text colour (was Tailwind's fixed grey, 2.54:1 on
+   white, in Light and High-contrast light; Dark's own #64748b, 3.07). Above Tailwind's "input::placeholder" by weight. */
+:root ::placeholder { color: var(--text-muted); }
 
 /* v7.20.0-alpha.2 - THE menu-bar item (MenuBarItem in readerwrangler.js) — the look that used to be copied inline on
    ~15 buttons, with hover as a CSS rule instead of two JS handlers each. Values are exactly the old inline ones. */

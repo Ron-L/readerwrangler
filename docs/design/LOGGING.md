@@ -359,6 +359,11 @@ the other modules or the page's inline scripts. Totals: **critical** 6, **error*
    it will finish in a moment."* / *"A restore is already running…"*) and it logs a **warning** (`IMPORT-01` /
    `BACKUP-01`) so we learn where from. No queueing (an Import piled after a Restore isn't what anyone clicked for).
    Built with step 4 (the IMPORT and BACKUP lines), not its own alpha; a function test of the message if cheap.
+   **7.35.0 (TODO #128, Ron 2026-12-09):** now a person can reach it — past its 30 seconds an Import's window closes and
+   the Import goes on (the menu item works again), up to its 3-minute hard stop — so "in a moment" was a promise it
+   couldn't keep. The words now: *"An Import is still running — you'll see when it's done."* (*"A restore is still
+   running — …"*), the same for both codes (test_import_time_limit.py IMPORT-014/015; the old sentence is in
+   test_retired_claims.py).
 3. **F3 — Reset App can report success without deleting the book store** (#153): when another tab holds the
    store open, the delete is "blocked" and the code carries on as if done (`resolve()`). Check what the user sees; fix
    with "close your other ReaderWrangler tabs" and a real retry. ✅ **Fixed in 7.25.1** — measured worse: the reload
