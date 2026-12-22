@@ -213,6 +213,7 @@
     - [A backup browser: your backups folder as a table — complete or partial, shareable, the demo](#a-backup-browser-your-backups-folder-as-a-table--complete-or-partial-shareable-the-demo)
     - [The affiliate tag's loose ends](#the-affiliate-tags-loose-ends)
     - [Know when you finished a book](#know-when-you-finished-a-book)
+    - [Offer "Install as an app" on the computer and Android — a button that does it, not directions](#offer-install-as-an-app-on-the-computer-and-android--a-button-that-does-it-not-directions)
 
 <!-- /TOC -->
 
@@ -6640,3 +6641,36 @@ decides).
 6. **What you see:** a Search like "Finished in the last 30 days" and a sort by Finished on; it feeds "Library
    statistics" (books read per year).
 7. **Nothing public** (no "Coming Soon" line) until it's built.
+
+### Offer "Install as an app" on the computer and Android — a button that does it, not directions
+<!-- id 20261222-1100 -->
+
+_Why it matters:_ ReaderWrangler can already be installed as an app, but only from the browser's menu, which few people
+know about. Ron, 2026-12-22: a button that explains how is discoverable, but "combining the discoverable with actually
+doing it vs giving directions will have a much higher conversion rate" (Law 20: give the button, not the directions).
+
+**How it works now**
+1. `manifest.json` (linked from readerwrangler.html) names the app, its icons and "open in its own window", so the
+   browser's own menu can install it, and "Add to Home Screen" works on phones. It declares no app ID.
+2. Nothing on our pages offers the install. The phone shows an iPhone-only "Add to Home Screen" hint (directions,
+   since Safari allows nothing else).
+
+**What browsers allow** (read 2026-12-22 in news reports of Microsoft's announcement of 2026-12-10; to be confirmed in
+Microsoft's Edge blog and chromestatus.com before building)
+1. **Windows, Mac, Linux, ChromeOS:** the new Web Install API in Edge and Chrome 158+, a ready-made `<install>`
+   button or `navigator.install()` on a click. The browser shows its own confirmation. A bare `navigator.install()`
+   needs the manifest to declare an `id`.
+2. **Android:** not the new API yet (Chromium: "desktop first, Android later", no date). The older way, where the
+   browser tells the page it can be installed (`beforeinstallprompt`) and the page shows its own button, works in
+   Android Chrome and in Chrome / Edge on the computer — to verify.
+3. **iPhone:** neither (Apple declined). Directions only, as today.
+4. **Firefox:** neither.
+
+**To decide in the design**
+1. **Where the button lives:** the landing page for newcomers, the app's Help or File menu, or both. Where it can't
+   install, it shows disabled with the reason (Law 16).
+2. **Words:** GLOSSARY first (e.g. "Install ReaderWrangler as an app").
+3. **To verify:** whether an installed app's storage is kept more reliably by Chrome. If so, installing becomes advice
+   in "Know whether the browser will keep your library…" (the launch gate).
+4. **Dev and test installs** need their own name and icon so they aren't mistaken for production (the TODO task
+   "Phone: show which test build is running", its item 3).
