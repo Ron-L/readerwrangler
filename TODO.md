@@ -199,7 +199,6 @@
     - [Make the TODO page match TODO.md exactly: same sections, same order, dragging moves the task](#make-the-todo-page-match-todomd-exactly-same-sections-same-order-dragging-moves-the-task)
     - [Tests find what they click and type into by a hidden test name — never by the words on screen](#tests-find-what-they-click-and-type-into-by-a-hidden-test-name--never-by-the-words-on-screen)
     - ["Coming Soon" becomes "Planned" — what's planned, never when](#coming-soon-becomes-planned--whats-planned-never-when)
-    - [The launch forecast for Monday grooming: the backlog report learns the review's buckets](#the-launch-forecast-for-monday-grooming-the-backlog-report-learns-the-reviews-buckets)
     - [The pre-build gate didn't stop an agent's first app edits in its working copy](#the-pre-build-gate-didnt-stop-an-agents-first-app-edits-in-its-working-copy)
     - [Sprint 13's small findings around Import and Restore (each found by an agent, not yet decided)](#sprint-13s-small-findings-around-import-and-restore-each-found-by-an-agent-not-yet-decided)
     - [When the app can't start: what the #018 build found (2026-12-08)](#when-the-app-cant-start-what-the-018-build-found-2026-12-08)
@@ -6355,7 +6354,7 @@ _New tasks wait here until they're sorted into place after each sprint (Ron, 202
 the section made 2026-12-08)._
 
 ### Make the TODO page match TODO.md exactly: same sections, same order, dragging moves the task
-<!-- id 20261210-1805 -->
+<!-- id 20261210-1805; merged 20261208-1900 -->
 
 _Why it matters:_ The TODO review page is meant to be a friendlier view of TODO.md, where dragging a task reorders it
 or moves it between sections. It isn't that today, and it confused Ron on 2026-12-10. **First thing at Monday's grooming
@@ -6374,18 +6373,35 @@ or moves it between sections. It isn't that today, and it confused Ron on 2026-1
 5. Why: the page was built for the one-time re-review, where labels were the cheapest record. Once the page and the
    file became a living pair (Ron, 2026-12-10), the labels made more problems than they solved.
 
-**How it will work** (Ron, 2026-12-10)
-1. One structure: the page's sections are TODO.md's sections, in the same order.
-2. Dragging a task on the page and applying moves its text in TODO.md, into that section, at that place.
-3. Everything in TODO.md is on the page: every task, and each section's opening lines. Two things are left out: the
-   table of contents, and the file's opening instructions on how to write a task.
-4. The page adds what the file can't do: collapsing, Done boxes, notes.
-5. A test builds the page and fails if any task in TODO.md is missing from it. The rule is also stated at the top of
-   the tool.
-6. A one-time move puts each task where its label says it belongs, which settles the two "After launch" places.
-
-**Open question for the grooming:** after the move, do the bucket labels go? Claude recommends dropping them, since each
-section is then the bucket.
+**Decided** (Ron + Claude, 2026-12-10 and 2026-12-22, at the grooming)
+1. **A real editor on this PC.** A small Python script (double-click to start, through pytools `keepopen`; only what
+   comes with Python) serves the page on localhost. The page reads and writes TODO.md itself; every change is saved to
+   the file at once. No phone support (Ron: "I don't work from the phone").
+2. **The file is watched.** Every couple of seconds the page checks whether TODO.md changed on disk (Claude's edits,
+   Ron's in VS Code) and reloads its view. A change that would land on a newer file is refused with a message, never
+   written over it — as VS Code does ("the file has changed on disk").
+3. **The claude.ai page is retired:** no saved state there, no "apply" step. (Its last copy stays readable.)
+4. **One section list, the same in both:** Before launch · Before launch, if it fits · After launch · Watching ·
+   Someday · Backlog. "The launch gate", "High priority" and "Polish" go (Ron: subsumed). "Close" isn't a place — it's
+   the Done box; a finished task leaves the file as today.
+5. **Every task at one heading level**, settled in the one-time move (today a task is `####` under a group in some
+   sections and `###` in others).
+6. **A task's place lives only in the structure** (its section, its order); **its description stays as labels** —
+   group, kind, size, what it waits on, the reason. The bucket and rank labels go. (The page's groups are a filter.)
+7. **Everything in TODO.md is on the page:** every task, and each section's opening lines — except the table of
+   contents and the file's opening instructions on how to write a task. The page adds collapsing, Done boxes, notes.
+8. **Sub-tasks move with their card**, reordered only within it.
+9. **A one-time move** puts each task where its bucket label says, which settles the two "After launch" places.
+10. **Two tests:** a round trip (open and save with nothing changed → TODO.md byte for byte the same), and every task in
+    TODO.md shown on the page. The rule is also stated at the top of the tool.
+11. **The backlog report** (merged in from "The launch forecast for Monday grooming…", 2026-12-08): it already counts by
+    section, so once the sections are the buckets it counts the launch correctly — "Before launch" and "Before launch,
+    if it fits" are the launch (a rename only). Kept from that task:
+    1. Two forecasts side by side — **by count** (open Before-launch tasks ÷ tasks done per week) and **by size** (the
+       size guesses' working days ÷ Ron's ~6 working days a week). On 2026-12-08: 58 tasks ≈ 11 weeks by count,
+       ≈ 110 working days ≈ 18 weeks by size.
+    2. **The net change since last Monday** — up or down, and how many arrived in Before launch.
+    3. Drop the old "Before launch" section from the report's list.
 
 ### Tests find what they click and type into by a hidden test name — never by the words on screen
 <!-- id 20261208-1708 -->
@@ -6430,22 +6446,6 @@ are always subject to change").
   shareable, demo).
 - Added to #138 "Every window, menu and panel readable…": phase 2's list (windows, boxes, popups, strips, toasts, the
   phone, site pages; hovers; the palette's pairs) — phase 1 shipped in sprint 13.
-
-### The launch forecast for Monday grooming: the backlog report learns the review's buckets
-<!-- id 20261208-1900 -->
-
-_Why it matters:_ Each Monday grooming reads one line — "Before launch: N tasks, about X weeks at this pace" — to see
-whether the date still holds or scope must go (docs/design/HOW-WE-WORK.md). The backlog report can't say it yet: it
-counts every task in "Up next" as the launch, the 58 After-launch tasks included, so its "~26 weeks" is about twice
-the real figure; and it still lists an old "Before launch" section that's always 0.
-
-**To do** (Ron + Claude, 2026-12-08; the how-we-work page and CLAUDE.md's section were written that day)
-1. Read each task's bucket from its review line: Before launch, If it fits, After launch.
-2. Two forecasts, side by side — they check each other: **by count** (open Before-launch tasks ÷ tasks done per week)
-   and **by size** (the size guesses' working days ÷ Ron's ~6 working days a week). On 2026-12-08: 58 tasks ≈ 11 weeks
-   by count, ≈ 110 working days ≈ 18 weeks by size.
-3. **The net change since last Monday** — up or down, and how many arrived in Before launch.
-4. Drop the old "Before launch" section from the report's list.
 
 ### The pre-build gate didn't stop an agent's first app edits in its working copy
 <!-- id 20261208-2100 -->
