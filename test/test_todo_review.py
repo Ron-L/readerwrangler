@@ -170,7 +170,9 @@ def cards_wear_their_bucket():
     # automatically: the colour comes from the bucket the card sits in (a rule on the bucket, not on the card), so a
     # card dragged to another bucket changes colour by itself. Every bucket the tool knows has its rule.
     css = open(os.path.join(ROOT, "tools", "todo_review_page.tmpl"), encoding="utf-8").read()
-    var = {"Must": "must", "Should": "should", "After": "after", "Close": "close"}
+    var = {"Sprint": "sprint", "Must": "must", "Should": "should", "After": "after", "Close": "close"}
+    check(tr.BUCKETS[0] == "Sprint" and tr.BLABEL["Sprint"] == "Current sprint",
+          "the current sprint is a bucket of its own, first (Ron, 2026-12-22)")
     for b in tr.BUCKETS:
         rule = re.search(r'\.bucket\[data-b="%s"\] \.task \{[^}]*background: var\(--%s-bg\)[^}]*border-left: 4px solid '
                          r'var\(--%s\)' % (b, var[b], var[b]), css)

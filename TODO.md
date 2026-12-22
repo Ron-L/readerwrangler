@@ -974,7 +974,7 @@ Decided:
 
 #### 🚧 The "Something went wrong" screen: when the app didn't load, say so — never recommend a reset
 <!-- id 20261125-1431; merged 20261208-2104 -->
-<!-- review #018 | bucket=Must | group=Recovery & data safety | test=a | size=S | rank=5 | reason=The error screen recommends a reset, which erases everything. -->
+<!-- review #018 | bucket=Sprint | group=Recovery & data safety | test=a | size=S | rank=5 | reason=The error screen recommends a reset, which erases everything. -->
 
 **Built 2026-12-08 on `fix/error-screen` (sprint 13) — held** (Ron, 2026-12-09, Q-060): its "Save my data to a file
 first" becomes the one backup writer's partial/shareable file — "One backup writer…" items 6–13; finished on top of it.
@@ -1007,7 +1007,7 @@ see this screen sooner or later; some will follow it. Outside review 3, ranked i
 
 #### 🚧 A saved organization that can't be read is kept aside, never replaced at the next start
 <!-- id 20261125-1432; merged 20261208-2103 -->
-<!-- review #019 | bucket=Must | group=Recovery & data safety | test=a | size=S+ | rank=4 | reason=An unreadable organization is replaced at the next start — every folder lost. -->
+<!-- review #019 | bucket=Sprint | group=Recovery & data safety | test=a | size=S+ | rank=4 | reason=An unreadable organization is replaced at the next start — every folder lost. -->
 
 **Built 2026-12-08 on `fix/unreadable-organization` (sprint 13) — held** (Ron, 2026-12-09, Q-059): it refuses Save
 Backup while the folders can't be read; Ron: never lock out a backup — a partial backup that says what's missing, and a
@@ -1047,7 +1047,7 @@ ranked item 7 (the reviewer's finding — not re-checked by me).
 
 #### One backup writer: Save Backup and the copy sent to the relay are built twice and already differ
 <!-- id 20261108-1800b -->
-<!-- review #043 | bucket=Must | group=Recovery & data safety | test=a | size=M | rank=3 | waits=before #44; #019 and #018 wait on it | reason=The two copies already differ — and Restore from Cloud Sync needs the one path. -->
+<!-- review #043 | bucket=Sprint | group=Recovery & data safety | test=a | size=M | rank=3 | waits=before #44; #019 and #018 wait on it | reason=The two copies already differ — and Restore from Cloud Sync needs the one path. -->
 
 _Step 1 of "Restore, made whole" (its first sub-task until 2026-12-22): taken out of that card so it can go first — two half-built tasks, #019 and #018, wait on its design (Ron, 2026-12-22)._
 
@@ -3560,7 +3560,7 @@ _Why it matters:_ The core data rules must be proven before strangers rely on th
 
 #### Make the TODO page match TODO.md exactly: same sections, same order, dragging moves the task
 <!-- id 20261210-1805; merged 20261208-1900 -->
-<!-- review #141 | bucket=Must | group=Process | test=- | kind=Upkeep | size=M | rank=1 | reason=Every grooming works through it; the page and the file must be one. -->
+<!-- review #141 | bucket=Sprint | group=Process | test=- | kind=Upkeep | size=M | rank=1 | reason=Every grooming works through it; the page and the file must be one. -->
 
 _Why it matters:_ The TODO review page is meant to be a friendlier view of TODO.md, where dragging a task reorders it
 or moves it between sections. It isn't that today, and it confused Ron on 2026-12-10. **First thing at Monday's grooming
@@ -3587,8 +3587,8 @@ or moves it between sections. It isn't that today, and it confused Ron on 2026-1
    Ron's in VS Code) and reloads its view. A change that would land on a newer file is refused with a message, never
    written over it — as VS Code does ("the file has changed on disk").
 3. **The claude.ai page is retired:** no saved state there, no "apply" step. (Its last copy stays readable.)
-4. **One section list, the same in both:** Before launch · Before launch, if it fits · After launch · Watching ·
-   Someday · Backlog. "The launch gate", "High priority" and "Polish" go (Ron: subsumed). "Close" isn't a place — it's
+4. **One section list, the same in both:** Current sprint · Before launch · Before launch, if it fits · After launch ·
+   Watching · Someday · Backlog. (Current sprint added by Ron, 2026-12-22: the sprint's tasks, first.) "The launch gate", "High priority" and "Polish" go (Ron: subsumed). "Close" isn't a place — it's
    the Done box; a finished task leaves the file as today.
 5. **Every task at one heading level**, settled in the one-time move (today a task is `####` under a group in some
    sections and `###` in others).
@@ -3601,8 +3601,8 @@ or moves it between sections. It isn't that today, and it confused Ron on 2026-1
 10. **Two tests:** a round trip (open and save with nothing changed → TODO.md byte for byte the same), and every task in
     TODO.md shown on the page. The rule is also stated at the top of the tool.
 11. **The backlog report** (merged in from "The launch forecast for Monday grooming…", 2026-12-08): it already counts by
-    section, so once the sections are the buckets it counts the launch correctly — "Before launch" and "Before launch,
-    if it fits" are the launch (a rename only). Kept from that task:
+    section, so once the sections are the buckets it counts the launch correctly — "Current sprint", "Before launch"
+    and "Before launch, if it fits" are the launch (a rename only). Kept from that task:
     1. Two forecasts side by side — **by count** (open Before-launch tasks ÷ tasks done per week) and **by size** (the
        size guesses' working days ÷ Ron's ~6 working days a week). On 2026-12-08: 58 tasks ≈ 11 weeks by count,
        ≈ 110 working days ≈ 18 weeks by size.
@@ -3611,7 +3611,7 @@ or moves it between sections. It isn't that today, and it confused Ron on 2026-1
 
 #### Say "beta" on the landing page until launch
 <!-- id 20261210-1418 -->
-<!-- review #150 | bucket=Must | group=Truth & words | test=b | kind=Fix | size=S | rank=2 | reason=Honest until launch, pointless after; GLOSSARY first. -->
+<!-- review #150 | bucket=Sprint | group=Truth & words | test=b | kind=Fix | size=S | rank=2 | reason=Honest until launch, pointless after; GLOSSARY first. -->
 
 _Why it matters:_ Ron, 2026-12-10: "we have not announced a launch, so trying it now is considered beta level (maybe we
 should put that on the landing page)". New words people see — Ron's to decide (GLOSSARY first).

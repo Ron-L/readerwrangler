@@ -11,7 +11,8 @@ read it — so it is left alone):
     <!-- review #14 | bucket=Must | group=Recovery & data safety | test=a | size=M | rank=15 | waits=#44 | reason=… -->
 
   #n      the task's review number — stable; Ron refers to tasks by it
-  bucket  Must (before launch) · Should (before launch, if it fits) · After (after launch) · Close (done or duplicate)
+  bucket  Sprint (the current sprint) · Must (before launch) · Should (before launch, if it fits) · After (after
+          launch) · Close (done or duplicate)
   group   the shared surface it belongs to          test   a loss · b false or unsafe · c newcomer road · d polish · - process
   kind    Fix · Feature · Upkeep (optional)         (Ron, 2026-12-08: fixes and features told apart)
   size    S/M/L with + or − (honest guesses)        rank   its place in the review's order
@@ -43,8 +44,8 @@ ID_RE = re.compile(r'^<!-- id (\d{8}-\d{4}[a-z]*)(?:\s*;\s*merged\s+([0-9a-z, \-
 REVIEW_RE = re.compile(r'^<!-- review #(\d+)((?: \| [a-z]+=[^|]*)*) -->\s*$')
 NOTE_RE = re.compile(r"^_Ron's note \((\d{4}-\d{2}-\d{2})\):_ (.*)$")
 HEADER_RE = re.compile(r'^(#{1,6})\s+(.*?)\s*#*\s*$')
-BUCKETS = ["Must", "Should", "After", "Close"]
-BLABEL = {"Must": "Before launch", "Should": "Before launch, if it fits", "After": "After launch",
+BUCKETS = ["Sprint", "Must", "Should", "After", "Close"]   # Sprint: the current sprint's tasks (Ron, 2026-12-22)
+BLABEL = {"Sprint": "Current sprint", "Must": "Before launch", "Should": "Before launch, if it fits", "After": "After launch",
           "Close": "Close (done or duplicate)"}
 TEST = {"a": "Loss", "b": "False or unsafe", "c": "Newcomer road", "d": "Polish", "-": "Process"}
 # What kind of work (Ron, 2026-12-08: "group the after launch as Feature Additions vs Fixes and prioritize the Fixes")
