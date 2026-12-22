@@ -24,6 +24,7 @@
       - [🚧 A saved organization that can't be read is kept aside, never replaced at the next start](#a-saved-organization-that-cant-be-read-is-kept-aside-never-replaced-at-the-next-start)
       - [A save that fails part-way is undone, not kept — a failed Restore leaves no fragment](#a-save-that-fails-part-way-is-undone-not-kept--a-failed-restore-leaves-no-fragment)
       - [Restore, made whole: one safe path, from a file or from the cloud](#restore-made-whole-one-safe-path-from-a-file-or-from-the-cloud)
+      - [Restore folders before the books: the library check keeps entries for books not here yet](#restore-folders-before-the-books-the-library-check-keeps-entries-for-books-not-here-yet)
         - [One backup writer: Save Backup and the copy sent to the relay are built twice and already differ](#one-backup-writer-save-backup-and-the-copy-sent-to-the-relay-are-built-twice-and-already-differ)
         - [Restore checks every book, folder and list inside a backup — skip a bad one and say so](#restore-checks-every-book-folder-and-list-inside-a-backup--skip-a-bad-one-and-say-so)
         - [Restore Backup asks whenever there's an organization, and shows what it will replace](#restore-backup-asks-whenever-theres-an-organization-and-shows-what-it-will-replace)
@@ -80,6 +81,20 @@
       - [A public demo library from Amazon's best-seller lists (nothing personal)](#a-public-demo-library-from-amazons-best-seller-lists-nothing-personal)
       - [Screen capture pass: the sizzle reel, the landing page's before / after, README's old video](#screen-capture-pass-the-sizzle-reel-the-landing-pages-before--after-readmes-old-video)
       - [All the pre-launch data tests pass](#all-the-pre-launch-data-tests-pass)
+      - [Make the TODO page match TODO.md exactly: same sections, same order, dragging moves the task](#make-the-todo-page-match-todomd-exactly-same-sections-same-order-dragging-moves-the-task)
+      - [Say "beta" on the landing page until launch](#say-beta-on-the-landing-page-until-launch)
+      - [Tests find what they click and type into by a hidden test name — never by the words on screen](#tests-find-what-they-click-and-type-into-by-a-hidden-test-name--never-by-the-words-on-screen)
+      - ["Coming Soon" becomes "Planned" — what's planned, never when](#coming-soon-becomes-planned--whats-planned-never-when)
+      - [A book added back here is removed again at the next Import: the cloud's deletion records never expire](#a-book-added-back-here-is-removed-again-at-the-next-import-the-clouds-deletion-records-never-expire)
+      - [The pre-build gate didn't stop an agent's first app edits in its working copy](#the-pre-build-gate-didnt-stop-an-agents-first-app-edits-in-its-working-copy)
+      - [Sprint 13's small findings around Import and Restore (each found by an agent, not yet decided; item 4 is its own task now)](#sprint-13s-small-findings-around-import-and-restore-each-found-by-an-agent-not-yet-decided-item-4-is-its-own-task-now)
+      - [Tools' git calls that fail without a word under load](#tools-git-calls-that-fail-without-a-word-under-load)
+      - [The affiliate tag's loose ends](#the-affiliate-tags-loose-ends)
+      - [Offer "Install as an app" on the computer and Android — a button that does it, not directions](#offer-install-as-an-app-on-the-computer-and-android--a-button-that-does-it-not-directions)
+      - [A support file for us: everything this browser holds, the Cloud Sync Key searched out, private details hidden](#a-support-file-for-us-everything-this-browser-holds-the-cloud-sync-key-searched-out-private-details-hidden)
+      - [A shareable copy of any backup file — without loading it](#a-shareable-copy-of-any-backup-file--without-loading-it)
+      - [A backup browser: your backups folder as a table — complete or partial, shareable, the demo](#a-backup-browser-your-backups-folder-as-a-table--complete-or-partial-shareable-the-demo)
+      - [Know when you finished a book](#know-when-you-finished-a-book)
     - [High priority](#high-priority)
       - [Honest ownership changes: buying, samples, loans](#honest-ownership-changes-buying-samples-loans)
         - [Buying a book that's in the Trash should bring it back](#buying-a-book-thats-in-the-trash-should-bring-it-back)
@@ -196,23 +211,6 @@
     - [Animated drag-and-drop](#animated-drag-and-drop)
     - [Share a filtered, read-only copy of your library](#share-a-filtered-read-only-copy-of-your-library)
   - [📥 Backlog](#backlog)
-    - [Make the TODO page match TODO.md exactly: same sections, same order, dragging moves the task](#make-the-todo-page-match-todomd-exactly-same-sections-same-order-dragging-moves-the-task)
-    - [Tests find what they click and type into by a hidden test name — never by the words on screen](#tests-find-what-they-click-and-type-into-by-a-hidden-test-name--never-by-the-words-on-screen)
-    - ["Coming Soon" becomes "Planned" — what's planned, never when](#coming-soon-becomes-planned--whats-planned-never-when)
-    - [The pre-build gate didn't stop an agent's first app edits in its working copy](#the-pre-build-gate-didnt-stop-an-agents-first-app-edits-in-its-working-copy)
-    - [Sprint 13's small findings around Import and Restore (each found by an agent, not yet decided)](#sprint-13s-small-findings-around-import-and-restore-each-found-by-an-agent-not-yet-decided)
-    - [When the app can't start: what the #018 build found (2026-12-08)](#when-the-app-cant-start-what-the-018-build-found-2026-12-08)
-    - [A support file for us: everything this browser holds, the Cloud Sync Key searched out, private details hidden](#a-support-file-for-us-everything-this-browser-holds-the-cloud-sync-key-searched-out-private-details-hidden)
-    - [A shareable copy of any backup file — without loading it](#a-shareable-copy-of-any-backup-file--without-loading-it)
-    - [Restore folders before the books: the library check keeps entries for books not here yet](#restore-folders-before-the-books-the-library-check-keeps-entries-for-books-not-here-yet)
-    - [Say "beta" on the landing page until launch](#say-beta-on-the-landing-page-until-launch)
-    - [Tools' git calls that fail without a word under load](#tools-git-calls-that-fail-without-a-word-under-load)
-    - [What the #140 build found (2026-12-09)](#what-the-140-build-found-2026-12-09)
-    - [Saving and resetting: what the #019 build found (2026-12-08)](#saving-and-resetting-what-the-019-build-found-2026-12-08)
-    - [A backup browser: your backups folder as a table — complete or partial, shareable, the demo](#a-backup-browser-your-backups-folder-as-a-table--complete-or-partial-shareable-the-demo)
-    - [The affiliate tag's loose ends](#the-affiliate-tags-loose-ends)
-    - [Know when you finished a book](#know-when-you-finished-a-book)
-    - [Offer "Install as an app" on the computer and Android — a button that does it, not directions](#offer-install-as-an-app-on-the-computer-and-android--a-button-that-does-it-not-directions)
 
 <!-- /TOC -->
 
@@ -975,7 +973,7 @@ Decided:
   UNDO-MODEL.md, section "fully transactional".
 
 #### 🚧 The "Something went wrong" screen: when the app didn't load, say so — never recommend a reset
-<!-- id 20261125-1431 -->
+<!-- id 20261125-1431; merged 20261208-2104 -->
 <!-- review #018 | bucket=Must | group=Recovery & data safety | test=a | size=S | rank=13 | reason=The error screen recommends a reset, which erases everything. -->
 
 **Built 2026-12-08 on `fix/error-screen` (sprint 13) — held** (Ron, 2026-12-09, Q-060): its "Save my data to a file
@@ -993,8 +991,22 @@ see this screen sooner or later; some will follow it. Outside review 3, ranked i
    the saved items and the book store, needing no app.
 3. Wording is Ron's (GLOSSARY first). The planned reset-message task covers the words; this covers the cause.
 
+**Found while building it** (sprint 13, 2026-12-08; joined from the Backlog at the 2026-12-22 grooming)
+1. **A failure after the first drawing still leaves a blank page** — e.g. the book-store script not downloaded fails in
+   the app's first effects, after the start-up watch has ended. Catching it needs a watch beyond start-up.
+2. **Three copies of "save a file: the file window first, else a download"** — Save Backup, Save as Spreadsheet, and the
+   new "Save my data" (Law 22).
+3. **Restore's refusal of a file that isn't a backup** says "Library data now syncs automatically through the cloud." —
+   it fits neither this file nor most others.
+4. **For "Reset App: one honest message in all four places":** reset.html (~38) still says the app "won't load due to
+   damaged data"; and the screen's Erase clears 11 saved items while reset.js clears 8 (it misses the phone's
+   preferences, the theme and the view choice) — with the four differing reset lists (now in that task, "Found by the
+   #019 build").
+5. **The phone's own 45-second screen has no screen test.**
+6. SUPPORT-KB (~994) describes the old screen — for the release sweep.
+
 #### 🚧 A saved organization that can't be read is kept aside, never replaced at the next start
-<!-- id 20261125-1432 -->
+<!-- id 20261125-1432; merged 20261208-2103 -->
 <!-- review #019 | bucket=Must | group=Recovery & data safety | test=a | size=S+ | rank=11 | reason=An unreadable organization is replaced at the next start — every folder lost. -->
 
 **Built 2026-12-08 on `fix/unreadable-organization` (sprint 13) — held** (Ron, 2026-12-09, Q-059): it refuses Save
@@ -1010,6 +1022,15 @@ one box at most. Outside review 3, ranked item 6 (the reviewer's finding — not
 2. **While books exist and no folder list was found, keep saving closed** and say: *"don't save a backup — restore one,
    or send us this"* (Report a problem).
 3. Before launch. Check the reviewer's paths in the code first.
+
+**Found while building it** (sprint 13, 2026-12-08; joined from the Backlog at the 2026-12-22 grooming)
+1. **A Restore after a failed start doesn't save its organization** (the start never left "loading"; unchanged).
+2. **While saving is held, an Import still reads the unusable organization** (in memory only — nothing is saved, so
+   nothing is lost).
+3. **A Restore from the held state with Cloud Sync set up may log a STORE-13 warning** (the cloud push reads the saved
+   time before the save lands) — diagnostics only.
+4. **The new strip isn't measured by the readability test** — it uses the warning toast's colours (defined in every
+   theme); for #139 / #138's next phase.
 
 #### A save that fails part-way is undone, not kept — a failed Restore leaves no fragment
 <!-- id 20261125-1433 -->
@@ -1040,6 +1061,17 @@ steps, all in the same restore code (Ron + Claude, 2026-12-07, the TODO re-revie
 3. Restore asks whenever there's an organization, and shows what it will replace.
 4. Restore from Cloud Sync — the cloud library as a second source, through the same path.
 5. Then "Keep your tabs and browsers in step" reuses step 4's reader (its own task, right after).
+
+#### Restore folders before the books: the library check keeps entries for books not here yet
+<!-- id 20261210-1417 -->
+<!-- review #149 | bucket=Must | group=Recovery & data safety | test=a | kind=Fix | size=S | rank=137 | reason=A backup with no books should still bring its folders back (Ron, 2026-12-10). -->
+
+_Why it matters:_ Someone whose books are gone but whose organization survived could restore the folders first and get
+every book back in place as the books are imported. Today the library check (integrity.js ~26-43) drops folder entries
+for books that aren't present, so only "import the books first, then restore" works (Ron, 2026-12-10: "that is
+worthwhile").
+
+**To decide first:** how long an entry for a missing book is kept, and how the person sees which folders wait for books.
 
 ##### One backup writer: Save Backup and the copy sent to the relay are built twice and already differ
 <!-- id 20261108-1800b -->
@@ -1215,6 +1247,11 @@ nothing on the computer reads it back; Import from Relay merges only the books t
       warned Restore and the phone link adopt keys silently); the support code shows it's yours. Before Restore from
       Cloud Sync exists, the box offers the key only: *"…Use this key? Then Import from Relay brings your books back;
       Restore Backup brings back your folders."* Wording is Ron's at build time.
+
+**Found by the #140 build** (2026-12-09; joined from the Backlog at the 2026-12-22 grooming)
+1. **Restoring the demo over a real library replaces its folders on this computer** (Restore's normal behaviour, and its
+   box warns); the folders survive only in the cloud's Complete Copy, which the full view can't read back until "Restore
+   from Cloud Sync" (#044).
 
 #### Words from outside never become code on Amazon's page: the fetchers' message boxes, and the key's shape
 <!-- id 20261125-1600 -->
@@ -2702,6 +2739,10 @@ Someone resetting is often already having a bad day (Ron, 2026-10-30, noticed th
    amazon-library.json found nothing else a person sees in the app. Still open here: place 1 ("files on disk… reload
    them anytime", "Use the Export button") and place 3 ("Your files on disk are safe"), and the one shared message.
 
+**Found by the #019 build** (2026-12-08; joined from the Backlog at the 2026-12-22 grooming)
+1. **The four reset key lists differ** (Reset App, reset.js, the emergency list in readerwrangler.html, the phone's):
+   the Book Lists key only in Reset App, the view choice only in the emergency list. One list (Law 22).
+
 
 ##### What a reset clears: four resets, four different lists
 <!-- id 20261106-1715 -->
@@ -3143,6 +3184,10 @@ how removed books go unreviewed — and how a newcomer misses the books they jus
 2. The blue "books are ready" strip takes its level here. Amber was the fallback Ron called "UGLY, but I will see it"
    (2026-12-04); he checks the blue one the next time it appears.
 
+**Found by the #140 build** (2026-12-09; joined from the Backlog at the 2026-12-22 grooming)
+1. **Strips: one at a time isn't built** — the demo strip stacks above the others; and the other strips put their accent
+   button first with no contrast test (with #139 and "Buttons in the same order everywhere").
+
 
 #### Dark theme: fix the unreadable bar and the light strips
 <!-- id 20261007-0000a; merged 20261014-1030ab -->
@@ -3317,7 +3362,7 @@ and a page kept by hand beside GLOSSARY.md would drift from it. One source, show
    footer.
 
 #### A public demo library from Amazon's best-seller lists (nothing personal)
-<!-- id 20261104-1613 -->
+<!-- id 20261104-1613; merged 20261209-1910 -->
 <!-- review #068 | bucket=Must | group=Launch materials | test=c | size=L | rank=48 | reason=The demo, the reel, the pictures and the phone demo all need it. -->
 
 _Why it matters:_ The sizzle reel, the landing page's pictures and the User Guide's screenshots need believable books.
@@ -3408,6 +3453,10 @@ knows it's the demo" (#140), built before #017; this task keeps the demo's conte
    EXISTING loader — the computer's Restore path, the phone's cloud-copy loader (`mobile.js` ~2641: save the books,
    restore the organization) — never a third loader. (One mechanism outright only with "One app, two layouts…", v8.)
    The file is about 2.5 MB — fine on Wi-Fi; say so on the button's tip.
+
+**Found by the #140 build** (2026-12-09; joined from the Backlog at the 2026-12-22 grooming)
+1. **What Data Status shows for the demo** (#068 item 4's second half: no red "Obsolete" for its old fetch date) —
+   undecided, not built.
 
 #### Screen capture pass: the sizzle reel, the landing page's before / after, README's old video
 <!-- id 20261014-1030bc; merged 20261014-1030al -->
@@ -3506,6 +3555,289 @@ _Why it matters:_ The core data rules must be proven before strangers rely on th
 5. Option, not a requirement: once the browser driver exists (High priority), flows like Restore and Import mapping
    can also be tested through the real screens, not only the functions underneath.
 
+
+#### Make the TODO page match TODO.md exactly: same sections, same order, dragging moves the task
+<!-- id 20261210-1805; merged 20261208-1900 -->
+<!-- review #141 | bucket=Must | group=Process | test=- | kind=Upkeep | size=M | rank=0 | reason=Every grooming works through it; the page and the file must be one. -->
+
+_Why it matters:_ The TODO review page is meant to be a friendlier view of TODO.md, where dragging a task reorders it
+or moves it between sections. It isn't that today, and it confused Ron on 2026-12-10. **First thing at Monday's grooming
+(2026-12-22)** (Ron, 2026-12-10: "As the first thing for Monday"). Grooming places the Backlog, so this tool comes first.
+
+**How it works now** (`tools/todo_review.py`)
+1. Dragging on the page doesn't move anything in TODO.md. Applying the page's changes rewrites only each task's hidden
+   label line (`<!-- review #n | bucket=… | rank=… -->`); the task's text stays where it was.
+2. The page sorts by those labels, so its order and the file's order differ (in the file, the launch list's first tasks
+   carry places 72, 69, 108, 45, …).
+3. Even the sections differ. TODO.md's launch list has "The launch gate", "High priority" and "Polish"; the page has
+   four buckets that exist only as labels. So 58 tasks placed in "After launch" still sit inside TODO.md's launch list,
+   while TODO.md's own "After launch" section (about 36 tasks) isn't on the page.
+4. The page shows only the launch list's 131 tasks. About 78 tasks in TODO.md are missing: "After launch", Watching,
+   Someday and the Backlog.
+5. Why: the page was built for the one-time re-review, where labels were the cheapest record. Once the page and the
+   file became a living pair (Ron, 2026-12-10), the labels made more problems than they solved.
+
+**Decided** (Ron + Claude, 2026-12-10 and 2026-12-22, at the grooming)
+1. **A real editor on this PC.** A small Python script (double-click to start, through pytools `keepopen`; only what
+   comes with Python) serves the page on localhost. The page reads and writes TODO.md itself; every change is saved to
+   the file at once. No phone support (Ron: "I don't work from the phone").
+2. **The file is watched.** Every couple of seconds the page checks whether TODO.md changed on disk (Claude's edits,
+   Ron's in VS Code) and reloads its view. A change that would land on a newer file is refused with a message, never
+   written over it — as VS Code does ("the file has changed on disk").
+3. **The claude.ai page is retired:** no saved state there, no "apply" step. (Its last copy stays readable.)
+4. **One section list, the same in both:** Before launch · Before launch, if it fits · After launch · Watching ·
+   Someday · Backlog. "The launch gate", "High priority" and "Polish" go (Ron: subsumed). "Close" isn't a place — it's
+   the Done box; a finished task leaves the file as today.
+5. **Every task at one heading level**, settled in the one-time move (today a task is `####` under a group in some
+   sections and `###` in others).
+6. **A task's place lives only in the structure** (its section, its order); **its description stays as labels** —
+   group, kind, size, what it waits on, the reason. The bucket and rank labels go. (The page's groups are a filter.)
+7. **Everything in TODO.md is on the page:** every task, and each section's opening lines — except the table of
+   contents and the file's opening instructions on how to write a task. The page adds collapsing, Done boxes, notes.
+8. **Sub-tasks move with their card**, reordered only within it.
+9. **A one-time move** puts each task where its bucket label says, which settles the two "After launch" places.
+10. **Two tests:** a round trip (open and save with nothing changed → TODO.md byte for byte the same), and every task in
+    TODO.md shown on the page. The rule is also stated at the top of the tool.
+11. **The backlog report** (merged in from "The launch forecast for Monday grooming…", 2026-12-08): it already counts by
+    section, so once the sections are the buckets it counts the launch correctly — "Before launch" and "Before launch,
+    if it fits" are the launch (a rename only). Kept from that task:
+    1. Two forecasts side by side — **by count** (open Before-launch tasks ÷ tasks done per week) and **by size** (the
+       size guesses' working days ÷ Ron's ~6 working days a week). On 2026-12-08: 58 tasks ≈ 11 weeks by count,
+       ≈ 110 working days ≈ 18 weeks by size.
+    2. **The net change since last Monday** — up or down, and how many arrived in Before launch.
+    3. Drop the old "Before launch" section from the report's list.
+
+#### Say "beta" on the landing page until launch
+<!-- id 20261210-1418 -->
+<!-- review #150 | bucket=Must | group=Truth & words | test=b | kind=Fix | size=S | rank=0 | reason=Honest until launch, pointless after; GLOSSARY first. -->
+
+_Why it matters:_ Ron, 2026-12-10: "we have not announced a launch, so trying it now is considered beta level (maybe we
+should put that on the landing page)". New words people see — Ron's to decide (GLOSSARY first).
+
+#### Tests find what they click and type into by a hidden test name — never by the words on screen
+<!-- id 20261208-1708 -->
+<!-- review #142 | bucket=Must | group=Process | test=- | kind=Upkeep | size=M+ | rank=132 | reason=Before the Cloud Sync rename changes the words the tests look for. -->
+
+_Why it matters:_ The 7.34.3 release run lost the book window's Position box (SERIES-010…014) because the test found it
+by its example text, and the release had just changed that text. Words on screen change often — the glossary, outside
+review 4, and the Cloud Sync rename still to come ("Relay Setup" → "Cloud Sync Setup") — and each change breaks the tests
+that look for them. A field can also appear more than once (the third email box).
+
+**Decided** (Ron + Claude, 2026-12-08 — Ron: "the app should support that without using something as fragile as example
+text… ENSURE through a mechanism, not a promise")
+1. **Every field and button a test uses gets a hidden test name** (`data-testid`, e.g. `series-position`), which only
+   tests read; the words on screen can then change freely. A repeated one is found inside its own window or row.
+2. **The mechanism — a commit check** that refuses: a test naming a test name the app doesn't define; the same test
+   name defined twice in the app (unless marked as repeating, like a row in a list); a test finding anything by example
+   text or by its visible words.
+3. **Migrate every test** — the 2 example-text lookups (`test_tags.py`), the Position box's label lookup
+   (`test_series_number.py`, the 7.34.3 stopgap), and the ~112 lookups of buttons by their name.
+4. **Not this task:** tying each label to its box for screen readers (no `<label>` is tied today) — that's people,
+   not tests: "Tooltips where they help…" (it already asks for screen-reader names on icon-only buttons).
+
+Kind: Upkeep. Size: about M+.
+
+#### "Coming Soon" becomes "Planned" — what's planned, never when
+<!-- id 20261208-1709 -->
+<!-- review #143 | bucket=Must | group=Truth & words | test=b | kind=Fix | size=S | rank=133 | reason=Public words; a time promise can slip. -->
+
+_Why it matters:_ "Soon" is a time word, and a schedule can slip — the Position box's example was written ahead of a
+feature that then moved past launch (7.34.3). The rule agreed 2026-12-08: say what is planned, never when (Ron: "Plans
+are always subject to change").
+
+**Proposed** (Claude, 2026-12-08 — Ron agreed the idea; the words are his to decide, in GLOSSARY.md first)
+1. The Features page's and the README's "Coming Soon" (kept in step by their sync note) becomes **"Planned"**, with one
+   line under it: *"Plans can change; nothing here has a date."*
+2. The same rule for the User Guide's "planned" lines — the release checklist checks each still names a live task
+   (CLAUDE.md, 2026-12-08).
+
+#### A book added back here is removed again at the next Import: the cloud's deletion records never expire
+<!-- id 20261222-1140 -->
+<!-- review #145 | bucket=Must | group=Recovery & data safety | test=a | kind=Fix | size=M | rank=135 | reason=Can lose a book and its place; a failing test first (Ron split it out, 2026-12-22). -->
+
+_Why it matters:_ It can lose a book from your library, with its place in your folders and Book Lists. Found by an
+agent in sprint 13 ("Sprint 13's small findings around Import and Restore", item 4); split out by Ron at the
+2026-12-22 grooming as a possible loss, so it comes before launch.
+
+**How it works now** (as the agent reported it, 2026-12-08 — not yet shown by a test)
+1. **Deletion records stay in the cloud library for good:** a book added back here after an old deletion (e.g. a
+   Restore whose push to the cloud failed) is removed again at the next Import (as before #017).
+
+**First step:** a failing test that shows the loss. If no test can make it happen, say so and close the task.
+
+#### The pre-build gate didn't stop an agent's first app edits in its working copy
+<!-- id 20261208-2100 -->
+<!-- review #144 | bucket=Should | group=Process | test=- | kind=Upkeep | size=S | rank=134 | reason=Enforcement code, Ron's word; three of seven agents weren't stopped. -->
+
+_Why it matters:_ The gate is the checkpoint before app code changes. Sprint 13's #017 agent (2026-12-08) reported its
+first app edits — to `storage.js`, and earlier `readerwrangler.js` edits — went through without the checklist; the gate
+first refused a later edit. `storage.js` IS covered by the gate's rule (`git-hooks/shipped_paths.py`, every root .js),
+so the cause is elsewhere — perhaps the once-per-turn state as an agent sees it. The other agents' reports: #019's and
+#018's agents WERE stopped at their first app edit; **Q-051's agent (2026-12-09, the affiliate-tag copy) was never
+stopped at all**, its first edit to `uiHelpers.js` included; nor Q-053's (the import-time-limit copy). Three of seven
+agents — real, and maybe tied to working in a copy that an earlier agent already used.
+
+**To do:** reproduce it with an agent in a copy (first app edit of its first turn); find the cause; fix it. Enforcement
+code (`.claude/hooks/gate-check.py`) — Ron's word before changing it.
+
+#### Sprint 13's small findings around Import and Restore (each found by an agent, not yet decided; item 4 is its own task now)
+<!-- id 20261208-2101 -->
+<!-- review #146 | bucket=Should | group=Recovery & data safety | test=d | kind=Fix | size=M | rank=136 | reason=Small and real; none was in its task's scope. -->
+
+_Why it matters:_ Each is small and real; none was in its task's scope (2026-12-08).
+1. **File → Import from Relay is greyed with no reason while an Import runs** (readerwrangler.js ~9834 — its tooltip
+   covers only "set up Cloud Sync first"; Law 16).
+2. **Two things wait while an Import runs:** a permanent delete's message to the cloud (~3602) and the device-state push
+   (~5378). An Import past its time limit now makes that wait longer — what happens to a delete message that was
+   skipped is unchecked.
+3. **A refused Restore asks first:** "Restore?" comes up, and only after you say yes is it refused because an Import is
+   running (the running check sits in performRestore, not before the question).
+5. ✅ **Shipped in 7.35.0** — the time-out box that said "Import Failed" while the Import went on (Q-053): a slow Import
+   now says so honestly, and stops after 3 minutes (Ron 2026-12-09).
+6. **Past the 30-second note, the "books are ready" strip offers [Import them]** — and clicking it is refused (an Import
+   is still running). Grey it with the reason while an Import runs (Law 16).
+7. **The "Import Failed" box shows the raw error** ("Failed to fetch") — builders' words.
+8. **The damaged-copy recovery path (IMPORT-05) has no test**, in time or late.
+9. **A slow Import's books land on top of organizing done meanwhile**, and the steps after a late result use functions
+   from the moment the Import began (Clear goals, Review) — as an on-time result window left open already does.
+
+#### Tools' git calls that fail without a word under load
+<!-- id 20261210-1505 -->
+<!-- review #151 | bucket=Should | group=Process | test=- | kind=Upkeep | size=S | rank=138 | reason=Enforcement code, Ron's word; a silent failure could mislead a copy or merge. -->
+
+_Why it matters:_ Under heavy load (many test browsers), a git or Python process sometimes fails at once with no output
+(MERGE-005, COPY-005; sprint 14's COPY-004). The tests now retry around it (`wait_until`), but the tools' own git
+wrappers (`tools/copies.py` `git()` — mostly `check=False`, reading an empty answer as "nothing"; `tools/merge_branches.py`
+`Repo.git`) are where it belongs: a silent failure there could mislead a real copy or merge. Enforcement code — Ron's
+word before changing it. Also: many `copies("new", …)` setup steps in test_copies.py are unchecked, so a failed setup
+shows up later as a confusing failure.
+
+#### The affiliate tag's loose ends
+<!-- id 20261208-2102 -->
+<!-- review #153 | bucket=Should | group=Truth & words | test=b | kind=Fix | size=S | rank=139 | reason=A tooltip untrue where the tag is off; mostly only Ron sees these. -->
+
+_Why it matters:_ Found building "Leave the affiliate tag off…" (2026-12-08); small, and mostly only Ron sees them.
+1. The wishlist "View on Amazon" tooltips say "Opens Amazon with affiliate link" (readerwrangler.js ~14076, ~14097) —
+   untrue in a browser with the tag switched off.
+2. Nothing on screen says the tag is off in this browser (contributor mode has its badge).
+3. On an iPhone, ReaderWrangler opened from a Home Screen icon keeps its own storage — switching the tag off in Safari
+   may not reach it (unverified).
+4. ✅ **Answered 2026-12-10.** Q-051: shared and copied links always carry the tag, even from your own browsers (built in
+   7.35.0). Q-052: the switch-off link works for anyone — accepted, nothing to do (a link can't be controlled once
+   handed out).
+
+#### Offer "Install as an app" on the computer and Android — a button that does it, not directions
+<!-- id 20261222-1100 -->
+<!-- review #155 | bucket=Should | group=Newcomer road | test=c | kind=Feature | size=S | rank=140 | reason=A button that installs beats directions; Before launch if installed apps keep storage better. -->
+
+_Why it matters:_ ReaderWrangler can already be installed as an app, but only from the browser's menu, which few people
+know about. Ron, 2026-12-22: a button that explains how is discoverable, but "combining the discoverable with actually
+doing it vs giving directions will have a much higher conversion rate" (Law 20: give the button, not the directions).
+
+**How it works now**
+1. `manifest.json` (linked from readerwrangler.html) names the app, its icons and "open in its own window", so the
+   browser's own menu can install it, and "Add to Home Screen" works on phones. It declares no app ID.
+2. Nothing on our pages offers the install. The phone shows an iPhone-only "Add to Home Screen" hint (directions,
+   since Safari allows nothing else).
+
+**What browsers allow** (read 2026-12-22 in news reports of Microsoft's announcement of 2026-12-10; to be confirmed in
+Microsoft's Edge blog and chromestatus.com before building)
+1. **Windows, Mac, Linux, ChromeOS:** the new Web Install API in Edge and Chrome 158+, a ready-made `<install>`
+   button or `navigator.install()` on a click. The browser shows its own confirmation. A bare `navigator.install()`
+   needs the manifest to declare an `id`.
+2. **Android:** not the new API yet (Chromium: "desktop first, Android later", no date). The older way, where the
+   browser tells the page it can be installed (`beforeinstallprompt`) and the page shows its own button, works in
+   Android Chrome and in Chrome / Edge on the computer — to verify.
+3. **iPhone:** neither (Apple declined). Directions only, as today.
+4. **Firefox:** neither.
+
+**To decide in the design**
+1. **Where the button lives:** the landing page for newcomers, the app's Help or File menu, or both. Where it can't
+   install, it shows disabled with the reason (Law 16).
+2. **Words:** GLOSSARY first (e.g. "Install ReaderWrangler as an app").
+3. **To verify:** whether an installed app's storage is kept more reliably by Chrome. If so, installing becomes advice
+   in "Know whether the browser will keep your library…" (the launch gate).
+4. **Dev and test installs** need their own name and icon so they aren't mistaken for production (the TODO task
+   "Phone: show which test build is running", its item 3).
+
+#### A support file for us: everything this browser holds, the Cloud Sync Key searched out, private details hidden
+<!-- id 20261210-1415 -->
+<!-- review #147 | bucket=After | group=Recovery & data safety | test=d | kind=Feature | size=M | rank=141 | reason=Ron: the database file can wait. -->
+
+_Why it matters:_ When something goes wrong, we need to see what this browser really holds — even what doesn't fit our
+format (a damaged or foreign section). Today the advice varies by message and a backup file carries the Cloud Sync Key.
+Ron, 2026-12-10: one dump of everything, from Help and from every message that asks for data.
+
+**Decided** (Ron + Claude, 2026-12-10 — design: docs/design/BACKUP-MARKERS.md, branch `design/backup-markers`)
+1. **One function saves everything raw** — every settings item and every record in every part of ReaderWrangler's
+   database, whether or not it fits our format — offered from Help and as a button in every message that asks for data;
+   the standard advice everywhere becomes this.
+2. **The key can't slip out:** the key's own item is left out AND everything written is searched for the key's actual
+   values (channel ID, passphrase), replacing any match (Ron proposed a separate store for the key; the search gives the
+   same guarantee without moving it).
+3. **Privacy:** a "Hide titles, authors and notes" box, ON by default — stand-ins keep counts and structure (ASINs
+   replaced consistently); stripping notes leaves a marker and a character count.
+4. Backups are for restoring; this file is for support. Its name and button words are open (design §9: "dump" is a
+   builder's word — "Save a support file for us"?).
+
+#### A shareable copy of any backup file — without loading it
+<!-- id 20261210-1416 -->
+<!-- review #148 | bucket=After | group=Recovery & data safety | test=d | kind=Feature | size=S | rank=142 | reason=Useful, not needed for launch. -->
+
+_Why it matters:_ A backup that won't restore can't be loaded to save a shareable copy, and every backup carries the
+Cloud Sync Key. Ron, 2026-12-10: low priority (the User Guide's FAQ explains removing it by hand meanwhile).
+
+**Decided:** Help → "Make a shareable copy of a backup file" reads a file, removes its key (the `relay` section), saves
+"…(shareable).json"; also a button on Restore's refusal and in the "send us your backup" instructions.
+
+#### A backup browser: your backups folder as a table — complete or partial, shareable, the demo
+<!-- id 20261209-1731 -->
+<!-- review #152 | bucket=After | group=Recovery & data safety | test=d | kind=Feature | size=M | rank=143 | reason=Useful, not needed for launch. -->
+
+_Why it matters:_ With backups that say what they are (complete or partial, shareable, the demo — "One backup
+writer…" items 6–13), a person with many files needs to see which is which before restoring; file names can't be
+trusted (people rename them). Ron, 2026-12-09 (Q-060): "a backup browser would be nice… a column for each file… maybe 2
+columns" — and "undoubtedly, when triaged in grooming, a post-release placement".
+
+**Proposed** (Claude, 2026-12-09)
+1. **Before launch, the cheap 80%:** Restore's own question shows the picked file's kind and counts ("Restore Backup
+   asks whenever…", item 5).
+2. **After launch, this:** point it at your backups folder once; it lists every file — saved on, books, complete /
+   partial (what's missing), shareable, demo — each read from the file's own markers. **Platform limits to confirm from
+   the browser makers' documentation first** (Ron's rule): Chrome and Edge can list a chosen folder and remember it
+   (asking permission again each visit); Firefox and Safari can't, as far as known — there, "pick several files" and the
+   same table.
+
+#### Know when you finished a book
+<!-- id 20261222-1043 -->
+<!-- review #154 | bucket=After | group=Organizing | test=d | kind=Feature | size=M | rank=144 | reason=Leans on the phone making changes (after launch). -->
+
+_Why it matters:_ "What have I read lately?" has no answer today. Amazon keeps only Read / Unread, with no date, and
+ReaderWrangler doesn't record when a book was finished (Ron, 2026-12-22). After launch, most likely (the grooming
+decides).
+
+**How it works now**
+1. The collections bookmarklet brings each book's Read / Unread from Amazon: the green checkmark on covers and the Read
+   Status filter. Amazon's value wins at every fetch.
+2. Amazon's library reply has no finish date and no reading position, only when you acquired the book (checked
+   2026-12-22; see TODO notes).
+3. Kindle doesn't always mark a book Read by itself (skipping an appendix, say); Ron marks it by hand, and also files it
+   in a Kindle collection called "Read".
+
+**How it will work** (Ron + Claude, 2026-12-22)
+1. **One field, "Finished on"**, set by the first signal the person has chosen: Amazon's Read flag, a Kindle collection
+   (e.g. "Read"), or a ReaderWrangler tag. Always editable by hand.
+2. **Honest precision:** a date found at a fetch shows as "by" that fetch's date (it happened since the last one); a tag
+   gives the real day.
+3. **ReaderWrangler's own field:** Amazon's flag turning back to Unread at a fetch never erases it.
+4. **Books already read** show "before" the first fetch that saw them. Real dates can be typed in, or come from a
+   Goodreads export's Date Read column (with "Import book details from a list or spreadsheet; Goodreads / StoryGraph
+   files in and out").
+5. **The phone:** tapping "Finished" when you finish gives the best precision, so this leans on "Phone: change Book
+   Lists and tags".
+6. **What you see:** a Search like "Finished in the last 30 days" and a sort by Finished on; it feeds "Library
+   statistics" (books read per year).
+7. **Nothing public** (no "Coming Soon" line) until it's built.
 
 ### High priority
 
@@ -6352,325 +6684,3 @@ how a key could leak — "Lock the Cloud Sync Key in backups…").
 
 _New tasks wait here until they're sorted into place after each sprint (Ron, 2026-12-06 — the TODO re-review's shape;
 the section made 2026-12-08)._
-
-### Make the TODO page match TODO.md exactly: same sections, same order, dragging moves the task
-<!-- id 20261210-1805; merged 20261208-1900 -->
-
-_Why it matters:_ The TODO review page is meant to be a friendlier view of TODO.md, where dragging a task reorders it
-or moves it between sections. It isn't that today, and it confused Ron on 2026-12-10. **First thing at Monday's grooming
-(2026-12-22)** (Ron, 2026-12-10: "As the first thing for Monday"). Grooming places the Backlog, so this tool comes first.
-
-**How it works now** (`tools/todo_review.py`)
-1. Dragging on the page doesn't move anything in TODO.md. Applying the page's changes rewrites only each task's hidden
-   label line (`<!-- review #n | bucket=… | rank=… -->`); the task's text stays where it was.
-2. The page sorts by those labels, so its order and the file's order differ (in the file, the launch list's first tasks
-   carry places 72, 69, 108, 45, …).
-3. Even the sections differ. TODO.md's launch list has "The launch gate", "High priority" and "Polish"; the page has
-   four buckets that exist only as labels. So 58 tasks placed in "After launch" still sit inside TODO.md's launch list,
-   while TODO.md's own "After launch" section (about 36 tasks) isn't on the page.
-4. The page shows only the launch list's 131 tasks. About 78 tasks in TODO.md are missing: "After launch", Watching,
-   Someday and the Backlog.
-5. Why: the page was built for the one-time re-review, where labels were the cheapest record. Once the page and the
-   file became a living pair (Ron, 2026-12-10), the labels made more problems than they solved.
-
-**Decided** (Ron + Claude, 2026-12-10 and 2026-12-22, at the grooming)
-1. **A real editor on this PC.** A small Python script (double-click to start, through pytools `keepopen`; only what
-   comes with Python) serves the page on localhost. The page reads and writes TODO.md itself; every change is saved to
-   the file at once. No phone support (Ron: "I don't work from the phone").
-2. **The file is watched.** Every couple of seconds the page checks whether TODO.md changed on disk (Claude's edits,
-   Ron's in VS Code) and reloads its view. A change that would land on a newer file is refused with a message, never
-   written over it — as VS Code does ("the file has changed on disk").
-3. **The claude.ai page is retired:** no saved state there, no "apply" step. (Its last copy stays readable.)
-4. **One section list, the same in both:** Before launch · Before launch, if it fits · After launch · Watching ·
-   Someday · Backlog. "The launch gate", "High priority" and "Polish" go (Ron: subsumed). "Close" isn't a place — it's
-   the Done box; a finished task leaves the file as today.
-5. **Every task at one heading level**, settled in the one-time move (today a task is `####` under a group in some
-   sections and `###` in others).
-6. **A task's place lives only in the structure** (its section, its order); **its description stays as labels** —
-   group, kind, size, what it waits on, the reason. The bucket and rank labels go. (The page's groups are a filter.)
-7. **Everything in TODO.md is on the page:** every task, and each section's opening lines — except the table of
-   contents and the file's opening instructions on how to write a task. The page adds collapsing, Done boxes, notes.
-8. **Sub-tasks move with their card**, reordered only within it.
-9. **A one-time move** puts each task where its bucket label says, which settles the two "After launch" places.
-10. **Two tests:** a round trip (open and save with nothing changed → TODO.md byte for byte the same), and every task in
-    TODO.md shown on the page. The rule is also stated at the top of the tool.
-11. **The backlog report** (merged in from "The launch forecast for Monday grooming…", 2026-12-08): it already counts by
-    section, so once the sections are the buckets it counts the launch correctly — "Before launch" and "Before launch,
-    if it fits" are the launch (a rename only). Kept from that task:
-    1. Two forecasts side by side — **by count** (open Before-launch tasks ÷ tasks done per week) and **by size** (the
-       size guesses' working days ÷ Ron's ~6 working days a week). On 2026-12-08: 58 tasks ≈ 11 weeks by count,
-       ≈ 110 working days ≈ 18 weeks by size.
-    2. **The net change since last Monday** — up or down, and how many arrived in Before launch.
-    3. Drop the old "Before launch" section from the report's list.
-
-### Tests find what they click and type into by a hidden test name — never by the words on screen
-<!-- id 20261208-1708 -->
-
-_Why it matters:_ The 7.34.3 release run lost the book window's Position box (SERIES-010…014) because the test found it
-by its example text, and the release had just changed that text. Words on screen change often — the glossary, outside
-review 4, and the Cloud Sync rename still to come ("Relay Setup" → "Cloud Sync Setup") — and each change breaks the tests
-that look for them. A field can also appear more than once (the third email box).
-
-**Decided** (Ron + Claude, 2026-12-08 — Ron: "the app should support that without using something as fragile as example
-text… ENSURE through a mechanism, not a promise")
-1. **Every field and button a test uses gets a hidden test name** (`data-testid`, e.g. `series-position`), which only
-   tests read; the words on screen can then change freely. A repeated one is found inside its own window or row.
-2. **The mechanism — a commit check** that refuses: a test naming a test name the app doesn't define; the same test
-   name defined twice in the app (unless marked as repeating, like a row in a list); a test finding anything by example
-   text or by its visible words.
-3. **Migrate every test** — the 2 example-text lookups (`test_tags.py`), the Position box's label lookup
-   (`test_series_number.py`, the 7.34.3 stopgap), and the ~112 lookups of buttons by their name.
-4. **Not this task:** tying each label to its box for screen readers (no `<label>` is tied today) — that's people,
-   not tests: "Tooltips where they help…" (it already asks for screen-reader names on icon-only buttons).
-
-Kind: Upkeep. Size: about M+.
-
-### "Coming Soon" becomes "Planned" — what's planned, never when
-<!-- id 20261208-1709 -->
-
-_Why it matters:_ "Soon" is a time word, and a schedule can slip — the Position box's example was written ahead of a
-feature that then moved past launch (7.34.3). The rule agreed 2026-12-08: say what is planned, never when (Ron: "Plans
-are always subject to change").
-
-**Proposed** (Claude, 2026-12-08 — Ron agreed the idea; the words are his to decide, in GLOSSARY.md first)
-1. The Features page's and the README's "Coming Soon" (kept in step by their sync note) becomes **"Planned"**, with one
-   line under it: *"Plans can change; nothing here has a date."*
-2. The same rule for the User Guide's "planned" lines — the release checklist checks each still names a live task
-   (CLAUDE.md, 2026-12-08).
-
-**Pointers — work that joined a waiting task** (Rule 1, 2026-12-09):
-- Added to #043 "One backup writer…": items 6–13, the backup markers design (never lock out a backup; partial,
-  shareable and demo markers in place; one writer incl. the emergency save; Report a problem's shareable copy) — size
-  M → L?
-- Added to #021 "Restore Backup asks whenever…": item 5, the question shows the file's kind (complete/partial,
-  shareable, demo).
-- Added to #138 "Every window, menu and panel readable…": phase 2's list (windows, boxes, popups, strips, toasts, the
-  phone, site pages; hovers; the palette's pairs) — phase 1 shipped in sprint 13.
-
-### The pre-build gate didn't stop an agent's first app edits in its working copy
-<!-- id 20261208-2100 -->
-
-_Why it matters:_ The gate is the checkpoint before app code changes. Sprint 13's #017 agent (2026-12-08) reported its
-first app edits — to `storage.js`, and earlier `readerwrangler.js` edits — went through without the checklist; the gate
-first refused a later edit. `storage.js` IS covered by the gate's rule (`git-hooks/shipped_paths.py`, every root .js),
-so the cause is elsewhere — perhaps the once-per-turn state as an agent sees it. The other agents' reports: #019's and
-#018's agents WERE stopped at their first app edit; **Q-051's agent (2026-12-09, the affiliate-tag copy) was never
-stopped at all**, its first edit to `uiHelpers.js` included; nor Q-053's (the import-time-limit copy). Three of seven
-agents — real, and maybe tied to working in a copy that an earlier agent already used.
-
-**To do:** reproduce it with an agent in a copy (first app edit of its first turn); find the cause; fix it. Enforcement
-code (`.claude/hooks/gate-check.py`) — Ron's word before changing it.
-
-### Sprint 13's small findings around Import and Restore (each found by an agent, not yet decided)
-<!-- id 20261208-2101 -->
-
-_Why it matters:_ Each is small and real; none was in its task's scope (2026-12-08).
-1. **File → Import from Relay is greyed with no reason while an Import runs** (readerwrangler.js ~9834 — its tooltip
-   covers only "set up Cloud Sync first"; Law 16).
-2. **Two things wait while an Import runs:** a permanent delete's message to the cloud (~3602) and the device-state push
-   (~5378). An Import past its time limit now makes that wait longer — what happens to a delete message that was
-   skipped is unchecked.
-3. **A refused Restore asks first:** "Restore?" comes up, and only after you say yes is it refused because an Import is
-   running (the running check sits in performRestore, not before the question).
-4. **Deletion records stay in the cloud library for good:** a book added back here after an old deletion (e.g. a Restore
-   whose push to the cloud failed) is removed again at the next Import (as before #017).
-5. ✅ **Shipped in 7.35.0** — the time-out box that said "Import Failed" while the Import went on (Q-053): a slow Import
-   now says so honestly, and stops after 3 minutes (Ron 2026-12-09).
-6. **Past the 30-second note, the "books are ready" strip offers [Import them]** — and clicking it is refused (an Import
-   is still running). Grey it with the reason while an Import runs (Law 16).
-7. **The "Import Failed" box shows the raw error** ("Failed to fetch") — builders' words.
-8. **The damaged-copy recovery path (IMPORT-05) has no test**, in time or late.
-9. **A slow Import's books land on top of organizing done meanwhile**, and the steps after a late result use functions
-   from the moment the Import began (Clear goals, Review) — as an on-time result window left open already does.
-
-### When the app can't start: what the #018 build found (2026-12-08)
-<!-- id 20261208-2104 -->
-
-_Why it matters:_ Found building the "Something went wrong" screen (sprint 13); none was in its scope.
-1. **A failure after the first drawing still leaves a blank page** — e.g. the book-store script not downloaded fails in
-   the app's first effects, after the start-up watch has ended. Catching it needs a watch beyond start-up.
-2. **Three copies of "save a file: the file window first, else a download"** — Save Backup, Save as Spreadsheet, and the
-   new "Save my data" (Law 22).
-3. **Restore's refusal of a file that isn't a backup** says "Library data now syncs automatically through the cloud." —
-   it fits neither this file nor most others.
-4. **For "Reset App: one honest message in all four places":** reset.html (~38) still says the app "won't load due to
-   damaged data"; and the screen's Erase clears 11 saved items while reset.js clears 8 (it misses the phone's
-   preferences, the theme and the view choice) — with the four differing reset lists in "Saving and resetting…" below.
-5. **The phone's own 45-second screen has no screen test.**
-6. SUPPORT-KB (~994) describes the old screen — for the release sweep.
-
-### A support file for us: everything this browser holds, the Cloud Sync Key searched out, private details hidden
-<!-- id 20261210-1415 -->
-
-_Why it matters:_ When something goes wrong, we need to see what this browser really holds — even what doesn't fit our
-format (a damaged or foreign section). Today the advice varies by message and a backup file carries the Cloud Sync Key.
-Ron, 2026-12-10: one dump of everything, from Help and from every message that asks for data.
-
-**Decided** (Ron + Claude, 2026-12-10 — design: docs/design/BACKUP-MARKERS.md, branch `design/backup-markers`)
-1. **One function saves everything raw** — every settings item and every record in every part of ReaderWrangler's
-   database, whether or not it fits our format — offered from Help and as a button in every message that asks for data;
-   the standard advice everywhere becomes this.
-2. **The key can't slip out:** the key's own item is left out AND everything written is searched for the key's actual
-   values (channel ID, passphrase), replacing any match (Ron proposed a separate store for the key; the search gives the
-   same guarantee without moving it).
-3. **Privacy:** a "Hide titles, authors and notes" box, ON by default — stand-ins keep counts and structure (ASINs
-   replaced consistently); stripping notes leaves a marker and a character count.
-4. Backups are for restoring; this file is for support. Its name and button words are open (design §9: "dump" is a
-   builder's word — "Save a support file for us"?).
-
-### A shareable copy of any backup file — without loading it
-<!-- id 20261210-1416 -->
-
-_Why it matters:_ A backup that won't restore can't be loaded to save a shareable copy, and every backup carries the
-Cloud Sync Key. Ron, 2026-12-10: low priority (the User Guide's FAQ explains removing it by hand meanwhile).
-
-**Decided:** Help → "Make a shareable copy of a backup file" reads a file, removes its key (the `relay` section), saves
-"…(shareable).json"; also a button on Restore's refusal and in the "send us your backup" instructions.
-
-### Restore folders before the books: the library check keeps entries for books not here yet
-<!-- id 20261210-1417 -->
-
-_Why it matters:_ Someone whose books are gone but whose organization survived could restore the folders first and get
-every book back in place as the books are imported. Today the library check (integrity.js ~26-43) drops folder entries
-for books that aren't present, so only "import the books first, then restore" works (Ron, 2026-12-10: "that is
-worthwhile").
-
-**To decide first:** how long an entry for a missing book is kept, and how the person sees which folders wait for books.
-
-### Say "beta" on the landing page until launch
-<!-- id 20261210-1418 -->
-
-_Why it matters:_ Ron, 2026-12-10: "we have not announced a launch, so trying it now is considered beta level (maybe we
-should put that on the landing page)". New words people see — Ron's to decide (GLOSSARY first).
-
-### Tools' git calls that fail without a word under load
-<!-- id 20261210-1505 -->
-
-_Why it matters:_ Under heavy load (many test browsers), a git or Python process sometimes fails at once with no output
-(MERGE-005, COPY-005; sprint 14's COPY-004). The tests now retry around it (`wait_until`), but the tools' own git
-wrappers (`tools/copies.py` `git()` — mostly `check=False`, reading an empty answer as "nothing"; `tools/merge_branches.py`
-`Repo.git`) are where it belongs: a silent failure there could mislead a real copy or merge. Enforcement code — Ron's
-word before changing it. Also: many `copies("new", …)` setup steps in test_copies.py are unchecked, so a failed setup
-shows up later as a confusing failure.
-
-### What the #140 build found (2026-12-09)
-<!-- id 20261209-1910 -->
-
-_Why it matters:_ Found building "The demo knows it's the demo" (sprint 13, night 2); none was in its scope.
-1. **What Data Status shows for the demo** (#068 item 4's second half: no red "Obsolete" for its old fetch date) —
-   undecided, not built.
-2. **Restoring the demo over a real library replaces its folders on this computer** (Restore's normal behaviour, and its
-   box warns); the folders survive only in the cloud's Complete Copy, which the full view can't read back until "Restore
-   from Cloud Sync" (#044).
-3. **Strips: one at a time isn't built** — the demo strip stacks above the others; and the other strips put their accent
-   button first with no contrast test (with #139 and "Buttons in the same order everywhere").
-4. ✅ **The phone says both "Send this to my computer" and "Send this link to my computer"** — Q-063: done in sprint 14
-   (7.36.0-alpha.5) — "Send this link to my computer" everywhere, from one constant in sendToComputer.js.
-
-### Saving and resetting: what the #019 build found (2026-12-08)
-<!-- id 20261208-2103 -->
-
-_Why it matters:_ Found while building "A saved organization that can't be read is kept aside…" (sprint 13); each is
-small, none was in its scope.
-1. **The four reset key lists differ** (Reset App, reset.js, the emergency list in readerwrangler.html, the phone's):
-   the Book Lists key only in Reset App, the view choice only in the emergency list. One list (Law 22).
-2. **A Restore after a failed start doesn't save its organization** (the start never left "loading"; unchanged).
-3. **While saving is held, an Import still reads the unusable organization** (in memory only — nothing is saved, so
-   nothing is lost).
-4. **A Restore from the held state with Cloud Sync set up may log a STORE-13 warning** (the cloud push reads the saved
-   time before the save lands) — diagnostics only.
-5. **The new strip isn't measured by the readability test** — it uses the warning toast's colours (defined in every
-   theme); for #139 / #138's next phase.
-
-### A backup browser: your backups folder as a table — complete or partial, shareable, the demo
-<!-- id 20261209-1731 -->
-
-_Why it matters:_ With backups that say what they are (complete or partial, shareable, the demo — "One backup
-writer…" items 6–13), a person with many files needs to see which is which before restoring; file names can't be
-trusted (people rename them). Ron, 2026-12-09 (Q-060): "a backup browser would be nice… a column for each file… maybe 2
-columns" — and "undoubtedly, when triaged in grooming, a post-release placement".
-
-**Proposed** (Claude, 2026-12-09)
-1. **Before launch, the cheap 80%:** Restore's own question shows the picked file's kind and counts ("Restore Backup
-   asks whenever…", item 5).
-2. **After launch, this:** point it at your backups folder once; it lists every file — saved on, books, complete /
-   partial (what's missing), shareable, demo — each read from the file's own markers. **Platform limits to confirm from
-   the browser makers' documentation first** (Ron's rule): Chrome and Edge can list a chosen folder and remember it
-   (asking permission again each visit); Firefox and Safari can't, as far as known — there, "pick several files" and the
-   same table.
-
-### The affiliate tag's loose ends
-<!-- id 20261208-2102 -->
-
-_Why it matters:_ Found building "Leave the affiliate tag off…" (2026-12-08); small, and mostly only Ron sees them.
-1. The wishlist "View on Amazon" tooltips say "Opens Amazon with affiliate link" (readerwrangler.js ~14076, ~14097) —
-   untrue in a browser with the tag switched off.
-2. Nothing on screen says the tag is off in this browser (contributor mode has its badge).
-3. On an iPhone, ReaderWrangler opened from a Home Screen icon keeps its own storage — switching the tag off in Safari
-   may not reach it (unverified).
-4. ✅ **Answered 2026-12-10.** Q-051: shared and copied links always carry the tag, even from your own browsers (built in
-   7.35.0). Q-052: the switch-off link works for anyone — accepted, nothing to do (a link can't be controlled once
-   handed out).
-
-### Know when you finished a book
-<!-- id 20261222-1043 -->
-
-_Why it matters:_ "What have I read lately?" has no answer today. Amazon keeps only Read / Unread, with no date, and
-ReaderWrangler doesn't record when a book was finished (Ron, 2026-12-22). After launch, most likely (the grooming
-decides).
-
-**How it works now**
-1. The collections bookmarklet brings each book's Read / Unread from Amazon: the green checkmark on covers and the Read
-   Status filter. Amazon's value wins at every fetch.
-2. Amazon's library reply has no finish date and no reading position, only when you acquired the book (checked
-   2026-12-22; see TODO notes).
-3. Kindle doesn't always mark a book Read by itself (skipping an appendix, say); Ron marks it by hand, and also files it
-   in a Kindle collection called "Read".
-
-**How it will work** (Ron + Claude, 2026-12-22)
-1. **One field, "Finished on"**, set by the first signal the person has chosen: Amazon's Read flag, a Kindle collection
-   (e.g. "Read"), or a ReaderWrangler tag. Always editable by hand.
-2. **Honest precision:** a date found at a fetch shows as "by" that fetch's date (it happened since the last one); a tag
-   gives the real day.
-3. **ReaderWrangler's own field:** Amazon's flag turning back to Unread at a fetch never erases it.
-4. **Books already read** show "before" the first fetch that saw them. Real dates can be typed in, or come from a
-   Goodreads export's Date Read column (with "Import book details from a list or spreadsheet; Goodreads / StoryGraph
-   files in and out").
-5. **The phone:** tapping "Finished" when you finish gives the best precision, so this leans on "Phone: change Book
-   Lists and tags".
-6. **What you see:** a Search like "Finished in the last 30 days" and a sort by Finished on; it feeds "Library
-   statistics" (books read per year).
-7. **Nothing public** (no "Coming Soon" line) until it's built.
-
-### Offer "Install as an app" on the computer and Android — a button that does it, not directions
-<!-- id 20261222-1100 -->
-
-_Why it matters:_ ReaderWrangler can already be installed as an app, but only from the browser's menu, which few people
-know about. Ron, 2026-12-22: a button that explains how is discoverable, but "combining the discoverable with actually
-doing it vs giving directions will have a much higher conversion rate" (Law 20: give the button, not the directions).
-
-**How it works now**
-1. `manifest.json` (linked from readerwrangler.html) names the app, its icons and "open in its own window", so the
-   browser's own menu can install it, and "Add to Home Screen" works on phones. It declares no app ID.
-2. Nothing on our pages offers the install. The phone shows an iPhone-only "Add to Home Screen" hint (directions,
-   since Safari allows nothing else).
-
-**What browsers allow** (read 2026-12-22 in news reports of Microsoft's announcement of 2026-12-10; to be confirmed in
-Microsoft's Edge blog and chromestatus.com before building)
-1. **Windows, Mac, Linux, ChromeOS:** the new Web Install API in Edge and Chrome 158+, a ready-made `<install>`
-   button or `navigator.install()` on a click. The browser shows its own confirmation. A bare `navigator.install()`
-   needs the manifest to declare an `id`.
-2. **Android:** not the new API yet (Chromium: "desktop first, Android later", no date). The older way, where the
-   browser tells the page it can be installed (`beforeinstallprompt`) and the page shows its own button, works in
-   Android Chrome and in Chrome / Edge on the computer — to verify.
-3. **iPhone:** neither (Apple declined). Directions only, as today.
-4. **Firefox:** neither.
-
-**To decide in the design**
-1. **Where the button lives:** the landing page for newcomers, the app's Help or File menu, or both. Where it can't
-   install, it shows disabled with the reason (Law 16).
-2. **Words:** GLOSSARY first (e.g. "Install ReaderWrangler as an app").
-3. **To verify:** whether an installed app's storage is kept more reliably by Chrome. If so, installing becomes advice
-   in "Know whether the browser will keep your library…" (the launch gate).
-4. **Dev and test installs** need their own name and icon so they aren't mistaken for production (the TODO task
-   "Phone: show which test build is running", its item 3).
