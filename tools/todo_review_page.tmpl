@@ -2,13 +2,14 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
-/* Layout: one working column — the decision and the pace first, then the four buckets you drag tasks between.
+/* Layout: one working column — the decision and the pace first, then the buckets you drag tasks between.
    Built by tools/todo_review.py FROM TODO.md (the record); the page's database holds only your moves, ticks and notes
    until they're applied back into TODO.md. */
 :root {
   --bg: #f5f6f8; --panel: #ffffff; --ink: #1c2230; --muted: #5b6577; --rule: #dde1e8;
   --must: #b4431f; --should: #9a6a00; --after: #4f6383; --close: #3f7d57;
   --must-bg: #fbece6; --should-bg: #fbf3dc; --after-bg: #e9eef6; --close-bg: #e6f2ea;
+  --sprint: #6b3fa0; --sprint-bg: #f1e9fb;
   --focus: #2f5bd3; --drop: #2f5bd3;
   --sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; --mono: "IBM Plex Mono", Consolas, monospace;
 }
@@ -16,11 +17,13 @@
   --bg: #12151c; --panel: #1a1f29; --ink: #e5e9f1; --muted: #9aa4b6; --rule: #2b3241;
   --must: #f08a62; --should: #e2b34a; --after: #9db2d6; --close: #7cc79a;
   --must-bg: #3a2119; --should-bg: #352a12; --after-bg: #1f2838; --close-bg: #1b3024;
+  --sprint: #c4a3f0; --sprint-bg: #2c2140;
   --focus: #7ea2ff; --drop: #7ea2ff; color-scheme: dark } }
 :root[data-theme="dark"] {
   --bg: #12151c; --panel: #1a1f29; --ink: #e5e9f1; --muted: #9aa4b6; --rule: #2b3241;
   --must: #f08a62; --should: #e2b34a; --after: #9db2d6; --close: #7cc79a;
   --must-bg: #3a2119; --should-bg: #352a12; --after-bg: #1f2838; --close-bg: #1b3024;
+  --sprint: #c4a3f0; --sprint-bg: #2c2140;
   --focus: #7ea2ff; --drop: #7ea2ff; color-scheme: dark }
 body { background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.5;
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
@@ -38,6 +41,7 @@ p { margin: 0; max-width: 72ch; }
 .num .k { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
 .num.Must { background: var(--must-bg); color: var(--must); } .num.Should { background: var(--should-bg); color: var(--should); }
 .num.After { background: var(--after-bg); color: var(--after); } .num.Close { background: var(--close-bg); color: var(--close); }
+.num.Sprint { background: var(--sprint-bg); color: var(--sprint); }
 .how-to ol { margin: 0; padding-left: 1.3em; display: grid; gap: 4px; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--muted); }
 .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; position: sticky; top: env(safe-area-inset-top, 0px);
@@ -62,11 +66,19 @@ button { cursor: pointer; }
 .bucket-head { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; padding-left: 12px; border-left: 4px solid var(--rule); }
 .bucket[data-b="Must"] .bucket-head { border-color: var(--must); } .bucket[data-b="Should"] .bucket-head { border-color: var(--should); }
 .bucket[data-b="After"] .bucket-head { border-color: var(--after); } .bucket[data-b="Close"] .bucket-head { border-color: var(--close); }
+.bucket[data-b="Sprint"] .bucket-head { border-color: var(--sprint); }
 .bucket-sum { color: var(--muted); font-size: 13px; }
 .tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; min-height: 44px; border-radius: 6px; }
 .tasks.empty { border: 1px dashed var(--rule); }
 .task { display: grid; grid-template-columns: auto 3.2em 1fr; gap: 10px; background: var(--panel); border: 1px solid var(--rule);
   border-radius: 6px; padding: 10px 12px; }
+/* Each card wears its bucket's colours — from the bucket it sits in, so a dragged card changes colour by itself
+   (Ron, 2026-12-22: "really easy to see when I pass from 1 bucket to the next"; test TODOREVIEW-005) */
+.bucket[data-b="Sprint"] .task { background: var(--sprint-bg); border-left: 4px solid var(--sprint); }
+.bucket[data-b="Must"] .task { background: var(--must-bg); border-left: 4px solid var(--must); }
+.bucket[data-b="Should"] .task { background: var(--should-bg); border-left: 4px solid var(--should); }
+.bucket[data-b="After"] .task { background: var(--after-bg); border-left: 4px solid var(--after); }
+.bucket[data-b="Close"] .task { background: var(--close-bg); border-left: 4px solid var(--close); }
 .task.dragging { opacity: .4; }
 .task.drop-before { box-shadow: 0 -3px 0 var(--drop); } .task.drop-after { box-shadow: 0 3px 0 var(--drop); }
 .handle { display: grid; gap: 4px; align-content: start; }
@@ -179,7 +191,7 @@ details.fold p { margin-top: 4px; color: var(--muted); }
     return s;
   }
   var source = fromSource(), state = fromSource();
-  var filt = { on: { Must: true, Should: true, After: true, Close: true }, groups: {}, tests: {}, kinds: {} };
+  var filt = { on: { Sprint: true, Must: true, Should: true, After: true, Close: true }, groups: {}, tests: {}, kinds: {} };
   var KLABEL = {}; Object.keys(D.kind).forEach(function (k) { filt.kinds[k] = true; KLABEL[k] = D.kind[k]; });
   filt.kinds.none = true; KLABEL.none = 'Not labelled yet';
   function kindOf(n) { return state.kind[n] || 'none'; }
@@ -290,7 +302,8 @@ details.fold p { margin-top: 4px; color: var(--muted); }
     });
     var wk = function (k) { return Math.round(k / 5); };
     document.getElementById('pace').textContent = 'Where that lands the launch, at the pace the backlog report measures (about 5 tasks done a week): ' +
-      'before launch alone, about ' + wk(counts.Must) + ' weeks; with “if it fits” too, about ' + wk(counts.Must + counts.Should) + ' weeks.';
+      'before launch alone (the current sprint included), about ' + wk(counts.Sprint + counts.Must) + ' weeks; with “if it fits” too, about ' +
+      wk(counts.Sprint + counts.Must + counts.Should) + ' weeks.';
     document.getElementById('shown').textContent = 'Showing ' + shown + ' of ' + D.rows.length;
   }
   function folds(m, r) {

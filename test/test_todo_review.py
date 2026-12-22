@@ -10,6 +10,7 @@
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -162,5 +163,20 @@ def done_cards_leave():
     check(ok and "## 🗄️ After launch" in t, f"what's left still passes check-toc, the next section untouched:\n{out}")
 test("TODOREVIEW-004", "a card ticked Done leaves TODO.md at apply, with its checklist — refused while an item is open",
      done_cards_leave)
+
+
+def cards_wear_their_bucket():
+    # Ron, 2026-12-22: "so as I scan, it is really easy to see when I pass from 1 bucket to the next" — and
+    # automatically: the colour comes from the bucket the card sits in (a rule on the bucket, not on the card), so a
+    # card dragged to another bucket changes colour by itself. Every bucket the tool knows has its rule.
+    css = open(os.path.join(ROOT, "tools", "todo_review_page.tmpl"), encoding="utf-8").read()
+    var = {"Sprint": "sprint", "Must": "must", "Should": "should", "After": "after", "Close": "close"}
+    check(tr.BUCKETS[0] == "Sprint" and tr.BLABEL["Sprint"] == "Current sprint",
+          "the current sprint is a bucket of its own, first (Ron, 2026-12-22)")
+    for b in tr.BUCKETS:
+        rule = re.search(r'\.bucket\[data-b="%s"\] \.task \{[^}]*background: var\(--%s-bg\)[^}]*border-left: 4px solid '
+                         r'var\(--%s\)' % (b, var[b], var[b]), css)
+        check(rule is not None, f"cards in {b} take {b}'s colours from their bucket")
+test("TODOREVIEW-005", "every card wears its bucket's colours, from the bucket it sits in", cards_wear_their_bucket)
 
 done()
