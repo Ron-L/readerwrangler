@@ -23,8 +23,8 @@
       - [🚧 The "Something went wrong" screen: when the app didn't load, say so — never recommend a reset](#the-something-went-wrong-screen-when-the-app-didnt-load-say-so--never-recommend-a-reset)
       - [🚧 A saved organization that can't be read is kept aside, never replaced at the next start](#a-saved-organization-that-cant-be-read-is-kept-aside-never-replaced-at-the-next-start)
       - [A save that fails part-way is undone, not kept — a failed Restore leaves no fragment](#a-save-that-fails-part-way-is-undone-not-kept--a-failed-restore-leaves-no-fragment)
+      - [One backup writer: Save Backup and the copy sent to the relay are built twice and already differ](#one-backup-writer-save-backup-and-the-copy-sent-to-the-relay-are-built-twice-and-already-differ)
       - [Restore, made whole: one safe path, from a file or from the cloud](#restore-made-whole-one-safe-path-from-a-file-or-from-the-cloud)
-        - [One backup writer: Save Backup and the copy sent to the relay are built twice and already differ](#one-backup-writer-save-backup-and-the-copy-sent-to-the-relay-are-built-twice-and-already-differ)
         - [Restore checks every book, folder and list inside a backup — skip a bad one and say so](#restore-checks-every-book-folder-and-list-inside-a-backup--skip-a-bad-one-and-say-so)
         - [Restore Backup asks whenever there's an organization, and shows what it will replace](#restore-backup-asks-whenever-theres-an-organization-and-shows-what-it-will-replace)
         - [Restore from Cloud Sync: your books and organization back from your cloud library, no backup file needed](#restore-from-cloud-sync-your-books-and-organization-back-from-your-cloud-library-no-backup-file-needed)
@@ -797,7 +797,7 @@ Risk 10). Every iPhone and iPad browser is Safari underneath.
 
 #### Keep your tabs and browsers in step: catch up quietly, never overwrite newer changes
 <!-- id 20260830-0000; merged 20260922-0000d -->
-<!-- review #015 | bucket=Must | group=Recovery & data safety | test=a | size=L+ | rank=11 | waits=#44 | reason=An old tab overwrites newer work today. Its hardest step is #44's reader — build #44 first. -->
+<!-- review #015 | bucket=Must | group=Recovery & data safety | test=a | size=L+ | rank=13 | waits=#44 | reason=An old tab overwrites newer work today. Its hardest step is #44's reader — build #44 first. -->
 
 _Why it matters:_ A copy of ReaderWrangler working from an old state overwrites newer work — today, in two ways. Two
 **tabs** share one browser's storage, and one innocent edit in an out-of-date tab writes its whole old organization
@@ -974,7 +974,7 @@ Decided:
 
 #### 🚧 The "Something went wrong" screen: when the app didn't load, say so — never recommend a reset
 <!-- id 20261125-1431; merged 20261208-2104 -->
-<!-- review #018 | bucket=Must | group=Recovery & data safety | test=a | size=S | rank=15 | reason=The error screen recommends a reset, which erases everything. -->
+<!-- review #018 | bucket=Must | group=Recovery & data safety | test=a | size=S | rank=5 | reason=The error screen recommends a reset, which erases everything. -->
 
 **Built 2026-12-08 on `fix/error-screen` (sprint 13) — held** (Ron, 2026-12-09, Q-060): its "Save my data to a file
 first" becomes the one backup writer's partial/shareable file — "One backup writer…" items 6–13; finished on top of it.
@@ -1007,7 +1007,7 @@ see this screen sooner or later; some will follow it. Outside review 3, ranked i
 
 #### 🚧 A saved organization that can't be read is kept aside, never replaced at the next start
 <!-- id 20261125-1432; merged 20261208-2103 -->
-<!-- review #019 | bucket=Must | group=Recovery & data safety | test=a | size=S+ | rank=12 | reason=An unreadable organization is replaced at the next start — every folder lost. -->
+<!-- review #019 | bucket=Must | group=Recovery & data safety | test=a | size=S+ | rank=4 | reason=An unreadable organization is replaced at the next start — every folder lost. -->
 
 **Built 2026-12-08 on `fix/unreadable-organization` (sprint 13) — held** (Ron, 2026-12-09, Q-059): it refuses Save
 Backup while the folders can't be read; Ron: never lock out a backup — a partial backup that says what's missing, and a
@@ -1034,7 +1034,7 @@ one box at most. Outside review 3, ranked item 6 (the reviewer's finding — not
 
 #### A save that fails part-way is undone, not kept — a failed Restore leaves no fragment
 <!-- id 20261125-1433 -->
-<!-- review #020 | bucket=Must | group=Recovery & data safety | test=a | size=M | rank=13 | reason=A failed save keeps a fragment and says nothing. -->
+<!-- review #020 | bucket=Must | group=Recovery & data safety | test=a | size=M | rank=14 | reason=A failed save keeps a fragment and says nothing. -->
 
 _Why it matters:_ If writing the books fails part-way (a bad record), what was written so far is kept — part of the
 library, and those books' places in folders, lost; the two boxes shown don't say anything was lost. Outside review 3,
@@ -1045,26 +1045,11 @@ ranked item 7 (the reviewer's finding — not re-checked by me).
 2. Then "Restore checks every book, folder and list inside a backup…" (already planned) refuses the bad record up front.
 3. Before launch. Test first: a save with one bad record leaves the book store exactly as before.
 
-#### Restore, made whole: one safe path, from a file or from the cloud
-<!-- id 20261207-1300 -->
-<!-- review #136 | bucket=Must | group=Recovery & data safety | test=a | size=S- | rank=5 | reason=The family of four Restore steps — one goal, the same restore code. -->
-
-_Why it matters:_ Restore is what a person in trouble reaches for. Today it can be fed a backup the app wrote in two
-different ways, can crash on one bad record inside, reaches further than its question shows, and can't bring a library
-back from the cloud at all — the cure for a lost computer already sits in the cloud library, unread. One goal, four
-steps, all in the same restore code (Ron + Claude, 2026-12-07, the TODO re-review: "As you recommend").
-
-**How, in plain words** (2026-12-07)
-1. One backup writer — Save Backup and the copy sent to the cloud built by the same code, so what's restored is what
-   was saved (sub-task: "One backup writer…").
-2. Restore checks every book, folder and list inside a backup — skip a bad one and say so.
-3. Restore asks whenever there's an organization, and shows what it will replace.
-4. Restore from Cloud Sync — the cloud library as a second source, through the same path.
-5. Then "Keep your tabs and browsers in step" reuses step 4's reader (its own task, right after).
-
-##### One backup writer: Save Backup and the copy sent to the relay are built twice and already differ
+#### One backup writer: Save Backup and the copy sent to the relay are built twice and already differ
 <!-- id 20261108-1800b -->
-<!-- review #043 | bucket=Must | group=Recovery & data safety | test=a | size=M | rank=6 | waits=before #44 | reason=The two copies already differ — and Restore from Cloud Sync needs the one path. -->
+<!-- review #043 | bucket=Must | group=Recovery & data safety | test=a | size=M | rank=3 | waits=before #44; #019 and #018 wait on it | reason=The two copies already differ — and Restore from Cloud Sync needs the one path. -->
+
+_Step 1 of "Restore, made whole" (its first sub-task until 2026-12-22): taken out of that card so it can go first — two half-built tasks, #019 and #018, wait on its design (Ron, 2026-12-22)._
 
 **In the launch gate (Ron, 2026-11-19):** built first — the restore from Cloud Sync below needs one way of building a backup.
 
@@ -1121,9 +1106,26 @@ the design comes to Ron with every field checked before anything is built — a 
     public — don't attach your library there.
 13. **Reset App always deletes everything** (Ron) — no exceptions, the kept copy included.
 
+#### Restore, made whole: one safe path, from a file or from the cloud
+<!-- id 20261207-1300 -->
+<!-- review #136 | bucket=Must | group=Recovery & data safety | test=a | size=S- | rank=8 | reason=The family of four Restore steps — one goal, the same restore code. -->
+
+_Why it matters:_ Restore is what a person in trouble reaches for. Today it can be fed a backup the app wrote in two
+different ways, can crash on one bad record inside, reaches further than its question shows, and can't bring a library
+back from the cloud at all — the cure for a lost computer already sits in the cloud library, unread. One goal, four
+steps, all in the same restore code (Ron + Claude, 2026-12-07, the TODO re-review: "As you recommend").
+
+**How, in plain words** (2026-12-07)
+1. One backup writer — Save Backup and the copy sent to the cloud built by the same code, so what's restored is what
+   was saved (sub-task: "One backup writer…").
+2. Restore checks every book, folder and list inside a backup — skip a bad one and say so.
+3. Restore asks whenever there's an organization, and shows what it will replace.
+4. Restore from Cloud Sync — the cloud library as a second source, through the same path.
+5. Then "Keep your tabs and browsers in step" reuses step 4's reader (its own task, right after).
+
 ##### Restore checks every book, folder and list inside a backup — skip a bad one and say so
 <!-- id 20261108-1800a -->
-<!-- review #042 | bucket=Must | group=Recovery & data safety | test=a | size=M | rank=8 | reason=One bad record can crash a Restore. -->
+<!-- review #042 | bucket=Must | group=Recovery & data safety | test=a | size=M | rank=10 | reason=One bad record can crash a Restore. -->
 
 _Why it matters:_ Since 7.26.0 Restore checks that a backup has every part it needs, each of the right kind — but not
 what's inside them. One book with no ID, a folder with no list of books, or a Search with no position can still crash
@@ -1145,7 +1147,7 @@ function tests written first.
 
 ##### Restore Backup asks whenever there's an organization, and shows what it will replace
 <!-- id 20261125-1434 -->
-<!-- review #021 | bucket=Must | group=Recovery & data safety | test=a | size=M | rank=9 | reason=Restore replaces more than its question shows. -->
+<!-- review #021 | bucket=Must | group=Recovery & data safety | test=a | size=M | rank=11 | reason=Restore replaces more than its question shows. -->
 
 _Why it matters:_ Restore Backup is what a person in trouble reaches for, and it reaches further than its question
 shows: it replaces whatever is newer than the backup, and on a second computer its reset can lead to books removed at
@@ -1162,7 +1164,7 @@ reviewer's finding — not re-checked by me).
 
 ##### Restore from Cloud Sync: your books and organization back from your cloud library, no backup file needed
 <!-- id 20261109-1700 -->
-<!-- review #044 | bucket=Must | group=Recovery & data safety | test=a | size=L | rank=7 | waits=#43 | reason=The cure for a lost computer is already in the cloud; nothing reads it back. -->
+<!-- review #044 | bucket=Must | group=Recovery & data safety | test=a | size=L | rank=9 | waits=#43 | reason=The cure for a lost computer is already in the cloud; nothing reads it back. -->
 
 **In the launch gate (Ron, 2026-11-19):** a stranger who clears their browser data, or loses a computer with no recent backup, would otherwise lose all their organizing — while a full copy sits in the cloud.
 
@@ -1244,7 +1246,7 @@ nothing on the computer reads it back; Import from Relay merges only the books t
 
 #### Restore folders before the books: the library check keeps entries for books not here yet
 <!-- id 20261210-1417 -->
-<!-- review #149 | bucket=Must | group=Recovery & data safety | test=a | kind=Fix | size=S | rank=10 | reason=A backup with no books should still bring its folders back (Ron, 2026-12-10). -->
+<!-- review #149 | bucket=Must | group=Recovery & data safety | test=a | kind=Fix | size=S | rank=12 | reason=A backup with no books should still bring its folders back (Ron, 2026-12-10). -->
 
 _Why it matters:_ Someone whose books are gone but whose organization survived could restore the folders first and get
 every book back in place as the books are imported. Today the library check (integrity.js ~26-43) drops folder entries
@@ -3117,7 +3119,7 @@ nightly table confirmed (12-04 to 12-06). CHANGELOG 7.31.3, "Behind the scenes";
 
 #### Every window, menu and panel readable in all four themes — a test that opens them all and measures
 <!-- id 20261207-1346 -->
-<!-- review #138 | bucket=Must | group=Dialogs & buttons | test=c | size=L | rank=3 | reason=Ron found the right-click menu unreadable in the dark theme; only one strip has a contrast test. High priority (Ron). -->
+<!-- review #138 | bucket=Must | group=Dialogs & buttons | test=c | size=L | rank=6 | reason=Ron found the right-click menu unreadable in the dark theme; only one strip has a contrast test. High priority (Ron). -->
 
 _Why it matters:_ Ron, 2026-12-07: in the dark theme a right-click menu showed black text on a dark blue background.
 **Confirmed** — Ron's close-up of the book's right-click menu (right pane, Dark): black text on navy; a probe that day
@@ -3191,7 +3193,7 @@ how removed books go unreviewed — and how a newcomer misses the books they jus
 
 #### Dark theme: fix the unreadable bar and the light strips
 <!-- id 20261007-0000a; merged 20261014-1030ab -->
-<!-- review #063 | bucket=Must | group=Site pages | test=c | size=L | rank=4 | reason=Newcomers on dark-mode computers start in Dark; the worst bar is fixed (7.34.0). -->
+<!-- review #063 | bucket=Must | group=Site pages | test=c | size=L | rank=7 | reason=Newcomers on dark-mode computers start in Dark; the worst bar is fixed (7.34.0). -->
 
 **In the launch gate (Ron, 2026-11-19):** if you've never picked a theme, the app follows the computer's dark setting (readerwrangler.html, the theme script at the top) — so every newcomer on a dark-mode computer starts in Dark, and after their first fetch meets the unreadable bar. Built with "Site pages use the shared named colors…" (below, part of this task).
 
@@ -3653,7 +3655,7 @@ are always subject to change").
 
 #### A book added back here is removed again at the next Import: the cloud's deletion records never expire
 <!-- id 20261222-1140 -->
-<!-- review #145 | bucket=Must | group=Recovery & data safety | test=a | kind=Fix | size=M | rank=14 | reason=Can lose a book and its place; a failing test first (Ron split it out, 2026-12-22). -->
+<!-- review #145 | bucket=Must | group=Recovery & data safety | test=a | kind=Fix | size=M | rank=15 | reason=Can lose a book and its place; a failing test first (Ron split it out, 2026-12-22). -->
 
 _Why it matters:_ It can lose a book from your library, with its place in your folders and Book Lists. Found by an
 agent in sprint 13 ("Sprint 13's small findings around Import and Restore", item 4); split out by Ron at the
