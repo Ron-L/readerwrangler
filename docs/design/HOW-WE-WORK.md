@@ -27,10 +27,26 @@ in "The rules" below, and CLAUDE.md repeats them word for word for Claude._
    2. **decide what NOT to do** — drop it, move it after launch, or to Someday. About 18 tasks arrive a week and about
       5 get done; placing alone never shrinks "Before launch";
    3. glance at the top of the order — does it still look right?
-   4. pick what's next: the top of the order is the next sprint;
+   4. pick what's next: fill the **Current sprint** bucket (the first on the review page, in its own colour — Ron,
+      2026-12-22) from the top of the order, by rule 3;
    5. read the forecast — "Before launch: N tasks, about X weeks at this pace".
-3. **A sprint is one release** — a few tasks, sized by scope, not by the calendar (your hours vary, and a release ends
-   when it's ready). **One sprint at a time.**
+3. **A sprint is one release, about a week's work** (Ron, 2026-12-22). Filled from the top in order; when the next task
+   won't fit the week, the first one below it that does ("2 large and 1 small"). **Done early:** release — holding
+   finished work to fill a week gains nothing — then take the next task that fits; it starts the next sprint. **Late:**
+   release what's finished (each task has its own branch) and carry the rest; a task at twice its size guess stops for
+   a check-in — split it, cut it back, or keep going (rule 5, applied to building). Waiting on Ron's testing isn't late:
+   it's what the capacity is. **One sprint at a time.**
+   - **The week is measured, not guessed:** sizes as days (S ≈ ½, M ≈ 1½, L ≈ 4) are human-developer guesses, and the
+     real limits are Ron's review and testing time and the weekly usage budget. Ron's schedule varies (company, travel),
+     so **velocity is work done per day Ron was available**, not per week — a short week doesn't look slow.
+   - **The sprint log** (`.private/SPRINT-LOG.md` — private, since it notes Ron's schedule): one row per sprint — the
+     dates, Ron's available days (his estimate at the start), the one-line goal, planned (the mix, e.g. 2M + 3S, and its
+     days), done, carried over, done ÷ planned, velocity, notes; and one line for any task past twice its guess. Kept by
+     a mechanism, not by memory: each post-mortem has a "Planned vs done" section, and the release checklist copies it
+     into the log.
+   - **Later:** a velocity chart (planned vs done per sprint) on the backlog page, once there are a few rows; and the
+     forecast by size — launch work remaining ÷ velocity ÷ Ron's typical days a week (#141's item 11). A daily burndown
+     chart is left out on purpose: short sprints, and the bookkeeping would cost more than it tells.
 4. **The expedite lane** — the one way around "one at a time": a fix that's quicker to do and test than to write up
    ships as its own small release (7.34.3 was the first by that name). Its edges: no design question in it, its own
    branch, the full tests, a CHANGELOG entry that says why — and your word each time.
@@ -83,8 +99,9 @@ Alongside the cycle:
    12-22 — only a couple of days' arrivals to place.
 2. **The expedite lane: Ron's word each time for the first few;** after that Claude may predict it from RON-PROFILE.md
    and Ron reviews after (Ron, 2026-12-08: "Yes you may predict per your suggestion").
-3. **The forecast — open:** the backlog report must learn the review's buckets. Today it counts all of "Up next" as the
-   launch, After-launch tasks included (the Backlog task "How we work, written down", item 2).
+3. **The forecast — decided 2026-12-22:** once TODO.md's sections are the buckets ("Make the TODO page match TODO.md
+   exactly", #141), the backlog report counts the launch by section — Current sprint, Before launch, and Before launch
+   if it fits; the forecast by size and the velocity chart come from the sprint log (rule 3).
 4. **Autonomous mode — open:** tonight's experiment will say what to add here.
 
 ## Keeping this page and CLAUDE.md in step
@@ -101,7 +118,9 @@ wording.) Everything else on this page — the why, the tables — is explanatio
    as an existing task may join it, if joining doesn't hold that task back. Either way, if the task isn't in the current
    sprint, a one-line pointer in the Backlog lets the next grooming see it.
 2. Every Monday, a short grooming places the Backlog, decides what not to do, and picks what's next.
-3. A sprint is one release; one sprint at a time.
+3. A sprint is one release, about a week's work: tasks from the top in order — when the next won't fit, the first below
+   it that does. Done early: release, then take the next that fits. Late: release what's finished and carry the rest; a
+   task at twice its size gets a check-in. One sprint at a time.
 4. The expedite lane: a fix that's quicker to do and test than to write up ships as its own small release, with Ron's word.
 5. Every investigation gets a time limit before it starts; at the limit, write down what's known and check in.
 6. Words about the future say what's planned, never when.

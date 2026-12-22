@@ -3608,6 +3608,9 @@ or moves it between sections. It isn't that today, and it confused Ron on 2026-1
        ≈ 110 working days ≈ 18 weeks by size.
     2. **The net change since last Monday** — up or down, and how many arrived in Before launch.
     3. Drop the old "Before launch" section from the report's list.
+    4. **A velocity chart** — planned vs done per sprint, from `.private/SPRINT-LOG.md` (Ron, 2026-12-22; HOW-WE-WORK
+       rule 3) — once the log has a few rows; and the forecast by size uses the log's velocity (days of work per day
+       Ron is available), not a guessed week.
 
 #### Say "beta" on the landing page until launch
 <!-- id 20261210-1418 -->

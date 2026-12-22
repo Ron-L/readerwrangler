@@ -70,7 +70,9 @@ The rules — word for word that page's "The rules" (`test/test_how_we_work.py` 
    as an existing task may join it, if joining doesn't hold that task back. Either way, if the task isn't in the current
    sprint, a one-line pointer in the Backlog lets the next grooming see it.
 2. Every Monday, a short grooming places the Backlog, decides what not to do, and picks what's next.
-3. A sprint is one release; one sprint at a time.
+3. A sprint is one release, about a week's work: tasks from the top in order — when the next won't fit, the first below
+   it that does. Done early: release, then take the next that fits. Late: release what's finished and carry the rest; a
+   task at twice its size gets a check-in. One sprint at a time.
 4. The expedite lane: a fix that's quicker to do and test than to write up ships as its own small release, with Ron's
    word.
 5. Every investigation gets a time limit before it starts; at the limit, write down what's known and check in.
@@ -134,6 +136,8 @@ The version guard enforces them (see the commit checks). **No version increment:
   its tests and filed its gaps; the post-mortem names any bug no test would have caught — and that test gets written.
 - **TODO.md:** delete every ✅ section (TODO is future-only).
 - **Backlog report:** `py tools/backlog_report.py` (after the ✅ sweep) and republish its page.
+- **Sprint log:** the post-mortem's "Planned vs done" copied as the sprint's row into `.private/SPRINT-LOG.md` —
+  velocity per day Ron was available (Ron, 2026-12-22; HOW-WE-WORK, rule 3).
 - **Back up Claude's memory and settings:** `py tools/backup_claude.py` — copies what Claude remembers about this
   project, and its settings, into the private notes and the Projects folder, and saves both to GitHub, so losing this
   PC loses at most one release of them.

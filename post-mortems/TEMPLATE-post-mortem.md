@@ -69,6 +69,18 @@
 
 ---
 
+## 📏 Planned vs done (copy this row into `.private/SPRINT-LOG.md` — release checklist)
+
+_Rule 3 (HOW-WE-WORK): velocity is work done per day Ron was available. Sizes as days: S ≈ ½, M ≈ 1½, L ≈ 4._
+- **Sprint / dates:** N · start → end
+- **Ron's available days:** (his estimate at the start) · **goal:** one line
+- **Planned:** the mix (e.g. 2M + 3S) = N days · **done:** the mix = N days · **carried over:** …
+- **Done ÷ planned:** N % · **velocity:** N days of work per available day
+- **Past twice its guess:** each such task, one line on why (or "none")
+- **Notes:** what shaped the week (company, travel, waiting on a decision)
+
+---
+
 ## 🔄 Rule Updates Made/Proposed
 
 ### [Rule Name] (if any)
