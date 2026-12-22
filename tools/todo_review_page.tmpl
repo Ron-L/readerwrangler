@@ -67,6 +67,12 @@ button { cursor: pointer; }
 .tasks.empty { border: 1px dashed var(--rule); }
 .task { display: grid; grid-template-columns: auto 3.2em 1fr; gap: 10px; background: var(--panel); border: 1px solid var(--rule);
   border-radius: 6px; padding: 10px 12px; }
+/* Each card wears its bucket's colours — from the bucket it sits in, so a dragged card changes colour by itself
+   (Ron, 2026-12-22: "really easy to see when I pass from 1 bucket to the next"; test TODOREVIEW-005) */
+.bucket[data-b="Must"] .task { background: var(--must-bg); border-left: 4px solid var(--must); }
+.bucket[data-b="Should"] .task { background: var(--should-bg); border-left: 4px solid var(--should); }
+.bucket[data-b="After"] .task { background: var(--after-bg); border-left: 4px solid var(--after); }
+.bucket[data-b="Close"] .task { background: var(--close-bg); border-left: 4px solid var(--close); }
 .task.dragging { opacity: .4; }
 .task.drop-before { box-shadow: 0 -3px 0 var(--drop); } .task.drop-after { box-shadow: 0 3px 0 var(--drop); }
 .handle { display: grid; gap: 4px; align-content: start; }
