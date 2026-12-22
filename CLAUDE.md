@@ -72,7 +72,7 @@ The rules — word for word that page's "The rules" (`test/test_how_we_work.py` 
 2. Every Monday, a short grooming places the Backlog, decides what not to do, and picks what's next.
 3. A sprint is one release, about a week's work: tasks from the top in order — when the next won't fit, the first below
    it that does. Done early: release, then take the next that fits. Late: release what's finished and carry the rest; a
-   task at twice its size gets a check-in. One sprint at a time.
+   task at twice its size gets a check-in.
 4. The expedite lane: a fix that's quicker to do and test than to write up ships as its own small release, with Ron's
    word.
 5. Every investigation gets a time limit before it starts; at the limit, write down what's known and check in.

@@ -35,7 +35,7 @@ in "The rules" below, and CLAUDE.md repeats them word for word for Claude._
    finished work to fill a week gains nothing — then take the next task that fits; it starts the next sprint. **Late:**
    release what's finished (each task has its own branch) and carry the rest; a task at twice its size guess stops for
    a check-in — split it, cut it back, or keep going (rule 5, applied to building). Waiting on Ron's testing isn't late:
-   it's what the capacity is. **One sprint at a time.**
+   it's what the capacity is. ("One sprint at a time" dropped from the rule — Ron, 2026-12-22.)
    - **The week is measured, not guessed:** sizes as days (S ≈ ½, M ≈ 1½, L ≈ 4) are human-developer guesses, and the
      real limits are Ron's review and testing time and the weekly usage budget. Ron's schedule varies (company, travel),
      so **velocity is work done per day Ron was available**, not per week — a short week doesn't look slow.
@@ -47,7 +47,7 @@ in "The rules" below, and CLAUDE.md repeats them word for word for Claude._
    - **Later:** a velocity chart (planned vs done per sprint) on the backlog page, once there are a few rows; and the
      forecast by size — launch work remaining ÷ velocity ÷ Ron's typical days a week (#141's item 11). A daily burndown
      chart is left out on purpose: short sprints, and the bookkeeping would cost more than it tells.
-4. **The expedite lane** — the one way around "one at a time": a fix that's quicker to do and test than to write up
+4. **The expedite lane** — the way around the sprint: a fix that's quicker to do and test than to write up
    ships as its own small release (7.34.3 was the first by that name). Its edges: no design question in it, its own
    branch, the full tests, a CHANGELOG entry that says why — and your word each time.
 5. **The release** — the release checklist (CLAUDE.md), your "push to prod".
@@ -78,7 +78,7 @@ Alongside the cycle:
 |---|---|---|
 | The Backlog and Monday grooming | backlog refinement | new tasks wait; one short session places them |
 | A sprint = one release | iteration | sized by scope, not time |
-| One sprint at a time + the expedite lane | work-in-progress limit, classes of service (Kanban) | the structural version of "no squirrels" |
+| The sprint + the expedite lane | work-in-progress limit, classes of service (Kanban) | the structural version of "no squirrels" |
 | "Ready" = every test tier passing + CHANGELOG wording | definition of done | already in CLAUDE.md |
 | A task's numbered "Decided" list | acceptance criteria | every agent brief copies it; review ticks each item |
 | Sizes S / M / L, with + and − | estimates | honest guesses — no story points |
@@ -120,7 +120,7 @@ wording.) Everything else on this page — the why, the tables — is explanatio
 2. Every Monday, a short grooming places the Backlog, decides what not to do, and picks what's next.
 3. A sprint is one release, about a week's work: tasks from the top in order — when the next won't fit, the first below
    it that does. Done early: release, then take the next that fits. Late: release what's finished and carry the rest; a
-   task at twice its size gets a check-in. One sprint at a time.
+   task at twice its size gets a check-in.
 4. The expedite lane: a fix that's quicker to do and test than to write up ships as its own small release, with Ron's word.
 5. Every investigation gets a time limit before it starts; at the limit, write down what's known and check in.
 6. Words about the future say what's planned, never when.

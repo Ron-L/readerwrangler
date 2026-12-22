@@ -3619,6 +3619,11 @@ or moves it between sections. It isn't that today, and it confused Ron on 2026-1
 _Why it matters:_ Ron, 2026-12-10: "we have not announced a launch, so trying it now is considered beta level (maybe we
 should put that on the landing page)". New words people see — Ron's to decide (GLOSSARY first).
 
+**Decided** (Ron, 2026-12-22: "wording is fine")
+1. A small line under the landing page's title: _"ReaderWrangler is in beta: free to use, still being polished before
+   its launch."_ — into GLOSSARY.md ("beta") with the build.
+2. It comes off at launch (part of the launch's own steps).
+
 #### Tests find what they click and type into by a hidden test name — never by the words on screen
 <!-- id 20261208-1708 -->
 <!-- review #142 | bucket=Must | group=Process | test=- | kind=Upkeep | size=M+ | rank=36 | reason=Before the Cloud Sync rename changes the words the tests look for. -->
