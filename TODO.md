@@ -212,6 +212,7 @@
     - [Saving and resetting: what the #019 build found (2026-12-08)](#saving-and-resetting-what-the-019-build-found-2026-12-08)
     - [A backup browser: your backups folder as a table — complete or partial, shareable, the demo](#a-backup-browser-your-backups-folder-as-a-table--complete-or-partial-shareable-the-demo)
     - [The affiliate tag's loose ends](#the-affiliate-tags-loose-ends)
+    - [Know when you finished a book](#know-when-you-finished-a-book)
 
 <!-- /TOC -->
 
@@ -6271,6 +6272,10 @@ fetchers or our Amazon notes).
 3. **Off the public "Future Features" list** (README, features page) until a source is found — it promised something we
    don't know we can build.
 
+**Checked 2026-12-22** (Ron ran it on one book): Amazon's library reply — the one the collections bookmarklet reads —
+has no reading position or finish date (see TODO notes). Amazon does track the furthest page somewhere (it offers to
+clear it), so the next place to look is elsewhere. "Know when you finished a book" (Backlog) doesn't wait on this.
+
 ### Support stores besides Amazon
 <!-- id 20261014-1030aw -->
 
@@ -6605,3 +6610,33 @@ _Why it matters:_ Found building "Leave the affiliate tag off…" (2026-12-08); 
 4. ✅ **Answered 2026-12-10.** Q-051: shared and copied links always carry the tag, even from your own browsers (built in
    7.35.0). Q-052: the switch-off link works for anyone — accepted, nothing to do (a link can't be controlled once
    handed out).
+
+### Know when you finished a book
+<!-- id 20261222-1043 -->
+
+_Why it matters:_ "What have I read lately?" has no answer today. Amazon keeps only Read / Unread, with no date, and
+ReaderWrangler doesn't record when a book was finished (Ron, 2026-12-22). After launch, most likely (the grooming
+decides).
+
+**How it works now**
+1. The collections bookmarklet brings each book's Read / Unread from Amazon: the green checkmark on covers and the Read
+   Status filter. Amazon's value wins at every fetch.
+2. Amazon's library reply has no finish date and no reading position, only when you acquired the book (checked
+   2026-12-22; see TODO notes).
+3. Kindle doesn't always mark a book Read by itself (skipping an appendix, say); Ron marks it by hand, and also files it
+   in a Kindle collection called "Read".
+
+**How it will work** (Ron + Claude, 2026-12-22)
+1. **One field, "Finished on"**, set by the first signal the person has chosen: Amazon's Read flag, a Kindle collection
+   (e.g. "Read"), or a ReaderWrangler tag. Always editable by hand.
+2. **Honest precision:** a date found at a fetch shows as "by" that fetch's date (it happened since the last one); a tag
+   gives the real day.
+3. **ReaderWrangler's own field:** Amazon's flag turning back to Unread at a fetch never erases it.
+4. **Books already read** show "before" the first fetch that saw them. Real dates can be typed in, or come from a
+   Goodreads export's Date Read column (with "Import book details from a list or spreadsheet; Goodreads / StoryGraph
+   files in and out").
+5. **The phone:** tapping "Finished" when you finish gives the best precision, so this leans on "Phone: change Book
+   Lists and tags".
+6. **What you see:** a Search like "Finished in the last 30 days" and a sort by Finished on; it feeds "Library
+   statistics" (books read per year).
+7. **Nothing public** (no "Coming Soon" line) until it's built.
