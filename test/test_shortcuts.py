@@ -1,7 +1,7 @@
 # Tests for tools/shortcuts.py — the "open" shortcut (TODO "The 'open' shortcut: start serve.py if needed and open the
 # app"; sprint 9). The shortcut runs `serve.py --open` (what that does: test/test_serve.py SERVE-003–007).
 # tags: tooling, tier 1
-# covers: tools/shortcuts.py
+# covers: tools/shortcuts.py, tools/todo_editor.py
 # Run: python test/test_shortcuts.py
 #
 # Never on Ron's real Start menu or Desktop, and nothing is ever launched: every shortcut here is written into a
@@ -105,15 +105,32 @@ def where_by_default():
         rc = shortcuts.main([], environ=env, root=COPY)
     finally:
         shortcuts.make_shortcut = real
-    check(rc == 0 and len(seen) == 1, f"main() with no arguments writes one shortcut: {seen}")
-    check(same(os.path.dirname(seen[0][0]), shortcuts.start_menu(env)) and same(seen[0][1], shortcuts.default_python()),
-          f"into the Start menu, running the default Python: {seen}")
+    check(rc == 0 and [os.path.basename(x[0]) for x in seen] == [shortcuts.NAME + ".lnk", shortcuts.TODO_NAME + ".lnk"],
+          f"main() with no arguments writes the two shortcuts — the app and the TODO page: {seen}")
+    check(all(same(os.path.dirname(x[0]), shortcuts.start_menu(env)) and same(x[1], shortcuts.default_python())
+              for x in seen), f"into the Start menu, running the default Python: {seen}")
     py = shortcuts.default_python(which=lambda name: r"C:\Launcher\py.exe" if name == "py" else None)
     check(py == r"C:\Launcher\py.exe", f"the py launcher when there is one (survives a Python upgrade): {py}")
     py = shortcuts.default_python(which=lambda name: None)
     check(py == sys.executable, f"else the Python running the tool: {py}")
 test("SHORTCUT-003", "by default: the Start menu's programs folder (Windows search), and the py launcher (else the Python "
      "running the tool) — nothing written here, the shortcut maker is a stand-in", where_by_default)
+
+
+# #141 (Ron, 2026-12-22): the TODO page starts from a Start-menu shortcut "ReaderWrangler TODO" — the main folder's
+# tools/todo_editor.py, even when written from a working copy (it edits the main folder's TODO.md).
+def todo_page_shortcut():
+    if os.name != "nt":
+        return
+    with tempfile.TemporaryDirectory(prefix="rw-shortcut-") as tmp:
+        lnk = shortcuts.write_todo(tmp, python=r"C:\Python\python.exe", root=COPY)
+        check(os.listdir(tmp) == ["ReaderWrangler TODO.lnk"], f"one shortcut, named 'ReaderWrangler TODO': {os.listdir(tmp)}")
+        s = read_back(lnk)
+    editor = os.path.normpath(os.path.join(MAIN, "tools", "todo_editor.py"))
+    check(same(s["target"], r"C:\Python\python.exe") and os.path.normcase(s["args"]) == os.path.normcase(f'"{editor}"'),
+          f"it runs the main folder's tools/todo_editor.py, path quoted: {s}")
+    check(same(s["dir"], MAIN) and "TODO" in s["desc"], f"in the main folder, its tip says what it opens: {s}")
+test("SHORTCUT-004", "the TODO page's shortcut runs the main folder's tools/todo_editor.py", todo_page_shortcut)
 
 try:
     git(MAIN, "worktree", "remove", "--force", COPY)      # the temporary copy only, then the temporary folder

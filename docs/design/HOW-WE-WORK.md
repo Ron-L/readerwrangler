@@ -22,12 +22,12 @@ in "The rules" below, and CLAUDE.md repeats them word for word for Claude._
    **what to do**; then **"How it works now"** (what a person sees today — the problem, made explicit, not left to "Why it
    matters" to imply) and **"How it will work"** (what they'll see after). Every new task from 2026-12-10; the older
    ones are rewritten as each is groomed or picked up — the "Before launch" ones in one overnight pass after Ron's trip.
-2. **Every Monday, a short grooming** — 15 to 30 minutes on the review page:
-   1. place each Backlog task: its bucket, kind, group and spot in the order;
+2. **Every Monday, a short grooming** — 15 to 30 minutes on the TODO page:
+   1. place each Backlog task: its section, kind, group, size and spot in the order;
    2. **decide what NOT to do** — drop it, move it after launch, or to Someday. About 18 tasks arrive a week and about
       5 get done; placing alone never shrinks "Before launch";
    3. glance at the top of the order — does it still look right?
-   4. pick what's next: fill the **Current sprint** bucket (the first on the review page, in its own colour — Ron,
+   4. pick what's next: fill the **Current sprint** section (the first on the TODO page, in its own colour — Ron,
       2026-12-22) from the top of the order, by rule 3;
    5. read the forecast — "Before launch: N tasks, about X weeks at this pace".
 3. **A sprint is one release, about a week's work** (Ron, 2026-12-22). Filled from the top in order; when the next task
@@ -65,7 +65,7 @@ Alongside the cycle:
 | What | Where | For |
 |---|---|---|
 | Every task — the record | TODO.md | both (you read it through the page) |
-| Reading and steering the order | the TODO review page (built from TODO.md; "apply" writes back) | you |
+| Reading and steering the order | the TODO page — TODO.md itself, a change saved at once (Start menu: "ReaderWrangler TODO"; `tools/todo_editor.py`) | you |
 | Arrivals vs. done, the forecast | the backlog report page | both |
 | Claude's rules | CLAUDE.md | Claude |
 | The why and the how | this page | you |
