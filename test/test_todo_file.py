@@ -1,6 +1,6 @@
 # Tests for tools/todo_file.py — the one reader and writer of TODO.md's shape (#141, 2026-12-22).
 # tags: backlog, tier 1
-# covers: tools/todo_file.py, tools/merge_branches.py, tools/backlog_report.py, git-hooks/check-toc.js, git-hooks/check-removed-tasks.py
+# covers: TODO.md, tools/todo_file.py, tools/merge_branches.py, tools/backlog_report.py, git-hooks/check-toc.js, git-hooks/check-removed-tasks.py
 # Run: .venv/Scripts/python.exe test/test_todo_file.py
 #
 # The rule (the task's Decided item 10): read and written back with nothing changed, TODO.md is byte for byte the same;
@@ -270,5 +270,22 @@ def report_reads_the_new_sections():
     counts = {t["section"] for t in br.parse(fixture())}
     check(counts == {"sprint", "before_launch", "someday"}, f"the fixture's tasks, by section: {counts}")
 test("TODOFILE-007", "the backlog report reads the new section names as the launch", report_reads_the_new_sections)
+
+# The real file, at every commit that changes it (covers: TODO.md) — a hand edit that breaks the shape is caught at the
+# commit, with the line, without new enforcement code (the plan's technical choice 16).
+def the_real_file():
+    with open(os.path.join(ROOT, "TODO.md"), encoding="utf-8", newline="") as f:
+        text = f.read()
+    try:
+        t = tf.parse(text)
+    except tf.Unreadable as e:
+        check(False, f"TODO.md is in the shape the TODO page reads — {e}")
+        return
+    check(t.text() == text, "TODO.md read and written back: byte for byte the same")
+    check([x.id for x in t.tasks()] == [x["id"] for x in br.parse(text)], "every task in it is read, as the report reads them")
+    check(tf.with_toc(text) == text, "its table of contents is the one the page writes (no change on its first save)")
+    nums = [x.number for x in t.tasks() if x.number is not None]
+    check(len(nums) == len(set(nums)), f"no number is used twice: {sorted(n for n in nums if nums.count(n) > 1)}")
+test("TODOFILE-008", "the real TODO.md: read back byte for byte, every task found, no number twice", the_real_file)
 
 done()
