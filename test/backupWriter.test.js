@@ -243,6 +243,22 @@ t('BWRITE-009', 'saveFile: a closed file window is "cancelled" and nothing is bu
     assert.deepStrictEqual(downloads, ['z.json']);
 });
 
+t('BWRITE-011', 'since build step 4 this Restore reads every file the writer makes — and gets back what was written', () => {
+    const { backupProblems, backupOrganization } = require('../backupCheck.js');
+    const f = asFile(build());
+    assert.deepStrictEqual(backupProblems(f), []);
+    const org = backupOrganization(f);
+    const s = stored();
+    for (const k of ['folders', 'bookLists', 'savedSearches', 'tagRegistry', 'blankImageBooks']) {
+        assert.deepStrictEqual(org[k], asFile(k === 'folders' || k === 'bookLists'
+            ? s.organization[k].map(x => ({ ...x, bookIds: x.bookIds || [] })) : s.organization[k]), k);
+    }
+    // an incomplete one is read too: its marked sections left out, so the browser keeps its own
+    const g = backupOrganization(asFile(build({ organization: null, organizationProblem: 'x' })));
+    assert.deepStrictEqual(['folders', 'bookLists', 'savedSearches', 'tagRegistry', 'blankImageBooks'].filter(k => k in g), []);
+    assert.deepStrictEqual(backupProblems(asFile(build({ books: null, booksProblem: 'x' }))), []);
+});
+
 t('BWRITE-010', "the writer reads ReaderWrangler's database by storage.js's own names", () => {
     const { DB_NAME, BOOKS_STORE } = require('../backupWriter.js');
     const storageJs = fs.readFileSync(path.join(ROOT, 'storage.js'), 'utf8');
