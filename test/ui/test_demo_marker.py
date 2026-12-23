@@ -360,6 +360,8 @@ with App(relay=True) as app:
         with phone.expect_file_chooser() as fc:
             phone.get_by_role("button", name=re.compile("Restore Backup")).first.click()
         fc.value.set_files(DEMO)
+        # 7.37.0 (#043 step 4; Ron, 2026-12-10, question 12): the question is asked for the demo even in an empty browser
+        phone.get_by_role("button", name="Restore", exact=True).first.click()
         box = phone.get_by_text("Backup Restored", exact=True).locator("xpath=ancestor::*[.//button][1]")
         box.wait_for(timeout=APP_TIMEOUT_MS)
         box.get_by_role("button", name="OK").click()

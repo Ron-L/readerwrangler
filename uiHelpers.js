@@ -95,6 +95,47 @@ const saveLibraryKind = (kind) => {
     }
 };
 
+// ===== The saved organization — THE reading =====
+// 7.37.0 (TODO #043 "One backup writer…", build step 3 — BACKUP-MARKERS-PLAN.md) - the start (readerwrangler.js loadData)
+// and the backup writer (backupWriter.js readStoredLibrary) read the saved organization here, so a backup holds what the
+// start would show: the one organization item (STORAGE_KEY, through the one reader), and where it has no folders — or no
+// Book Lists — the old-format items saved before it (FOLDERS_KEY, BOOKLISTS_KEY: pre-blob installs, read once). READS
+// ONLY: nothing is written and nothing logged — the caller says what it means (the start: STORE-01 for `damaged`).
+// (#019 "A saved organization that can't be read is kept aside…" — build step 6 — adds the set-aside copy as its own
+// function; this reading never writes. Its held version is on fix/unreadable-organization.)
+// Returns { saved, org, folders, bookLists, foldersFromOldFormat, problem, damaged, text }:
+//   saved — the whole saved object when it reads as one (its lastSyncTime, savedAt…), else null
+//   org — its organization when that is an object (handed back even without folders: its other parts still count)
+//   folders, bookLists — the lists the start uses (each Book List with its list of books); [] when there are none
+//   damaged — the saved item doesn't read, or isn't an object (readSaved's problem), else null
+//   problem — damaged, or it reads but holds no organization / no folder list (and no old-format folders): then the
+//     organization can't be used, and `text` is the saved text as it is (a backup carries it to be mended by hand)
+// Tests: test/savedOrganization.test.js (ORGREAD-).
+const readSavedOrganization = ({ storage } = {}) => {
+    const store = storage || localStorage;
+    let damaged = null;
+    const saved = readSaved(STORAGE_KEY, null, 'object', { storage: store, onDamaged: (p) => { damaged = p; } });
+    const o = saved && saved.organization;
+    const org = o && typeof o === 'object' && !Array.isArray(o) ? o : null;
+    let folders = org && Array.isArray(org.folders) && org.folders.length > 0 ? org.folders : [];
+    let foldersFromOldFormat = false;
+    if (folders.length === 0) {
+        folders = readSaved(FOLDERS_KEY, [], 'array', { storage: store });
+        foldersFromOldFormat = folders.length > 0;
+    }
+    const bookLists = org && Array.isArray(org.bookLists)
+        ? org.bookLists.map(bl => ({ ...bl, bookIds: bl.bookIds || [] }))
+        : readSaved(BOOKLISTS_KEY, [], 'array', { storage: store });
+    let problem = damaged;
+    if (!problem && saved) {
+        if (!org) problem = 'no organization in it';
+        else if (folders.length === 0) problem = 'no folder list in it';
+    }
+    let text = null;
+    if (problem) { try { text = store.getItem(STORAGE_KEY); } catch (e) { /* refused: no text to carry */ } }
+    return { saved, org, folders, bookLists, foldersFromOldFormat, problem, damaged, text };
+};
+
 // ===== Amazon =====
 // 7.35.0 (TODO 20261021-1401a, Ron 2026-10-21) - the app's own tracking ID, so ReaderWrangler's clicks and sales are
 // counted apart from Ron's articles (which keep his older tag).
@@ -337,6 +378,7 @@ if (typeof module !== 'undefined' && module.exports) {
         parsePrice, getAmazonUrl, getAmazonShareUrl, isWishlisted, normalizeBook,
         calculateFreshness, calendarDaysBetween, daysAgoWords, readSaved, SAVED_KINDS,
         LIBRARY_KIND_KEY, libraryKind, isDemoLibrary, saveLibraryKind,
+        STORAGE_KEY, FOLDERS_KEY, BOOKLISTS_KEY, readSavedOrganization,
         datePresetRange, datePresetLabel, datePresetOptions, datePresetEarlierYears, bookAcquiredYear,
         seriesPositionText, seriesNumber, compareSeriesPositions, bookOrderTiebreak,
     };

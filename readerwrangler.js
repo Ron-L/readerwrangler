@@ -159,7 +159,10 @@
         // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
         // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
         const POSITION_HINT = 'e.g., 3 or 2.5';
-        const ORGANIZER_VERSION = "7.36.0";  // Build version for this file
+        const ORGANIZER_VERSION = "7.37.0-alpha.5";  // Build version for this file
+        // 7.37.0 (TODO #043 step 4) - THE version stamp of what the app sends to the cloud library's Fetched Copy (a Restore's
+        // reset run, a permanent delete's letter) — its own, never a backup file's (relay-client.js composeCanonical: the same)
+        const FETCHED_COPY_VERSION = '2.3';
         // The build line a copy of the diagnostics carries under its first line — Diagnostics' Copy and Help → Report a
         // problem… (7.29.0: one copy, so the two can't drift)
         const DIAGNOSTICS_HEADER = [`Desktop app ${ORGANIZER_VERSION} (page ${APP_VERSION})`];
@@ -1437,7 +1440,8 @@
             const [autoOrgPreview, setAutoOrgPreview] = useState(null); // v6.13.0-alpha.7 - Right-click Auto-Organize confirm/preview: { mode, authorGroups, opts, label, dryPlan } or null
             const [autoOrgSel, setAutoOrgSel] = useState(new Set());    // v6.13.0-alpha.9 (D2) - selected cover ids within the preview
             const [corruptionRecovery, setCorruptionRecovery] = useState(false); // v6.17.1 - show the sync-corruption recovery dialog
-            const [restoreConfirm, setRestoreConfirm] = useState(null); // v7.4.0 - informed restore confirm { text, parsedData, lostLists, lostSearches, backupDate }
+            const [restoreConfirm, setRestoreConfirm] = useState(null); // v7.4.0 - informed restore confirm { text, parsedData, preview, includePresentation, backupDate } (7.37.0: preview — backupCheck.js restorePreview)
+            const [restoreShowRemoved, setRestoreShowRemoved] = useState(false); // 7.37.0 - the question's [Show them] list of the books a Restore removes
             const [autoOrgExcludedMembers, setAutoOrgExcludedMembers] = useState(new Set()); // v6.17.0 (B) - consolidate: deselected "folderId::bookId" copies (default all-in) for a multi-folder book
             const [autoOrgAnchor, setAutoOrgAnchor] = useState(null);  // v6.16.0 - shift-range pivot (last plain/ctrl-clicked cover) in the preview
             const [autoOrgMenu, setAutoOrgMenu] = useState(null);       // v6.13.0-alpha.9 (D2) - preview cover right-click menu: { x, y, bookIds } or null
@@ -3634,7 +3638,7 @@
                         if (deletedAsins.length > 0) {
                             const deletedAt = new Date().toISOString();
                             const payload = JSON.stringify({
-                                schemaVersion: '2.3',
+                                schemaVersion: FETCHED_COPY_VERSION,
                                 source: 'app-permanent-delete',
                                 tombstones: { items: deletedAsins.map(asin => ({ asin, deletedAt })) }
                             });
@@ -5117,26 +5121,19 @@
                         // 7.29.1 - through the one reader (uiHelpers.js readSaved). The organization is DATA, not a
                         // setting: damaged (unreadable, or not an object), it stays a critical box (STORE-01), never a
                         // quiet default.
-                        const orgState = readSaved(STORAGE_KEY, null, 'object', { onDamaged: (problem) =>
-                            rwLog.log('critical', 'STORE-01', 'Your saved organization could not be read — ReaderWrangler is using a fallback copy.', { problem }) });
-                        const org = (orgState && orgState.organization) || null;
-
-                        // the old-format stores (pre-blob installs) — unguarded until 7.29.1: a damaged one stopped the
-                        // whole library from loading (BOOT-01)
-                        let loadedFolders = (org && Array.isArray(org.folders) && org.folders.length > 0) ? org.folders : [];
-                        if (loadedFolders.length === 0) {
-                            loadedFolders = readSaved(FOLDERS_KEY, [], 'array');
-                            if (loadedFolders.length > 0) rwLog.log('info', 'BOOT', 'Folders moved from the old storage format (a one-time move)');
+                        // 7.37.0 (TODO #043, build step 3) - through THE reading (uiHelpers.js readSavedOrganization), shared
+                        // with the backup writer, so a backup holds what the start shows. The old-format stores (pre-blob
+                        // installs — FOLDERS_KEY, and BOOKLISTS_KEY, read where the blob has no lists) are read there too;
+                        // unguarded until 7.29.1: a damaged one stopped the whole library from loading (BOOT-01).
+                        const savedOrg = readSavedOrganization();
+                        if (savedOrg.damaged) {
+                            rwLog.log('critical', 'STORE-01', 'Your saved organization could not be read — ReaderWrangler is using a fallback copy.', { problem: savedOrg.damaged });
                         }
-
-                        // v6.12.0-alpha.88 - BOOKLISTS_KEY is the one-time migration source for pre-blob
-                        // installs; the blob wins whenever it carries lists.
-                        let loadedBookLists = [];
-                        if (org && Array.isArray(org.bookLists)) {
-                            loadedBookLists = org.bookLists.map(bl => ({ ...bl, bookIds: bl.bookIds || [] }));
-                        } else {
-                            loadedBookLists = readSaved(BOOKLISTS_KEY, [], 'array');
-                        }
+                        const orgState = savedOrg.saved;
+                        const org = savedOrg.org;
+                        let loadedFolders = savedOrg.folders;
+                        if (savedOrg.foldersFromOldFormat) rwLog.log('info', 'BOOT', 'Folders moved from the old storage format (a one-time move)');
+                        let loadedBookLists = savedOrg.bookLists;
 
                         // v6.0.0-alpha.53 - Ensure Inbox exists for fresh installs (memory only — the
                         // guarded blob save persists it once the load completes and the gate opens)
@@ -6389,9 +6386,18 @@
             // import; runs arriving AFTER the reset merge normally on top. Background + best-effort:
             // the local restore already succeeded, and if this is interrupted the reset letter (or a
             // later import) finishes the job — the commit pattern makes every step safely retryable.
+            // 7.37.0 (TODO #043 build step 4 — BACKUP-MARKERS.md §4 "And the cloud") - it sends what the Restore APPLIED,
+            // never the file as it is: a backup with no books (none, marked, damaged, or an empty list — which would have
+            // sent an empty reset and emptied the cloud's books) sends no reset run; collections marked or damaged are left
+            // out of it; and the run carries the Fetched Copy's own version, '2.3' — never the file's ("3.0" on the Fetched
+            // Copy would make the bookmarklet fetch the whole library again, and older tabs refuse it at Import).
             const sendRestoreToRelay = async (parsedData) => {
                 if (!window.RWRelay || !window.RWRelay.isConfigured()) return;
-                if (!parsedData.books || !parsedData.books.items) return;
+                const sent = backupMarkers(parsedData);
+                if (!(sent.counts.books > 0)) {
+                    rwLog.log('info', 'SYNC', "The backup brought no books — the cloud library's books were left as they are");
+                    return;
+                }
                 // 7.36.0 (TODO #140; found 2026-12-08: restoring the demo with Cloud Sync set up replaced the cloud library's
                 // books with the demo's, and every later Import brought it back) - the demo is never sent
                 if (isDemoLibrary()) {
@@ -6400,10 +6406,10 @@
                 }
                 try {
                     const resetPayload = JSON.stringify({
-                        schemaVersion: parsedData.schemaVersion || '2.3',
+                        schemaVersion: FETCHED_COPY_VERSION,
                         source: 'app-restore',
                         books: parsedData.books,
-                        ...(parsedData.collections ? { collections: parsedData.collections } : {})
+                        ...(sent.sections.collections === 'present' ? { collections: parsedData.collections } : {})
                     });
                     const reset = await window.RWRelay.writeRun(resetPayload, 'reset', () => {});
                     const resetTs = parseInt(reset.runId, 10) || Date.now();
@@ -6423,9 +6429,10 @@
             };
 
             // v7.4.0 - The actual restore execution (called after the informed confirm, or
-            // directly on an empty system). Restore is a pure TIME MACHINE: exact state from
-            // the backup, no merging — see docs/design/RESTORE-SAFEGUARD.md for why the
-            // keep/merge option was considered and rejected.
+            // directly on an empty system). Restore is a TIME MACHINE for what the backup brings: its
+            // sections exactly, no merging — see docs/design/RESTORE-SAFEGUARD.md for why the
+            // keep/merge option was considered and rejected. 7.37.0 (#043 step 4, best effort): a section the
+            // backup doesn't bring (absent, marked missing, damaged) is kept as this browser has it — and said.
             const performRestore = async (text, parsedData, restoreOpts) => {
                 if (dataOpInProgressRef.current) {
                     // F2 (LOGGING.md §4): a guard against a double start — reachable since 7.35.0 (an Import past its 30
@@ -6464,9 +6471,9 @@
                 try {
                     // 7.36.0 (TODO #140) - the demo file marks this browser's library as the demo; any other file clears it
                     markLibrary(markers.demo ? 'demo' : 'own');
-                    // 7.26.0 - The backup's organization with every missing part EMPTY (backupCheck.js): Restore
-                    // replaces — only the credentials merge, and only after asking (Ron, 2026-11-08). The file was
-                    // checked when it was picked (restoreBackup).
+                    // 7.26.0 - The backup's organization (backupCheck.js). 7.37.0 (TODO #043 build step 4 — best effort, Ron
+                    // 2026-12-10 §10.13): only the sections the file brings, usable; one it doesn't — absent, marked missing,
+                    // damaged — is left out, so the load keeps this browser's. The file was checked when it was picked.
                     let organizationFromFile = backupOrganization(parsedData);
                     // v7.4.0 - Presentation cluster (view mode, cover columns, pane width, column
                     // visibility/widths) restores ONLY onto an empty system (new machine / post-reset
@@ -6514,11 +6521,13 @@
 
                     // Load data with callback (pass organization for backup restore);
                     // live phase text + motion bar ride the progress dialog throughout
+                    // 7.37.0 (#043 step 4) - the receipt's lines: what the file didn't bring and this browser kept
+                    const receiptLines = restoreOpts && restoreOpts.preview ? restoreReceiptLines(restoreOpts.preview) : [];
                     await loadLibrary(text, () => {
                         callbackFired = true;
                         clearTimeout(timeoutId);
                         progress.close(); // the "Backup Restored" dialog takes over from here
-                    }, organizationFromFile, (msg) => progress.update(msg));
+                    }, organizationFromFile, (msg) => progress.update(msg), receiptLines);
                     setIntegrityCheckPending(true); // 7.26.0-alpha.10 - a library loaded: arm the after-check (not on failure)
 
                     // v6.19.0 - Push the restore to the relay as a reset run (background)
@@ -6561,37 +6570,52 @@
                         const text = await file.text();
                         const parsedData = JSON.parse(text);
 
-                        // v6.0.0: Only accept backup files — library data syncs via relay
+                        // v6.0.0: Only accept backup files. 7.37.0 - the decided words (Ron, 2026-12-22, decided item 10;
+                        // was "…Library data now syncs automatically through the cloud", which fit almost no file picked by mistake)
                         if (parsedData.isBackup !== true) {
-                            showInfoDialog('BACKUP', 'Not a Backup File', 'This is not a backup file. Library data now syncs automatically through the cloud.');
+                            showInfoDialog('BACKUP', 'Not a Backup File', "This file isn't a ReaderWrangler backup, so it can't be restored. Nothing was changed. Choose a backup made with File → Save Backup.");
                             return;
                         }
-                        // 7.26.0 - Every part Restore needs, checked at once, before the "restore?" box (backupCheck.js —
-                        // Ron, 2026-11-08: name every problem in one message, never one at a time)
+                        // 7.26.0 - Checked before the "restore?" box (backupCheck.js — Ron, 2026-11-08: name every problem in
+                        // one message). 7.37.0 (TODO #043, build step 4 — best effort): only the version stamp refuses a file;
+                        // a section that isn't there, says it's missing, or is damaged is left out and this browser keeps its own
                         const problems = backupProblems(parsedData);
                         if (problems.length > 0) {
                             rwLog.log('warning', 'BACKUP-02', `Refused a backup: ${problems.map(p => `${p.words} ${p.issue}`).join('; ')} — nothing was changed`);
                             showInfoDialog('BACKUP', 'Restore Error', backupRefusalText(problems));
                             return;
                         }
-
-                        // Empty system (post-reset / first run): nothing to lose, restore EVERYTHING
-                        // including presentation settings — this is the give-me-my-setup-back case
-                        if (books.length === 0) {
-                            await performRestore(text, parsedData, { includePresentation: true });
+                        // 7.37.0 - What the restore would do, worked out once (backupCheck.js restorePreview): the question's
+                        // table, its lines and the receipt's
+                        const preview = restorePreview(parsedData,
+                            { books, folders, bookLists, savedSearches, tagRegistry, keyHere: !!(readSaved(RELAY_KEY, null, 'object') || {}).channelId },
+                            unpackBook);
+                        // A backup with no books, into a browser with none: refused until the library check keeps folder
+                        // entries for books not here yet (TODO #149 "Restore folders before the books…") — today restoring it
+                        // first would leave every folder empty (BACKUP-MARKERS.md §4, B.5)
+                        if (preview.noBooks && books.length === 0) {
+                            rwLog.log('warning', 'BACKUP-12', 'Refused a backup: it has no books, and neither has this browser — nothing was changed');
+                            showInfoDialog('BACKUP', 'Restore Error', RESTORE_WORDS.noBooksRefusal);
                             return;
                         }
 
-                        // v7.4.0 - INFORMED confirm (docs/design/RESTORE-SAFEGUARD.md): show the
-                        // backup's age and name exactly what restoring would remove — Book Lists
-                        // and Searches that exist now but aren't in the backup. Never silent.
-                        const backupOrg = parsedData.organization || {};
-                        const inBackupLists = new Set((backupOrg.bookLists || []).map(l => l.id));
-                        const inBackupSearches = new Set((backupOrg.savedSearches || []).map(s => s.id));
+                        // An empty browser (post-reset / first run) takes the presentation settings too — the give-me-my-
+                        // setup-back case. 7.37.0 (#021 items 1 and 5; Ron, 2026-12-10, question 12): the question is asked
+                        // whenever this browser has an organization — not only books — and whenever the file is incomplete or
+                        // the demo, even in an empty browser
+                        const includePresentation = books.length === 0;
+                        const hasOrganization = books.length > 0 || countFolders(folders) > 0 || bookLists.length > 0
+                            || savedSearches.length > 0 || Object.keys(tagRegistry || {}).length > 0;
+                        if (!hasOrganization && preview.markers.complete && !preview.markers.demo) {
+                            await performRestore(text, parsedData, { includePresentation, preview });
+                            return;
+                        }
+
+                        // v7.4.0 - INFORMED confirm (docs/design/RESTORE-SAFEGUARD.md): the backup's age and exactly what
+                        // restoring would change. Never silent. 7.37.0 - Ron's table (decided item 6)
+                        const backupOrg = (parsedData.organization && typeof parsedData.organization === 'object') ? parsedData.organization : {};
                         setRestoreConfirm({
-                            text, parsedData,
-                            lostLists: bookLists.filter(l => !inBackupLists.has(l.id)),
-                            lostSearches: savedSearches.filter(s => !inBackupSearches.has(s.id)),
+                            text, parsedData, preview, includePresentation,
                             backupDate: backupOrg.exportDate || (parsedData.books && parsedData.books.fetchDate) || null
                         });
                     } catch (error) {
@@ -7144,11 +7168,19 @@
                 return withInbox.map(f => f.id !== '__inbox__' ? f : { ...f, bookIds: [...[...toFile].reverse(), ...(f.bookIds || [])] });
             };
 
-            const loadLibrary = async (content, onComplete = null, organizationFromFile = null, onPhase = null) => {
+            const loadLibrary = async (content, onComplete = null, organizationFromFile = null, onPhase = null, receiptLines = []) => {
                 const phase = (msg) => { if (onPhase) onPhase(msg); };
                 const parsedData = JSON.parse(content);
                 // v6.3.0 - a backup restore replaces; everything else (an Import) merges
                 const isBackupRestore = organizationFromFile !== null;
+                // 7.37.0 (TODO #043 build step 4 — best effort, BACKUP-MARKERS.md §4): what each section of a backup is,
+                // from the ONE reading (backupCheck.js backupMarkers). A backup with no books (none, marked, damaged, or an
+                // empty list) keeps the books here — the file box refused it where there are none (B.5); collections marked
+                // or damaged keep each book's own. (An Import reads the cloud library's Fetched Copy: neither.)
+                const restoredSections = isBackupRestore ? backupMarkers(parsedData).sections : null;
+                const keepBooksHere = isBackupRestore && !(restoredSections.books === 'present' && parsedData.books.items.length > 0);
+                const keepCollectionsHere = isBackupRestore && !keepBooksHere
+                    && (restoredSections.collections === 'marked' || restoredSections.collections === 'damaged');
                 // 7.26.0 - the load is shared by Restore and Import: its notes go to the area of the one running
                 const loadNote = (text) => isBackupRestore ? rwLog.log('debug', 'BACKUP', text) : rwLog.log('debug', 'IMPORT', text);
                 // a file refused on purpose — the caller logs it once, as the person's file rather than our bug
@@ -7163,29 +7195,35 @@
                 let metadata;       // Books metadata (fetchDate, fetcherVersion, etc.)
                 let collections;    // Collections map (ASIN -> {readStatus, collections})
 
-                // Schema v2.x - unified format with books.items and collections.items
-                if (parsedData.schemaVersion?.startsWith('2.')) {
-                    if (!parsedData.books || !parsedData.books.items) {
+                // Schema v2.x - unified format with books.items and collections.items. 7.37.0 - and 3.x (backupCheck.js
+                // backupVersionReadable — the one answer, shared with Restore's check)
+                if (backupVersionReadable(parsedData.schemaVersion)) {
+                    if (!keepBooksHere && (!parsedData.books || !parsedData.books.items)) {
                         throw notRestorable(`Invalid v2.x library format - please re-fetch your library using the latest fetcher (the file holds: ${Object.keys(parsedData).join(', ')})`);
                     }
 
-                    data = parsedData.books.items;
+                    data = keepBooksHere ? [] : parsedData.books.items;
                     // v7.16.0 - refuse ancient v1.x records (raw amazonData blobs) even inside a 2.x wrapper;
                     // unpackBook handles the current flat shape only. See SERIALIZATION.md §10.
                     if (data.some(it => it && it.amazonData)) {
                         throw notRestorable("This file was saved by a very old, unsupported version of ReaderWrangler and can't be restored.");
                     }
-                    metadata = {
+                    metadata = keepBooksHere ? { schemaVersion: parsedData.schemaVersion, fetchDate: libraryStatus.loadDate, fetcherVersion: '(the books here, kept)', totalBooks: books.length } : {
                         schemaVersion: parsedData.schemaVersion,
                         fetchDate: parsedData.books.fetchDate,
                         fetcherVersion: parsedData.books.fetcherVersion,
                         totalBooks: parsedData.books.totalBooks || data.length
                     };
 
-                    loadNote(`Loading a schema ${parsedData.schemaVersion} library: ${metadata.totalBooks} books, fetched ${new Date(metadata.fetchDate).toLocaleString()} by fetcher ${metadata.fetcherVersion}`);
+                    loadNote(keepBooksHere ? `Loading a schema ${parsedData.schemaVersion} backup with no books — the ${books.length} books here are kept`
+                        : `Loading a schema ${parsedData.schemaVersion} library: ${metadata.totalBooks} books, fetched ${new Date(metadata.fetchDate).toLocaleString()} by fetcher ${metadata.fetcherVersion}`);
 
-                    // Extract embedded collections from v2.0 file
-                    if (parsedData.collections && parsedData.collections.items) {
+                    // Extract embedded collections from v2.0 file. 7.37.0 - a backup that keeps the books here, or whose
+                    // collections are marked or damaged, leaves this browser's collections (and their date) as they are
+                    if (keepBooksHere || keepCollectionsHere) {
+                        loadNote(keepBooksHere ? 'The books here keep their collections' : "The backup's collections couldn't be used — each book keeps its own");
+                        collections = null;
+                    } else if (parsedData.collections && parsedData.collections.items) {
                         collections = new Map();
                         parsedData.collections.items.forEach(book => {
                             collections.set(book.asin, {
@@ -7220,21 +7258,26 @@
                     throw notRestorable(`This file was saved by a very old, unsupported version of ReaderWrangler and can't be restored. (It holds: ${Object.keys(parsedData).join(', ')})`);
                 }
 
-                // Update library status from loaded JSON metadata
-                const loadStatus = metadata.fetchDate ? calculateFreshness(metadata.fetchDate) : 'unknown';
+                // Update library status from loaded JSON metadata (7.37.0 - not when the books here are kept: their date stays)
+                if (!keepBooksHere) {
+                    const loadStatus = metadata.fetchDate ? calculateFreshness(metadata.fetchDate) : 'unknown';
+                    setLibraryStatus({
+                        loadStatus,
+                        loadDate: metadata.fetchDate || null
+                    });
+                }
 
-                setLibraryStatus({
-                    loadStatus,
-                    loadDate: metadata.fetchDate || null
-                });
-
+                // the books this browser has now (7.37.0: read first — a Restore may keep them, or their collections)
+                const booksHereBefore = await loadBooksFromIndexedDB();
+                const collectionsHere = keepCollectionsHere
+                    ? new Map(booksHereBefore.map(b => [b.asin, { readStatus: b.readStatus || 'UNKNOWN', collections: b.collections || [] }])) : null;
                 const processedBooks = data.map((item) => {
                     // v7.16.0 (one-table v7.17.0) - ONE unpacker (bookFields.js `unpackBook`). Legacy v1.x amazonData is refused
                     // upstream, so this handles only the current flat schema — no more per-item format branch.
                     // Collections/read status ride a separate list, merged in here (not part of the book wire
                     // item). See docs/design/SERIALIZATION.md.
                     const book = unpackBook(item);
-                    const bookCollections = collections?.get(item.asin) || { readStatus: 'UNKNOWN', collections: [] };
+                    const bookCollections = (collectionsHere || collections)?.get(item.asin) || { readStatus: 'UNKNOWN', collections: [] };
                     book.readStatus = bookCollections.readStatus;
                     book.collections = bookCollections.collections;
                     return book;
@@ -7289,13 +7332,14 @@
                 // v6.10.0-alpha.19 - Backup restore uses false (clean replacement, no orphan merge)
                 // v6.3.0 - Capture existing IDs before merge so we can report new books to caller
                 // (isBackupRestore: defined at the top)
-                phase(`Restoring ${processedBooks.length.toLocaleString()} books…`);
-                const existingIds = new Set((await loadBooksFromIndexedDB()).map(b => b.id));
+                const existingIds = new Set(booksHereBefore.map(b => b.id));
                 // 7.35.0 (TODO #017) - an Import keeps the books here that the incoming set lacks; the deletions it carries
                 // (another computer's permanent delete — relay-client.js composeCanonical keeps them) are the only books
-                // it removes. A Restore replaces everything, so it passes none.
+                // it removes. A Restore replaces the books, so it passes none. 7.37.0 - a backup with no books saves none:
+                // the books here are kept as they are, and the organization is applied to them
                 const deletedAsins = new Set(((parsedData.tombstones && parsedData.tombstones.items) || []).map(t => t && t.asin).filter(Boolean));
-                const mergedBooks = await saveBooksToIndexedDB(processedBooks, !isBackupRestore, { deletedAsins });
+                if (!keepBooksHere) phase(`Restoring ${processedBooks.length.toLocaleString()} books…`);
+                const mergedBooks = keepBooksHere ? booksHereBefore : await saveBooksToIndexedDB(processedBooks, !isBackupRestore, { deletedAsins });
                 const newBookIds = mergedBooks.filter(b => !existingIds.has(b.id) && !b.isDeleted).map(b => b.id);
                 setBooks(mergedBooks);
                 // what the load reports to its caller (both ends below) — keptCount: books kept that the incoming set lacks
@@ -7399,7 +7443,8 @@
                     // Legacy saved-views and pinnedTagFolders are intentionally dropped (not migrated).
                     if (Array.isArray(orgToRestore.savedSearches)) {
                         let restoredViews = orgToRestore.savedSearches.map(v => ({...v}));
-                        const restoredFolderList = orgToRestore.folders || [];
+                        // (7.37.0 - a Restore that keeps this browser's folders places the Searches among those)
+                        const restoredFolderList = orgToRestore.folders || (isBackupRestore ? folders : []);
                         if (restoredViews.length > 0 && restoredFolderList.length > 0) {
                             const rootCount = restoredFolderList.filter(f => f.parentId === null && f.id !== '__inbox__').length;
                             const maxFolderDisplayPos = rootCount > 0 ? (rootCount - 1) * 2 : -1;
@@ -7450,23 +7495,38 @@
                             : noFolderHoldsABook ? fileNewBooksInInbox(restoredFolders, mergedBooks.filter(b => !b.isDeleted).map(b => b.id))
                             : restoredFolders;
 
-                        // v6.3.0 - Run integrity check on restored folders (replaces v5.1.0-alpha.8 inline orphan cleanup)
-                        const integrityResult = runIntegrityCheck(mergedBooks, placedFolders);
+                        // v6.3.0 - Run integrity check on restored folders (replaces v5.1.0-alpha.8 inline orphan cleanup).
+                        // 7.37.0 (#043 step 4) - a backup with no books puts the books here into its folders: its entries for
+                        // books not here go, and the books it doesn't place go to the Inbox — expected, so said (the receipt),
+                        // not recorded as a repair (BACKUP-MARKERS.md §4, B.1)
+                        const integrityResult = keepBooksHere ? checkDataIntegrity(mergedBooks, placedFolders) : runIntegrityCheck(mergedBooks, placedFolders);
                         const finalFolders = integrityResult ? integrityResult.correctedFolders : placedFolders;
                         if (integrityResult?.autoFixed?.length > 0) {
-                            // a genuine repair since the Import-order fix (7.26.0-alpha.3) — no longer the normal path (F5)
-                            rwLog.log('error', 'INTEG-06', `Library repair while loading an Import or Restore: ${integrityResult.autoFixed.length} kind(s) of problem fixed`,
-                                { fixed: integrityResult.autoFixed.map(f => f.description) });
+                            if (keepBooksHere) {
+                                rwLog.log('info', 'BACKUP', `The backup's folders, fitted to the books here: ${integrityResult.autoFixed.map(f => f.description).join('; ')}`);
+                            } else {
+                                // a genuine repair since the Import-order fix (7.26.0-alpha.3) — no longer the normal path (F5)
+                                rwLog.log('error', 'INTEG-06', `Library repair while loading an Import or Restore: ${integrityResult.autoFixed.length} kind(s) of problem fixed`,
+                                    { fixed: integrityResult.autoFixed.map(f => f.description) });
+                            }
                         }
 
                         setFolders(finalFolders); // guarded blob save persists this (F1)
                         rwLog.log('debug', 'INTEG', `The load set ${finalFolders.length} folders holding ${new Set(finalFolders.flatMap(f => f.bookIds || [])).size} books (${mergedBooks.length} books loaded)`);
                         pushOrgOverride.folders = finalFolders; // v7.6.0-alpha.19 - the integrity-checked applied set
+                    } else if (isBackupRestore) {
+                        // 7.37.0 (#043 step 4 — best effort) - a backup without usable folders: this browser's are KEPT, and
+                        // fitted to the books restored — the ones no kept folder holds go to the Inbox, entries for books the
+                        // backup didn't bring go (until TODO #149 keeps them waiting). Expected, so not recorded as a repair —
+                        // before, those books were caught later as an error (INTEG-08)
+                        const fitted = checkDataIntegrity(mergedBooks, folders);
+                        loadNote(`The backup brings no folders — the folders here were kept${fitted.autoFixed.length ? `: ${fitted.autoFixed.map(f => f.description).join('; ')}` : ''}`);
+                        setFolders(fitted.correctedFolders);
+                        pushOrgOverride.folders = fitted.correctedFolders;
                     } else {
-                        // No folders in backup - preserve existing folders from localStorage (backward compatibility)
-                        // (an Import only: a restore always has a folder list — backupOrganization makes a missing one empty)
+                        // No folders in the saved organization (an Import) - preserve existing folders (backward compatibility)
                         loadNote("This browser's saved organization has no folders — the folders here were kept");
-                        if (!isBackupRestore && (newBookIds.length > 0 || removedIds.length > 0)) setFolders(prev => fileNewBooksInInbox(withoutRemoved(prev), newBookIds)); // 7.26.0-alpha.3; 7.35.0
+                        if (newBookIds.length > 0 || removedIds.length > 0) setFolders(prev => fileNewBooksInInbox(withoutRemoved(prev), newBookIds)); // 7.26.0-alpha.3; 7.35.0
                     }
 
                     // v5.0.0-alpha.101 - Restore Explorer settings from backup (if present)
@@ -7495,6 +7555,23 @@
                             });
                             setColumnWidths(sanitizedWidths);
                         }
+                        // 7.37.0 (#043 item 2; Ron, 2026-12-10: all of them, "adding one without the others is a new
+                        // inconsistency") - the other six of the twelve the app saves, read as the start reads them. Only an
+                        // empty browser gets here with more than the per-folder sort (performRestore). A selected folder the
+                        // restore didn't bring falls back to All Books (the selected-folder check, after the load).
+                        if (settings.folderListSort) setFolderListSort(settings.folderListSort);
+                        if (settings.explorerSort) setExplorerSort(Array.isArray(settings.explorerSort) ? settings.explorerSort : [settings.explorerSort]);
+                        if (Array.isArray(settings.columnOrder)) {
+                            const savedOrder = settings.columnOrder.filter(k => COLUMN_CONFIG[k]);
+                            setColumnOrder([...savedOrder, ...Object.keys(COLUMN_CONFIG).filter(k => !savedOrder.includes(k))]);
+                        }
+                        if (typeof settings.explorerGroupOn === 'boolean') setExplorerGroupOn(settings.explorerGroupOn);
+                        if (settings.sectionsCollapsed && typeof settings.sectionsCollapsed === 'object') {
+                            setViewsSectionCollapsed(!!settings.sectionsCollapsed.searches);
+                            setBookListsSectionCollapsed(!!settings.sectionsCollapsed.bookLists);
+                            setFoldersSectionCollapsed(!!settings.sectionsCollapsed.folders);
+                        }
+                        if (typeof settings.selectedFolderId === 'string' && settings.selectedFolderId) setSelectedFolderId(settings.selectedFolderId);
                     } else {
                         // No explorer settings in backup - preserve existing from localStorage (backward compatibility)
                         loadNote('No view settings in the organization — kept the ones here');
@@ -7520,8 +7597,13 @@
                     // stale-stamped pre-restore payload. Presentation fields stay the CURRENT ones from
                     // buildDeviceStatePayload (rollbacks keep your eyes — the 7.4.0 cluster rule).
                     if (isBackupRestore) {
-                        rwLog.log('info', 'BACKUP', `Backup restored: ${mergedBooks.length} books, ${(pushOrgOverride.folders || []).length} folders, ${(pushOrgOverride.bookLists || []).length} Book Lists, ${(pushOrgOverride.savedSearches || []).length} Searches`);
+                        // (7.37.0 - what the library now holds: the backup's sections, or the ones kept here)
+                        rwLog.log('info', 'BACKUP', `Backup restored: ${mergedBooks.length} books, ${(pushOrgOverride.folders || folders).length} folders, ${(pushOrgOverride.bookLists || bookLists).length} Book Lists, ${(pushOrgOverride.savedSearches || savedSearches).length} Searches${keepBooksHere ? ' (the books here kept — the backup has none)' : ''}`);
                     }
+                    // 7.37.0 (#043 step 4) - the receipt says what was kept, so it's on screen after the question has closed
+                    // (backupCheck.js RESTORE_WORDS); a backup with no books says its kept-books line in place of the count
+                    const receiptHead = keepBooksHere ? '' : `${mergedBooks.length} books restored`;
+                    const receiptMore = receiptLines.length ? `\n\n${receiptLines.join('\n\n')}` : '';
                     // 7.36.0 (TODO #140) - the Demo Library is never sent, and its box says nothing about the cloud (#068
                     // item 4: no "Set up cloud sync…" for the demo) — the strip under the menus shows the way on
                     const demoLoaded = isBackupRestore && isDemoLibrary();
@@ -7547,11 +7629,11 @@
                         } catch (err) {
                             rwLog.log('warning', 'SYNC-08', `A backup restored here, but sending your organization to the relay failed: ${err && err.message}`);
                         }
-                        showInfoDialog('BACKUP', 'Backup Restored', `${mergedBooks.length} books restored and synced to the cloud.`);
+                        showInfoDialog('BACKUP', 'Backup Restored', `${receiptHead ? `${receiptHead} and synced to the cloud.` : 'Restored and synced to the cloud.'}${receiptMore}`);
                     } else if (demoLoaded) {
-                        showInfoDialog('BACKUP', 'Backup Restored', `${mergedBooks.length} books restored.`);
+                        showInfoDialog('BACKUP', 'Backup Restored', `${receiptHead ? `${receiptHead}.` : ''}${receiptHead ? receiptMore : receiptMore.trim()}`);
                     } else if (organizationFromFile !== null) {
-                        showInfoDialog('BACKUP', 'Backup Restored', `${mergedBooks.length} books restored.\n\nSet up cloud sync (File → Relay Setup) to keep your library in sync.`);
+                        showInfoDialog('BACKUP', 'Backup Restored', `${receiptHead ? `${receiptHead}.` : ''}${receiptHead ? receiptMore : receiptMore.trim()}\n\nSet up cloud sync (File → Relay Setup) to keep your library in sync.`);
                     }
 
                     setDataSource('enriched');
@@ -12837,52 +12919,100 @@
                         Restore is a pure time machine (no merge — RESTORE-SAFEGUARD.md); the safety
                         hatch is capturing the PRESENT (back up current first), not merging the past. */}
                     {restoreConfirm && (() => {
-                        const { lostLists, lostSearches, backupDate } = restoreConfirm;
+                        const { preview, backupDate } = restoreConfirm;
                         const ageLabel = daysAgoWords(backupDate); // 7.29.1 - calendar days, local time (uiHelpers.js); was 24-hour blocks
-                        const nameList = (arr) => {
-                            const names = arr.map(x => `“${x.name || '(unnamed)'}”`);
-                            return names.length > 5 ? `${names.slice(0, 5).join(', ')} and ${names.length - 5} more` : names.join(', ');
+                        const nameList = (names) => {
+                            const quoted = names.map(n => `“${n || '(unnamed)'}”`);
+                            return quoted.length > 5 ? `${quoted.slice(0, 5).join(', ')} and ${quoted.length - 5} more` : quoted.join(', ');
                         };
-                        const losses = lostLists.length + lostSearches.length;
+                        // 7.37.0 (TODO #043 build step 4; #021 items 1, 2, 5) - Ron's table (2026-12-22, decided item 6): one row per
+                        // part, Now · After restoring · Removed · Added · What happens — replacing "exactly as they were then" and
+                        // the two "Not in this backup" lines. Every word comes from backupCheck.js RESTORE_WORDS / restorePreview.
+                        const W = RESTORE_WORDS;
+                        const num = (n) => (typeof n === 'number' ? n.toLocaleString() : '');
+                        const gone = preview.removedNames;
+                        const removedLines = [
+                            gone.folders.length > 0 && W.removedNames(gone.folders.length, 'folder', 'folders', nameList(gone.folders)),
+                            gone.bookLists.length > 0 && W.removedNames(gone.bookLists.length, 'Book List', 'Book Lists', nameList(gone.bookLists)),
+                            gone.searches.length > 0 && W.removedNames(gone.searches.length, 'Search', 'Searches', nameList(gone.searches)),
+                        ].filter(Boolean);
+                        const changesLost = preview.undone.length > 0 || removedLines.length > 0 || preview.removedBooks.length > 0;
                         return (
-                        <Dialog onClose={() => { rwLog.log('debug', 'BACKUP', 'Restore cancelled'); setRestoreConfirm(null); }}
-                            showClose={false} closeButton zIndexClass="z-[100]" panelClassName="bg-white rounded-lg shadow-2xl w-full" panelStyle={{ maxWidth: '560px' }}>
+                        <Dialog onClose={() => { rwLog.log('debug', 'BACKUP', 'Restore cancelled'); setRestoreConfirm(null); setRestoreShowRemoved(false); }}
+                            showClose={false} closeButton zIndexClass="z-[100]" panelClassName="bg-white rounded-lg shadow-2xl w-full" panelStyle={{ maxWidth: '760px' }}>
                                 <div className="p-4 bg-amber-100 rounded-t-lg border-b border-amber-300">
                                     <h2 data-select-text className="text-lg font-bold text-gray-900">Restore backup?</h2>
                                 </div>
-                                <div data-select-text data-dialog-body className="p-4">
+                                <div data-select-text data-dialog-body className="p-4" style={{ maxHeight: '70vh', overflowY: 'auto' }}>
                                     <p className="text-sm text-gray-700 mb-2">
                                         This backup is from <strong>{backupDate ? new Date(backupDate).toLocaleString() : 'an unknown date'}</strong>{ageLabel ? ` — ${ageLabel}` : ''}.
                                     </p>
-                                    <p className="text-sm text-gray-700 mb-3">
-                                        Restoring takes your library and organization back <strong>exactly</strong> as they were then.
-                                        Anything changed since — folder moves, Book List contents, tags, notes — will be undone.
-                                    </p>
-                                    {losses > 0 ? (
-                                        <>
-                                            <p className="text-sm font-semibold text-amber-700 mb-1">Not in this backup — restoring removes:</p>
-                                            {lostLists.length > 0 && (
-                                                <p className="text-sm text-gray-700 mb-1">• {lostLists.length} Book List{lostLists.length !== 1 ? 's' : ''}: {nameList(lostLists)}</p>
-                                            )}
-                                            {lostSearches.length > 0 && (
-                                                <p className="text-sm text-gray-700 mb-1">• {lostSearches.length} Search{lostSearches.length !== 1 ? 'es' : ''}: {nameList(lostSearches)}</p>
-                                            )}
-                                            <p className="text-xs text-gray-500 mt-3">Want to keep a copy of today's state? Save a backup first — then this restore is fully reversible.</p>
-                                        </>
-                                    ) : (
-                                        <p className="text-sm text-green-700">✓ No Book Lists or Searches will be removed — all that exist now are also in this backup.</p>
+                                    {preview.lines.map((line, i) => (
+                                        <p key={i} data-restore-kind className="text-sm text-gray-700 mb-2">
+                                            {line.strong && <strong>{line.strong} </strong>}{line.text}
+                                        </p>
+                                    ))}
+                                    <div style={{ overflowX: 'auto' }} className="mb-3">
+                                        <table data-restore-table className="text-sm text-gray-700 w-full" style={{ borderCollapse: 'collapse' }}>
+                                            <thead>
+                                                <tr className="border-b border-gray-300">
+                                                    <th className="text-left font-semibold py-1 pr-3"></th>
+                                                    {W.columns.map((c, i) => (
+                                                        <th key={c} className={`font-semibold py-1 px-2 ${i < 4 ? 'text-right' : 'text-left'}`} style={{ whiteSpace: i < 4 ? 'nowrap' : undefined }}>{c}</th>
+                                                    ))}
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {preview.rows.map(r => (
+                                                    <tr key={r.id} data-restore-row={r.id} className="border-b border-gray-200 align-top">
+                                                        <td className="py-1 pr-3">{r.label}</td>
+                                                        <td className="py-1 px-2 text-right">{num(r.now)}</td>
+                                                        <td className="py-1 px-2 text-right">{num(r.after)}</td>
+                                                        <td className="py-1 px-2 text-right">{r.removed ? num(r.removed) : ''}</td>
+                                                        <td className="py-1 px-2 text-right">{r.added ? num(r.added) : ''}</td>
+                                                        <td className="py-1 px-2">{r.says}{r.waiting && <span className="block text-xs text-gray-500">{r.waiting}</span>}</td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    {preview.undone.length > 0 && (
+                                        <p className="text-sm text-gray-700 mb-2">{W.undone(preview.undone)}</p>
                                     )}
+                                    {removedLines.length > 0 && (
+                                        <>
+                                            <p className="text-sm font-semibold text-amber-700 mb-1">{W.removedLead}</p>
+                                            {removedLines.map((t, i) => <p key={i} className="text-sm text-gray-700 mb-1">• {t}</p>)}
+                                        </>
+                                    )}
+                                    {preview.removedBooks.length > 0 && (
+                                        <div className="mb-2">
+                                            <p className="text-sm text-gray-700">
+                                                {W.removedBooks(preview.removedBooks.length)}{' '}
+                                                <button type="button" onClick={() => setRestoreShowRemoved(v => !v)}
+                                                    className="text-blue-600 hover:text-blue-800 hover:underline">{restoreShowRemoved ? W.hideThem : W.showThem}</button>
+                                            </p>
+                                            {restoreShowRemoved && (
+                                                <ul data-restore-removed-books className="text-sm text-gray-700 mt-1 pl-4" style={{ maxHeight: '10rem', overflowY: 'auto', listStyle: 'disc' }}>
+                                                    {preview.removedBooks.map(b => <li key={b.id}>{b.title}{b.author ? ` — ${b.author}` : ''}</li>)}
+                                                </ul>
+                                            )}
+                                        </div>
+                                    )}
+                                    {preview.keyLine && <p className="text-sm text-gray-700 mb-2">{preview.keyLine}</p>}
+                                    {changesLost && <p className="text-xs text-gray-500 mt-3">{W.keepACopy}</p>}
                                 </div>
                                 <div className="p-4 border-t border-gray-200 flex justify-end gap-2">
                                     <button onClick={async () => { await exportBackup(); rwLog.log('info', 'BACKUP', 'Current state backed up', null, { toast: true }); }}
                                         className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-lg font-medium transition-colors">
                                         Back up current first…
                                     </button>
-                                    <button onClick={() => { rwLog.log('debug', 'BACKUP', 'Restore cancelled'); setRestoreConfirm(null); }}
+                                    <button onClick={() => { rwLog.log('debug', 'BACKUP', 'Restore cancelled'); setRestoreConfirm(null); setRestoreShowRemoved(false); }}
                                         className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-lg font-medium transition-colors">
                                         Cancel
                                     </button>
-                                    <button onClick={() => { const rc = restoreConfirm; setRestoreConfirm(null); performRestore(rc.text, rc.parsedData); }}
+                                    <button onClick={() => { const rc = restoreConfirm; setRestoreConfirm(null); setRestoreShowRemoved(false);
+                                            performRestore(rc.text, rc.parsedData, { includePresentation: rc.includePresentation, preview: rc.preview }); }}
                                         className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium transition-colors">
                                         Restore
                                     </button>

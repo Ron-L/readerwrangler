@@ -99,6 +99,10 @@ const deleteBookStore = ({ onBlocked } = {}) => new Promise((resolve, reject) =>
 // v6.3.0 - Write serialization mutex: queues concurrent saveBooksToIndexedDB calls
 // so each completes before the next starts (prevents interleaving clear+add)
 let _dbWriteQueue = Promise.resolve();
+// 7.37.0 (TODO #043 "One backup writer…", build step 3) - THE wait for the book saves already queued: resolves once the
+// last save asked for so far has finished (saved or failed — it never rejects). The backup writer reads the book store
+// after it (backupWriter.js readStoredLibrary), so a change made a moment before Save Backup is in the file.
+const whenBooksSaved = () => _dbWriteQueue.then(() => {}, () => {});
 
 // v4.18.0.a - Merge logic: preserve orphan wishlist items on import
 // v7.8.0 (item 0) - Wishlist decisions use isWishlisted() (uiHelpers.js, loads first) —
