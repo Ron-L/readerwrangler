@@ -245,4 +245,30 @@ def arguments():
           "--open, with or without a port")
 test("SERVE-007", "serve.py's arguments: [port] [--open]", arguments)
 
+
+def busy_server_queues_instead_of_refusing():
+    # 2026-12-22 (sprint 15's merge: AFFTAG-006 failed twice in a full tier 2 on "ECONNREFUSED" — at that moment nothing
+    # took its server's connections): Python's server lets only 5 connections wait, and on Windows the 6th is REFUSED,
+    # not made to wait. A page loading ~30 scripts at once, on a PC busy with a dozen test browsers, goes past 5. Shown
+    # here without timing: a server that is listening but not yet accepting must let 40 connections wait.
+    serve = load_serve()
+    server = serve.Server(("127.0.0.1", 0), serve.Handler)
+    port, socks, refused = server.server_address[1], [], 0
+    try:
+        for _ in range(40):
+            s = socket.socket()
+            s.settimeout(2)
+            try:
+                s.connect(("127.0.0.1", port))
+                socks.append(s)
+            except OSError:
+                refused += 1
+    finally:
+        for s in socks:
+            s.close()
+        server.server_close()
+    check(refused == 0, f"a busy server let all 40 connections wait (refused: {refused})")
+test("SERVE-008", "a busy server makes connections wait, not refuses them (Windows refuses past the queue's length)",
+     busy_server_queues_instead_of_refusing)
+
 done()
