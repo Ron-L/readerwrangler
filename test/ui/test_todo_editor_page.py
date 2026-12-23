@@ -34,13 +34,29 @@ PATH = os.path.join(DIR, "TODO.md")
 
 
 def put(text):
-    with open(PATH, "w", encoding="utf-8", newline="") as f:
-        f.write(text)
+    # An outside save, as VS Code makes one — retried while Windows says the page's program holds the file for a moment
+    # (as a real editor's save is); the test is of the page, not of Windows' file sharing.
+    for attempt in range(10):
+        try:
+            with open(PATH, "w", encoding="utf-8", newline="") as f:
+                f.write(text)
+            return
+        except PermissionError:
+            if attempt == 9:
+                raise
+            time.sleep(0.2)
 
 
 def read():
-    with open(PATH, encoding="utf-8", newline="") as f:
-        return f.read()
+    # retried like put(): the page's program may be swapping the file in at that moment
+    for attempt in range(10):
+        try:
+            with open(PATH, encoding="utf-8", newline="") as f:
+                return f.read()
+        except PermissionError:
+            if attempt == 9:
+                raise
+            time.sleep(0.2)
 
 
 def free_port():
@@ -119,6 +135,11 @@ with sync_playwright() as p:
         before = read()
         page.check("#done-20261201-0006")
         wait_for(lambda: read() != before, "Done reaches the file")
+        try:   # the file is written before the page redraws from the answer — wait for the redraw, not a fixed time
+            page.wait_for_function("() => document.querySelector('[data-id=\"20261201-0006\"]')"
+                                   ".classList.contains('isdone')", timeout=8000)
+        except Exception:
+            pass   # the check below says what's wrong
         struck = page.eval_on_selector('[data-id="20261201-0006"]', "e => e.classList.contains('isdone')")
         check("### ✅ Card D" in read() and struck,
               "Done: ✅ in TODO.md, struck through on the page")

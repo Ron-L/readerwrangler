@@ -171,8 +171,16 @@ class Editor:
         self.actions = []        # [(what, version before, version after)] since the last commit — the message
 
     def read(self):
-        with open(self.path, "rb") as f:
-            return f.read()
+        """The file's bytes — retried a moment if Windows says another program holds it (VS Code saving, the page's own
+        swap), as write() is: a busy moment is not an error (TODOPAGE-003 caught it, 2026-12-22)."""
+        for attempt in range(10):
+            try:
+                with open(self.path, "rb") as f:
+                    return f.read()
+            except PermissionError:
+                if attempt == 9:
+                    raise
+                time.sleep(0.2)
 
     def folder(self):
         return os.path.dirname(os.path.abspath(self.path))
