@@ -254,4 +254,21 @@ def release():
     check(ok and tf.parse(new).text() == new, f"what's left is well formed:\n{out}")
 test("TODOFILE-006", "the release takes out every ✅ task and names each ID that left", release)
 
+# The backlog report must not miscount after the move (2026-12-22, phase 1: "Current sprint" and "Before launch, if it
+# fits" read as "unknown", and "Before launch" too — the old words were "before public launch"). Its forecasts and
+# charts by section are #156; this is only that the launch is still counted as the launch.
+def report_reads_the_new_sections():
+    names = {"## Current sprint": "sprint", "## Before launch": "before_launch", "## Before launch, if it fits": "if_it_fits",
+             "## 🗄️ After launch": "after_launch", "## 👀 Watching": "watching", "## 🧊 Someday": "someday",
+             "## 📥 Backlog": "backlog", "## 🔝 Up next": "up_next", "## 🚀 Before public launch": "before_launch"}
+    for title, key in names.items():
+        check(br.section_of(title) == key, f"{title!r} → {key} (got {br.section_of(title)})")
+    check(set(br.LAUNCH_SCOPE) == {"sprint", "up_next", "before_launch", "if_it_fits"},
+          f"the launch = the sprint, Before launch and if it fits (and the old Up next): {br.LAUNCH_SCOPE}")
+    keys = [k for k, _ in br.SECTIONS]
+    check(all(k in keys for k in br.LAUNCH_SCOPE) and "unknown" not in keys, f"every section has its row: {keys}")
+    counts = {t["section"] for t in br.parse(fixture())}
+    check(counts == {"sprint", "before_launch", "someday"}, f"the fixture's tasks, by section: {counts}")
+test("TODOFILE-007", "the backlog report reads the new section names as the launch", report_reads_the_new_sections)
+
 done()
