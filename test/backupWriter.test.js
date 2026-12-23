@@ -243,4 +243,11 @@ t('BWRITE-009', 'saveFile: a closed file window is "cancelled" and nothing is bu
     assert.deepStrictEqual(downloads, ['z.json']);
 });
 
+t('BWRITE-010', "the writer reads ReaderWrangler's database by storage.js's own names", () => {
+    const { DB_NAME, BOOKS_STORE } = require('../backupWriter.js');
+    const storageJs = fs.readFileSync(path.join(ROOT, 'storage.js'), 'utf8');
+    assert.strictEqual(DB_NAME, /const DB_NAME = "([^"]+)"/.exec(storageJs)[1]);
+    assert.strictEqual(BOOKS_STORE, /const BOOKS_STORE = "([^"]+)"/.exec(storageJs)[1]);
+});
+
 done();

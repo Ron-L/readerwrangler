@@ -8,7 +8,8 @@
 // "Something went wrong" screen and the reset page. Its pieces, each with one job:
 //   buildBackup(stored, choices) — PURE: one file from what storage holds (no screen, no browser)
 //   saveFile({ name, build })    — the one picker-first save: the file window first, then the slow work, then written
-//   (build step 3 adds readStoredLibrary(): storage read, read-only)
+//   readStoredLibrary()          — what storage holds, read-only: the book records, the organization, the settings
+// The page loads it after uiHelpers.js and bookFields.js (readerwrangler.html).
 //
 // The file it writes (decided, Ron 2026-12-10): "schemaVersion": "3.0" — a first number every version since 7.26 refuses
 // cleanly; all 12 view settings; no hiddenInstances; the key's section LAST, so instructions can say "it's at the end".
@@ -151,7 +152,73 @@ async function saveFile({ name, build, description }) {
     }
 }
 
-const api = { SCHEMA_VERSION, VIEW_SETTINGS, buildBackup, saveFile };
+// --- the browser half: storage, read-only (build step 3) ----------------------------------------------------------
+// ReaderWrangler's database, by storage.js's names (BWRITE-010 keeps the two in step).
+const DB_NAME = 'ReaderWranglerDB';   // storage.js DB_NAME
+const BOOKS_STORE = 'books';          // storage.js BOOKS_STORE
+
+// The book records, read-only (from #018's held saveMyData.js, fix/error-screen): resolves to the list ([] when this
+// browser has no database, or one with no books table), or rejects with the browser's reason. Opened WITHOUT a version:
+// an existing database opens as it is; a missing one would be created — so that creation is cancelled before it happens
+// (the upgrade step aborted) and nothing is left behind. (storage.js loadBooksFromIndexedDB is not used: it opens with a
+// version — making the database in an empty browser, which would stop the app from ever making its own — and it resets
+// the 7.27.0 "nothing changed" snapshot the start's save relies on.)
+function readBooks() {
+    return new Promise((resolve, reject) => {
+        let request;
+        try { request = indexedDB.open(DB_NAME); } catch (e) { reject(e); return; }
+        let none = false;
+        request.onupgradeneeded = (e) => { none = true; e.target.transaction.abort(); };   // there was no database
+        request.onerror = (e) => {
+            if (none) { e.preventDefault(); resolve([]); } else reject(request.error);
+        };
+        request.onblocked = () => reject(new Error('the book store is busy in another tab'));
+        request.onsuccess = () => {
+            const db = request.result;
+            if (!db.objectStoreNames.contains(BOOKS_STORE)) { db.close(); resolve([]); return; }
+            const all = db.transaction([BOOKS_STORE], 'readonly').objectStore(BOOKS_STORE).getAll();
+            all.onsuccess = () => { db.close(); resolve(all.result || []); };
+            all.onerror = () => { db.close(); reject(all.error); };
+        };
+    });
+}
+
+// What storage holds, for buildBackup — read from storage, never the screen (#043 item 5: after a start that failed, the
+// screen is empty but storage still holds the whole library). READ-ONLY: nothing is written, no database is made. In the
+// app, the book saves already queued land first (storage.js whenBooksSaved); where storage.js isn't loaded (the
+// emergency screen, the reset page) there is none to wait for. The organization goes through THE reading the start uses
+// (uiHelpers.js readSavedOrganization), the rest through the one reader (readSaved). Needs uiHelpers.js and bookFields.js.
+async function readStoredLibrary({ storage } = {}) {
+    const store = storage || window.localStorage;
+    if (typeof whenBooksSaved === 'function') await whenBooksSaved();   // eslint-disable-line no-undef
+    let books = null;
+    let booksProblem = null;
+    try { books = (await readBooks()).map(normalizeBook); }            // eslint-disable-line no-undef
+    catch (e) { booksProblem = String((e && e.message) || e); }
+    const o = readSavedOrganization({ storage: store });                 // eslint-disable-line no-undef
+    const org = o.org || {};
+    let viewProblem = null;
+    /* eslint-disable no-undef */
+    const view = readSaved(EXPLORER_KEY, null, 'object', { storage: store, onDamaged: (p) => { viewProblem = p; } });
+    let theme = 'auto';
+    try { theme = store.getItem(THEME_KEY) || 'auto'; } catch (e) { /* refused: the default */ }
+    return {
+        books, booksProblem,
+        organization: o.problem ? null : {
+            folders: o.folders, bookLists: o.bookLists, savedSearches: org.savedSearches || [],
+            tagRegistry: org.tagRegistry || {}, blankImageBooks: org.blankImageBooks || [],
+        },
+        organizationProblem: o.problem, organizationText: o.text,
+        organizationSavedAt: (o.saved && o.saved.savedAt) || null,
+        view, viewProblem, theme,
+        status: readSaved(STATUS_KEY, {}, 'object', { storage: store }),
+        key: readSaved(RELAY_KEY, null, 'object', { storage: store }),
+        demo: libraryKind() === 'demo',
+    };
+    /* eslint-enable no-undef */
+}
+
+const api = { SCHEMA_VERSION, VIEW_SETTINGS, buildBackup, saveFile, readStoredLibrary, readBooks, DB_NAME, BOOKS_STORE };
 if (inNode) module.exports = api;
 else window.RWBackup = api;
 })();

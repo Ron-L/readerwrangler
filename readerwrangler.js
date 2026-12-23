@@ -159,7 +159,7 @@
         // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
         // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
         const POSITION_HINT = 'e.g., 3 or 2.5';
-        const ORGANIZER_VERSION = "7.37.0-alpha.2";  // Build version for this file
+        const ORGANIZER_VERSION = "7.37.0-alpha.3";  // Build version for this file
         // The build line a copy of the diagnostics carries under its first line — Diagnostics' Copy and Help → Report a
         // problem… (7.29.0: one copy, so the two can't drift)
         const DIAGNOSTICS_HEADER = [`Desktop app ${ORGANIZER_VERSION} (page ${APP_VERSION})`];
@@ -5117,26 +5117,19 @@
                         // 7.29.1 - through the one reader (uiHelpers.js readSaved). The organization is DATA, not a
                         // setting: damaged (unreadable, or not an object), it stays a critical box (STORE-01), never a
                         // quiet default.
-                        const orgState = readSaved(STORAGE_KEY, null, 'object', { onDamaged: (problem) =>
-                            rwLog.log('critical', 'STORE-01', 'Your saved organization could not be read — ReaderWrangler is using a fallback copy.', { problem }) });
-                        const org = (orgState && orgState.organization) || null;
-
-                        // the old-format stores (pre-blob installs) — unguarded until 7.29.1: a damaged one stopped the
-                        // whole library from loading (BOOT-01)
-                        let loadedFolders = (org && Array.isArray(org.folders) && org.folders.length > 0) ? org.folders : [];
-                        if (loadedFolders.length === 0) {
-                            loadedFolders = readSaved(FOLDERS_KEY, [], 'array');
-                            if (loadedFolders.length > 0) rwLog.log('info', 'BOOT', 'Folders moved from the old storage format (a one-time move)');
+                        // 7.37.0 (TODO #043, build step 3) - through THE reading (uiHelpers.js readSavedOrganization), shared
+                        // with the backup writer, so a backup holds what the start shows. The old-format stores (pre-blob
+                        // installs — FOLDERS_KEY, and BOOKLISTS_KEY, read where the blob has no lists) are read there too;
+                        // unguarded until 7.29.1: a damaged one stopped the whole library from loading (BOOT-01).
+                        const savedOrg = readSavedOrganization();
+                        if (savedOrg.damaged) {
+                            rwLog.log('critical', 'STORE-01', 'Your saved organization could not be read — ReaderWrangler is using a fallback copy.', { problem: savedOrg.damaged });
                         }
-
-                        // v6.12.0-alpha.88 - BOOKLISTS_KEY is the one-time migration source for pre-blob
-                        // installs; the blob wins whenever it carries lists.
-                        let loadedBookLists = [];
-                        if (org && Array.isArray(org.bookLists)) {
-                            loadedBookLists = org.bookLists.map(bl => ({ ...bl, bookIds: bl.bookIds || [] }));
-                        } else {
-                            loadedBookLists = readSaved(BOOKLISTS_KEY, [], 'array');
-                        }
+                        const orgState = savedOrg.saved;
+                        const org = savedOrg.org;
+                        let loadedFolders = savedOrg.folders;
+                        if (savedOrg.foldersFromOldFormat) rwLog.log('info', 'BOOT', 'Folders moved from the old storage format (a one-time move)');
+                        let loadedBookLists = savedOrg.bookLists;
 
                         // v6.0.0-alpha.53 - Ensure Inbox exists for fresh installs (memory only — the
                         // guarded blob save persists it once the load completes and the gate opens)
