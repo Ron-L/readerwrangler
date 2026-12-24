@@ -965,11 +965,14 @@ mean 0 changes or hundreds".
 8. **The status lights, together, at the right end of the bottom bar** (always on screen; Ron, 2026-12-24) — each a
    shape for WHAT and a colour for HOW (green · amber · red), with a word or two beside it:
    - **Import** — the tray with an arrow coming in ("Import: Fresh"); click → today's Data Status window. It moves
-     here from the File menu.
+     here from the File menu **in this task, before launch** (Ron, 2026-12-24: change what people see before anyone but
+     Ron has learned it).
    - **Backup** — the floppy-disk "save" icon ("Backup: 12 changes"); click → the "since your last backup" table.
    - **Cloud** — shown only with Cloud Sync set up: today's Cloud Sync indicator; once #044 lets the cloud be restored
      from, it is the cloud-backup light (colour by what hasn't reached the cloud — no extra copy needed: the app knows
-     whether its last send worked). **Its icon is open:** keep the radio tower, or a cloud — Ron's call.
+     whether its last send worked). **Its icon becomes a cloud** with the Cloud Sync rename (#047) — the radio tower is
+     the picture of "Relay", the word the rename retires, and tray · floppy · cloud are one family (where your library
+     comes from or is kept); the tower stays until then (Ron, 2026-12-24: "Agree with your points").
    - Drawn as small vector images that take each theme's colours (no emoji — they draw differently on every computer).
    - **The File menu keeps one "needs you" dot**, only when a light is amber or red, in the worst colour — the fixes live
      in the File menu; its "Data Status" line becomes "Status…", opening all three.
@@ -1892,6 +1895,10 @@ Kind: Upkeep. Size: about M+.
 ### Cloud Sync: rename Relay, show one Cloud Sync Key, and 'make a new key' retires the old one
 <!-- id 20260828-0000a -->
 <!-- review #047 | group=Cloud Sync rename & setup | test=c | size=L+ | reason=Engineering words on every newcomer's first screen; old keys aren't retired. -->
+
+**Also in the rename (Ron, 2026-12-24):** the Cloud Sync indicator's radio-tower icon (`icons/sync-tower-*.svg`) becomes
+a cloud — the tower pictures "Relay", the word this task retires; with the Import tray and the Backup floppy disk it
+makes one family of status lights (#067 point 8).
 
 **Viewing your key — grouped with it** (Ron, 2026-11-26, outside review 2 item 6): show the current key in **Relay Setup → Credentials → Enter
 Credentials Manually** (where people look — today it's visible only, by accident, in the phone-pairing section's "Or
