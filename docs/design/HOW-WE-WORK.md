@@ -89,7 +89,8 @@ Alongside the cycle:
 ## The tools we don't use — and why
 
 - **Daily standups** — we talk all day; a ritual adds nothing.
-- **Story points, velocity charts** — S/M/L and the backlog report's done-per-week say as much.
+- **Story points** — S/M/L says as much. (Velocity IS kept since 2026-12-22 — per day Ron was available, in the sprint
+  log; rule 3.)
 - **Fixed-length sprints** — your hours vary, and a release ends when it's ready.
 - **An MVP** — Rule 0: there is no MVP; get it right before announcing it.
 

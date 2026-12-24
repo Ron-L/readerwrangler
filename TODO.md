@@ -204,6 +204,7 @@
     - [Animated drag-and-drop](#animated-drag-and-drop)
     - [Share a filtered, read-only copy of your library](#share-a-filtered-read-only-copy-of-your-library)
   - [📥 Backlog](#backlog)
+    - [The TODO page's commit message remembers its changes across a restart](#the-todo-pages-commit-message-remembers-its-changes-across-a-restart)
 
 <!-- /TOC -->
 
@@ -471,6 +472,8 @@ holds. Split off "Make the TODO page match TODO.md exactly…" (#141) at the 202
    rule 3) — once the log has a few rows; and the forecast by size uses the log's velocity (days of work per day
    Ron is available), not a guessed week.
 6. **The move's day** is shaded on the charts — the launch line drops by the tasks moved out of it (63 on 2026-12-22).
+7. **The TODO page's pace line** ("about 5 tasks done a week", fixed in its template) reads the report's measured pace
+   instead (found building #141, 2026-12-22).
 
 ### Every window, menu and panel readable in all four themes — a test that opens them all and measures
 <!-- id 20261207-1346 -->
@@ -705,6 +708,10 @@ worthwhile").
 
 **To decide first:** how long an entry for a missing book is kept, and how the person sees which folders wait for books.
 
+**Found building #043 (2026-12-22):** Book Lists already keep entries for books not here (hidden until the book
+arrives — BACKUP-006, RESTCLOUD-004); only folders drop them. When this is built, Restore's refusal of a backup with
+no books in an empty browser ("import your books first", BACKUP-12) goes too — restore first, import afterwards.
+
 ### Keep your tabs and browsers in step: catch up quietly, never overwrite newer changes
 <!-- id 20260830-0000; merged 20260922-0000d -->
 <!-- review #015 | group=Recovery & data safety | test=a | size=L+ | waits=#44 | reason=An old tab overwrites newer work today. Its hardest step is #44's reader — build #44 first. -->
@@ -726,7 +733,7 @@ a desktop.
 - **Before launch — the tab half is "Tier 0", the real data-loss risk;** the cross-browser half comes second within
   this task. Its priority is weighed by outside review 3 (data safety) — it may move ahead of other Before-launch work.
 
-**How, in plain words** (Ron + Claude, 2026-12-07 — for the review page)
+**How, in plain words** (Ron + Claude, 2026-12-07)
 1. Every saved copy of the organization carries a version stamp; every write says "I'm replacing the version I last
    saw" — if it changed since, the write is refused. Nothing overwrites newer work.
 2. Four states everywhere: behind → catch up quietly with a note and Undo; ahead or in step → nothing; both changed →
@@ -958,7 +965,7 @@ for anyone without a backup. Today the app never asks, and never says. (Ron, 202
   from Cloud Sync" can bring the organization back (TODO "Safari deletes a library…"); someone clearing their own
   browsing data.
 
-**How, in plain words** (Ron + Claude, 2026-12-07 — the plan as revised below, for the review page)
+**How, in plain words** (Ron + Claude, 2026-12-07 — the plan as revised below)
 1. Ask the browser to keep ReaderWrangler's data at the right moments — after the first import, after a bookmark or
    install — never in a loop.
 2. Kept is a durable promise: the browser never clears it to free space; only the person can, in its settings. There's
@@ -3783,7 +3790,10 @@ columns" — and "undoubtedly, when triaged in grooming, a post-release placemen
 
 _Why it matters:_ When something goes wrong, we need to see what this browser really holds — even what doesn't fit our
 format (a damaged or foreign section). Today the advice varies by message and a backup file carries the Cloud Sync Key.
-Ron, 2026-12-10: one dump of everything, from Help and from every message that asks for data.
+Ron, 2026-12-10: one dump of everything, from Help and from every message that asks for data. **Its name is decided**
+(Ron, 2026-12-10, BACKUP-MARKERS.md §10.11): the button **"Save your database for us (anonymized)"**, the file
+`readerwrangler-database-<date> <time> (anonymized).json` (or `(full)`) — never "dump" on screen. It also holds what
+was #043's item 12 (Report a problem offers it), moved here with it (2026-12-22).
 
 **Decided** (Ron + Claude, 2026-12-10 — design: docs/design/BACKUP-MARKERS.md, branch `design/backup-markers`)
 1. **One function saves everything raw** — every settings item and every record in every part of ReaderWrangler's
@@ -6775,3 +6785,10 @@ how a key could leak — "Lock the Cloud Sync Key in backups…").
 
 _New tasks wait here until they're sorted into place after each sprint (Ron, 2026-12-06 — the TODO re-review's shape;
 the section made 2026-12-08)._
+
+### The TODO page's commit message remembers its changes across a restart
+<!-- id 20261224-1100 -->
+
+_Why it matters:_ "Commit…" writes its message from the page's own changes, but it keeps that list only while the page's
+program runs — close the window before committing, and those changes show only as "changes made outside the page"
+(found building #141, 2026-12-22). Keep the list beside TODO.md until the commit.
