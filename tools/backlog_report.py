@@ -9,8 +9,8 @@ falls after — the hump.
 
 What it reads (nothing is changed unless you ask for --stamp):
   * The git history of TODO.md since the one-header-per-task format began (aafe5dc, 2026-10-14). A task is any header
-    whose own text has a "_Why it matters:_" line; its section (Up next / Before launch / After launch / Watching /
-    Someday) says WHEN.
+    whose own text has a "_Why it matters:_" line; its section (Current sprint / Before launch / Before launch, if it
+    fits / After launch / Watching / Someday — before 2026-12-22, Up next) says WHEN.
   * Each task's ID line, right under its header:  <!-- id 20261021-1509 -->  (date + time it was filed; a letter
     suffix only when two land in the same minute). A task that absorbed others lists them:
     <!-- id 20261021-1509; merged 20261014-0000a, 20260903-0000 -->
@@ -67,7 +67,9 @@ def _runner():
 TODO = 'TODO.md'
 FORMAT_START = 'aafe5dc'          # 2026-10-14: the TODO became one header per task
 OUT = os.path.join(REPO, 'tools', 'backlog-report.html')
-LAUNCH_SCOPE = ('up_next', 'before_launch')   # "done for announcing" = these two sections empty
+# "done for announcing" = these sections empty. 2026-12-22 (#141's move): the launch is Current sprint + Before launch +
+# Before launch, if it fits; Up next is the launch list's name before the move (the history still has it).
+LAUNCH_SCOPE = ('sprint', 'up_next', 'before_launch', 'if_it_fits')
 
 # Renames and merges made BEFORE task IDs existed (the TODO review, 2026-10-20/21). After the ID baseline, the ID
 # lines carry this information themselves and these lists need no additions.
@@ -144,7 +146,8 @@ EVENTS = [
 # Spaces around the ";" are optional (2026-10-22) — keep in step with ID_RE in git-hooks/check-toc.js.
 ID_RE = re.compile(r'^<!-- id (\d{8}-\d{4}[a-z]*)(?:\s*;\s*merged\s+([0-9a-z, \-]+))? -->\s*$')
 DATE_RE = re.compile(r'\b(20\d\d)-(\d\d)-(\d\d)\b')
-SECTIONS = [('up_next', 'Up next'), ('before_launch', 'Before launch'), ('after_launch', 'After launch'),
+SECTIONS = [('sprint', 'Current sprint'), ('up_next', 'Up next'), ('before_launch', 'Before launch'),
+            ('if_it_fits', 'Before launch, if it fits'), ('after_launch', 'After launch'),
             ('watching', 'Watching'), ('someday', 'Someday'), ('backlog', 'Backlog (not yet sorted)')]
 
 
@@ -155,7 +158,9 @@ def git(*args):
     return r.stdout
 
 
-SECTION_WORDS = [('up next', 'up_next'), ('before public launch', 'before_launch'), ('after launch', 'after_launch'),
+# 2026-12-22 (#141's move): the new names — "before launch, if it fits" tested before "before launch".
+SECTION_WORDS = [('current sprint', 'sprint'), ('before launch, if it fits', 'if_it_fits'),
+                 ('before launch', 'before_launch'), ('up next', 'up_next'), ('before public launch', 'before_launch'), ('after launch', 'after_launch'),
                  ('watching', 'watching'), ('someday', 'someday'),
                  ('backlog', 'backlog')]   # 2026-12-08: new tasks wait here until the weekly sorting places them
 
@@ -700,8 +705,8 @@ def page(s, approx, measured, weeks, monthly, recs, rels=()):
     young_note = ('<p class="note">Fewer than 4 weeks of task-by-task history — read the rates as a first '
                   'impression, not a trend.</p>') if s['weeks'] < 4 else ''
     if s['scope_weeks'] is None:
-        launch = ('The launch scope (Up next + Before launch) is <b>not shrinking yet</b>: tasks are arriving there '
-                  'about as fast as they are finished, or faster.')
+        launch = ('The launch scope (the current sprint, Before launch and if it fits) is <b>not shrinking yet</b>: '
+                  'tasks are arriving there about as fast as they are finished, or faster.')
         if s['scope_weeks_no_new']:
             launch += (f' If nothing new arrived, it would take about <b>{s["scope_weeks_no_new"]:.0f} weeks</b> '
                        'at this pace.')
@@ -747,7 +752,7 @@ def page(s, approx, measured, weeks, monthly, recs, rels=()):
 <section class="panel">
   <h2>The hump: open tasks over time</h2>
   <div class="legend"><span><i style="background:var(--accent)"></i>All open tasks</span>
-    <span><i style="background:var(--arrive)"></i>Launch scope (Up next + Before launch)</span>
+    <span><i style="background:var(--arrive)"></i>Launch scope (the current sprint, Before launch and if it fits)</span>
     <span><i style="background:var(--approx)"></i>Approximate (dashed)</span>
     <span><i style="background:var(--muted);width:2px;height:10px"></i>A release (hover for which)</span></div>
   <div class="chart">{hump}</div>
@@ -874,7 +879,7 @@ def main():
           + (f'empties in ~{s["scope_weeks"]:.0f} weeks.' if s['scope_weeks'] else 'not shrinking yet'
              + (f' (~{s["scope_weeks_no_new"]:.0f} weeks if nothing new arrived).' if s['scope_weeks_no_new'] else '.')))
     for k, name in SECTIONS:
-        print(f'  {name:14} {s["by_section"][k]}')
+        print(f'  {name:26} {s["by_section"][k]}')
     print(f'\nPage: {OUT}')
     if '--no-open' not in sys.argv:
         webbrowser.open('file:///' + OUT.replace('\\', '/'))

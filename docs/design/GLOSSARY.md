@@ -131,7 +131,7 @@ credentials" when that section is damaged._
 | **incomplete** (a backup) | A backup with some sections missing — it says which. Not "partial" on screen (Ron uses both in talk; one word on screen). | Decided (Ron, 2026-12-10) |
 | **shareable** (a backup) | A backup with no Cloud Sync Key inside — safe to send. | Decided (Ron, 2026-12-10) |
 | **Save a shareable copy for us** | The button that saves a shareable copy for support (Ron: "so it is obvious without the tool tip what is special about a copy for us"). | Decided (Ron, 2026-12-10) |
-| **a support file** / "Save a support file for us" | Everything this browser holds, raw, for us to look at — the key searched out, titles hidden by default. Not "dump" (a builder's word). | Proposed (Claude, 2026-12-10; design §9 q11) |
+| **Save your database for us (anonymized)** | The button that saves everything this browser holds, raw, for us to look at — the Cloud Sync Key searched out; titles, authors, notes and folder, Book List, Search and tag names replaced. File: `readerwrangler-database-<date> <time> (anonymized).json` (`(full)` when support asks for the privacy box off). Not "dump" (accurate but misleading without its key quality) and not "support file" (vague — hides that it could hold private data). Building it: TODO "A support file for us…" (after launch). | Decided (Ron, 2026-12-10, BACKUP-MARKERS.md §10.11) |
 
 ## Our working names — for docs, code and our talk (internal)
 

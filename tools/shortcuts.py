@@ -17,10 +17,17 @@ upgrade), or the Python running this tool when there's no launcher. Rewriting th
 "ReaderWrangler Server" shortcuts (Start menu + Startup, made by hand — they start the server without opening the page)
 are left as they are.
 
-    py tools\\shortcuts.py                     write it into the Start menu (double-clicking works too)
-    py tools\\shortcuts.py --folder <folder>   write it there instead (the tests use a temporary folder)
+Beside it (#141, Ron 2026-12-22):
 
-Tested by test/test_shortcuts.py (SHORTCUT-001–003); what --open does: test/test_serve.py (SERVE-003–007).
+    Start Menu\\Programs\\ReaderWrangler TODO.lnk      tools\\todo_editor.py   (the TODO page: TODO.md in the browser)
+
+It starts the TODO page's own small server in its own window and opens the page (or, if it's running, just the page);
+it too points at the MAIN folder, whose TODO.md the page edits.
+
+    py tools\\shortcuts.py                     write both into the Start menu (double-clicking works too)
+    py tools\\shortcuts.py --folder <folder>   write them there instead (the tests use a temporary folder)
+
+Tested by test/test_shortcuts.py (SHORTCUT-001–004); what --open does: test/test_serve.py (SERVE-003–007).
 """
 import argparse
 import os
@@ -34,6 +41,8 @@ import copies  # noqa: E402  (main_folder: the one way to find the main folder f
 
 NAME = "ReaderWrangler (local)"
 DESCRIPTION = "Opens ReaderWrangler on this PC (starts its local server first if it isn't running)"
+TODO_NAME = "ReaderWrangler TODO"
+TODO_DESCRIPTION = "Opens the TODO page: ReaderWrangler's TODO.md in the browser, where a change is saved to the file"
 
 
 def project_folder(root=ROOT):
@@ -73,8 +82,17 @@ def write(folder, python=None, root=ROOT):
     return lnk
 
 
+def write_todo(folder, python=None, root=ROOT):
+    """Write the TODO page's shortcut into `folder`; its path. (#141)"""
+    main = project_folder(root)
+    lnk = os.path.join(folder, TODO_NAME + ".lnk")
+    make_shortcut(lnk, python or default_python(), f'"{os.path.join(main, "tools", "todo_editor.py")}"', main,
+                  os.path.join(main, "icons", "favicon.ico") + ",0", TODO_DESCRIPTION)
+    return lnk
+
+
 def main(argv=None, environ=None, root=ROOT):
-    ap = argparse.ArgumentParser(description="Write ReaderWrangler's \"open\" shortcut (Start menu by default).")
+    ap = argparse.ArgumentParser(description="Write ReaderWrangler's shortcuts (Start menu by default).")
     ap.add_argument("--folder", help="write it here instead of the Start menu")
     a = ap.parse_args(argv)
     if os.name != "nt":
@@ -84,6 +102,9 @@ def main(argv=None, environ=None, root=ROOT):
     lnk = write(folder, python, root)
     print(f"{lnk}\n    runs {python} \"{os.path.join(project_folder(root), 'serve.py')}\" --open\n"
           f"    (opens the page; starts serve.py first if it isn't running)")
+    lnk = write_todo(folder, python, root)
+    print(f"{lnk}\n    runs {python} \"{os.path.join(project_folder(root), 'tools', 'todo_editor.py')}\"\n"
+          f"    (the TODO page; starts it first if it isn't running)")
     return 0
 
 

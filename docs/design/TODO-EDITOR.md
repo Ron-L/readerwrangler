@@ -33,6 +33,20 @@ Decided list (11 points) is in TODO.md._
 10. **Split:** the backlog report's part (the Decided list's item 11 — section names, the two forecasts, the net
     change, the velocity chart) becomes its own task (#156), after this one.
 
+## As built (phase 2, 2026-12-22, branch feature/todo-editor)
+
+- `tools/todo_file.py` — the reader and writer (step 1); the table of contents from `merge_branches.rebuild_toc`, the
+  builder the merge step already uses (no third copy). `tools/todo_editor.py` + `tools/todo_editor_page.tmpl` — the
+  server and the page (steps 3–6), `--release` the release command (item 1). The one-time move ran as its own commit
+  (82a85cf); its script was deleted after. The claude.ai page's tool (`todo_review.py`, its template and test) is gone.
+- Where it differs from the plan below: the converted grouping headings are tasks #202–#205 (new IDs `20261222-1930a…d`,
+  a drafted "why it matters" line each — the plan's risk 8); ticking a card Done is refused while a sub-task is open
+  (as the old "apply" refused it), so the release command never removes an open task; the backlog report got only the
+  new section names (so it counts the launch right after the move) — the forecasts stay #156.
+- Tests: `test/test_todo_file.py` (TODOFILE, also on the real TODO.md at every commit that changes it),
+  `test/test_todo_editor.py` (TODOEDIT), `test/ui/test_todo_editor_page.py` (TODOPAGE, hidden Chrome),
+  `test/test_shortcuts.py` SHORTCUT-004.
+
 ---
 
 # Plan — #141 "Make the TODO page match TODO.md exactly: same sections, same order, dragging moves the task"

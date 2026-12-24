@@ -134,7 +134,8 @@ The version guard enforces them (see the commit checks). **No version increment:
   (Ron, 2026-11-26: 48 sentences had drifted).
 - **Tests:** `py tools/run_tests.py --tier all --release` passes (every tier ran, nothing skipped); every task promoted
   its tests and filed its gaps; the post-mortem names any bug no test would have caught — and that test gets written.
-- **TODO.md:** delete every ✅ section (TODO is future-only).
+- **TODO.md:** `py tools/todo_editor.py --release` takes out every ✅ task (TODO is future-only) — its `done <id>` line
+  goes into the release commit's message (commit check 11).
 - **Backlog report:** `py tools/backlog_report.py` (after the ✅ sweep) and republish its page.
 - **Sprint log:** the post-mortem's "Planned vs done" copied as the sprint's row into `.private/SPRINT-LOG.md` —
   velocity per day Ron was available (Ron, 2026-12-22; HOW-WE-WORK, rule 3).
