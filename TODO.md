@@ -2,7 +2,7 @@
 
 - [TODO](#todo)
   - [Current sprint](#current-sprint)
-    - [Make the TODO page match TODO.md exactly: same sections, same order, dragging moves the task](#make-the-todo-page-match-todomd-exactly-same-sections-same-order-dragging-moves-the-task)
+    - [✅ Make the TODO page match TODO.md exactly: same sections, same order, dragging moves the task](#make-the-todo-page-match-todomd-exactly-same-sections-same-order-dragging-moves-the-task)
     - [Say "beta" on the landing page until launch](#say-beta-on-the-landing-page-until-launch)
     - [One backup writer: Save Backup and the copy sent to the relay are built twice and already differ](#one-backup-writer-save-backup-and-the-copy-sent-to-the-relay-are-built-twice-and-already-differ)
   - [Before launch](#before-launch)
@@ -238,7 +238,7 @@ shows it (Ron, 2026-11-10: the table of contents is how the order is read, so th
 order; a separate "order of work" list drifted). To change the order, move the task — on the TODO page
 (`tools/todo_editor.py`) or here.
 
-### Make the TODO page match TODO.md exactly: same sections, same order, dragging moves the task
+### ✅ Make the TODO page match TODO.md exactly: same sections, same order, dragging moves the task
 <!-- id 20261210-1805; merged 20261208-1900 -->
 <!-- review #141 | group=Process | test=- | kind=Upkeep | size=L- | reason=Every grooming works through it; the page and the file must be one. -->
 

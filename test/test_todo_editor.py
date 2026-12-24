@@ -338,4 +338,15 @@ def every_section_its_colour():
     check("fonts.googleapis" not in css and "https://" not in css, "the page asks nothing of any other site")
 test("TODOEDIT-008", "every section has its colour, from the section a card sits in", every_section_its_colour)
 
+
+def help_prints_on_windows():
+    # 2026-12-24 (found starting it for Ron): `--help` crashed — its text has a ✅, and the window's output only learned
+    # to print one AFTER the options were read. Run as Windows runs it from a double-click: the plain code page.
+    r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "todo_editor.py"), "--help"], capture_output=True,
+                       env={**os.environ, "PYTHONIOENCODING": "cp1252", "PYTHONUTF8": "0"}, timeout=30)
+    out = r.stdout.decode("utf-8", errors="replace")
+    check(r.returncode == 0 and "--release" in out and "Traceback" not in r.stderr.decode("utf-8", "replace"),
+          f"--help prints its options and exits cleanly (code {r.returncode}): {r.stderr[-200:]!r}")
+test("TODOEDIT-009", "--help prints, even in a plain Windows window", help_prints_on_windows)
+
 done()

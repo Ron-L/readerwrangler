@@ -514,15 +514,15 @@ def release(path):
 
 
 def main(argv=None):
+    try:   # first: a double-click's window prints ✅ and — (the help text has a ✅ — TODOEDIT-009)
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    except AttributeError:
+        pass                                                         # (a stand-in, in the tests)
     ap = argparse.ArgumentParser(description="The TODO page: TODO.md in the browser.")
     ap.add_argument("--release", action="store_true", help="take every ✅ task out of TODO.md; print the done list")
     ap.add_argument("--port", type=int, default=PORT)
     ap.add_argument("--no-open", action="store_true", help="don't open the page in the browser")
     a = ap.parse_args(argv)
-    try:
-        sys.stdout.reconfigure(encoding="utf-8", errors="replace")   # a double-click's window: ✅ and — print
-    except AttributeError:
-        pass                                                         # (a stand-in, in the tests)
     path = todo_path()
     if a.release:
         try:
