@@ -46,6 +46,9 @@ RETIRED_CLAIMS = [
     # without files too (outside review 1 found a Chrome extension) — never "the only"
     (r"only tool", "other tools read Amazon libraries too — say 'made for Amazon Kindle libraries'"),
     (r"All other ebook organizers|they all require local", "not all of them do — say 'Most ebook organizers…'"),
+    # 2026-12-24 (7.37.0, Q-070 — Ron approved the new sentence): Restore keeps what a backup doesn't have (best effort)
+    (r"puts? back exactly the backup", "Restore keeps your parts a backup doesn't have, and shows what it will "
+                                      "replace, keep and add (7.37)"),
     (r"won't let you sort", "Amazon's Your Books page sorts by author, title or date bought — say 'sortable only by…' "
                             "(Ron, 2026-12-06, outside review 4 question 16)"),
     (r"File menu turns red", "it never did — books waiting ask in a window, and the ball beside File turns blue (Ron, "

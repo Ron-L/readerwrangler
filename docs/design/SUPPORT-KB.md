@@ -865,10 +865,13 @@ it off there, or with the bar's **Turn off this banner**, and it stays off.
    channels match, it just adopts the backup's silently (that's the device-migration case). (7.14.3)
 4. **File → Save Spreadsheet (CSV)…** exports one row per book — tags, folder paths, and Book
    Lists included — and opens directly in Excel. Book ids are ASINs.
-5. **Restore puts back exactly the backup (7.26.0).** Everything in the backup replaces what's here — books, folders,
-   Book Lists, Searches, tags. A part the backup doesn't have comes back as *none* (a backup with no Book Lists leaves
-   you with none; with no folders, every book lands in the Inbox) — never "keep what's here". The exceptions: your sync
-   credentials (item 3) and your view settings (item 2).
+5. **Restore puts your library back as the backup has it — and keeps what the backup doesn't have (7.37.0).** What the
+   backup has replaces what's here — books, folders, Book Lists, Searches, tags. A part it doesn't have (an older backup
+   made before Book Lists), or one that's damaged or marked as unreadable when it was saved, is **kept as you have it**,
+   not wiped (before 7.37 it came back as *none*). Before anything changes, Restore's question shows a table: for each
+   part, how many now and after, how many removed and added, and what happens to it. A backup with no books keeps the
+   books here and fits them into its folders (others go to the Inbox); in an empty browser it's refused — import your
+   books first. The exceptions, as before: your sync credentials (item 3) and your view settings (item 2).
 6. **"This backup can't be restored: …" (7.26.0)** names everything wrong with the file at once — e.g. "it's missing
    its list of books, and its folders aren't readable" — and **nothing was changed**. Choose a backup made with
    File → Save Backup. (A backup the app saved is never refused; a hand-edited one can be.)
