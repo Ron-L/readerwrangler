@@ -228,17 +228,24 @@ dialog .said.bad { color: var(--bad); }
     return api('GET', '/api/todo').then(function (r) { S = r.body; lastOk = new Date(); render(); })
       .catch(offline);
   }
+  // Changes wait their turn: one made while the last is still being saved goes next, on the file as the last left it —
+  // never dropped (it was, silently, until 2026-12-24 — TODOPAGE-007).
+  var queue = Promise.resolve(), waiting = 0;
   function send(path, body, pending) {
-    if (busy || !S || S.problem) return Promise.resolve(null);
-    busy = true; say(pending || 'Saving…');
-    body.version = S.version;
-    return api('POST', path, body).then(function (r) {
-      busy = false;
-      if (r.body && r.body.todo) S = r.body.todo;
-      if (r.status === 200) { refusal(''); say('Saved to TODO.md'); } else { refusal(r.body.refused || r.body.said || 'Not saved.'); say('Not saved', true); }
-      render();
-      return r;
-    }).catch(function () { busy = false; offline(); return null; });
+    if (!S || S.problem) return Promise.resolve(null);
+    waiting++; busy = true; say(pending || 'Saving…');
+    var p = queue.then(function () {
+      body.version = S.version;                     // the version the previous change left
+      return api('POST', path, body).then(function (r) {
+        if (r.body && r.body.todo) S = r.body.todo;
+        if (r.status === 200) { refusal(''); say('Saved to TODO.md'); } else { refusal(r.body.refused || r.body.said || 'Not saved.'); say('Not saved', true); }
+        render();
+        return r;
+      });
+    }).catch(function () { offline(); return null; })
+      .then(function (r) { waiting--; busy = waiting > 0; return r; });
+    queue = p;
+    return p;
   }
   function change(c) { return send('/api/change', { change: c }); }
   setInterval(function () {                         // the file is watched: Claude's edits, VS Code's

@@ -7,6 +7,7 @@
 # Hidden Chrome on a fixture copy in a temporary folder, the page's own server on a free port — never the real TODO.md,
 # never a git command.
 import os
+import re
 import socket
 import sys
 import tempfile
@@ -149,6 +150,9 @@ with sync_playwright() as p:
         page.click("#undo")
         wait_for(lambda: read() != before, "Undo reaches the file")
         check("kind=Upkeep" not in read() and "### ✅ Card D" in read(), "Undo took back the last change only")
+        # the file changes before the page redraws from Undo's answer — wait for the redraw, or the next click can land
+        # on a card that's about to be replaced (the 7.37.0 release run, under full load)
+        page.wait_for_function("() => document.querySelector('#kind-20261201-0006').value !== 'Upkeep'", timeout=15000)
         page.check("#done-20261201-0001")        # Card A still has open sub-tasks: refused, said on the page
         page.wait_for_selector("#refusal:not([hidden])")
         check("Tick its sub-tasks first" in page.inner_text("#refusal") and "### Card A" in read(),
@@ -186,6 +190,21 @@ with sync_playwright() as p:
         page.wait_for_selector("#problem", state="hidden", timeout=6000)
         check(on_screen(page) == in_file(), "fixed on disk: the page is back")
     test("TODOPAGE-006", "a file it can't read: the line named, the page changes nothing", read_only_when_unreadable)
+
+    def quick_changes_all_land():
+        # 2026-12-24 (the 7.37.0 release run, then three copies at once): a change made while the last was still being
+        # saved was silently DROPPED — the box showed ticked, the file didn't change, nothing said so. Two changes in the
+        # same instant must both reach the file, in order.
+        page.reload()
+        page.wait_for_selector('[data-id="20261201-0005"]')
+        page.evaluate("""() => { const set = (id, v) => { const s = document.querySelector(id); s.value = v;
+                                                           s.dispatchEvent(new Event('change', {bubbles: true})); };
+                                 set('#kind-20261201-0005', 'Feature'); set('#group-20261201-0005', 'Organizing'); }""")
+        line = lambda: (re.search(r"<!-- id 20261201-0005 -->\n(<!-- review #005 [^\n]*)", read()) or [None, ""])[1]   # noqa: E731
+        wait_for(lambda: "group=Organizing" in line(), "the second change reaches the file")
+        check("kind=Feature" in line(), f"the first change landed too: {line()}")
+    test("TODOPAGE-007", "two changes made in the same instant both reach the file — none silently dropped",
+         quick_changes_all_land)
 
     browser.close()
 
