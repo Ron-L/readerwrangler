@@ -125,3 +125,5 @@ wording.) Everything else on this page — the why, the tables — is explanatio
 4. The expedite lane: a fix that's quicker to do and test than to write up ships as its own small release, with Ron's word.
 5. Every investigation gets a time limit before it starts; at the limit, write down what's known and check in.
 6. Words about the future say what's planned, never when.
+7. Before a sprint, its candidates are planned read-only and every question goes to Ron in one check-in; the sprint is
+   then filled from the planned sizes, and built.
