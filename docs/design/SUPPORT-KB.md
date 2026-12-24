@@ -8,7 +8,9 @@ and page implies a question; (2) **real usage** — the working-session transcri
 **any support-shaped answer lands here (facts/fixes) or in WORKFLOW-PATTERNS.md (usage
 patterns) in the same breath as answering.** The Release Checklist backstops it._
 
-_**Up to date as of 2026-12-10 (through release 7.36.0)** — all sections human-reviewed (§1–21) except 7.31.2's one
+_**Up to date as of 2026-12-24 (through release 7.37.0)** — 7.37.0 combed for "Restore", "backup", "beta": §15 item 5
+(Restore keeps what a backup doesn't have, and shows its table first) and the credentials passage in §2 rewritten;
+all sections human-reviewed (§1–21) except 7.31.2's one
 added passage (§2, "Regenerating doesn't shut out the old key"), 7.31.4's one §19 row (a slow start when opened as
 a file) and 7.31.5's §17 passages (the phone's start). 7.31.3 combed (regenerating, "temporary copy", the bookmarklet's
 server): nothing to change. 7.31.4 combed (cloud storage, tracking, accounts, the trademark notice, opening the app as a
@@ -180,7 +182,8 @@ existing channel switches over by itself at its next save.
 **I've lost my credentials — how do I get them back?** (Ron, 2026-12-01) Losing them never touches the books and
 organization in this browser. Look for a copy, in this order:
 1. **A backup file:** File → Relay Setup → **Load credentials from backup file** — it takes only the credentials from
-   the file; your library isn't touched (unlike Restore Backup, which replaces everything in this browser).
+   the file; your library isn't touched (unlike Restore Backup, which replaces what's in this browser with what the
+   backup has).
 2. **Your phone**, if it's paired: ⋮ → Sync → **▸ Show credentials** → **Copy**. Then on the computer: File → Relay
    Setup → **Enter credentials manually**.
 3. **A copy you saved** (for example with the Copy in Relay Setup's phone pairing): File → Relay Setup → **Enter

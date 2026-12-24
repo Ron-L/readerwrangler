@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [7.37.0] - 2026-12-24
+
+### Changed
+- **Restore Backup shows what it will do before it does it.** Before, it asked only "Restore backup?" — and only when
+  this browser already had books — and then put everything back exactly as the backup had it. Now it asks whenever you
+  have folders or books, with a table: for books, folders, Book Lists, Searches and tags, how many you have now, how
+  many after, how many are removed and added, and what happens to each — replaced by the backup's, added from it, or
+  kept as you have it. It also says how many books' tags, notes or ratings go back to the backup's, and how many books
+  return to an earlier folder.
+- **Restore keeps your existing parts if a backup doesn't have them.** A backup from before Book Lists existed no
+  longer removes yours, and a part of a backup that can't be read is skipped — the rest still restores — instead of
+  refusing the whole file. A backup with no books keeps the books you have and puts them in its folders.
+- **Detects and identifies new backup formats, with instructions on dealing with them.** Restore now reads the backups
+  the next version will make, and a backup made by a newer version than yours says so — "Reload this page to get it" —
+  instead of a puzzling error.
+- **Picking a file that isn't a backup** now says just that, and that nothing was changed.
+
+### Added
+- **The home page says ReaderWrangler is in beta** — free to use, still being polished before its launch.
+
 ## [7.36.0] - 2026-12-10
 
 ### Fixed

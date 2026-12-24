@@ -27,7 +27,7 @@
     <!-- 7.27.0 - the styles built ahead of time (tools/build.py; was the in-browser builder cdn.tailwindcss.com, whose
          styles landed here, last in the head — measured 2026-11-11). One less outside service for the emergency page
          to depend on. -->
-    <link rel="stylesheet" href="dist/tailwind.css?v=7.37.0-alpha.5">
+    <link rel="stylesheet" href="dist/tailwind.css?v=7.37.0">
 </head>
 <body class="bg-gray-50 min-h-screen flex items-center justify-center p-4">
     <div class="max-w-2xl w-full bg-white rounded-lg shadow-xl p-8">
@@ -95,7 +95,7 @@
     <script src="logkit-settings.js?v=7.31.0"></script> <!-- 7.28.0 - RW's settings for the logging module, just before it -->
     <script src="logkit/logger.js?v=7.31.0"></script> <!-- 7.26.0 - storage.js logs through rwLog; 7.28.0 - moved into logkit/ -->
     <script src="reportProblem.js?v=7.29.1"></script> <!-- 7.29.0 - THE "report a problem" helper (window.RWReport) -->
-    <script src="storage.js?v=7.37.0-alpha.5"></script> <!-- 7.25.1 - deleteBookStore, the one delete (waits when another tab blocks it) -->
+    <script src="storage.js?v=7.37.0"></script> <!-- 7.25.1 - deleteBookStore, the one delete (waits when another tab blocks it) -->
     <script src="reset.js?v=7.36.0"></script> <!-- 7.26.0 - had no cache-buster at all -->
 
 </body>
