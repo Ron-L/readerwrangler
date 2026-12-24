@@ -523,6 +523,10 @@ reviewer's finding — not re-checked by me).
 <!-- id 20261109-1700 -->
 <!-- review #044 | group=Recovery & data safety | test=a | size=L | waits=#43 | reason=The cure for a lost computer is already in the cloud; nothing reads it back. -->
 
+**Its status light (Ron, 2026-12-24, with #067 point 8):** once this is built, today's Cloud Sync indicator in the
+bottom bar becomes the cloud-backup light — green when every change has reached the cloud, amber while waiting, red when
+sending fails — with a table on a click, like the Backup light's. No extra copy of the library is needed.
+
 **In the launch gate (Ron, 2026-11-19):** a stranger who clears their browser data, or loses a computer with no recent backup, would otherwise lose all their organizing — while a full copy sits in the cloud.
 
 _Why it matters:_ The worst case — a lost or wiped computer and no recent backup file — already has its cure sitting in
@@ -956,8 +960,21 @@ mean 0 changes or hundreds".
 5. **Click the light:** the same table as Restore's (7.37.0, `restorePreview` in `backupCheck.js`), titled "Since your
    last backup from this browser (date)", with a **Save Backup** button in it (Law 20). No file window, no menu item.
 6. **The words say "from this browser"** — a backup saved elsewhere, or a file deleted since, is invisible to it.
-7. **Later, with "Restore from Cloud Sync" (#044):** the cloud library becomes a continuous backup — design the count
-   so it can include "what hasn't reached the cloud" when that lands.
+7. **Later, with "Restore from Cloud Sync" (#044):** the cloud library becomes a continuous backup — its own light
+   (point 8), not folded into this count.
+8. **The status lights, together, at the right end of the bottom bar** (always on screen; Ron, 2026-12-24) — each a
+   shape for WHAT and a colour for HOW (green · amber · red), with a word or two beside it:
+   - **Import** — the tray with an arrow coming in ("Import: Fresh"); click → today's Data Status window. It moves
+     here from the File menu.
+   - **Backup** — the floppy-disk "save" icon ("Backup: 12 changes"); click → the "since your last backup" table.
+   - **Cloud** — shown only with Cloud Sync set up: today's Cloud Sync indicator; once #044 lets the cloud be restored
+     from, it is the cloud-backup light (colour by what hasn't reached the cloud — no extra copy needed: the app knows
+     whether its last send worked). **Its icon is open:** keep the radio tower, or a cloud — Ron's call.
+   - Drawn as small vector images that take each theme's colours (no emoji — they draw differently on every computer).
+   - **The File menu keeps one "needs you" dot**, only when a light is amber or red, in the worst colour — the fixes live
+     in the File menu; its "Data Status" line becomes "Status…", opening all three.
+   (Ron, 2026-12-24: two balls side by side "only conveys which status by process of elimination"; the cloud icon was
+   his, looking ahead to #044.)
 
 #### Safari deletes a library after 7 days without a visit: warn, and help people restore
 <!-- id 20261120-1700b -->
