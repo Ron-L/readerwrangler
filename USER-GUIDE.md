@@ -221,7 +221,7 @@ In cover grid view, books display visual indicators:
 ### Save and Restore Backups
 
 - **File > Save Backup**: Downloads a complete snapshot of your library and organization as a file. Includes books, folders, tags, settings, and relay credentials.
-- **File > Restore Backup**: Loads a previously saved backup, replacing your current data.
+- **File > Restore Backup**: Puts your library back as the backup has it. When a backup is damaged or doesn't have part of your library — an older one made before Book Lists, say — Restore keeps what you have for that part instead of refusing the whole file, and before it changes anything it shows you what it will replace, keep and add.
 
 Keep backups in cloud storage (Google Drive, Dropbox, OneDrive) for safekeeping. Backups include your relay credentials, so they double as disaster recovery.
 

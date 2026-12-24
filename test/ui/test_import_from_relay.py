@@ -254,7 +254,8 @@ def fixture_without(asins):
     """The fixture's books and collections less `asins` — an older backup, as another computer's Restore sends it."""
     d = json.load(open(FIXTURE, encoding="utf-8"))
     items = [b for b in d["books"]["items"] if b["asin"] not in asins]
-    return {"schemaVersion": d["schemaVersion"], "source": "app-restore",
+    # (7.37.0: the Fetched Copy's own stamp, as the Restore writes it — never the file's; TODO #043 step 4)
+    return {"schemaVersion": "2.3", "source": "app-restore",
             "books": dict(d["books"], items=items, totalBooks=len(items)),
             "collections": dict(d["collections"], items=[c for c in d["collections"]["items"] if c["asin"] not in asins])}
 

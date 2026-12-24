@@ -8,7 +8,9 @@ and page implies a question; (2) **real usage** — the working-session transcri
 **any support-shaped answer lands here (facts/fixes) or in WORKFLOW-PATTERNS.md (usage
 patterns) in the same breath as answering.** The Release Checklist backstops it._
 
-_**Up to date as of 2026-12-10 (through release 7.36.0)** — all sections human-reviewed (§1–21) except 7.31.2's one
+_**Up to date as of 2026-12-24 (through release 7.37.0)** — 7.37.0 combed for "Restore", "backup", "beta": §15 item 5
+(Restore keeps what a backup doesn't have, and shows its table first) and the credentials passage in §2 rewritten;
+all sections human-reviewed (§1–21) except 7.31.2's one
 added passage (§2, "Regenerating doesn't shut out the old key"), 7.31.4's one §19 row (a slow start when opened as
 a file) and 7.31.5's §17 passages (the phone's start). 7.31.3 combed (regenerating, "temporary copy", the bookmarklet's
 server): nothing to change. 7.31.4 combed (cloud storage, tracking, accounts, the trademark notice, opening the app as a
@@ -180,7 +182,8 @@ existing channel switches over by itself at its next save.
 **I've lost my credentials — how do I get them back?** (Ron, 2026-12-01) Losing them never touches the books and
 organization in this browser. Look for a copy, in this order:
 1. **A backup file:** File → Relay Setup → **Load credentials from backup file** — it takes only the credentials from
-   the file; your library isn't touched (unlike Restore Backup, which replaces everything in this browser).
+   the file; your library isn't touched (unlike Restore Backup, which replaces what's in this browser with what the
+   backup has).
 2. **Your phone**, if it's paired: ⋮ → Sync → **▸ Show credentials** → **Copy**. Then on the computer: File → Relay
    Setup → **Enter credentials manually**.
 3. **A copy you saved** (for example with the Copy in Relay Setup's phone pairing): File → Relay Setup → **Enter
@@ -865,10 +868,13 @@ it off there, or with the bar's **Turn off this banner**, and it stays off.
    channels match, it just adopts the backup's silently (that's the device-migration case). (7.14.3)
 4. **File → Save Spreadsheet (CSV)…** exports one row per book — tags, folder paths, and Book
    Lists included — and opens directly in Excel. Book ids are ASINs.
-5. **Restore puts back exactly the backup (7.26.0).** Everything in the backup replaces what's here — books, folders,
-   Book Lists, Searches, tags. A part the backup doesn't have comes back as *none* (a backup with no Book Lists leaves
-   you with none; with no folders, every book lands in the Inbox) — never "keep what's here". The exceptions: your sync
-   credentials (item 3) and your view settings (item 2).
+5. **Restore puts your library back as the backup has it — and keeps what the backup doesn't have (7.37.0).** What the
+   backup has replaces what's here — books, folders, Book Lists, Searches, tags. A part it doesn't have (an older backup
+   made before Book Lists), or one that's damaged or marked as unreadable when it was saved, is **kept as you have it**,
+   not wiped (before 7.37 it came back as *none*). Before anything changes, Restore's question shows a table: for each
+   part, how many now and after, how many removed and added, and what happens to it. A backup with no books keeps the
+   books here and fits them into its folders (others go to the Inbox); in an empty browser it's refused — import your
+   books first. The exceptions, as before: your sync credentials (item 3) and your view settings (item 2).
 6. **"This backup can't be restored: …" (7.26.0)** names everything wrong with the file at once — e.g. "it's missing
    its list of books, and its folders aren't readable" — and **nothing was changed**. Choose a backup made with
    File → Save Backup. (A backup the app saved is never refused; a hand-edited one can be.)

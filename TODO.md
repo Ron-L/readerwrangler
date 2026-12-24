@@ -2,10 +2,8 @@
 
 - [TODO](#todo)
   - [Current sprint](#current-sprint)
-    - [✅ Make the TODO page match TODO.md exactly: same sections, same order, dragging moves the task](#make-the-todo-page-match-todomd-exactly-same-sections-same-order-dragging-moves-the-task)
-    - [Say "beta" on the landing page until launch](#say-beta-on-the-landing-page-until-launch)
-    - [One backup writer: Save Backup and the copy sent to the relay are built twice and already differ](#one-backup-writer-save-backup-and-the-copy-sent-to-the-relay-are-built-twice-and-already-differ)
   - [Before launch](#before-launch)
+    - [One backup writer: Save Backup and the cloud copy built by the same code](#one-backup-writer-save-backup-and-the-cloud-copy-built-by-the-same-code)
     - [🚧 A saved organization that can't be read is kept aside, never replaced at the next start](#a-saved-organization-that-cant-be-read-is-kept-aside-never-replaced-at-the-next-start)
     - [🚧 The "Something went wrong" screen: when the app didn't load, say so — never recommend a reset](#the-something-went-wrong-screen-when-the-app-didnt-load-say-so--never-recommend-a-reset)
     - [The backlog report counts the launch by section: two forecasts, the net change, the velocity chart](#the-backlog-report-counts-the-launch-by-section-two-forecasts-the-net-change-the-velocity-chart)
@@ -239,131 +237,6 @@ shows it (Ron, 2026-11-10: the table of contents is how the order is read, so th
 order; a separate "order of work" list drifted). To change the order, move the task — on the TODO page
 (`tools/todo_editor.py`) or here.
 
-### ✅ Make the TODO page match TODO.md exactly: same sections, same order, dragging moves the task
-<!-- id 20261210-1805; merged 20261208-1900 -->
-<!-- review #141 | group=Process | test=- | kind=Upkeep | size=L- | reason=Every grooming works through it; the page and the file must be one. -->
-
-_Why it matters:_ The TODO review page is meant to be a friendlier view of TODO.md, where dragging a task reorders it
-or moves it between sections. It isn't that today, and it confused Ron on 2026-12-10. **First thing at Monday's grooming
-(2026-12-22)** (Ron, 2026-12-10: "As the first thing for Monday"). Grooming places the Backlog, so this tool comes first.
-
-**How it works now** (`tools/todo_review.py`)
-1. Dragging on the page doesn't move anything in TODO.md. Applying the page's changes rewrites only each task's hidden
-   label line (`<!-- review #n | bucket=… | rank=… -->`); the task's text stays where it was.
-2. The page sorts by those labels, so its order and the file's order differ (in the file, the launch list's first tasks
-   carry places 72, 69, 108, 45, …).
-3. Even the sections differ. TODO.md's launch list has "The launch gate", "High priority" and "Polish"; the page has
-   four buckets that exist only as labels. So 58 tasks placed in "After launch" still sit inside TODO.md's launch list,
-   while TODO.md's own "After launch" section (about 36 tasks) isn't on the page.
-4. The page shows only the launch list's 131 tasks. About 78 tasks in TODO.md are missing: "After launch", Watching,
-   Someday and the Backlog.
-5. Why: the page was built for the one-time re-review, where labels were the cheapest record. Once the page and the
-   file became a living pair (Ron, 2026-12-10), the labels made more problems than they solved.
-
-**Decided** (Ron + Claude, 2026-12-10 and 2026-12-22, at the grooming)
-1. **A real editor on this PC.** A small Python script (double-click to start, through pytools `keepopen`; only what
-   comes with Python) serves the page on localhost. The page reads and writes TODO.md itself; every change is saved to
-   the file at once. No phone support (Ron: "I don't work from the phone").
-2. **The file is watched.** Every couple of seconds the page checks whether TODO.md changed on disk (Claude's edits,
-   Ron's in VS Code) and reloads its view. A change that would land on a newer file is refused with a message, never
-   written over it — as VS Code does ("the file has changed on disk").
-3. **The claude.ai page is retired:** no saved state there, no "apply" step. (Its last copy stays readable.)
-4. **One section list, the same in both:** Current sprint · Before launch · Before launch, if it fits · After launch ·
-   Watching · Someday · Backlog. (Current sprint added by Ron, 2026-12-22: the sprint's tasks, first.) "The launch gate", "High priority" and "Polish" go (Ron: subsumed). "Close" isn't a place — it's
-   the Done box; a finished task leaves the file as today.
-5. **Every task at one heading level**, settled in the one-time move (today a task is `####` under a group in some
-   sections and `###` in others).
-6. **A task's place lives only in the structure** (its section, its order); **its description stays as labels** —
-   group, kind, size, what it waits on, the reason. The bucket and rank labels go. (The page's groups are a filter.)
-7. **Everything in TODO.md is on the page:** every task, and each section's opening lines — except the table of
-   contents and the file's opening instructions on how to write a task. The page adds collapsing, Done boxes, notes.
-8. **Sub-tasks move with their card**, reordered only within it.
-9. **A one-time move** puts each task where its bucket label says, which settles the two "After launch" places.
-10. **Two tests:** a round trip (open and save with nothing changed → TODO.md byte for byte the same), and every task in
-    TODO.md shown on the page. The rule is also stated at the top of the tool.
-11. **The backlog report's part is its own task** (#156, "The backlog report counts the launch by section…", split off
-    by Ron at the 2026-12-22 check-in).
-
-**The build plan, and the check-in's decisions** (phase 1, 2026-12-22): docs/design/TODO-EDITOR.md — the decisions
-    there win where they differ from the list above.
-
-### Say "beta" on the landing page until launch
-<!-- id 20261210-1418 -->
-<!-- review #150 | group=Truth & words | test=b | kind=Fix | size=S | reason=Honest until launch, pointless after; GLOSSARY first. -->
-
-_Why it matters:_ Ron, 2026-12-10: "we have not announced a launch, so trying it now is considered beta level (maybe we
-should put that on the landing page)". New words people see — Ron's to decide (GLOSSARY first).
-
-**Decided** (Ron, 2026-12-22: "wording is fine")
-1. A small line under the landing page's title: _"ReaderWrangler is in beta: free to use, still being polished before
-   its launch."_ — into GLOSSARY.md ("beta") with the build.
-2. It comes off at launch (part of the launch's own steps).
-
-### One backup writer: Save Backup and the copy sent to the relay are built twice and already differ
-<!-- id 20261108-1800b -->
-<!-- review #043 | group=Recovery & data safety | test=a | size=L | waits=before #44; #019 and #018 wait on it | reason=The two copies already differ — and Restore from Cloud Sync needs the one path. -->
-
-**Sprint 15 (2026-12-22): steps 1–4 of the build plan** — Restore reads "3.0", the markers, best effort and the new
-Restore table; nothing writes "3.0" yet. Steps 5–7 (#019, #018) start the next sprint. The plan and the check-in's
-decisions: docs/design/BACKUP-MARKERS-PLAN.md (the design: docs/design/BACKUP-MARKERS.md). Size: L (the database file is out).
-
-_Step 1 of "Restore, made whole" (its first sub-task until 2026-12-22): taken out of that card so it can go first — two half-built tasks, #019 and #018, wait on its design (Ron, 2026-12-22)._
-
-**In the launch gate (Ron, 2026-11-19):** built first — the restore from Cloud Sync below needs one way of building a backup.
-
-_Why it matters:_ The backup file and the copy sent to the relay and the phone hold the same library, but each is put
-together by its own code — and they already disagree: the Complete Copy carries the folder-list order (Manual / Name;
-`folderListSort`) and when it was saved; the backup has neither, so a restore onto a new computer can't bring the
-folder order back. Every new field has to be remembered twice (Law 4: two answers to one question).
-
-**Found** (2026-11-08): `buildDeviceStatePayload` (readerwrangler.js ~6146, the relay and phone copy) and Save
-Backup's own builder (~6271) each write `books`, `organization`, `collections`; a comment says the first is "shared
-with exportBackup", but Save Backup builds its own. Differences: the Complete Copy has `savedAt` and
-`explorerSettings.folderListSort`; Save Backup has `exportDate`, `theme`, `appVersion` and the Cloud Sync
-credentials.
-
-**How**
-1. One builder; Save Backup adds only what a file needs (the credentials, the save date) and the Complete Copy only what
-   it needs (`savedAt`).
-2. The folder-list order joins the view settings it belongs to (a restore onto a computer with books keeps the view
-   here — Ron, 2026-11-08: "restore changes organization, not views").
-3. Then "Remove code left over from older versions…" (Polish) drops the dead parts from the one writer.
-4. Test: a Save Backup → Restore round trip and a relay round trip produce the same organization.
-5. **Build the backup from storage, not the screen** (medium — Ron, 2026-11-09). Save Backup reads the books from the
-   book store but the folders, Book Lists and tags from what's on screen. When the start fails AFTER the books are
-   readable (the organization store is never written by a failed start — F1), the screen is empty but storage still
-   holds the whole library: a backup built from storage would be complete, one from the screen is missing its folders
-   — and since 7.26.0 a restore from it gives exactly that. 7.26.0 refuses Save Backup until the library has loaded
-   (the guard); with this, "save a backup now" becomes safe advice even after a failed start, and BOOT-01's critical box
-   can say so again. Normally the screen and storage agree (the organization is saved on every change) — check that
-   nothing pending is lost (a change still on its way to storage).
-
-**Widened 2026-12-09 — what a backup says about itself** (Ron + Claude, review queue Q-059 / Q-060 after sprint 13;
-the design comes to Ron with every field checked before anything is built — a backup format change):
-6. **Never lock out Save Backup** (Ron: "I would not lockout backups when part of the data is missing. A savvy user might
-   want to backup and edit the JSON to combine data from an older, complete backup with changes in the newly saved but
-   incomplete backup") — sprint 13's #019 build refused it (Law 18); it's held until this lands.
-7. **A part that's missing says so IN ITS OWN PLACE** — one source of truth (Ron: a top-level "what's missing" list
-   could disagree with what's really there): e.g. `"folders": {"missing": true, "why": "couldn't be read"}` instead of
-   the list (Claude's refinement: an object, not the text "Missing" — today's Restore checks each part's kind, so an
-   older version REFUSES such a file rather than emptying the folders; and it carries the why). What's missing is worked
-   out by reading the file, never stored. **Credentials the same way:** `"credentials": {"leftOut": true}`.
-8. **The kinds are properties, not exclusive** (Ron): complete or partial, shareable (no credentials), the demo
-   (`"demo": true`, top level — "The demo knows it's the demo"). A demo is shareable and complete.
-9. **Restore reads the markers, not the name:** it names what's missing, keeps what the app has now in those areas,
-   and warns that this can leave the library inconsistent — Reset App or a complete backup is always the way back.
-   (Restore's question shows the file's kind and counts — with "Restore Backup asks whenever…", below.)
-10. **The default file name says it before the dot** — "… (partial).json", "… (shareable).json" (Ron) — a convenience
-    only; people rename files.
-11. **One writer for every file** (Law 22): sprint 13's #018 "Save my data to a file first" (an emergency save that
-    Restore can't open) becomes this writer's output — partial and/or shareable as the case is — run even when the app
-    is broken (a plain page script, like `saveMyData.js`). #018's build is held until this lands.
-12. **Report a problem offers a shareable copy** (Ron: it automates two things we offer, and lessens the chance of
-    sending a backup with credentials): one button saves the shareable copy and names it, then the email opens with
-    "attach the file you just saved" written in (an email link can't attach a file itself); a report on GitHub says it's
-    public — don't attach your library there.
-13. **Reset App always deletes everything** (Ron) — no exceptions, the kept copy included.
-
 ---
 
 ## Before launch
@@ -391,9 +264,39 @@ one with an earned case — a name used before it is defined — uses ESLint's r
 needs his yes, the sizzle reel needs his taste, the outside reviews need his judgment — plan those into one or two
 sprints rather than scatter them.
 
+### One backup writer: Save Backup and the cloud copy built by the same code
+<!-- id 20261224-1200 -->
+<!-- review #206 | group=Recovery & data safety | test=a | kind=Fix | size=M | waits=before #019, #018, #044 | reason=Step 5 of the backup chain, split off #043 at release 7.37.0 (Ron, 2026-12-24); the two copies already differ. -->
+
+_Why it matters:_ The backup file and the cloud copy hold the same library, but each is put together by its own code —
+and they already disagree (the cloud copy has the folder-list order and its save time; the backup has neither). Every
+new field has to be remembered twice (Law 4). The new writer exists since 7.37.0 (`backupWriter.js`, tested, called by
+nothing yet) and Restore already reads what it will write — this switches everything over. Split off #043 at release
+7.37.0, at the sprint's cut (Ron, 2026-12-24).
+
+**How it works now:** Save Backup and the cloud copy each build their own file (two builders); Save Backup writes 6 of
+the 12 view settings and `hiddenInstances`; files say "2.4".
+
+**How it will work** (the build plan's step 5 — docs/design/BACKUP-MARKERS-PLAN.md, its decisions first; the design:
+docs/design/BACKUP-MARKERS.md)
+1. **One builder:** Save Backup and the cloud copy go through the writer; each caller adds only what it needs (the
+   credentials and the save date for a file, the save time for the cloud copy); the two old builders are deleted.
+2. **New files say "3.0"** — safe since 7.37.0, which reads them (a tab one version older refuses them cleanly).
+3. **All 12 view settings** in every file (the folder-list order among them); `hiddenInstances` no longer written.
+4. **Built from storage, not the screen** (`readStoredLibrary`, built in 7.37.0) — so "save a backup now" is safe advice
+   even after a failed start, and BOOT-01's box can say so again.
+5. **The file names:** `… (incomplete).json`, `… (demo).json` (decided).
+6. **Round-trip tests:** Save Backup → Restore, and the cloud copy round trip, give the same organization.
+7. **Fix the false receipt** "Current state backed up" (Restore's [Back up current first…]) — said even when the save
+   was cancelled or failed (found in phase 1, 2026-12-22).
+8. **The User Guide's "send your backup without your credentials" steps** (USER-GUIDE.md, the FAQ) change with the key's
+   section moving last — the wording decided at the 2026-12-22 check-in (BACKUP-MARKERS-PLAN.md, decision 11).
+9. **Then** #019 (never lock out Save Backup; the paused-saving words, decided at the 2026-12-22 check-in) and #018
+   (the emergency save through the writer, its key sentence) — their own tasks, the chain's steps 6–7.
+
 ### 🚧 A saved organization that can't be read is kept aside, never replaced at the next start
 <!-- id 20261125-1432; merged 20261208-2103 -->
-<!-- review #019 | group=Recovery & data safety | test=a | size=S+ | waits=#043 steps 1–4 (sprint 15); steps 6 of the backup chain, next sprint | reason=An unreadable organization is replaced at the next start — every folder lost. -->
+<!-- review #019 | group=Recovery & data safety | test=a | size=S+ | waits=#206 (the backup chain's step 6) | reason=An unreadable organization is replaced at the next start — every folder lost. -->
 
 **Built 2026-12-08 on `fix/unreadable-organization` (sprint 13) — held** (Ron, 2026-12-09, Q-059): it refuses Save
 Backup while the folders can't be read; Ron: never lock out a backup — a partial backup that says what's missing, and a
@@ -420,7 +323,7 @@ one box at most. Outside review 3, ranked item 6 (the reviewer's finding — not
 
 ### 🚧 The "Something went wrong" screen: when the app didn't load, say so — never recommend a reset
 <!-- id 20261125-1431; merged 20261208-2104 -->
-<!-- review #018 | group=Recovery & data safety | test=a | size=S | waits=#043 steps 1–4 (sprint 15); steps 7 of the backup chain, next sprint | reason=The error screen recommends a reset, which erases everything. -->
+<!-- review #018 | group=Recovery & data safety | test=a | size=S | waits=#206 (the backup chain's step 7) | reason=The error screen recommends a reset, which erases everything. -->
 
 **Built 2026-12-08 on `fix/error-screen` (sprint 13) — held** (Ron, 2026-12-09, Q-060): its "Save my data to a file
 first" becomes the one backup writer's partial/shareable file — "One backup writer…" items 6–13; finished on top of it.

@@ -59,7 +59,7 @@
         "Your data stays in your browser",
         "No installation required"
       ],
-      "softwareVersion": "7.36.0",
+      "softwareVersion": "7.37.0",
       "author": {
         "@type": "Person",
         "name": "Ron L"
@@ -121,6 +121,12 @@
             margin-bottom: 12px;
             font-weight: 700;
             color: #1e293b;
+        }
+
+        .hero .beta-line {
+            font-size: 0.9em;
+            color: #64748b;
+            margin: -6px 0 14px;
         }
 
         .hero .tagline {
@@ -822,6 +828,7 @@
         }
 
         [data-theme="dark"] .hero .tagline,
+        [data-theme="dark"] .hero .beta-line,
         [data-theme="dark"] .hero .sub-tagline {
             color: #94a3b8;
         }
@@ -1017,6 +1024,7 @@
         }
 
         [data-theme="hc-light"] .hero .tagline,
+        [data-theme="hc-light"] .hero .beta-line,
         [data-theme="hc-light"] .hero .sub-tagline {
             color: #333333;
         }
@@ -1130,6 +1138,7 @@
         }
 
         [data-theme="hc-dark"] .hero .tagline,
+        [data-theme="hc-dark"] .hero .beta-line,
         [data-theme="hc-dark"] .hero .sub-tagline {
             color: #cccccc;
         }
@@ -1395,6 +1404,7 @@
     <div class="hero" id="hero">
         <img src="icons/logo-transparent.png" alt="" class="hero-icon">
         <h1>ReaderWrangler&#8482;</h1>
+        <p class="beta-line">ReaderWrangler is in beta: free to use, still being polished before its launch.</p> <!-- off at launch (TODO #150; test_beta_label.py) -->
         <p class="tagline">Wrangle your reader chaos &#8212; Your books, your order</p>
         <p class="sub-tagline">Import your Amazon Kindle library in minutes. Organize with drag-and-drop folders. Browse on your phone.</p>
         <div class="cta-buttons">

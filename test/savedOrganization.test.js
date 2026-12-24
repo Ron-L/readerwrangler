@@ -1,0 +1,115 @@
+// Unit tests for THE reading of the saved organization (uiHelpers.js readSavedOrganization, 7.37.0) — run:
+// node test/savedOrganization.test.js
+// tags: storage, boot, backup, tier 1
+// covers: uiHelpers.js
+//
+// TODO #043 "One backup writer…", build step 3 (BACKUP-MARKERS-PLAN.md): the start and the backup writer read the saved
+// organization through ONE function, so a backup holds what the start would show — the old-format fallbacks included
+// (folders and Book Lists saved before the one organization item). It READS ONLY: nothing is written, nothing set aside
+// (#019's set-aside copy is its own function, build step 6). ORGREAD-001, 002, 004 and 005 are #019's held tests
+// (fix/unreadable-organization), adapted to "nothing written"; 003 and 006 (the set-aside copy) come back with #019.
+// The browser's storage is a stand-in here.
+const assert = require('assert');
+const { test: t, done } = require('./harness');
+
+const saved = {};
+const writes = [];
+global.localStorage = {
+    getItem: (k) => (k in saved ? saved[k] : null),
+    setItem: (k, v) => { writes.push(k); saved[k] = String(v); },
+    removeItem: (k) => { writes.push('-' + k); delete saved[k]; },
+};
+const logged = [];
+global.rwLog = { log: (...a) => logged.push(a) };
+const { readSavedOrganization, STORAGE_KEY, FOLDERS_KEY, BOOKLISTS_KEY } = require('../uiHelpers.js');
+
+const GOOD = JSON.stringify({ organization: { folders: [{ id: '__inbox__', name: 'Inbox', bookIds: ['b1'] }], tagRegistry: {},
+    bookLists: [{ id: 'bl1', name: 'Read Next' }] }, lastSyncTime: 5, savedAt: 6 });
+const reset = () => { for (const k of Object.keys(saved)) delete saved[k]; writes.length = 0; logged.length = 0; };
+
+console.log('readSavedOrganization');
+
+t('ORGREAD-001', 'a usable organization comes back as it was — nothing written, nothing logged', () => {
+    reset();
+    saved[STORAGE_KEY] = GOOD;
+    const r = readSavedOrganization();
+    assert.strictEqual(r.problem, null);
+    assert.strictEqual(r.damaged, null);
+    assert.deepStrictEqual(r.saved, JSON.parse(GOOD));
+    assert.deepStrictEqual(r.org, JSON.parse(GOOD).organization);
+    assert.deepStrictEqual(r.folders, JSON.parse(GOOD).organization.folders);
+    assert.deepStrictEqual(r.bookLists, [{ id: 'bl1', name: 'Read Next', bookIds: [] }], 'each Book List carries its list of books');
+    assert.strictEqual(r.foldersFromOldFormat, false);
+    assert.deepStrictEqual(writes, [], 'nothing written');
+    assert.deepStrictEqual(logged, [], 'nothing logged — the caller says what it means');
+});
+
+t('ORGREAD-002', 'none saved (a new browser, or after Reset App) is not a problem — empty lists, nothing written', () => {
+    reset();
+    const r = readSavedOrganization();
+    assert.deepStrictEqual([r.problem, r.saved, r.org, r.folders, r.bookLists], [null, null, null, [], []]);
+    assert.deepStrictEqual(writes, []);
+});
+
+t('ORGREAD-004', "readable, but another shape (the version 4 page's columns, no folder list) is a problem — the rest still handed back, nothing written", () => {
+    reset();
+    const v4 = JSON.stringify({ organization: { columns: [{ id: 'c1', name: 'Sci-Fi', bookIds: ['b1'] }], tagRegistry: { t1: {} } },
+        lastSyncTime: 1, savedAt: 1 });
+    saved[STORAGE_KEY] = v4;
+    const r = readSavedOrganization();
+    assert.match(r.problem, /no folder list/);
+    assert.strictEqual(r.damaged, null, 'it reads: not the damage the start reports as STORE-01');
+    assert.deepStrictEqual(r.org, JSON.parse(v4).organization, 'what it does hold is still handed back');
+    assert.strictEqual(r.text, v4, 'the text, for a backup to carry');
+    assert.deepStrictEqual(writes, [], 'nothing written, nothing set aside');
+});
+
+t('ORGREAD-005', 'readable, but not an organization at all (a list; an object with none in it; an empty folder list) is a problem — nothing written', () => {
+    for (const text of ['[1, 2, 3]', '{"lastSyncTime": 3}', '{"organization": "folders"}', '{"organization": {"folders": []}}']) {
+        reset();
+        saved[STORAGE_KEY] = text;
+        const r = readSavedOrganization();
+        assert.ok(r.problem, `no problem found in ${text}`);
+        assert.strictEqual(r.text, text);
+        assert.deepStrictEqual(writes, [], `written while reading ${text}`);
+    }
+});
+
+t('ORGREAD-007', 'the old-format items (saved before the one organization item) are read where the organization has none — as the start always did', () => {
+    reset();
+    saved[FOLDERS_KEY] = JSON.stringify([{ id: 'f1', name: 'Old', bookIds: ['b1'] }]);
+    saved[BOOKLISTS_KEY] = JSON.stringify([{ id: 'bl9', name: 'Old list', bookIds: ['b1'] }]);
+    let r = readSavedOrganization();
+    assert.deepStrictEqual(r.folders, [{ id: 'f1', name: 'Old', bookIds: ['b1'] }]);
+    assert.deepStrictEqual(r.bookLists, [{ id: 'bl9', name: 'Old list', bookIds: ['b1'] }]);
+    assert.strictEqual(r.foldersFromOldFormat, true);
+    assert.strictEqual(r.problem, null, 'an old install is not a problem');
+    // an organization with its own folders and Book Lists wins over the old items
+    saved[STORAGE_KEY] = GOOD;
+    r = readSavedOrganization();
+    assert.deepStrictEqual(r.folders.map(f => f.id), ['__inbox__']);
+    assert.deepStrictEqual(r.bookLists.map(l => l.id), ['bl1']);
+    assert.strictEqual(r.foldersFromOldFormat, false);
+    // an organization without a folder list, but the old folders there: they are used, and it isn't a problem
+    saved[STORAGE_KEY] = JSON.stringify({ organization: { tagRegistry: {} } });
+    r = readSavedOrganization();
+    assert.deepStrictEqual([r.problem, r.foldersFromOldFormat, r.folders.length], [null, true, 1]);
+    assert.deepStrictEqual(writes, []);
+});
+
+t('ORGREAD-008', "text that can't be read (cut short) is damage: said as such, its text handed back, nothing written", () => {
+    reset();
+    const damaged = GOOD.slice(0, Math.floor(GOOD.length * 0.9));
+    saved[STORAGE_KEY] = damaged;
+    const r = readSavedOrganization();
+    assert.match(r.damaged, /not readable/);
+    assert.match(r.problem, /not readable/);
+    assert.strictEqual(r.org, null);
+    assert.strictEqual(r.text, damaged);
+    assert.deepStrictEqual(writes, []);
+    // a second store can be read the same way (the writer's tests, another page)
+    const other = { getItem: (k) => (k === STORAGE_KEY ? GOOD : null) };
+    assert.strictEqual(readSavedOrganization({ storage: other }).problem, null);
+});
+
+done();

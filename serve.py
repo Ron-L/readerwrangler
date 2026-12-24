@@ -103,6 +103,10 @@ class Server(http.server.ThreadingHTTPServer):
     # (found 2026-10-15: a double-click while one was running would split requests between two servers). Elsewhere
     # it only allows a quick restart, so keep it there.
     allow_reuse_address = os.name != "nt"
+    # How many connections may wait while the server is busy. Python's default is 5, and on Windows the next one is
+    # REFUSED, not queued — a page loading ~30 scripts at once on a PC busy with test browsers went past it (sprint 15,
+    # 2026-12-22: AFFTAG-006's "ECONNREFUSED" in a full tier 2; SERVE-008).
+    request_queue_size = 128
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
