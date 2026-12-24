@@ -20,7 +20,7 @@
     - [Book details window: one Save — nothing changes until you click it, and nothing is lost without asking](#book-details-window-one-save--nothing-changes-until-you-click-it-and-nothing-is-lost-without-asking)
     - [Keeping your library in the browser: the browser's promise, backups, Safari, the long absence](#keeping-your-library-in-the-browser-the-browsers-promise-backups-safari-the-long-absence)
       - [Know whether the browser will keep your library: a status light, what to do, and back up before you leave](#know-whether-the-browser-will-keep-your-library-a-status-light-what-to-do-and-back-up-before-you-leave)
-      - [Remind me when my last backup is getting old](#remind-me-when-my-last-backup-is-getting-old)
+      - [Show how much your last backup is missing — by what's changed, not just how old it is](#show-how-much-your-last-backup-is-missing--by-whats-changed-not-just-how-old-it-is)
       - [Safari deletes a library after 7 days without a visit: warn, and help people restore](#safari-deletes-a-library-after-7-days-without-a-visit-warn-and-help-people-restore)
     - [Fetcher work, in build order](#fetcher-work-in-build-order)
       - [When Amazon stops a fetch: tell Ron, and show people it's a known problem](#when-amazon-stops-a-fetch-tell-ron-and-show-people-its-a-known-problem)
@@ -930,18 +930,34 @@ happens most likely while ReaderWrangler is closed, so it must never sound like 
 6. **After "Restore from Cloud Sync"** — the empty-library screen's restore (item 6) offers the cloud first.
 Item 3 (no blocking; the Save Backup reminder) stands. Size about M.
 
-#### Remind me when my last backup is getting old
+#### Show how much your last backup is missing — by what's changed, not just how old it is
 <!-- id 20261104-1024a -->
-<!-- review #067 | group=Recovery & data safety | test=a | size=S | reason=Nothing reminds anyone to back up; cheap. -->
+<!-- review #067 | group=Recovery & data safety | test=a | size=M | reason=Nothing reminds anyone to back up; a count of your unsaved work beats the backup's age (Ron, 2026-12-24). -->
 
 _Why it matters:_ The one real disaster is a lost or wiped PC with no recent backup — and nothing reminds you today
-(checked 2026-11-04). The cloud library isn't a full backup yet (see "Keep your tabs and browsers in step…").
+(checked 2026-11-04). The cloud library isn't a full backup yet (see "Keep your tabs and browsers in step…"). And age
+alone misleads (Ron, 2026-12-24, after trying 7.37.0's Restore table): his last backup was four weeks old, which "could
+mean 0 changes or hundreds".
+
+**How it works now:** nothing records when a backup was saved; nothing says how much has changed since.
 
 **Decided** (Ron + Claude, 2026-11-04 — instead of emailing users about idle cloud libraries, which would have ended the
-"the server holds nothing readable about you" promise)
-1. When your last saved backup is more than about a month old, the status area shows a quiet note: *"Last backup: 47
-   days ago — Save Backup"* — one click; never a pop-up (Law 18).
-2. The app records when you last saved a backup (this browser); a Restore counts too.
+"the server holds nothing readable about you" promise; widened 2026-12-24, Ron's idea: "All excellent points… yes")
+1. **A status light beside the Import one** (green · amber · red), quiet — never a pop-up (Law 18).
+2. **A snapshot, not counters:** when Save Backup finishes, the file just written is kept in this browser's storage (a
+   Restore replaces it — the library then equals the backup). Counters were rejected: every way of changing the library
+   would have to remember to count, Undo counts twice, a move there and back counts two.
+3. **What's counted is what you'd lose:** your own work since that snapshot — folder placements, Book List contents,
+   tags, notes, ratings, price goals, new or removed folders, Book Lists and Searches; **not the books themselves** (an
+   Import brings them back from Amazon). Each change counts 1, net (moved there and back = 0).
+4. **The scale:** green — nothing of yours changed since the last backup; amber — changes since; red — 50 or more
+   changes, or any change older than 30 days. **The two numbers are named constants at the top of their file, one
+   place**, so they can become settings later (Ron, 2026-12-24).
+5. **Click the light:** the same table as Restore's (7.37.0, `restorePreview` in `backupCheck.js`), titled "Since your
+   last backup from this browser (date)", with a **Save Backup** button in it (Law 20). No file window, no menu item.
+6. **The words say "from this browser"** — a backup saved elsewhere, or a file deleted since, is invisible to it.
+7. **Later, with "Restore from Cloud Sync" (#044):** the cloud library becomes a continuous backup — design the count
+   so it can include "what hasn't reached the cloud" when that lands.
 
 #### Safari deletes a library after 7 days without a visit: warn, and help people restore
 <!-- id 20261120-1700b -->
