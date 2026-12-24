@@ -1,0 +1,597 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReaderWrangler TODO</title>
+<style>
+/* The TODO page (#141): TODO.md itself, served by tools/todo_editor.py on this PC. Every change is saved to the file at
+   once; nothing is kept here but what's folded, which sections are hidden, and the filters. System fonts only — the
+   page asks nothing of any other site. */
+:root {
+  --bg: #f5f6f8; --panel: #ffffff; --ink: #1c2230; --muted: #5b6577; --rule: #dde1e8;
+  --sprint: #6b3fa0; --sprint-bg: #f1e9fb; --must: #b4431f; --must-bg: #fbece6; --should: #9a6a00; --should-bg: #fbf3dc;
+  --after: #4f6383; --after-bg: #e9eef6; --watching: #23756f; --watching-bg: #e3f3f1; --someday: #6a6f7a;
+  --someday-bg: #eeeff2; --backlog: #7a5c3e; --backlog-bg: #f4eee7; --other: #5b6577; --other-bg: #f0f1f4;
+  --focus: #2f5bd3; --drop: #2f5bd3; --bad: #b4431f; --bad-bg: #fbece6;
+  --sans: "Segoe UI", system-ui, -apple-system, sans-serif; --mono: Consolas, "Cascadia Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --bg: #12151c; --panel: #1a1f29; --ink: #e5e9f1; --muted: #9aa4b6; --rule: #2b3241;
+  --sprint: #c4a3f0; --sprint-bg: #2c2140; --must: #f08a62; --must-bg: #3a2119; --should: #e2b34a; --should-bg: #352a12;
+  --after: #9db2d6; --after-bg: #1f2838; --watching: #6fd0c6; --watching-bg: #163230; --someday: #b3b8c2;
+  --someday-bg: #262a31; --backlog: #d7b48f; --backlog-bg: #33281d; --other: #9aa4b6; --other-bg: #22262e;
+  --focus: #7ea2ff; --drop: #7ea2ff; --bad: #f08a62; --bad-bg: #3a2119; color-scheme: dark } }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.5;
+  padding-inline: 16px; padding-block: 24px 64px; }
+main { max-width: 960px; margin: 0 auto; display: grid; gap: 18px; }
+h1 { font-size: 26px; font-weight: 600; margin: 0; }
+h2 { font-size: 19px; font-weight: 600; margin: 0; }
+p { margin: 0; max-width: 76ch; }
+.meta-line { color: var(--muted); font-size: 13px; }
+.panel { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 16px 18px; display: grid; gap: 10px; }
+.nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+.num { display: grid; gap: 2px; padding: 8px 10px; border-radius: 6px; }
+.num .v { font-family: var(--mono); font-size: 24px; font-variant-numeric: tabular-nums; }
+.num .k { font-size: 12px; }
+.how-to ol { margin: 0; padding-left: 1.3em; display: grid; gap: 4px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--muted); }
+.problem { border: 2px solid var(--bad); background: var(--bad-bg); color: var(--ink); border-radius: 8px; padding: 12px 16px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; position: sticky; top: 0; z-index: 5;
+  background: var(--bg); padding-block: 8px; border-bottom: 1px solid var(--rule); }
+select, button, textarea { font: inherit; font-size: 13px; color: var(--ink); background: var(--panel); border: 1px solid var(--rule);
+  border-radius: 6px; padding: 3px 8px; }
+button { cursor: pointer; }
+button:disabled { cursor: default; opacity: .5; }
+.schip { border-radius: 999px; padding: 3px 11px; }
+.schip[aria-pressed="false"] { opacity: .45; text-decoration: line-through; }
+.multi { position: relative; }
+.multi > summary { list-style: none; cursor: pointer; font-size: 13px; border: 1px solid var(--rule); border-radius: 6px;
+  padding: 3px 10px; background: var(--panel); }
+.multi > summary::-webkit-details-marker { display: none; }
+.multi .box { position: absolute; z-index: 6; top: calc(100% + 4px); left: 0; background: var(--panel); border: 1px solid var(--rule);
+  border-radius: 8px; padding: 8px 10px; display: grid; gap: 4px; min-width: 230px; box-shadow: 0 8px 24px rgba(0,0,0,.15); }
+.multi .box label { display: flex; gap: 8px; align-items: center; font-size: 13px; cursor: pointer; }
+.multi .box .row { display: flex; gap: 8px; margin-bottom: 4px; }
+.shown { font-family: var(--mono); font-size: 13px; color: var(--muted); }
+.status { font-size: 12px; color: var(--muted); margin-left: auto; }
+.status.bad { color: var(--bad); font-weight: 600; }
+.refusal { font-size: 14px; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.section { display: grid; gap: 10px; }
+.section-head { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; padding-left: 12px; border-left: 4px solid var(--rule); }
+.section-sum { color: var(--muted); font-size: 13px; }
+.opening { font-size: 14px; color: var(--ink); display: grid; gap: 6px; padding-left: 16px; }
+.tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; min-height: 40px; border-radius: 6px; }
+.tasks.empty { border: 1px dashed var(--rule); }
+.task { display: grid; grid-template-columns: auto 3.4em 1fr; gap: 10px; border: 1px solid var(--rule); border-radius: 6px; padding: 10px 12px; }
+/* Each card wears its section's colours — from the section it sits in, so a moved card changes colour by itself
+   (Ron, 2026-12-22: "really easy to see when I pass from 1 bucket to the next"; test TODOEDIT-008) */
+.section[data-colour="sprint"] .task { background: var(--sprint-bg); border-left: 4px solid var(--sprint); }
+.section[data-colour="must"] .task { background: var(--must-bg); border-left: 4px solid var(--must); }
+.section[data-colour="should"] .task { background: var(--should-bg); border-left: 4px solid var(--should); }
+.section[data-colour="after"] .task { background: var(--after-bg); border-left: 4px solid var(--after); }
+.section[data-colour="watching"] .task { background: var(--watching-bg); border-left: 4px solid var(--watching); }
+.section[data-colour="someday"] .task { background: var(--someday-bg); border-left: 4px solid var(--someday); }
+.section[data-colour="backlog"] .task { background: var(--backlog-bg); border-left: 4px solid var(--backlog); }
+.section[data-colour="other"] .task { background: var(--other-bg); border-left: 4px solid var(--other); }
+.section[data-colour="sprint"] .section-head { border-color: var(--sprint); } .section[data-colour="must"] .section-head { border-color: var(--must); }
+.section[data-colour="should"] .section-head { border-color: var(--should); } .section[data-colour="after"] .section-head { border-color: var(--after); }
+.section[data-colour="watching"] .section-head { border-color: var(--watching); } .section[data-colour="someday"] .section-head { border-color: var(--someday); }
+.section[data-colour="backlog"] .section-head { border-color: var(--backlog); }
+.num.sprint { background: var(--sprint-bg); color: var(--sprint); } .num.must { background: var(--must-bg); color: var(--must); }
+.num.should { background: var(--should-bg); color: var(--should); } .num.after { background: var(--after-bg); color: var(--after); }
+.num.watching { background: var(--watching-bg); color: var(--watching); } .num.someday { background: var(--someday-bg); color: var(--someday); }
+.num.backlog { background: var(--backlog-bg); color: var(--backlog); } .num.other { background: var(--other-bg); color: var(--other); }
+.task.dragging, .item.dragging { opacity: .4; }
+.drop-before { box-shadow: 0 -3px 0 var(--drop); } .drop-after { box-shadow: 0 3px 0 var(--drop); }
+.handle { display: grid; gap: 4px; align-content: start; }
+.grip { cursor: grab; color: var(--muted); font-size: 16px; line-height: 1; text-align: center; user-select: none; }
+.handle button { padding: 0 6px; line-height: 1.4; }
+.tnum { font-family: var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; padding-top: 1px; }
+.main { display: grid; gap: 4px; min-width: 0; }
+.titlerow { display: flex; gap: 6px; align-items: baseline; }
+.title { font-weight: 500; overflow-wrap: anywhere; }
+.isdone > .main > .titlerow .title, .item.isdone .title { text-decoration: line-through; color: var(--muted); }
+.reason { font-size: 14px; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 12px; color: var(--muted); }
+.meta select { font-size: 12px; padding: 1px 4px; }
+.chip { border-radius: 4px; padding: 1px 7px; border: 1px solid var(--rule); color: var(--ink); background: var(--bg); }
+.waits { font-style: italic; }
+.donebox { margin-left: auto; display: flex; gap: 4px; align-items: center; font-size: 12px; color: var(--muted); white-space: nowrap; cursor: pointer; }
+.toggle { border: 1px solid transparent; background: none; padding: 2px 6px; color: var(--muted); font-size: 18px; line-height: 1; }
+.toggle:hover { border-color: var(--rule); color: var(--ink); }
+.task.collapsed { padding-block: 6px; }
+.task.collapsed .handle button { display: none; }
+.task.collapsed .main > :not(.titlerow) { display: none; }
+details.fold { font-size: 13.5px; }
+details.fold > summary { cursor: pointer; width: fit-content; color: var(--muted); }
+details.fold ul { margin: 4px 0 0; padding-left: 1.2em; display: grid; gap: 3px; }
+.md { display: grid; gap: 6px; margin-top: 4px; }
+.md p, .md li { overflow-wrap: anywhere; }
+.md ol, .md ul { margin: 0; padding-left: 1.4em; display: grid; gap: 3px; }
+.md blockquote { margin: 0; padding-left: 10px; border-left: 3px solid var(--rule); color: var(--muted); }
+.md code { font-family: var(--mono); font-size: 12.5px; }
+.noplan { font-size: 13px; color: var(--muted); }
+.note textarea { width: 100%; box-sizing: border-box; min-height: 2.4em; resize: vertical; }
+.checklist { list-style: none; margin: 6px 0 0; padding: 8px 0 0; border-top: 1px solid var(--rule); display: grid; gap: 8px; }
+.checklist-head { font-size: 12px; color: var(--muted); }
+.item { display: grid; grid-template-columns: auto auto 3.4em 1fr; gap: 8px; align-items: start; }
+.item input[type=checkbox] { margin-top: 4px; width: 16px; height: 16px; }
+.hidden { display: none !important; }
+.allctl { position: fixed; z-index: 7; bottom: 12px; left: 12px; display: flex; gap: 6px; }
+.allctl button { font-size: 12px; padding: 6px 8px; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+.readonly .handle, .readonly .donebox, .readonly .meta select, .readonly .note { display: none; }
+dialog { border: 1px solid var(--rule); border-radius: 10px; background: var(--panel); color: var(--ink); padding: 18px;
+  width: min(720px, calc(100vw - 48px)); }
+dialog::backdrop { background: rgba(0,0,0,.35); }
+dialog form { display: grid; gap: 10px; }
+dialog textarea { width: 100%; box-sizing: border-box; min-height: 12em; font-family: var(--mono); font-size: 13px; }
+dialog .buttons { display: flex; gap: 8px; justify-content: flex-end; }
+dialog .said { white-space: pre-wrap; font-size: 13px; }
+dialog .said.bad { color: var(--bad); }
+</style>
+</head>
+<body data-key="{{KEY}}" data-colours="{{COLOURS}}" data-choices="{{CHOICES}}">
+<main>
+<header style="display:grid;gap:4px">
+  <h1>ReaderWrangler TODO</h1>
+  <p class="meta-line" id="where">Reading TODO.md…</p>
+</header>
+
+<div class="problem" id="problem" role="alert" hidden></div>
+
+<section class="panel">
+  <div class="nums" id="nums"></div>
+  <p id="pace"></p>
+  <p class="meta-line">Sizes are honest guesses for comparing tasks: S hours · M a day or two · L several days, with + or − where it matters.</p>
+</section>
+
+<section class="panel how-to">
+  <h2>How it works</h2>
+  <ol>
+    <li>This page is TODO.md itself: every section, its opening lines and every task, in the file's order. A change here is saved to TODO.md at once.</li>
+    <li>Move a card by dragging it by its ⠿ handle, with ▲ ▼, or with its “Move to” menu. Its sub-tasks move with it, and are reordered only inside it.</li>
+    <li>Set a task's kind, group and size from its menus. What it waits on, its reason and its text are edited in VS Code.</li>
+    <li>Tick “Done” when a task is finished: it gets ✅ in TODO.md and stays, struck through, until the release takes it out. A card can be ticked once its sub-tasks are.</li>
+    <li>Type a note on any task; it's saved when you pause.</li>
+    <li>Undo takes back the page's own last change. If TODO.md changed in the meantime (in VS Code, or by Claude), the page says so and changes nothing.</li>
+    <li>“Commit…” writes the commit message from what you did here; edit it if you like, then Commit saves TODO.md in git and copies it to dev.</li>
+    <li>The page checks TODO.md every 2 seconds and shows changes made anywhere else. Fold a card to its title with ▾, or all of them at the bottom left; this browser remembers which.</li>
+  </ol>
+  <div class="legend">
+    <span><b>The four tests:</b></span>
+    <span>Loss — could someone lose their library or organization?</span>
+    <span>False or unsafe — does the site or app say something untrue, or put people at risk?</span>
+    <span>Newcomer road — does it stop someone before their first import?</span>
+    <span>Polish — a convenience, or for people already using it.</span>
+  </div>
+</section>
+
+<div class="toolbar" role="group" aria-label="Show">
+  <span id="chips"></span>
+  <details class="multi" id="m-group"><summary id="s-group">Groups: all</summary><div class="box" id="b-group"></div></details>
+  <details class="multi" id="m-test"><summary id="s-test">Tests: all</summary><div class="box" id="b-test"></div></details>
+  <details class="multi" id="m-kind"><summary id="s-kind">Kinds: all</summary><div class="box" id="b-kind"></div></details>
+  <span class="shown" id="shown" aria-live="polite"></span>
+  <button type="button" id="undo" disabled>Undo</button>
+  <button type="button" id="commit">Commit…</button>
+  <span class="status" id="status" aria-live="polite"></span>
+</div>
+<p class="problem refusal" id="refusal" role="alert" hidden></p>
+
+<div id="sections" style="display:grid;gap:24px"></div>
+<div class="allctl" role="group" aria-label="All cards">
+  <button type="button" id="collapse-all">Collapse all</button>
+  <button type="button" id="expand-all">Expand all</button>
+</div>
+
+<dialog id="commit-box" aria-labelledby="commit-title">
+  <form method="dialog" id="commit-form">
+    <h2 id="commit-title">Commit TODO.md</h2>
+    <p class="meta-line" id="commit-where"></p>
+    <label for="commit-message" class="meta-line">The commit message — written from what you did on this page; change it as you like.</label>
+    <textarea id="commit-message" spellcheck="true"></textarea>
+    <p class="said" id="commit-said" aria-live="polite"></p>
+    <div class="buttons">
+      <button type="button" id="commit-cancel">Cancel</button>
+      <button type="button" id="commit-go">Commit</button>
+    </div>
+  </form>
+</dialog>
+</main>
+<script>
+(function () {
+  'use strict';
+  var KEY = document.body.dataset.key;
+  var COLOURS = JSON.parse(document.body.dataset.colours);
+  var CH = JSON.parse(document.body.dataset.choices);
+  var W = {"S-": .25, "S": .5, "S+": .75, "M-": 1, "M": 1.5, "M+": 2, "L-": 3, "L": 4, "L+": 6};
+  var S = null, busy = false, lastOk = null, noteDraft = {};   // noteDraft: id → text typed, not yet saved
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  // A task's number, always three digits (Ron, 2026-12-08: a search for #10 shouldn't also find #101…)
+  function num(n) { if (n == null) return '#—'; var s = String(n); while (s.length < 3) s = '0' + s; return '#' + s; }
+  function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* this view only */ } }
+  function recall(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
+
+  // --- talking to tools/todo_editor.py ------------------------------------------------------------------------------
+  function api(method, path, body) {
+    return fetch(path, { method: method, headers: { 'X-TODO-Key': KEY, 'Content-Type': 'application/json' },
+                         body: body === undefined ? undefined : JSON.stringify(body) })
+      .then(function (r) { return r.json().then(function (j) { return { status: r.status, body: j }; }); });
+  }
+  function say(text, bad) { var s = $('status'); s.textContent = text; s.classList.toggle('bad', !!bad); }
+  function refusal(text) { var r = $('refusal'); r.textContent = text || ''; r.hidden = !text; }
+  function offline() { say('Can’t reach the TODO page’s program — is its window still open?', true); }
+  function load() {
+    return api('GET', '/api/todo').then(function (r) { S = r.body; lastOk = new Date(); render(); })
+      .catch(offline);
+  }
+  function send(path, body, pending) {
+    if (busy || !S || S.problem) return Promise.resolve(null);
+    busy = true; say(pending || 'Saving…');
+    body.version = S.version;
+    return api('POST', path, body).then(function (r) {
+      busy = false;
+      if (r.body && r.body.todo) S = r.body.todo;
+      if (r.status === 200) { refusal(''); say('Saved to TODO.md'); } else { refusal(r.body.refused || r.body.said || 'Not saved.'); say('Not saved', true); }
+      render();
+      return r;
+    }).catch(function () { busy = false; offline(); return null; });
+  }
+  function change(c) { return send('/api/change', { change: c }); }
+  setInterval(function () {                         // the file is watched: Claude's edits, VS Code's
+    if (busy || !S) return;
+    api('GET', '/api/version').then(function (r) {
+      lastOk = new Date();
+      if (r.body.version !== S.version && !Object.keys(noteDraft).length) {
+        load().then(function () { say('TODO.md changed on disk — showing it as it is now'); });
+      } else if (!$('status').classList.contains('bad')) say('Up to date with TODO.md · checked ' + lastOk.toLocaleTimeString());
+    }).catch(offline);
+  }, 2000);
+
+  // --- filters: sections (hidden ones remembered), groups, tests, kinds -------------------------------------------
+  var hidden = {}; recall('todo-editor-hidden', []).forEach(function (n) { hidden[n] = 1; });
+  var filt = { groups: { none: true }, tests: { none: true }, kinds: { none: true } };
+  CH.groups.forEach(function (g) { filt.groups[g] = true; });
+  Object.keys(CH.tests).forEach(function (k) { filt.tests[k] = true; });
+  Object.keys(CH.kinds).forEach(function (k) { filt.kinds[k] = true; });
+  var TLABEL = Object.assign({}, CH.tests, { none: 'Not labelled yet' });
+  var KLABEL = Object.assign({}, CH.kinds, { none: 'Not labelled yet' });
+  var GLABEL = { none: 'Not labelled yet' };
+  function multi(boxId, sumId, map, labels, noun) {
+    var box = $(boxId), sum = $(sumId), row = el('div', 'row'), all = el('button', null, 'All'), none = el('button', null, 'None');
+    all.type = none.type = 'button'; row.appendChild(all); row.appendChild(none); box.appendChild(row);
+    var boxes = [];
+    Object.keys(map).forEach(function (k) {
+      var lab = el('label'), cb = el('input'); cb.type = 'checkbox'; cb.checked = true; cb.id = boxId + '-' + k.replace(/\W+/g, '_');
+      cb.addEventListener('change', function () { map[k] = cb.checked; update(); });
+      lab.appendChild(cb); lab.appendChild(document.createTextNode(labels[k] || k)); box.appendChild(lab); boxes.push([k, cb]);
+    });
+    function update() {
+      var on = Object.keys(map).filter(function (k) { return map[k]; }).length, n = Object.keys(map).length;
+      sum.textContent = noun + ': ' + (on === n ? 'all' : on === 0 ? 'none' : on + ' of ' + n); render();
+    }
+    all.addEventListener('click', function () { boxes.forEach(function (x) { map[x[0]] = true; x[1].checked = true; }); update(); });
+    none.addEventListener('click', function () { boxes.forEach(function (x) { map[x[0]] = false; x[1].checked = false; }); update(); });
+  }
+  multi('b-group', 's-group', filt.groups, GLABEL, 'Groups');
+  multi('b-test', 's-test', filt.tests, TLABEL, 'Tests');
+  multi('b-kind', 's-kind', filt.kinds, KLABEL, 'Kinds');
+  document.addEventListener('click', function (e) {
+    ['m-group', 'm-test', 'm-kind'].forEach(function (id) { var d = $(id); if (d.open && !d.contains(e.target)) d.open = false; });
+  });
+  function lab(t, k) { return t.labels[k] || 'none'; }
+  function matches(t) { return filt.groups[lab(t, 'group')] !== false && filt.tests[lab(t, 'test')] !== false && filt.kinds[lab(t, 'kind')] !== false; }
+  function visible(c) { return matches(c) || c.subs.some(matches); }
+
+  // --- what's folded, open, collapsed: kept across redraws -------------------------------------------------------
+  var collapsed = {}; recall('todo-editor-collapsed', []).forEach(function (id) { collapsed[id] = 1; });
+  function keepCollapsed() { store('todo-editor-collapsed', Object.keys(collapsed)); }
+  var openFolds = {};
+
+  // --- the small text renderer: everything escaped first; then only bold, italic, code, links and lists ----------
+  function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function inline(s) {
+    s = esc(s);
+    s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
+    s = s.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+    s = s.replace(/(^|[\s(“"])_([^_]+)_(?=$|[\s).,;:?’”"])/g, '$1<i>$2</i>');
+    s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (m, t, u) {
+      return /^https?:\/\//.test(u) ? '<a href="' + u + '" target="_blank" rel="noopener noreferrer">' + t + '</a>' : t;
+    });
+    return s;
+  }
+  function md(text) {
+    var out = [], para = [], list = null;
+    function flushPara() { if (para.length) { out.push((para.quote ? '<blockquote>' : '<p>') + para.map(inline).join(' ') + (para.quote ? '</blockquote>' : '</p>')); } para = []; }
+    function flushList() { if (list) { out.push('<' + list.tag + '>' + list.items.map(function (i) { return '<li>' + inline(i) + '</li>'; }).join('') + '</' + list.tag + '>'); } list = null; }
+    text.split('\n').forEach(function (ln) {
+      var m;
+      if (!ln.trim()) { flushPara(); flushList(); return; }
+      if ((m = ln.match(/^\s*(\d+)\.\s+(.*)$/)) || (m = ln.match(/^\s*[-*]\s+(.*)$/))) {
+        flushPara();
+        var tag = /^\s*\d+\./.test(ln) ? 'ol' : 'ul', item = m[m.length - 1];
+        if (!list || list.tag !== tag) { flushList(); list = { tag: tag, items: [] }; }
+        list.items.push(item); return;
+      }
+      if (list && /^\s+/.test(ln)) { list.items[list.items.length - 1] += ' ' + ln.trim(); return; }
+      flushList();
+      var q = /^>\s?/.test(ln);
+      if (para.length && para.quote !== q) flushPara();
+      para.quote = q; para.push(ln.replace(/^>\s?/, ''));
+    });
+    flushPara(); flushList();
+    var d = el('div', 'md'); d.innerHTML = out.join(''); return d;
+  }
+
+  // --- moving -----------------------------------------------------------------------------------------------------
+  function sectionOf(id) { var r = null; S.sections.forEach(function (s) { s.cards.forEach(function (c) { if (c.id === id) r = s; }); }); return r; }
+  function cardOf(id) { var r = null; S.sections.forEach(function (s) { s.cards.forEach(function (c) { c.subs.forEach(function (k) { if (k.id === id) r = c; }); }); }); return r; }
+  function moveCard(id, to, before) { return change({ op: 'move', id: id, to: to, before: before }); }
+  function stepCard(id, dir) {
+    var s = sectionOf(id), ids = s.cards.map(function (c) { return c.id; }), i = ids.indexOf(id), j = i + dir;
+    if (j < 0 || j >= ids.length) return;
+    moveCard(id, s.name, dir < 0 ? ids[j] : (ids[j + 1] || null)).then(function () { focusIn(id, dir < 0 ? 'up' : 'down'); });
+  }
+  function stepSub(id, dir) {
+    var c = cardOf(id), ids = c.subs.map(function (k) { return k.id; }), i = ids.indexOf(id), j = i + dir;
+    if (j < 0 || j >= ids.length) return;
+    change({ op: 'move_sub', id: id, before: dir < 0 ? ids[j] : (ids[j + 1] || null) }).then(function () { focusIn(id, dir < 0 ? 'up' : 'down'); });
+  }
+  function focusIn(id, which) {
+    var li = document.querySelector('[data-id="' + id + '"]'); if (!li) return;
+    var b = li.querySelector('button[data-dir="' + which + '"]'); (b || li).focus();
+  }
+  var drag = null;   // { id, level, card }
+  function clearMarks() { document.querySelectorAll('.drop-before,.drop-after').forEach(function (x) { x.classList.remove('drop-before', 'drop-after'); }); }
+  function dropSpot(e, li) { var b = li.getBoundingClientRect(); return e.clientY < b.top + b.height / 2 ? 'before' : 'after'; }
+
+  // --- drawing ----------------------------------------------------------------------------------------------------
+  function select(id, label, value, choices, onchange) {
+    var s = el('select'); s.id = id; s.setAttribute('aria-label', label);
+    choices.forEach(function (p) { var o = el('option', null, p[1]); o.value = p[0]; if (value === p[0]) o.selected = true; s.appendChild(o); });
+    s.addEventListener('change', function () { onchange(s.value); });
+    return s;
+  }
+  function metaRow(t, isCard) {
+    var meta = el('div', 'meta');
+    if (t.labels.test) meta.appendChild(el('span', 'chip', CH.tests[t.labels.test] || t.labels.test));
+    meta.appendChild(select('kind-' + t.id, 'Kind of task ' + num(t.n), t.labels.kind,
+      [['', 'Kind?']].concat(Object.keys(CH.kinds).map(function (k) { return [k, k]; })),
+      function (v) { change({ op: 'label', id: t.id, key: 'kind', value: v }).then(function () { var b = $('kind-' + t.id); if (b) b.focus(); }); }));
+    meta.appendChild(select('group-' + t.id, 'Group of task ' + num(t.n), t.labels.group,
+      [['', 'Group?']].concat(CH.groups.map(function (g) { return [g, g]; })),
+      function (v) { change({ op: 'label', id: t.id, key: 'group', value: v }).then(function () { var b = $('group-' + t.id); if (b) b.focus(); }); }));
+    meta.appendChild(select('size-' + t.id, 'Size of task ' + num(t.n), t.labels.size,
+      [['', 'Size?']].concat(CH.sizes.map(function (z) { return [z, z]; })),
+      function (v) { change({ op: 'label', id: t.id, key: 'size', value: v }).then(function () { var b = $('size-' + t.id); if (b) b.focus(); }); }));
+    if (isCard) {
+      var here = sectionOf(t.id).name;
+      meta.appendChild(select('move-' + t.id, 'Move task ' + num(t.n) + ' to another section', '',
+        [['', 'Move to…']].concat(S.sections.filter(function (s) { return s.name !== here; }).map(function (s) { return [s.name, s.name]; })),
+        function (v) { if (v) moveCard(t.id, v, null); }));
+    }
+    if (t.labels.waits) meta.appendChild(el('span', 'waits', 'waits: ' + t.labels.waits));
+    if (!t.labelled) meta.appendChild(el('span', null, 'not labelled yet'));
+    return meta;
+  }
+  function fold(m, key, summary, body) {
+    var d = el('details', 'fold'); d.appendChild(el('summary', null, summary)); d.appendChild(body);
+    if (openFolds[key]) d.open = true;
+    d.addEventListener('toggle', function () { if (d.open) openFolds[key] = 1; else delete openFolds[key]; });
+    m.appendChild(d);
+  }
+  function folds(m, t) {
+    if (t.how.length || t.tech.length) {
+      var box = el('div');
+      if (t.how.length) { var ul = el('ul'); t.how.forEach(function (x) { ul.appendChild(el('li', null, x)); }); box.appendChild(ul); }
+      if (t.tech.length) { var ut = el('ul'); t.tech.forEach(function (x) { ut.appendChild(el('li', null, 'Technical: ' + x)); }); box.appendChild(ut); }
+      fold(m, t.id + ':how', t.plain ? 'How — in plain words' : 'How — the decided plan', box);
+    } else m.appendChild(el('div', 'noplan', 'No plan decided yet — design first.'));
+    fold(m, t.id + ':why', 'Why it matters', el('p', null, t.why));
+    fold(m, t.id + ':text', 'Full text', md(t.text));
+    var draft = Object.prototype.hasOwnProperty.call(noteDraft, t.id) ? noteDraft[t.id] : null;
+    var box2 = el('div', 'note'), ta = el('textarea'); ta.id = 'note-' + t.id; ta.value = draft != null ? draft : (t.note || '');
+    ta.setAttribute('aria-label', 'Your note on task ' + num(t.n));
+    ta.placeholder = 'Why you moved it, a question, anything to fold into the task later';
+    var timer = null;
+    function save() {
+      clearTimeout(timer);
+      if (!Object.prototype.hasOwnProperty.call(noteDraft, t.id)) return;
+      var text = noteDraft[t.id];
+      send('/api/change', { change: { op: 'note', id: t.id, text: text } }).then(function (r) {
+        if (r && r.status === 200) delete noteDraft[t.id];      // a refused note keeps its text in the box
+        if (r) render();
+      });
+    }
+    ta.addEventListener('input', function () { noteDraft[t.id] = ta.value; clearTimeout(timer); timer = setTimeout(save, 900); });
+    ta.addEventListener('blur', save);
+    box2.appendChild(ta);
+    var has = !!(t.note || draft);
+    if (has) openFolds[t.id + ':note'] = 1;
+    fold(m, t.id + ':note', has ? 'Your note ✎' : 'Add a note', box2);
+  }
+  function doneBox(t, label) {
+    var dl = el('label', 'donebox'), dc = el('input'); dc.type = 'checkbox'; dc.id = 'done-' + t.id; dc.checked = !!t.done;
+    dc.setAttribute('aria-label', 'Task ' + num(t.n) + ' is done');
+    dc.addEventListener('change', function () { change({ op: 'done', id: t.id, done: dc.checked }).then(function () { var b = $('done-' + t.id); if (b) b.focus(); }); });
+    dl.appendChild(dc); if (label) dl.appendChild(document.createTextNode('Done'));
+    return dl;
+  }
+  function arrows(t, up, down) {
+    var u = el('button', null, '▲'); u.type = 'button'; u.dataset.dir = 'up'; u.setAttribute('aria-label', 'Move task ' + num(t.n) + ' up');
+    var d = el('button', null, '▼'); d.type = 'button'; d.dataset.dir = 'down'; d.setAttribute('aria-label', 'Move task ' + num(t.n) + ' down');
+    u.addEventListener('click', up); d.addEventListener('click', down);
+    return [u, d];
+  }
+  function subEl(c, k) {
+    var it = el('li', 'item' + (k.done ? ' isdone' : '')); it.dataset.id = k.id; it.draggable = !S.problem;
+    it.appendChild(doneBox(k, false));
+    var h = el('div', 'handle'), g = el('span', 'grip', '⠿'); g.title = 'Drag to move it inside its card'; h.appendChild(g);
+    arrows(k, function () { stepSub(k.id, -1); }, function () { stepSub(k.id, 1); }).forEach(function (b) { h.appendChild(b); });
+    it.appendChild(h);
+    it.appendChild(el('span', 'tnum', num(k.n)));
+    var m = el('div', 'main'); m.appendChild(el('div', 'title', k.title));
+    if (k.labels.reason) m.appendChild(el('div', 'reason', k.labels.reason));
+    m.appendChild(metaRow(k, false)); folds(m, k); it.appendChild(m);
+    it.addEventListener('dragstart', function (e) {
+      if (e.target.closest('textarea, select, input, summary, button')) { e.preventDefault(); return; }
+      e.stopPropagation(); drag = { id: k.id, level: 4, card: c.id }; it.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', k.id); } catch (x) {}
+    });
+    it.addEventListener('dragend', function () { drag = null; it.classList.remove('dragging'); clearMarks(); });
+    it.addEventListener('dragover', function (e) {
+      if (!drag || drag.level !== 4 || drag.card !== c.id || drag.id === k.id) return;
+      e.preventDefault(); e.stopPropagation(); clearMarks(); it.classList.add('drop-' + dropSpot(e, it));
+    });
+    it.addEventListener('drop', function (e) {
+      if (!drag || drag.level !== 4 || drag.card !== c.id || drag.id === k.id) return;
+      e.preventDefault(); e.stopPropagation();
+      var id = drag.id, ids = c.subs.map(function (x) { return x.id; }).filter(function (x) { return x !== id; });
+      var before = dropSpot(e, it) === 'before' ? k.id : (ids[ids.indexOf(k.id) + 1] || null);
+      drag = null; clearMarks(); change({ op: 'move_sub', id: id, before: before });
+    });
+    return it;
+  }
+  function cardEl(s, c) {
+    var li = el('li', 'task' + (c.done ? ' isdone' : '') + (collapsed[c.id] ? ' collapsed' : ''));
+    li.dataset.id = c.id; li.draggable = !S.problem;
+    var h = el('div', 'handle'), g = el('span', 'grip', '⠿'); g.tabIndex = 0; g.title = 'Drag to move';
+    g.setAttribute('aria-label', 'Task ' + num(c.n) + ': drag to move, or use the arrows'); h.appendChild(g);
+    arrows(c, function () { stepCard(c.id, -1); }, function () { stepCard(c.id, 1); }).forEach(function (b) { h.appendChild(b); });
+    li.appendChild(h);
+    li.appendChild(el('span', 'tnum', num(c.n)));
+    var m = el('div', 'main'), tr = el('div', 'titlerow');
+    var tg = el('button', 'toggle', collapsed[c.id] ? '▸' : '▾'); tg.type = 'button'; tg.id = 'toggle-' + c.id;
+    tg.setAttribute('aria-expanded', String(!collapsed[c.id])); tg.title = collapsed[c.id] ? 'Show this card in full' : 'Show only the top line';
+    tg.addEventListener('click', function () { if (collapsed[c.id]) delete collapsed[c.id]; else collapsed[c.id] = 1; keepCollapsed(); render(); var b = $('toggle-' + c.id); if (b) b.focus(); });
+    tr.appendChild(tg); tr.appendChild(el('div', 'title', c.title));
+    if (collapsed[c.id] && c.subs.length) tr.appendChild(el('span', 'meta', '· sub-tasks ' + c.subs.filter(function (k) { return k.done; }).length + '/' + c.subs.length));
+    tr.appendChild(doneBox(c, true));
+    m.appendChild(tr);
+    if (c.labels.reason) m.appendChild(el('div', 'reason', c.labels.reason));
+    m.appendChild(metaRow(c, true));
+    folds(m, c);
+    var subs = c.subs.filter(function (k) { return matches(k) || matches(c); });
+    if (subs.length) {
+      var cl = el('ul', 'checklist');
+      cl.appendChild(el('li', 'checklist-head', 'Sub-tasks — ' + c.subs.filter(function (k) { return k.done; }).length + ' of ' + c.subs.length + ' done'));
+      subs.forEach(function (k) { cl.appendChild(subEl(c, k)); });
+      m.appendChild(cl);
+    }
+    li.appendChild(m);
+    li.addEventListener('dragstart', function (e) {
+      if (drag || e.target.closest('textarea, select, input, summary, button')) { if (!drag) e.preventDefault(); return; }
+      drag = { id: c.id, level: 3 }; li.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', c.id); } catch (x) {}
+    });
+    li.addEventListener('dragend', function () { drag = null; li.classList.remove('dragging'); clearMarks(); });
+    li.addEventListener('dragover', function (e) {
+      if (!drag || drag.level !== 3 || drag.id === c.id) return;
+      e.preventDefault(); clearMarks(); li.classList.add('drop-' + dropSpot(e, li));
+    });
+    li.addEventListener('drop', function (e) {
+      if (!drag || drag.level !== 3 || drag.id === c.id) return;
+      e.preventDefault(); e.stopPropagation();
+      var id = drag.id, ids = s.cards.map(function (x) { return x.id; }).filter(function (x) { return x !== id; });
+      var before = dropSpot(e, li) === 'before' ? c.id : (ids[ids.indexOf(c.id) + 1] || null);
+      drag = null; clearMarks(); moveCard(id, s.name, before);
+    });
+    return li;
+  }
+  function render() {
+    if (!S) return;
+    var y = window.scrollY, focus = document.activeElement && document.activeElement.id;
+    var caret = focus && document.activeElement.selectionStart;
+    $('where').textContent = S.file + (S.branch ? ' · on branch ' + S.branch : '') + ' · ' + S.tasks + ' tasks';
+    var p = $('problem');
+    if (S.problem) {
+      p.textContent = 'TODO.md can’t be shown as tasks until line ' + S.problem.line + ' is fixed: ' + S.problem.reason +
+        '. The page changes nothing until then — fix it in VS Code and save; the page will notice.';
+      p.hidden = false;
+    } else p.hidden = true;
+    document.body.classList.toggle('readonly', !!S.problem);
+    $('undo').disabled = !S.undo || !!S.problem; $('undo').title = S.undo ? 'Undo: ' + S.undo : 'Nothing of this page’s to undo';
+    $('undo').textContent = S.undo ? 'Undo' : 'Undo';
+    $('commit').disabled = !!S.problem;
+    // section chips
+    var chips = $('chips'); chips.textContent = '';
+    S.sections.forEach(function (s) {
+      var c = el('button', 'schip', s.name); c.type = 'button'; c.setAttribute('aria-pressed', String(!hidden[s.name]));
+      c.title = hidden[s.name] ? 'Show ' + s.name : 'Hide ' + s.name;
+      c.addEventListener('click', function () { if (hidden[s.name]) delete hidden[s.name]; else hidden[s.name] = 1; store('todo-editor-hidden', Object.keys(hidden)); render(); });
+      chips.appendChild(c); chips.appendChild(document.createTextNode(' '));
+    });
+    GLABEL = { none: 'Not labelled yet' };
+    var root = $('sections'); root.textContent = '';
+    var shown = 0, total = 0, counts = {}, nums = $('nums'); nums.textContent = '';
+    S.sections.forEach(function (s) {
+      var n = 0, days = 0;
+      s.cards.forEach(function (c) { [c].concat(c.subs).forEach(function (t) { n++; days += W[t.labels.size] || 1.5; }); });
+      counts[s.name] = n; total += n;
+      var d = el('div', 'num ' + s.colour); d.appendChild(el('span', 'v', String(n))); d.appendChild(el('span', 'k', s.name)); nums.appendChild(d);
+      var sec = el('section', 'section'); sec.dataset.colour = s.colour; sec.dataset.name = s.name;
+      var head = el('header', 'section-head'); head.appendChild(el('h2', null, s.name));
+      head.appendChild(el('span', 'section-sum', n + ' tasks · about ' + Math.round(days) + ' working days by the size guesses'));
+      sec.appendChild(head);
+      if (s.opening) { var op = md(s.opening); op.classList.add('opening'); sec.appendChild(op); }
+      var ol = el('ol', 'tasks'); ol.dataset.section = s.name;
+      s.cards.forEach(function (c) {
+        if (!visible(c)) return;
+        shown += 1 + c.subs.filter(matches).length - (matches(c) ? 0 : 1);
+        ol.appendChild(cardEl(s, c));
+      });
+      if (!ol.children.length) ol.classList.add('empty');
+      ol.addEventListener('dragover', function (e) { if (drag && drag.level === 3) e.preventDefault(); });
+      ol.addEventListener('drop', function (e) {
+        if (!drag || drag.level !== 3 || e.target.closest('.task')) return;
+        e.preventDefault(); var id = drag.id; drag = null; clearMarks(); moveCard(id, s.name, null);
+      });
+      sec.appendChild(ol);
+      sec.classList.toggle('hidden', !!hidden[s.name]);
+      root.appendChild(sec);
+    });
+    var launch = (counts['Current sprint'] || 0) + (counts['Before launch'] || 0), fits = counts['Before launch, if it fits'] || 0;
+    $('pace').textContent = 'Before launch, the current sprint included: ' + launch + ' tasks — about ' + Math.round(launch / 5) +
+      ' weeks at the pace the backlog report measures (about 5 tasks done a week); with “if it fits” too, ' + (launch + fits) +
+      ' tasks, about ' + Math.round((launch + fits) / 5) + ' weeks.';
+    $('shown').textContent = 'Showing ' + shown + ' of ' + total;
+    window.scrollTo(0, y);
+    if (focus && $(focus)) { var f = $(focus); f.focus(); if (caret != null && f.setSelectionRange) { try { f.setSelectionRange(caret, caret); } catch (x) {} } }
+  }
+
+  $('collapse-all').addEventListener('click', function () { S.sections.forEach(function (s) { s.cards.forEach(function (c) { collapsed[c.id] = 1; }); }); keepCollapsed(); render(); });
+  $('expand-all').addEventListener('click', function () { collapsed = {}; keepCollapsed(); render(); });
+  $('undo').addEventListener('click', function () { send('/api/undo', {}, 'Undoing…'); });
+
+  // --- Commit… : the message from the page's own changes, editable; Commit or Cancel --------------------------------
+  var box = $('commit-box');
+  $('commit').addEventListener('click', function () {
+    $('commit-said').textContent = ''; $('commit-said').classList.remove('bad');
+    $('commit-message').value = ''; $('commit-go').disabled = true; $('commit-cancel').textContent = 'Cancel';
+    box.showModal();
+    api('GET', '/api/commit-message').then(function (r) {
+      $('commit-where').textContent = 'TODO.md alone, on branch ' + (r.body.branch || '?') + ' — then copied to dev.';
+      if (!r.body.anything) { $('commit-said').textContent = 'TODO.md has nothing new to commit.'; $('commit-message').disabled = true; return; }
+      $('commit-message').disabled = false; $('commit-message').value = r.body.message; $('commit-go').disabled = false;
+      $('commit-message').focus();
+    }).catch(function () { $('commit-said').textContent = 'Can’t reach the TODO page’s program — is its window still open?'; $('commit-said').classList.add('bad'); });
+  });
+  $('commit-cancel').addEventListener('click', function () { box.close(); });
+  $('commit-go').addEventListener('click', function () {
+    $('commit-go').disabled = true; $('commit-said').textContent = 'Committing… (the commit checks run first — this can take a minute)';
+    api('POST', '/api/commit', { message: $('commit-message').value }).then(function (r) {
+      $('commit-said').textContent = r.body.said; $('commit-said').classList.toggle('bad', !r.body.ok);
+      if (r.body.todo) { S = r.body.todo; render(); }
+      if (r.body.ok) { $('commit-cancel').textContent = 'Close'; $('commit-message').disabled = true; }
+      else $('commit-go').disabled = false;
+    }).catch(function () { $('commit-said').textContent = 'Can’t reach the TODO page’s program — is its window still open?'; $('commit-said').classList.add('bad'); $('commit-go').disabled = false; });
+  });
+
+  load().then(function () { if (S) say('Up to date with TODO.md'); });
+})();
+</script>
+</body>
+</html>
