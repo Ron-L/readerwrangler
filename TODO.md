@@ -295,6 +295,10 @@ docs/design/BACKUP-MARKERS.md)
 9. **Then** #019 (never lock out Save Backup; the paused-saving words, decided at the 2026-12-22 check-in) and #018
    (the emergency save through the writer, its key sentence) — their own tasks, the chain's steps 6–7.
 
+**Sprint 16's plan, with its check-in decisions first:** docs/design/plans/sprint-16/plan-206.md (Ron, 2026-12-24: the
+incomplete receipt names exactly what's missing; a Restore whose cloud send fails says so and retries — no more false
+"synced to the cloud").
+
 ### 🚧 A saved organization that can't be read is kept aside, never replaced at the next start
 <!-- id 20261125-1432; merged 20261208-2103 -->
 <!-- review #019 | group=Recovery & data safety | test=a | size=S+ | waits=#206 (the backup chain's step 6) | reason=An unreadable organization is replaced at the next start — every folder lost. -->
@@ -378,6 +382,9 @@ holds. Split off "Make the TODO page match TODO.md exactly…" (#141) at the 202
 6. **The move's day** is shaded on the charts — the launch line drops by the tasks moved out of it (63 on 2026-12-22).
 7. **The TODO page's pace line** ("about 5 tasks done a week", fixed in its template) reads the report's measured pace
    instead (found building #141, 2026-12-22).
+8. **Two burn-up charts** (Ron, 2026-12-24) replace the open-vs-done comparison, which mixed two sets: **pre-launch**
+   (Current sprint + Before launch + if it fits) and **all tasks**, each a scope line (steps when tasks are added or
+   moved in or out) and a done line; the gap is what's left. The plan: docs/design/plans/sprint-16/plan-156.md.
 
 ### Every window, menu and panel readable in all four themes — a test that opens them all and measures
 <!-- id 20261207-1346 -->
