@@ -203,6 +203,7 @@
     - [Share a filtered, read-only copy of your library](#share-a-filtered-read-only-copy-of-your-library)
   - [📥 Backlog](#backlog)
     - [The TODO page's commit message remembers its changes across a restart](#the-todo-pages-commit-message-remembers-its-changes-across-a-restart)
+    - [The release command lists a task's merged IDs too](#the-release-command-lists-a-tasks-merged-ids-too)
 
 <!-- /TOC -->
 
@@ -6695,3 +6696,10 @@ the section made 2026-12-08)._
 _Why it matters:_ "Commit…" writes its message from the page's own changes, but it keeps that list only while the page's
 program runs — close the window before committing, and those changes show only as "changes made outside the page"
 (found building #141, 2026-12-22). Keep the list beside TODO.md until the commit.
+
+### The release command lists a task's merged IDs too
+<!-- id 20261224-1555 -->
+
+_Why it matters:_ `py tools/todo_editor.py --release` prints the `done <id>` line for the release commit, but missed an
+ID a finished task carried from a merge (7.37.0: #141 held the old "launch forecast" task's ID; added by hand). Commit
+check 11 would refuse the commit — print every ID that leaves, merged ones included, with a test.
