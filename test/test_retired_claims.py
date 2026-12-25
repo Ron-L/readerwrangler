@@ -49,6 +49,8 @@ RETIRED_CLAIMS = [
     # 2026-12-24 (7.37.0, Q-070 — Ron approved the new sentence): Restore keeps what a backup doesn't have (best effort)
     (r"puts? back exactly the backup", "Restore keeps your parts a backup doesn't have, and shows what it will "
                                       "replace, keep and add (7.37)"),
+    # 2026-12-25 (Ron: Chrome's model read "re-pair your phone" as "Repair") — say "pair … again"; "repair" meaning fix is fine
+    (r"re-pair", "say 'pair … again' — 're-pair' reads as 'repair' (GLOSSARY, 2026-12-25)"),
     (r"won't let you sort", "Amazon's Your Books page sorts by author, title or date bought — say 'sortable only by…' "
                             "(Ron, 2026-12-06, outside review 4 question 16)"),
     (r"File menu turns red", "it never did — books waiting ask in a window, and the ball beside File turns blue (Ron, "

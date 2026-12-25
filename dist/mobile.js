@@ -1,6 +1,6 @@
 // mobile.js — ReaderWrangler Mobile Viewer
 // MOBILE_VERSION tracks mobile-specific iterations
-var MOBILE_VERSION = '1.16.0-alpha.25'; // suffix mirrors ORGANIZER_VERSION's -alpha.N in any alpha commit touching this file (Ron, 2026-08-30: invisible changes + no build marker = guaranteed mystery)
+var MOBILE_VERSION = '1.16.0-alpha.28'; // suffix mirrors ORGANIZER_VERSION's -alpha.N in any alpha commit touching this file (Ron, 2026-08-30: invisible changes + no build marker = guaranteed mystery)
 rwLog.log('info', 'BOOT', `Phone app ${MOBILE_VERSION} running (page ${APP_VERSION})`);
 
 // 1.12.3 (TODO 20261201-1205) - how long the phone waits for the cloud before saying so (a test may shorten it), and
@@ -2928,7 +2928,7 @@ function MobileApp() {
   };
   // Reset App: clear all data and return to pairing screen
   var handleReset = () => {
-    if (!confirm('This will clear all ReaderWrangler data from this device, including your pairing credentials.\n\nYou will need to re-pair with your desktop (scan QR code or enter credentials manually) to restore your library.\n\nTip: Use Save Credentials in the Sync section before resetting.\n\nContinue?')) return;
+    if (!confirm('This will clear all ReaderWrangler data from this device, including your pairing credentials.\n\nYou will need to pair with your computer again (scan QR code or enter credentials manually) to restore your library.\n\nTip: Use Save Credentials in the Sync section before resetting.\n\nContinue?')) return;
     // (#019 - and the kept-aside copy of an organization that couldn't be used: a reset erases it; clearing the demo doesn't)
     clearAndReload([...PHONE_LIBRARY_KEYS, ORG_SET_ASIDE_KEY, 'readerwrangler-mobile-prefs', 'readerwrangler-theme', 'readerwrangler-relay']);
   };
@@ -3144,7 +3144,7 @@ function MobileApp() {
           border: 'none', borderRadius: '12px',
           fontSize: '1em', fontWeight: 600, cursor: !pairChannel.trim() || !pairPassphrase.trim() ? 'default' : 'pointer'
         } }, "Pair using these credentials"), /*#__PURE__*/
-      React.createElement("div", { style: { textAlign: 'center', color: 'var(--text-muted, #64748b)', fontSize: '0.78em', lineHeight: 1.4, marginTop: '10px' } }, "Save your credentials on your phone so you can re-pair without your computer if you ever need to reset the app."
+      React.createElement("div", { style: { textAlign: 'center', color: 'var(--text-muted, #64748b)', fontSize: '0.78em', lineHeight: 1.4, marginTop: '10px' } }, "Save your credentials on your phone so you can pair it again without your computer if you ever need to reset the app."
 
       )
       ), /*#__PURE__*/
