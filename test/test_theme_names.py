@@ -17,6 +17,7 @@
 #              to be lowered, so the ceiling always follows the code down. A palette is where a colour belongs, so
 #              readerwrangler.css counts only its rules OUTSIDE the four palettes, and mobile.js leaves its own block out.
 #   THEME-003  the check itself sees a missing name and a new fixed colour (a test that can't fail proves nothing).
+#   THEME-004  the ▶ arrow is the text-style one everywhere (drawn in the theme's text colour, not as an emoji box).
 import os
 import re
 import sys
@@ -120,5 +121,16 @@ def the_check_can_fail():
           f"a name missing in two themes wasn't seen as missing there: {pal}")
 test("THEME-003", "the check sees a name defined nowhere, a name missing in some themes, and a new fixed colour",
      the_check_can_fail)
+
+
+def arrow_in_text_colour():
+    # TODO #138 phase 2 item 6: on Windows a bare "▶" (U+25B6) is drawn as a blue emoji box, not in the theme's text
+    # colour; TRI_RIGHT carries the text-style marker (U+FE0E). Every one in the app's code goes through it.
+    bare = [f"{src}:{i}" for src in ("readerwrangler.js", "mobile.js")
+            for i, line in enumerate(surfaces._without_comments(read(src)).split("\n"), 1)
+            if re.search("▶(?!︎)", line)]
+    check(not bare, "a bare ▶ (drawn as an emoji box on Windows) — use TRI_RIGHT: " + ", ".join(bare))
+test("THEME-004", "the ▶ arrow is always the text-style one (TRI_RIGHT), drawn in the theme's text colour",
+     arrow_in_text_colour)
 
 done()

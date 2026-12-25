@@ -470,7 +470,7 @@
    Colours as before, except: the hovers (hover:bg-gray-50 / -100) are each theme's own hover colour (Q-057: one value
    per theme, quieter in Dark); High-contrast light's panels take its own palette; a few borders take the nearest
    named shade. Classes no screen uses any more (bg-gray-400, bg-red-200, border-red-200, hover:bg-green-700) are gone. */
-:is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) .bg-white { background-color: var(--bg-surface) !important; }
+:is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) :is(.bg-white, .bg-white\/90) { background-color: var(--bg-surface) !important; }
 :is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) .bg-gray-50 { background-color: var(--bg-surface-alt) !important; }
 :is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) .bg-gray-100 { background-color: var(--bg-muted) !important; }
 :is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) .bg-gray-200 { background-color: var(--bg-chrome) !important; }
