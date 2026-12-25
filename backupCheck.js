@@ -145,15 +145,17 @@ const backupMarkers = (file) => {
     };
 };
 
-// THE writing of the markers — the other half of backupMarkers, beside it (7.36.0, Q-063; Ron, 2026-12-10): a backup saved
-// while the demo is loaded is a demo file, like the published one — "demo": true at its top, and never a Cloud Sync Key
-// (`relay`; Restore never takes one from a demo file either). Any other backup is returned as built. A new object: the
-// one built is left as it was. (Save Backup's until build step 5 moves it onto the one writer, backupWriter.js, which
-// already has this rule — BWRITE-004 — and this function goes.)
-const withBackupMarkers = (data, markers) => {
-    if (!(markers && markers.demo === true)) return data;
-    const { relay, demo, ...rest } = data;   // the key left out; the mark put first, below
-    return { demo: true, ...rest };
+// (7.36.0's withBackupMarkers — a Save Backup of the demo marked "demo": true, its key left out — went in #206 step B: Save
+// Backup is built by the one writer, backupWriter.js, which has the rule; BWRITE-004.)
+
+// Save Backup's receipt for an incomplete backup (#206; Ron, 2026-12-24, decided item 1): it names EXACTLY what's missing,
+// from the same list of parts — and the same nouns — as the Restore question's "It's an incomplete backup" line, so the two
+// always say the same. null for a file that is complete. (The app adds "→ <file name>".)
+const savedIncompleteText = (file) => {
+    const marked = backupMarkers(file).missing;
+    if (!marked.length) return null;
+    const one = marked.length === 1 && _part(marked[0].section).one;
+    return `Saved an incomplete backup — your ${_listWords(marked.map(x => x.noun))} couldn't be read, so ${one ? "it isn't" : "they aren't"} in it.`;
 };
 
 // ===== The Restore question and its receipt (7.37.0 — #043 build step 4; #021 items 1, 2 and 5) =====
@@ -338,6 +340,6 @@ const restoreReceiptLines = (preview) => {
 // Node export for unit tests (no-op in the browser classic-script context).
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = { BACKUP_PARTS, BACKUP_READS_UP_TO, BACKUP_NEWER_TEXT, RESTORE_WORDS, backupProblems, backupOrganization,
-        backupRefusalText, backupMarkers, backupVersionReadable, withBackupMarkers, countFolders, restorePreview,
+        backupRefusalText, backupMarkers, backupVersionReadable, savedIncompleteText, countFolders, restorePreview,
         restoreReceiptLines };
 }

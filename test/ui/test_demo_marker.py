@@ -319,7 +319,9 @@ with App(relay=True) as app:
         data = json.loads(text)
         check(list(data)[:1] == ["demo"] and data["demo"] is True,
               f'the file should start with "demo": true: {list(data)[:3]}')
-        check("relay" not in data and key() not in text, "the demo's backup carries the Cloud Sync Key")
+        # (#206: the one writer says the key was left out on purpose, in its own place — "relay": {"leftOut": true})
+        check(data.get("relay", {"leftOut": True}) == {"leftOut": True} and key() not in text,
+              "the demo's backup carries the Cloud Sync Key")
         check(len(data["books"]["items"]) == 119, f"the demo's backup holds {len(data['books']['items'])} books")
         path = os.path.join(tempfile.mkdtemp(prefix="rw-test-demo-"), "demo-backup.json")
         with open(path, "w", encoding="utf-8") as f:

@@ -159,7 +159,7 @@
         // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
         // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
         const POSITION_HINT = 'e.g., 3 or 2.5';
-        const ORGANIZER_VERSION = "7.38.0-alpha.1";  // Build version for this file
+        const ORGANIZER_VERSION = "7.38.0-alpha.2";  // Build version for this file
         // 7.37.0 (TODO #043 step 4) - THE version stamp of what the app sends to the cloud library's Fetched Copy (a Restore's
         // reset run, a permanent delete's letter) — its own, never a backup file's (relay-client.js composeCanonical: the same)
         const FETCHED_COPY_VERSION = '2.3';
@@ -6799,161 +6799,47 @@
                 return payload;
             };
 
-            // Schema v2.0: Export unified file with organization
+            // THE Save Backup — File → Save Backup…, the Reset App box's button, Restore's [Back up current first…].
+            // #206 (sprint 16, plan-206.md step B — docs/design/BACKUP-MARKERS.md §2, §5): built by THE one writer from what
+            // storage holds (backupWriter.js: readStoredLibrary → buildBackup — the cloud copy is built by the same code),
+            // never from the screen, so it is safe after a start that failed too (7.26.0's BACKUP-08 refusal went: storage
+            // still holds the whole library). Saved by the one picker-first save (saveFile — the 7.6.2 lesson: the file
+            // window first, while the click's permission lasts; then the progress box and the slow read; "saved" means
+            // written). The name says what the file is (backupFileName: "… (incomplete).json", "… (demo).json") — the file
+            // window needs it before the read, so it comes from what can be told at once (expectedMarkers); the receipt
+            // comes from the file itself: an incomplete one names exactly what's missing, from Restore's own list of parts
+            // (backupCheck.js savedIncompleteText; Ron, 2026-12-24). Answers the outcome — 'saved' | 'cancelled' | 'failed'.
             const exportBackup = async () => {
-                // 7.26.0 - Never save a backup of a library that didn't finish loading: its folders and lists may not be on
-                // screen (a start that failed after the books appeared), and the file would restore as a library with
-                // none (BOOT-01; TODO "One backup writer…" item 5 would build it from storage instead)
-                if (!orgLoadedRef.current) {
-                    rwLog.log('warning', 'BACKUP-08', "Save Backup refused: the library hasn't finished loading");
-                    showInfoDialog('BACKUP', 'Save Backup', "Your library isn't loaded, so there's nothing safe to save yet. Reload the page.");
-                    return;
-                }
-                // v7.6.2-alpha.2 - Backup receipts (Ron-ratified): Save Backup was silent — real seconds
-                // of serialization with nothing on screen, then only Chrome's subtle downloads bubble.
-                // Progress while it works; a rich toast (count, size, filename) as the receipt — NOT a
-                // modal (restore's modal is earned, the world changed; backup is fire-and-continue).
-                // v7.6.2-alpha.4 - Picker FIRST via showSaveFilePicker where available (Ron: the toast
-                // fired before Chrome's ask-where picker — and a cancelled picker would make "saved" a
-                // lie). The picker needs the click's user-activation (serialization would burn it), we
-                // learn the REAL filename, completion means the write actually happened, and cancel gets
-                // an honest toast. Browsers without the API fall back to the anchor download.
-                const now = new Date();
-                const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}.${String(now.getMinutes()).padStart(2, '0')}`;
-                const suggestedName = `readerwrangler-backup-${dateStr}.json`;
-                let fileHandle = null;
-                if (window.showSaveFilePicker) {
-                    try {
-                        fileHandle = await window.showSaveFilePicker({
-                            suggestedName,
-                            types: [{ description: 'ReaderWrangler backup', accept: { 'application/json': ['.json'] } }]
-                        });
-                    } catch (e) {
-                        if (e && e.name === 'AbortError') { rwLog.log('info', 'BACKUP', 'Backup cancelled — nothing saved', null, { toast: true }); return; }
-                        fileHandle = null; // picker unavailable/refused → anchor fallback below
-                    }
-                }
-                const progress = showProgressDialog('BACKUP', 'Saving Backup', 'Preparing your backup…');
-                try {
-                    const allBooks = await loadBooksFromIndexedDB();
-
-                    // Convert app book format back to fetcher format for books.items
-                    // v4.18.0.a - Export uses onWishlist + ownershipType (new format)
-                    // v4.18.0.d - Export includes price data, genres, targetPrice (user metadata)
-                    // v7.16.0 (one-table v7.17.0) - ONE packer (bookFields.js `packBook`). This was a DRIFTED duplicate that
-                    // omitted 8 fields → Save/Restore silently lost them (trash state, collection tags, etc.);
-                    // see docs/design/SERIALIZATION.md.
-                    const bookItems = allBooks.map(packBook);
-
-                    // Build collections.items from books that have collection data
-                    const collectionItems = allBooks
-                        .filter(book => book.collections || book.readStatus)
-                        .map(book => ({
-                            asin: book.asin,
-                            readStatus: book.readStatus || 'UNKNOWN',
-                            collections: book.collections || []
-                        }));
-
-                    // v4.0.0.b: Build v2.x backup format with isBackup flag
-                    // v4.15.1.b: Only include collections section if we have real collections data
-                    const hasRealCollections = collectionsStatus.loadStatus !== 'empty' && collectionsStatus.loadDate;
-                    const exportData = {
-                        schemaVersion: "2.4",
-                        isBackup: true,
-                        books: {
-                            fetchDate: libraryStatus.loadDate || new Date().toISOString(),
-                            fetcherVersion: "app-export",
-                            totalBooks: bookItems.length,
-                            items: bookItems
-                        },
-                        organization: {
-                            blankImageBooks: Array.from(blankImageBooks),
-                            // v5.0.0-alpha.99 - Include folder organization for Explorer view
-                            // v6.12.0 - Deny-list serialization (see the other backup builder above): spread whole.
-                            folders: folders.map(folder => ({ ...folder, bookIds: folder.bookIds || [] })),
-                            // v5.0.0-alpha.101 - Include Explorer view settings
-                            explorerSettings: {
-                                // v5.0.2 - viewMode removed (always Explorer mode)
-                                folderSortSettings,
-                                explorerView,
-                                explorerCoverCols,
-                                leftPaneWidth,
-                                visibleColumns, // v5.0.0-alpha.109
-                                // v5.0.3-alpha.1 - Sanitize column widths before export
-                                columnWidths: (() => {
-                                    const defaultWidths = {
-                                        title: 200, author: 150, series: 150, seriesNum: 50, rating: 96,
-                                        myRating: 100, dateAdded: 112, price: 80, priceGoal: 80, delta: 80, amazon: 70
-                                    };
-                                    return Object.fromEntries(
-                                        Object.keys(defaultWidths).map(key => [
-                                            key,
-                                            columnWidths[key] ?? defaultWidths[key]
-                                        ])
-                                    );
-                                })()
-                            },
-                            exportDate: new Date().toISOString(),
-                            tagRegistry, // v5.0.0-alpha.175 - Tag registry
-                            savedSearches, // v6.10.0-alpha.16 - Saved searches (live filters)
-                            bookLists: bookLists.map(bl => ({ ...bl, bookIds: bl.bookIds || [] })), // v6.12.0 - Curated Book Lists (deny-list spread)
-                            hiddenInstances: Array.from(hiddenInstances), // v4.16.0.z
-                            theme: themePreference, // v7.4.0 - Presentation cluster: applied only on empty-system restores
-                            appVersion: ORGANIZER_VERSION
-                        }
-                    };
-
-                    // v6.0.0 - Include relay credentials in backup
-                    const relayData = readSaved(RELAY_KEY, null, 'object');
-                    if (relayData && relayData.channelId) {
-                        exportData.relay = relayData;
-                    }
-
-                    // v4.15.1.b: Only add collections section if we have real data (fix 0-A bug)
-                    if (hasRealCollections) {
-                        exportData.collections = {
-                            fetchDate: collectionsStatus.loadDate,
-                            fetcherVersion: "app-export",
-                            totalBooksScanned: collectionItems.length,
-                            booksWithCollections: collectionItems.filter(b => b.collections.length > 0).length,
-                            items: collectionItems
-                        };
-                    }
-
-                    // 7.36.0-alpha.4 (Q-063; Ron, 2026-12-10) - saved while the Demo Library is loaded, the backup is a demo
-                    // file: "demo": true at its top and no Cloud Sync Key — so restored anywhere, it's the demo again
-                    // (backupCheck.js withBackupMarkers, beside the reading)
-                    const fileData = withBackupMarkers(exportData, { demo: isDemoLibrary() });
-                    const blob = new Blob([JSON.stringify(fileData, null, 2)], { type: 'application/json' });
-                    let savedName;
-                    if (fileHandle) {
-                        // v7.6.2-alpha.4 - Real write to the user's chosen destination: completion here
-                        // means the file genuinely exists where they put it.
-                        const writable = await fileHandle.createWritable();
-                        await writable.write(blob);
-                        await writable.close();
-                        savedName = fileHandle.name;
-                    } else {
-                        // Fallback (no File System Access API): classic anchor download
-                        const url = URL.createObjectURL(blob);
-                        const a = document.createElement('a');
-                        a.href = url;
-                        a.download = suggestedName;
-                        a.click();
-                        URL.revokeObjectURL(url);
-                        savedName = suggestedName;
-                    }
-                    rwLog.log('info', 'BACKUP', `Backup saved: ${allBooks.length} books, ${(blob.size / 1048576).toFixed(1)} MB`);
-                    trackEvent('file-exported'); // v7.21.0 - labeled prod-/dev- (readerwrangler.html)
-                    progress.close();
-                    // v7.6.2-alpha.2 - The receipt: filename + count + size = the confidence that was missing
-                    rwLog.log('info', 'BACKUP', `Backup saved — ${allBooks.length.toLocaleString()} books, ${(blob.size / 1048576).toFixed(1)} MB → ${savedName}`, null, { toast: true });
-                } catch (error) {
-                    progress.close();
+                let progress = null;
+                let file = null;
+                const outcome = await RWBackup.saveFile({
+                    name: RWBackup.backupFileName(new Date(), RWBackup.expectedMarkers()),
+                    build: async () => {
+                        progress = showProgressDialog('BACKUP', 'Saving Backup', 'Preparing your backup…');
+                        file = RWBackup.buildBackup(await RWBackup.readStoredLibrary(), { appVersion: ORGANIZER_VERSION });
+                        return file;
+                    },
+                });
+                if (progress) progress.close();
+                if (outcome.state === 'cancelled') {
+                    rwLog.log('info', 'BACKUP', 'Backup cancelled — nothing saved', null, { toast: true });
+                } else if (outcome.state === 'failed') {
+                    const error = outcome.error;
                     rwLog.log('error', 'BACKUP-05', `Save Backup failed: ${(error && error.message) || error}`, { stack: error && error.stack });
                     // 7.29.0 - "Export" was the retired word for backups (GLOSSARY.md); worded as Save as Spreadsheet's box below
                     showInfoDialog('BACKUP', 'Backup Error', 'Failed to save the backup.');
+                } else {
+                    trackEvent('file-exported'); // v7.21.0 - labeled prod-/dev- (readerwrangler.html)
+                    const incomplete = savedIncompleteText(file);
+                    if (incomplete) {
+                        rwLog.log('warning', 'BACKUP-09', `${incomplete} → ${outcome.name}`, null, { toast: true });
+                    } else {
+                        // v7.6.2-alpha.2 - The receipt: filename + count + size = the confidence that was missing
+                        const count = file.books.items.length;
+                        rwLog.log('info', 'BACKUP', `Backup saved — ${count.toLocaleString()} books, ${(outcome.size / 1048576).toFixed(1)} MB → ${outcome.name}`, null, { toast: true });
+                    }
                 }
+                return outcome.state;
             };
 
             // v7.10.0 - Save Spreadsheet (CSV): the library flattened for Excel — asked for by email

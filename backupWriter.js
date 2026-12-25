@@ -10,6 +10,7 @@
 //   backupFileName(now, markers) — THE name of a backup file: … (incomplete).json, … (demo).json
 //   saveFile({ name, build, type }) — the one picker-first save: the file window first, then the slow work, then written
 //   readStoredLibrary()          — what storage holds, read-only: the book records, the organization, the settings
+//   expectedMarkers()            — what a backup saved now will be, as far as can be told at once (for its name)
 // The page loads it after uiHelpers.js and bookFields.js (readerwrangler.html).
 //
 // The file it writes (decided, Ron 2026-12-10): "schemaVersion": "3.0" — a first number every version since 7.26 refuses
@@ -238,7 +239,23 @@ async function readStoredLibrary({ storage } = {}) {
     /* eslint-enable no-undef */
 }
 
-const api = { SCHEMA_VERSION, VIEW_SETTINGS, BACKUP_FILE, SPREADSHEET, buildBackup, backupFileName, saveFile, readStoredLibrary, readBooks,
+// What a backup saved now will be, as far as can be told AT ONCE (#206 step B) — for its name, which the file window needs
+// before the slow read: the demo (libraryKind), and whether the organization or the view settings can't be read (the same
+// readings readStoredLibrary makes; both synchronous, read-only). Whether the book store reads is known only once it is
+// read — so a file whose books turn out unreadable is named as complete by a file window; its receipt and the Restore
+// question still say it's incomplete (they read the file). Returns { demo, complete } for backupFileName.
+function expectedMarkers({ storage } = {}) {
+    const store = storage || window.localStorage;
+    /* eslint-disable no-undef */
+    let viewDamaged = false;
+    readSaved(EXPLORER_KEY, null, 'object', { storage: store, onDamaged: () => { viewDamaged = true; } });
+    const o = readSavedOrganization({ storage: store });
+    return { demo: libraryKind() === 'demo', complete: !o.problem && !viewDamaged };
+    /* eslint-enable no-undef */
+}
+
+const api = { SCHEMA_VERSION, VIEW_SETTINGS, BACKUP_FILE, SPREADSHEET, buildBackup, backupFileName, expectedMarkers, saveFile,
+    readStoredLibrary, readBooks,
     DB_NAME, BOOKS_STORE };
 if (inNode) module.exports = api;
 else window.RWBackup = api;

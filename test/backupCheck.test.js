@@ -9,7 +9,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
-const { backupProblems, backupOrganization, backupRefusalText, backupMarkers, withBackupMarkers, countFolders,
+const { backupProblems, backupOrganization, backupRefusalText, backupMarkers, countFolders, savedIncompleteText,
     BACKUP_READS_UP_TO, backupVersionReadable, restorePreview, restoreReceiptLines, RESTORE_WORDS } = require('../backupCheck.js');
 const { unpackBook } = require('../bookFields.js');
 
@@ -141,19 +141,8 @@ t('BCHK-012', 'the published Demo Library carries the marker — and it is no pr
     assert.strictEqual(backupMarkers(readJson('test/fixtures/small-fixture.json')).demo, false);
 });
 
-// Q-063 (Ron, 2026-12-10): Save Backup writes the markers in ONE place too, beside the reading — a backup saved while the
-// demo is loaded is a demo file, like the published one: "demo": true at its top, and never a Cloud Sync Key.
-t('BCHK-013', 'the markers written: a backup of the demo starts with "demo": true and leaves the key out; any other is as built', () => {
-    const built = { schemaVersion: '2.4', isBackup: true, books: { items: [] }, relay: { channelId: 'a-test-channel' } };
-    const demo = withBackupMarkers(built, { demo: true });
-    assert.deepStrictEqual(Object.keys(demo), ['demo', 'schemaVersion', 'isBackup', 'books']);
-    assert.strictEqual(demo.demo, true);
-    assert.strictEqual(backupMarkers(demo).demo, true);                   // Restore reads it back as the demo
-    assert.ok(built.relay, 'the object built is left as it was');
-    const own = withBackupMarkers(built, { demo: false });
-    assert.deepStrictEqual(own, built);                                     // your own library: the key kept, no mark
-    assert.strictEqual(backupMarkers(own).demo, false);
-});
+// (BCHK-013 — Save Backup's markers written in one place, withBackupMarkers — went with that function in #206 step B: Save
+// Backup is built by the one writer, which has the rule — BWRITE-004.)
 
 // 7.37.0 (TODO #043 "One backup writer…", build step 1 — docs/design/BACKUP-MARKERS.md §3, §4; BACKUP-MARKERS-PLAN.md):
 // a section that isn't there says so IN ITS OWN PLACE — {"missing": true, "why": …}; the key left out on purpose is
@@ -447,6 +436,21 @@ t('BCHK-031', 'the Demo Library: "This is the Demo Library." — and no line abo
     assert.strictEqual(p.keyLine, null);
     assert.strictEqual(rowOf(p, 'bookLists').says, W.happens.replaced, 'its empty Book Lists replace yours');
     assert.deepStrictEqual(p.removedNames.bookLists, ['Read Next', 'An Empty Book List']);
+});
+
+// #206 step B (plan-206.md; Ron, 2026-12-24 — decided item 1): Save Backup's receipt for an incomplete backup names EXACTLY
+// what's missing, from the same list of parts as Restore's question — so the two always say the same.
+t('BCHK-032', "the incomplete-backup receipt names exactly the parts the file marks missing — Restore's own nouns", () => {
+    const f = (over) => ({ schemaVersion: '3.0', isBackup: true, books: { items: [] }, organization: { folders: [], bookLists: [],
+        savedSearches: [], tagRegistry: {}, blankImageBooks: [] }, ...over });
+    const M = { missing: true, why: "couldn't be read" };
+    assert.strictEqual(savedIncompleteText(f({ organization: { folders: M, bookLists: M, savedSearches: M, tagRegistry: M,
+        blankImageBooks: M } })), "Saved an incomplete backup — your folders, Book Lists, Searches, tag list and list of blank covers couldn't be read, so they aren't in it.");
+    assert.strictEqual(savedIncompleteText(f({ books: M, collections: M })),
+        "Saved an incomplete backup — your books and collections couldn't be read, so they aren't in it.");
+    assert.strictEqual(savedIncompleteText(f({ organization: { folders: [], bookLists: [], savedSearches: [], tagRegistry: M, blankImageBooks: [] } })),
+        "Saved an incomplete backup — your tag list couldn't be read, so it isn't in it.");
+    assert.strictEqual(savedIncompleteText(f()), null, 'a complete file has no such receipt');
 });
 
 done();
