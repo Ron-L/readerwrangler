@@ -168,7 +168,7 @@ var TRI_RIGHT = String.fromCharCode(0x25B6, 0xFE0E);
 // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
 // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
 var POSITION_HINT = 'e.g., 3 or 2.5';
-var ORGANIZER_VERSION = "7.38.0-alpha.25"; // Build version for this file
+var ORGANIZER_VERSION = "7.38.0-alpha.26"; // Build version for this file
 // 7.37.0 (TODO #043 step 4) - THE version stamp of what the app sends to the cloud library's Fetched Copy (a Restore's
 // reset run, a permanent delete's letter) — its own, never a backup file's (relay-client.js composeCanonical: the same)
 var FETCHED_COPY_VERSION = '2.3';

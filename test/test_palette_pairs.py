@@ -14,6 +14,8 @@
 #   PAIR-002  the words on the accent (buttons, the waiting-books strip), the danger red on its own hover, the warning
 #             note's words on its amber, in every theme
 #   PAIR-003  the measure itself: known pairs give their known ratios (white on black 21, the old Light grey 2.56)
+#   PAIR-004  the edge every window, box and menu wears (--border-overlay) 3:1 against every background beside it (Ron,
+#             2026-12-25: in High-contrast dark the windows' outline couldn't be told from the background)
 import os
 import re
 import sys
@@ -33,7 +35,11 @@ OTHER_PAIRS = [("--text-on-accent", "--bg-accent"), ("--text-on-accent", "--bg-a
                ("--text-danger", "--bg-danger-hover"), ("--toast-warning-text", "--toast-warning-bg"),
                ("--text-primary", "--bg-info"), ("--text-primary", "--bg-success"), ("--text-primary", "--bg-danger"),
                ("--text-primary", "--bg-muted"), ("--text-primary", "--bg-chrome"),
-               ("--text-muted", "--bg-muted"), ("--text-muted", "--bg-chrome"), ("--text-muted", "--bg-info")]
+               ("--text-muted", "--bg-muted"), ("--text-muted", "--bg-chrome"), ("--text-muted", "--bg-info"),
+               ("--text-danger", "--bg-hover-strong"), ("--text-muted", "--bg-hover-strong")]
+EDGE_NEED = 3       # WCAG 1.4.11: a window's, box's, menu's edge against what's beside it
+EDGE_BESIDE = ["--bg-page", "--bg-surface", "--bg-surface-alt", "--bg-elevated", "--bg-hover", "--bg-selected",
+               "--bg-muted", "--bg-chrome"]
 # (--bg-app, the app's own background, is a gradient in Light — text over it is measured on screen, by eye where it shows)
 
 
@@ -74,7 +80,7 @@ def resolve(pal, name, seen=()):
     return rgba(v)
 
 
-def failing(pairs):
+def failing(pairs, need=NEED):
     out = []
     pals = palettes(open(os.path.join(ROOT, "readerwrangler.css"), encoding="utf-8").read())
     for theme, pal in pals.items():
@@ -87,8 +93,8 @@ def failing(pairs):
                 continue
             bg = over(bg, surface) if bg[3] < 1 else bg
             r = ratio(over(fg, bg), bg)
-            if r < NEED:
-                out.append(f"{theme}: {fg_name} ({pal[fg_name]}) on {bg_name} ({pal[bg_name]}) — {r:.2f}, needs {NEED}")
+            if r < need:
+                out.append(f"{theme}: {fg_name} ({pal[fg_name]}) on {bg_name} ({pal[bg_name]}) — {r:.2f}, needs {need}")
     return out
 
 
@@ -104,6 +110,14 @@ def the_other_pairs():
     check(not bad, f"{len(bad)} pair(s) below {NEED}:\n" + "\n".join("  " + b for b in bad))
 test("PAIR-002", "the words on the accent, the danger red on its hover, the warning note, and the text on the named "
      "panels (info, success, danger, muted, a window's header) are readable in every theme", the_other_pairs)
+
+
+def edges_seen():
+    bad = failing([("--border-overlay", b) for b in EDGE_BESIDE], need=EDGE_NEED)
+    check(not bad, f"{len(bad)} place(s) where the edge of a window or menu (--border-overlay) wouldn't be seen:\n"
+          + "\n".join("  " + b for b in bad))
+test("PAIR-004", "the edge every window, box and menu wears (--border-overlay) is 3:1 against every background it can sit "
+     "on, in every theme (WCAG 1.4.11)", edges_seen)
 
 
 def the_measure():

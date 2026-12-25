@@ -67,6 +67,13 @@
     --border-danger: #ef4444;
     --border-info: #93c5fd;
     --border-success: #86efac;
+    /* 7.38.0 (Ron, 2026-12-25: in High-contrast dark "the dialog box outline is indistinguishable from the background";
+       in Dark a folder's menu "not very noticeable … menu over menu slightly busy") - THE edge of every window, old-style
+       box, menu and popup: 3:1 against whatever is beside it (WCAG 1.4.11; test_readable.py measures every one) */
+    --border-overlay: #6b7a8f;
+    /* the hover behind a destructive item (Delete…): the stronger grey it had before the hovers went quieter (Ron:
+       "Original is slightly better") */
+    --bg-hover-strong: #f3f4f6;
     /* 7.38.0 (TODO #138 phase 2 item 4, Law 22) - the shades Tailwind's background and border classes take in the other
        three themes ("Tailwind's colour classes, at names", below the High Contrast Dark theme). Light keeps Tailwind's
        own colours (no rules), so these Light values are Tailwind's, for completeness. */
@@ -148,7 +155,9 @@
     --text-danger: #fca5a5;
     --text-success: #4ade80;
     --text-warning: #fbbf24;
-    --text-disabled: #64748b;
+    /* (Ron, 2026-12-25: "a search's results, Save" menu WORSE in Dark — its greyed-out Book Lists had dimmed to #64748b:
+       back to the grey they had, #94a3b8, readable but still quieter than the items you can choose) */
+    --text-disabled: #94a3b8;
     --text-series: #e8a0b5;
     --toast-warning-bg: #422006;
     --toast-warning-text: #fcd34d;
@@ -161,6 +170,8 @@
     --border-danger: #ef4444;
     --border-info: #1e3a5f;
     --border-success: #22c55e;
+    --border-overlay: #8a99ae;
+    --bg-hover-strong: #334155;
     /* 7.38.0 - Tailwind's background and border shades, named (the colours the old per-class rules copied by hand) */
     --bg-strong: #475569; --bg-stronger: #64748b; --bg-strongest: #94a3b8;
     --bg-info-strong: #1e3a5f; --bg-info-stronger: #1e40af; --bg-danger-strong: #4a2020; --bg-danger-stronger: #6b2020;
@@ -289,6 +300,8 @@
     --border-danger: #cc0000;
     --border-info: #0044cc;
     --border-success: #008030;
+    --border-overlay: #444444;
+    --bg-hover-strong: #d6d6d6;
     /* 7.38.0 - Tailwind's background and border shades, named: Tailwind's own where this theme had no rule; its
        filled buttons and grey borders as before */
     --bg-strong: #d1d5db; --bg-stronger: #9ca3af; --bg-strongest: #9ca3af;
@@ -363,7 +376,7 @@
     --text-danger: #ff8080;
     --text-success: #44dd66;
     --text-warning: #ffcc33;
-    --text-disabled: #8a8a8a;
+    --text-disabled: #bbbbbb;   /* the grey it had (Ron: the Save menu WORSE at #8a8a8a) */
     --text-series: #ffb3c6;
     --toast-warning-bg: #3d2a00;
     --toast-warning-text: #ffd166;
@@ -376,6 +389,8 @@
     --border-danger: #ff4444;
     --border-info: #003366;
     --border-success: #44dd66;
+    --border-overlay: #bbbbbb;
+    --bg-hover-strong: #222222;
     /* 7.38.0 - Tailwind's background and border shades, named (the colours the old per-class rules copied by hand) */
     --bg-strong: #333333; --bg-stronger: #555555; --bg-strongest: #888888;
     --bg-info-strong: #002255; --bg-info-stronger: #003377; --bg-danger-strong: #4a0000; --bg-danger-stronger: #660000;
@@ -490,6 +505,8 @@
 :is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) :is(.bg-green-500, .bg-green-600) { background-color: var(--bg-success-solid) !important; }
 /* hover backgrounds */
 :is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) :is(.hover\:bg-gray-50, .hover\:bg-gray-100):hover { background-color: var(--bg-hover) !important; }
+/* a destructive item (red words: Delete…) keeps the stronger hover it had (Ron, 2026-12-25) */
+:is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) :is(.hover\:bg-gray-50, .hover\:bg-gray-100):is(.text-red-500, .text-red-600, .text-red-700):hover { background-color: var(--bg-hover-strong) !important; }
 :is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) .hover\:bg-gray-200:hover { background-color: var(--bg-strong) !important; }
 :is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) .hover\:bg-gray-300:hover { background-color: var(--bg-stronger) !important; }
 :is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) .hover\:bg-gray-400:hover { background-color: var(--bg-strongest) !important; }
@@ -921,6 +938,14 @@ tr.rw-cut-pending {
    1.44; 1.06 in High-contrast dark). (The popups' grey-text rule that stood here is gone: every Tailwind text colour is
    now a theme name — tools/build/tailwind.config.js.) */
 .rw-dialog { color: var(--text-primary); }
+/* 7.38.0 (Ron, 2026-12-25: High-contrast dark — "the dialog box outline is indistinguishable from the background … if
+   not all"; Dark — a folder's menu "not very noticeable", "menu over menu … busy") - every window (<Dialog>), old-style
+   box, menu, popup and hover card shows where it ends: one edge, the theme's --border-overlay (3:1 against what's beside
+   it, WCAG 1.4.11 — test_readable.py measures every surface's edge in every theme). It replaces each one's own border
+   colour (several had none). Shadows get their named levels next sprint (#063 Decided 4). */
+.rw-dialog, .rw-popup, .rw-hover-popup, [role="menu"], .rw-imperative-overlay > div {
+    border: 1px solid var(--border-overlay) !important;
+}
 
 /* 7.35.0 - a field's hint (placeholder), every theme: the theme's muted text colour (was Tailwind's fixed grey, 2.54:1 on
    white, in Light and High-contrast light; Dark's own #64748b, 3.07). Above Tailwind's "input::placeholder" by weight. */

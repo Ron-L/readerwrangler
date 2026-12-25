@@ -935,6 +935,87 @@ class App:
             raise AssertionError(f"the colours never settled within {LIMIT_S} s (still changing)")
         return got["value"]
 
+    # 7.38.0 (TODO #138 phase 2; Ron, 2026-12-25: "the dialog box outline is indistinguishable from the background" in
+    # High-contrast dark) - THE edge measure: can a person see where a window, box or popup ENDS? WCAG 1.4.11 (non-text
+    # contrast): its visible boundary needs 3:1 against what's beside it. On each side, a point just outside the box: the
+    # colour there is every box under that point painted bottom-up (the dimmed page under a window's scrim, the page under
+    # a popup); the box's edge is its border (painted over its own fill) — or, with none, its fill. A side passes when the
+    # border or the fill reaches 3:1 against the outside. Returns the worst side: {ratio, side, edge, fill, outside}
+    # (hex). Limits: a gradient under the point counts as its plain colour beneath; a point beside a book's cover (a
+    # picture) is left out; shadows don't count.
+    EDGE_JS = r"""(root) => {
+        const parse = (s) => {
+            const m = /rgba?\(([^)]+)\)/.exec(s || '');
+            if (!m) return { r: 0, g: 0, b: 0, a: 0 };
+            const p = m[1].split(/[\s,\/]+/).filter(Boolean).map(Number);
+            return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 };
+        };
+        const over = (top, bot) => {
+            const a = top.a + bot.a * (1 - top.a);
+            if (a === 0) return { r: 0, g: 0, b: 0, a: 0 };
+            const mix = k => (top[k] * top.a + bot[k] * bot.a * (1 - top.a)) / a;
+            return { r: mix('r'), g: mix('g'), b: mix('b'), a };
+        };
+        const lin = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+        const lum = c => 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b);
+        const ratio = (x, y) => { const a = lum(x), b = lum(y); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
+        const hex = c => '#' + [c.r, c.g, c.b].map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+        const WHITE = { r: 255, g: 255, b: 255, a: 1 };
+        const paintedAt = (x, y) => {      // every box under the point (not the measured one), painted bottom-up
+            const stack = document.elementsFromPoint(x, y).filter(e => !root.contains(e));
+            // a book's cover (its picture, or the plain box standing in for one) beside the edge: a picture, measured by
+            // eye like text over one — that point is left out
+            if (stack.length && (stack[0].tagName === 'IMG' || stack[0].closest('[style*="bg-book-placeholder"]')))
+                return null;
+            let c = WHITE;
+            for (const e of stack.reverse()) {
+                const cs = getComputedStyle(e);
+                const bg = parse(cs.backgroundColor);
+                const o = parseFloat(cs.opacity);
+                c = over({ ...bg, a: bg.a * (isNaN(o) ? 1 : o) }, c);
+            }
+            return c;
+        };
+        // the box's own fill: its background over what its ancestors paint (a window's scrim, the page)
+        let fill = { r: 0, g: 0, b: 0, a: 0 };
+        for (let e = root; e; e = e.parentElement) fill = over(fill, parse(getComputedStyle(e).backgroundColor));
+        fill = over(fill, WHITE);
+        const cs = getComputedStyle(root), r = root.getBoundingClientRect();
+        // five points along each side, 3 px outside; a side's reading is the middle one of its five (so a small picture
+        // that happens to sit beside one point — a cover in the list — doesn't decide the whole side)
+        const along = [0.1, 0.3, 0.5, 0.7, 0.9];
+        const sides = [['Left', f => [r.left - 3, r.top + r.height * f]],
+                       ['Right', f => [r.right + 3, r.top + r.height * f]],
+                       ['Top', f => [r.left + r.width * f, r.top - 3]],
+                       ['Bottom', f => [r.left + r.width * f, r.bottom + 3]]];
+        let worst = null;
+        for (const [side, at] of sides) {
+            const bw = parseFloat(cs['border' + side + 'Width']) || 0;
+            const bc = parse(cs['border' + side + 'Color']);
+            const edge = bw >= 1 && bc.a > 0 ? over(bc, fill) : fill;
+            const qs = [];
+            for (const f of along) {
+                const [x, y] = at(f);
+                if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) continue;
+                const outside = paintedAt(x, y);
+                if (!outside) continue;
+                qs.push({ q: Math.max(ratio(edge, outside), ratio(fill, outside)), outside });
+            }
+            if (!qs.length) continue;
+            qs.sort((a, b) => a.q - b.q);
+            const mid = qs[Math.floor((qs.length - 1) / 2)];
+            if (!worst || mid.q < worst.ratio)
+                worst = { ratio: Math.round(mid.q * 100) / 100, side: side.toLowerCase(), edge: hex(edge), fill: hex(fill),
+                          outside: hex(mid.outside) };
+        }
+        return worst;
+    }"""
+
+    def edge(self, root):
+        """How visible `root`'s boundary is (EDGE_JS): its worst side, {ratio, side, edge, fill, outside} — None when no
+        side has room beside it on the screen."""
+        return root.evaluate(f"(root) => ({self.EDGE_JS})(root)")
+
     def left_count(self, label):
         """The (N) the left pane shows beside an entry, e.g. left_count("Inbox") → 2."""
         row = self.page.get_by_text(label, exact=True).first.locator("xpath=ancestor::*[contains(., '(')][1]")

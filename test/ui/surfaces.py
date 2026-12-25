@@ -154,6 +154,7 @@ class Surface:
         self.written = written or label     # the label as the CODE writes it, when that's an expression ({config.title})
         self.after = after      # after(app, ctx): what closes it when Esc can't (a running box; a site page's tab)
         self.group = GROUPS[kind]           # test_readable.py's processes: one per theme and group
+        self.edge = kind not in ("note", "page")    # a box drawn over the page: its edge must be seen (WCAG 1.4.11)
 
 
 def _menu(app, label):
@@ -536,7 +537,10 @@ def close_all(app):
     left = up.count()
     clear = page.get_by_role("button", name=re.compile(r"^\s*Clear All"))
     if clear.count() and clear.first.is_visible():
-        clear.first.click()
+        try:        # (2026-12-25: once it went between the check and the click — the next surface's state isn't ours)
+            clear.first.click(timeout=5000)
+        except Exception:       # noqa: BLE001 — gone already: nothing left to clear
+            pass
         app.caught_up()
     return left
 
