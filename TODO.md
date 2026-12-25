@@ -205,6 +205,7 @@
     - [The TODO page's commit message remembers its changes across a restart](#the-todo-pages-commit-message-remembers-its-changes-across-a-restart)
     - [The release command lists a task's merged IDs too](#the-release-command-lists-a-tasks-merged-ids-too)
     - [Retire the dark themes' background special cases: every background a named colour](#retire-the-dark-themes-background-special-cases-every-background-a-named-colour)
+    - [A colour-blind view: a switch in the address that shows the app as a colour-blind person sees it](#a-colour-blind-view-a-switch-in-the-address-that-shows-the-app-as-a-colour-blind-person-sees-it)
 
 <!-- /TOC -->
 
@@ -6786,3 +6787,13 @@ colours and removes their override rules, and points the background rules at nam
 stay, about 500 places on screens where one grey serves several purposes (split out of #138/#063 at the sprint-16
 check-in, Ron, 2026-12-25: "Agreed"). Removing them makes each background say what it is. Plan:
 docs/design/plans/sprint-16/plan-138-063.md, question 4.
+
+### A colour-blind view: a switch in the address that shows the app as a colour-blind person sees it
+<!-- id 20261225-1400 -->
+
+_Why it matters:_ Ron, reviewing sprint 16's colour fixes (2026-12-25): most changes were too subtle for him to tell
+apart, which is fine for him — but a colour-blind person may see them very differently. A view that simulates the
+common kinds (red-green, blue-yellow, and full colour blindness) lets anyone check that statuses, buttons and strips
+still read. **Ron's condition:** "it should be done as a switch we can control via a query parm in the URL" — e.g.
+`?simulate=red-green`, off by default, nothing stored. A browser can recolour the whole page with a colour filter, so
+it is small; the readability test could later take the same filters.
