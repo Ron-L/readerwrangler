@@ -72,6 +72,10 @@ RETIRED_CLAIMS = [
     # 2026-12-09 (Ron): the "already running" refusal promised the end "in a moment" — an Import past its 30 seconds can
     # run for minutes (its hard stop is at 3)
     (r"it will finish in a moment", "a running Import can take minutes — say \"you'll see when it's done\" (7.35.0)"),
+    # 2026-12-25 (#206 step C, plan-206.md): Save Backup is built from storage, never the screen — after a failed start it
+    # saves the whole library (what can be read, marked if not), so "save a backup now" is safe advice again
+    (r"Don't save a backup now", "Save Backup reads storage, not the screen — a backup after a failed start is whole "
+                                 "(#206, 7.38)"),
 ]
 
 

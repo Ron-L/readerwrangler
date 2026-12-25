@@ -159,7 +159,7 @@ if (window._appMountTimer) {clearTimeout(window._appMountTimer);window._appMount
 // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
 // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
 var POSITION_HINT = 'e.g., 3 or 2.5';
-var ORGANIZER_VERSION = "7.38.0-alpha.2"; // Build version for this file
+var ORGANIZER_VERSION = "7.38.0-alpha.3"; // Build version for this file
 // 7.37.0 (TODO #043 step 4) - THE version stamp of what the app sends to the cloud library's Fetched Copy (a Restore's
 // reset run, a permanent delete's letter) — its own, never a backup file's (relay-client.js composeCanonical: the same)
 var FETCHED_COPY_VERSION = '2.3';
@@ -1960,6 +1960,11 @@ function ReaderWrangler() {
   // 7.35.0 - what's running, for the "still running" refusals of Import (IMPORT-01) and Restore (BACKUP-01)
   var runningOpName = () => dataOpInProgressRef.current === 'restore' ? 'A restore' : 'An Import';
   var orgLoadedRef = useRef(false); // v7.7.0-alpha.1 (F1) - Gate for ALL organization persistence: opens only when the load path completed
+  // #206 (sprint 16, plan-206.md step C) - how the start ended, for drawing: 'starting' → 'loaded' | 'failed' (set once,
+  // in the start's success and failure paths). Save Backup is greyed out only when the start LOADED an empty library:
+  // after a start that failed it is offered — storage may still hold the whole library (the writer reads storage, not
+  // the screen), and BOOT-01's box says to use it. ONE answer for every Save Backup button (nothingToBackUp).
+  var [startOutcome, setStartOutcome] = useState('starting');
   var deviceStateBootBaselineRef = useRef(false); // v7.7.0-alpha.3 - Set at load end, consumed by the device-state effect's first unguarded run: the boot render is a baseline, not a change (each boot was pushing a full identical gen on first blur)
   var blobSaveFailWarnedRef = useRef(false); // v7.7.0-alpha.1 - One loud toast per session on organization save failure
 
@@ -5270,18 +5275,19 @@ function ReaderWrangler() {
         // until the load path completed. A failed boot writes nothing, ever.
         orgLoadedRef.current = true;
         deviceStateBootBaselineRef.current = true; // v7.7.0-alpha.3 - the load's own setState wave is not a change
+        setStartOutcome('loaded');
 
         // Loading complete - set syncStatus to indicate we're done loading
         // Actual status display now comes from libraryStatus/collectionsStatus
         setSyncStatus('none');
       } catch (error) {
-        // 7.26.0 - shown to EVERY user (the critical box), with its own advice: the usual "save a backup
-        // now" would be harmful here — a start that failed after the books appeared has no folders on
-        // screen, and a backup made from the screen would restore as a library with none
+        // 7.26.0 - shown to EVERY user (the critical box), with its own advice. #206 (sprint 16, step C):
+        // "save a backup now" is safe again — Save Backup reads storage, never the screen, so after a start
+        // that failed it saves the whole library (what can't be read is marked, and its receipt says so)
+        setStartOutcome('failed');
         rwLog.log('critical', 'BOOT-01', "Your library couldn't be loaded.", { error: String(error && error.message || error), stack: error && error.stack },
-        { advice: "Don't save a backup now — your library isn't fully loaded, so a backup would be missing your folders. " +
-          'Reload the page to try again. If this keeps happening, press Copy details and send it to us through ' +
-          'Feedback at the bottom of the window.' });
+        { advice: 'Save a backup now — File → Save Backup… — then reload the page. If this keeps happening, press ' +
+          'Copy details and send it to us through Feedback at the bottom of the window.' });
         setSyncStatus('none');
       }
     };
@@ -6809,6 +6815,8 @@ function ReaderWrangler() {
   // window needs it before the read, so it comes from what can be told at once (expectedMarkers); the receipt
   // comes from the file itself: an incomplete one names exactly what's missing, from Restore's own list of parts
   // (backupCheck.js savedIncompleteText; Ron, 2026-12-24). Answers the outcome — 'saved' | 'cancelled' | 'failed'.
+  // greyed out only when the start loaded an empty library (startOutcome, above) — every Save Backup button reads this
+  var nothingToBackUp = startOutcome === 'loaded' && books.length === 0;
   var exportBackup = async () => {
     var progress = null;
     var file = null;
@@ -9992,8 +10000,8 @@ function ReaderWrangler() {
     React.createElement(MenuDivider, null), /*#__PURE__*/
     React.createElement(MenuBarItem, { onClick: menuAction(restoreBackup) }, "\uD83D\uDCC2 Restore Backup\u2026"), /*#__PURE__*/
 
-    React.createElement(MenuBarItem, { onClick: menuAction(exportBackup), disabled: books.length === 0,
-      title: books.length === 0 ? NO_BOOKS_TO_BACK_UP : undefined }, "\uD83D\uDCBE Save Backup\u2026"), /*#__PURE__*/
+    React.createElement(MenuBarItem, { onClick: menuAction(exportBackup), disabled: nothingToBackUp,
+      title: nothingToBackUp ? NO_BOOKS_TO_BACK_UP : undefined }, "\uD83D\uDCBE Save Backup\u2026"), /*#__PURE__*/
 
     React.createElement(MenuBarItem, { onClick: menuAction(exportSpreadsheet), disabled: books.length === 0,
       title: books.length === 0 ? 'Your library is empty — there are no books to put in a spreadsheet' :
@@ -12338,8 +12346,8 @@ function ReaderWrangler() {
 
     React.createElement("div", { className: "bg-yellow-50 border border-yellow-300 rounded p-3 text-sm flex items-center justify-between gap-3" }, /*#__PURE__*/
     React.createElement("p", { className: "font-semibold text-gray-800" }, "\uD83D\uDCA1 Before you reset, save a backup: File \u2192 Save Backup."), /*#__PURE__*/
-    React.createElement("button", { type: "button", onClick: () => exportBackup(), disabled: books.length === 0,
-      title: books.length === 0 ? NO_BOOKS_TO_BACK_UP : undefined,
+    React.createElement("button", { type: "button", onClick: () => exportBackup(), disabled: nothingToBackUp,
+      title: nothingToBackUp ? NO_BOOKS_TO_BACK_UP : undefined,
       className: "flex-shrink-0 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium disabled:opacity-50 disabled:cursor-not-allowed" }, "Save Backup\u2026"
 
     )

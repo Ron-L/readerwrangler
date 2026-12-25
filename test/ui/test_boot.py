@@ -98,8 +98,9 @@ with App() as app:
         page.locator(CRITICAL).get_by_text("code BOOT-01", exact=False).wait_for(timeout=LIMIT_MS)
         text = page.locator(CRITICAL).inner_text()
         check("BOOT-01" in text and "couldn't be loaded" in text, f"no BOOT-01 \"couldn't be loaded\": {text!r}")
-        check("Don't save a backup now" in text and "save a backup now: File" not in text,
-              f"the box gives the usual 'save a backup now' advice: {text!r}")
+        # #206 step C (plan-206.md) - Save Backup is built from storage now, so "save a backup now" is safe advice again
+        check("Save a backup now — File → Save Backup… — then reload the page." in text and "Don't save a backup" not in text,
+              f"the box doesn't advise saving a backup now: {text!r}")
         check(page.evaluate(SAVED_ORG) == saved_before, "the failed start changed the saved organization (F1)")
         app.click_reachable(page.locator(CRITICAL).get_by_text("OK", exact=True))
         # #206 (sprint 16, plan-206.md step B) - reversed: Save Backup is built from STORAGE now, never the screen, so after
@@ -156,7 +157,23 @@ with App() as app:
         text = page.locator(CRITICAL).inner_text()
         check("BOOT-01" in text and "couldn't be loaded" in text, f"no BOOT-01 \"couldn't be loaded\": {text!r}")
         check(page.evaluate(SAVED_ORG) == saved_before, "the failed start changed the saved organization (F1)")
-    test("BOOT-004", "a book store that won't open shows every user the critical box (BOOT-01), and changes nothing saved",
-         store_wont_open)
+        # #206 step C - the box says to save a backup now, so Save Backup is offered after this start too (it was greyed out:
+        # no books on screen), and it saves what storage holds — the folders; the books, unreadable, marked missing
+        app.expect("BACKUP-09")   # the incomplete-backup receipt, on purpose
+        app.click_reachable(page.locator(CRITICAL).get_by_text("OK", exact=True))
+        item = app.menu("File", "Save Backup")
+        check(item.is_enabled(), "Save Backup is greyed out after a failed start, though the box says to use it")
+        page.evaluate(PICKER)
+        n0 = len(app.console)
+        item.click()
+        line = app.wait_console(r"^warning · BACKUP-09 · Saved an incomplete backup — your books", LIMIT_MS // 1000, since=n0)
+        saved = json.loads(page.evaluate("() => window._saved[0]"))
+        stored = json.loads(saved_before)["organization"]["folders"]
+        check([f["id"] for f in saved["organization"]["folders"]] == [f["id"] for f in stored],
+              "the backup's folders aren't the saved ones")
+        check(saved["books"] == {"missing": True, "why": "couldn't be read"}, f"the books aren't marked missing: {saved['books']!r}"[:200])
+        check("couldn't be read, so they aren't in it." in line, f"the receipt: {line!r}")
+    test("BOOT-004", "a book store that won't open shows every user the critical box (BOOT-01), and changes nothing saved — "
+         "and Save Backup is offered, saving what can be read, marked incomplete (#206)", store_wont_open)
 
 done()
