@@ -159,7 +159,7 @@
         // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
         // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
         const POSITION_HINT = 'e.g., 3 or 2.5';
-        const ORGANIZER_VERSION = "7.38.0-alpha.9";  // Build version for this file
+        const ORGANIZER_VERSION = "7.38.0-alpha.10";  // Build version for this file
         // 7.37.0 (TODO #043 step 4) - THE version stamp of what the app sends to the cloud library's Fetched Copy (a Restore's
         // reset run, a permanent delete's letter) — its own, never a backup file's (relay-client.js composeCanonical: the same)
         const FETCHED_COPY_VERSION = '2.3';
@@ -1969,16 +1969,20 @@
             //   'loading' — the start hasn't finished: nothing is saved (a failed start stays here: it writes nothing, ever)
             //   'open'    — the organization is saved at every change, and sent to the cloud library
             //   'held'    — the saved organization couldn't be used (kept aside first) while books exist and no folder list
-            //               was found: nothing is saved over it — not the organization, not the cloud's copy — until Restore
-            //               Backup (with the folders) or Reset App replaces it, which reopens saving. (A backup can still be
-            //               saved: it is built from storage and says it's incomplete — Ron, Q-059: never lock out a backup.)
+            //               was found: nothing is saved over it — not the organization, not the cloud's copy — until a Restore
+            //               Backup that brings the folders (Ron, 2026-12-24, decided item 1) or Reset App replaces it, which
+            //               reopens saving. (A backup can still be saved: it is built from storage and says it's incomplete —
+            //               Ron, Q-059: never lock out a backup.)
+            //   'heldOnlyCopy' — the same, but the browser refused to keep the copy aside (storage full): the original, left in
+            //               place, is the ONLY copy, so even a Restore doesn't reopen saving — only Reset App (which erases it)
             //   'stopped' — another tab reset or upgraded the book store: final, only a reload leaves it
             // orgSaveRef is what the saves read (at once, in the same moment as the load's last setState); orgSaveShown is
             // its copy for drawing (the strip) and for re-running the save when saving reopens. Moved ONLY by moveOrgSave.
             const ORG_SAVE_MOVES = {
-                loading: { loaded: 'open', unusable: 'held', storeGone: 'stopped' },
-                open: { replaced: 'open', storeGone: 'stopped' },
-                held: { replaced: 'open', storeGone: 'stopped' },
+                loading: { loaded: 'open', unusable: 'held', unusableNoCopy: 'heldOnlyCopy', storeGone: 'stopped' },
+                open: { replaced: 'open', cleared: 'open', storeGone: 'stopped' },
+                held: { replaced: 'open', cleared: 'open', storeGone: 'stopped' },
+                heldOnlyCopy: { cleared: 'open', storeGone: 'stopped' },
                 stopped: {},
             };
             const orgSaveRef = useRef('loading');
@@ -1989,7 +1993,8 @@
                 orgSaveRef.current = next;
                 setOrgSaveShown(next);
             };
-            const orgLoaded = () => orgSaveRef.current === 'open' || orgSaveRef.current === 'held';   // the start finished
+            const isHeld = (state) => state === 'held' || state === 'heldOnlyCopy';
+            const orgLoaded = () => orgSaveRef.current === 'open' || isHeld(orgSaveRef.current);   // the start finished
             // #206 (sprint 16, plan-206.md step C) - how the start ended, for drawing: 'starting' → 'loaded' | 'failed' (set once,
             // in the start's success and failure paths). Save Backup is greyed out only when the start LOADED an empty library:
             // after a start that failed it is offered — storage may still hold the whole library (the writer reads storage, not
@@ -5321,7 +5326,7 @@
                         // until the load path completed. A failed boot writes nothing, ever.
                         // #019 - ...and opens only when the saved organization was usable, or nothing would be lost (holdSaving,
                         // above): otherwise it is held, and the person is told what to do (the strip stays while it's true)
-                        moveOrgSave(holdSaving ? 'unusable' : 'loaded');
+                        moveOrgSave(!holdSaving ? 'loaded' : orgAside.keptAside ? 'unusable' : 'unusableNoCopy');
                         deviceStateBootBaselineRef.current = !holdSaving; // v7.7.0-alpha.3 - the load's own setState wave is not a change
                         setStartOutcome('loaded');
                         if (holdSaving) {
@@ -6802,8 +6807,12 @@
             // part by part (storage holds it only once the organization's save has run), with its own fresh time.
             const cloudCopy = async (applied = null) => {
                 const stored = await RWBackup.readStoredLibrary();
-                const s = applied && stored.organization
-                    ? { ...stored, organization: { ...stored.organization, ...applied.organization }, organizationSavedAt: applied.savedAt }
+                // (#019 - a Restore that ends a held organization: storage still holds the unreadable one until the save runs,
+                // so what the Restore applied goes over an empty one — the parts it didn't bring are empty on screen too)
+                const EMPTY = { folders: [], bookLists: [], savedSearches: [], tagRegistry: {}, blankImageBooks: [] };
+                const base = stored.organization || (applied && applied.organization.folders ? EMPTY : null);
+                const s = applied && base
+                    ? { ...stored, organization: { ...base, ...applied.organization }, organizationSavedAt: applied.savedAt }
                     : stored;
                 return RWBackup.buildBackup(s, { forCloud: true, appVersion: ORGANIZER_VERSION });
             };
@@ -6919,6 +6928,9 @@
                     await deleteBookStore({ onBlocked: () => { if (!waitBox) waitBox = showProgressDialog('STORE', what, BOOK_STORE_TEXT.blocked); } });
                     if (waitBox) waitBox.close();
                     localStorage.removeItem(STORAGE_KEY);
+                    // #019 - Reset App erases the kept-aside copy with everything else; leaving the Demo Library doesn't (it
+                    // is only the demo that goes — the person's own unreadable organization stays kept)
+                    if (why !== 'demo') localStorage.removeItem(ORG_SET_ASIDE_KEY);
                     localStorage.removeItem(CACHE_KEY);
                     localStorage.removeItem(STATUS_KEY); // v3.7.0.n - clear saved status
                     localStorage.removeItem(FILTERS_KEY); // v3.8.0.h - clear saved filters
@@ -6965,6 +6977,7 @@
                     setUndoStack([]);
                     setRedoStack([]);
                     markLibrary('own');        // 7.36.0 (TODO #140) - last: only a library really cleared stops being the demo
+                    moveOrgSave('cleared');    // #019 - a held organization is gone now: saving reopens (the empty one is saved)
 
                     rwLog.log('info', 'STORE', why === 'demo' ? 'The Demo Library was cleared from this browser' : 'Reset App: the library was cleared');
                     return true;
@@ -7306,6 +7319,7 @@
                     // the component closure still holds pre-restore state (and storage the organization from before, until
                     // its save runs), so the cloud copy's org fields must be overridden with what was actually restored.
                     const pushOrgOverride = {};
+                    let foldersFromBackup = false;   // #019 - the backup brought its own folders (not this browser's, fitted)
                     // v6.12.0 - Restore these only if the source carries them; absent → preserve current
                     // (prevents a relay import / pre-field backup from wiping tags or the blank-image cache)
                     if (Array.isArray(orgToRestore.blankImageBooks)) { setBlankImageBooks(new Set(orgToRestore.blankImageBooks)); pushOrgOverride.blankImageBooks = orgToRestore.blankImageBooks; }
@@ -7386,6 +7400,7 @@
                         setFolders(finalFolders); // guarded blob save persists this (F1)
                         rwLog.log('debug', 'INTEG', `The load set ${finalFolders.length} folders holding ${new Set(finalFolders.flatMap(f => f.bookIds || [])).size} books (${mergedBooks.length} books loaded)`);
                         pushOrgOverride.folders = finalFolders; // v7.6.0-alpha.19 - the integrity-checked applied set
+                        foldersFromBackup = isBackupRestore;
                     } else if (isBackupRestore) {
                         // 7.37.0 (#043 step 4 — best effort) - a backup without usable folders: this browser's are KEPT, and
                         // fitted to the books restored — the ones no kept folder holds go to the Inbox, entries for books the
@@ -7463,6 +7478,20 @@
                     setUndoStack([]);
                     setRedoStack([]);
 
+                    // #019 (sprint 16, plan-019.md step 4) - a Restore Backup is the way out of a held organization: when the
+                    // backup brought the folders, they're applied above, so saving reopens — and saves them (the organization
+                    // save runs on the move). One that doesn't bring them leaves saving paused, and says so (Ron, 2026-12-24,
+                    // decided item 1); so does one where the unreadable original is the only copy (heldOnlyCopy).
+                    let savingLine = null;
+                    if (isBackupRestore && isHeld(orgSaveRef.current)) {
+                        const before = orgSaveRef.current;
+                        if (foldersFromBackup) moveOrgSave('replaced');
+                        savingLine = orgSaveRef.current === 'open' ? 'Saving is back on.'
+                            : before === 'heldOnlyCopy' && foldersFromBackup
+                                ? "Saving is still paused — the folders that couldn't be read are the only copy of them, and this browser had no room to keep another."
+                                : "Saving is still paused — this backup doesn't have your folders either.";
+                    }
+
                     // v6.0.0 - Upload restored library to relay so fetchers/mobile find it
                     // v7.6.0-alpha.19 - Now AFTER the org restore, carrying the applied (integrity-checked)
                     // org + a FRESH stamp — phones accept it immediately instead of guard-skipping a
@@ -7475,11 +7504,13 @@
                     // 7.37.0 (#043 step 4) - the receipt says what was kept, so it's on screen after the question has closed
                     // (backupCheck.js RESTORE_WORDS); a backup with no books says its kept-books line in place of the count
                     const receiptHead = keepBooksHere ? '' : `${mergedBooks.length} books restored`;
-                    const receiptMore = receiptLines.length ? `\n\n${receiptLines.join('\n\n')}` : '';
+                    const receiptMore = [...receiptLines, ...(savingLine ? [savingLine] : [])].map(l => `\n\n${l}`).join('');
                     // 7.36.0 (TODO #140) - the Demo Library is never sent, and its box says nothing about the cloud (#068
                     // item 4: no "Set up cloud sync…" for the demo) — the strip under the menus shows the way on
                     const demoLoaded = isBackupRestore && isDemoLibrary();
-                    if (organizationFromFile !== null && !demoLoaded && window.RWRelay && window.RWRelay.isConfigured()) {
+                    // (#019 - and never while saving is still held: the cloud's copy is a save of the organization too)
+                    const stillHeld = isHeld(orgSaveRef.current);
+                    if (organizationFromFile !== null && !demoLoaded && !stillHeld && window.RWRelay && window.RWRelay.isConfigured()) {
                         let cloudSent = false;
                         try {
                             phase('Preparing cloud sync…');
@@ -7516,7 +7547,7 @@
                         const head = cloudSent ? (receiptHead ? `${receiptHead} and synced to the cloud.` : 'Restored and synced to the cloud.')
                             : `${receiptHead ? `${receiptHead}.` : 'Restored.'} Sending ${receiptHead ? 'them' : 'it'} to the cloud didn't work — it's tried again at your next change, or when you leave this tab.`;
                         showInfoDialog('BACKUP', 'Backup Restored', `${head}${receiptMore}`);
-                    } else if (demoLoaded) {
+                    } else if (demoLoaded || (stillHeld && organizationFromFile !== null)) {
                         showInfoDialog('BACKUP', 'Backup Restored', `${receiptHead ? `${receiptHead}.` : ''}${receiptHead ? receiptMore : receiptMore.trim()}`);
                     } else if (organizationFromFile !== null) {
                         showInfoDialog('BACKUP', 'Backup Restored', `${receiptHead ? `${receiptHead}.` : ''}${receiptHead ? receiptMore : receiptMore.trim()}\n\nSet up cloud sync (File → Relay Setup) to keep your library in sync.`);
@@ -10100,7 +10131,7 @@
                         ways out as buttons (Law 20) — the way out first, the main action last (DIALOG-DISMISSAL-AUDIT.md "Button
                         order"). Nothing to hide: it goes when a Restore (with the folders) or Reset App reopens saving. Words:
                         the approved draft (BACKUP-MARKERS.md §10.7); the hints as built, kept (Ron, 2026-12-24/25). */}
-                    {orgSaveShown === 'held' && (
+                    {isHeld(orgSaveShown) && (
                         <div data-org-held role="alert" className="rw-held-strip">
                             <span>⚠️ <strong>Your saved folders couldn't be read, so changes to your folders, Book Lists and Searches aren't being saved.</strong> Changes to your books — tags, notes, ratings — still are.</span>
                             <div style={{ display: 'flex', gap: '8px' }}>

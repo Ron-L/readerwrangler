@@ -18,10 +18,13 @@ import json
 import os
 import re
 import sys
+import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from harness import check, done, test   # noqa: E402
-from rw import FIXTURE, LIMIT_MS, App   # noqa: E402
+from rw import FIXTURE, LIMIT_MS, ROOT, App   # noqa: E402
+
+DEMO = os.path.join(ROOT, "readerwrangler-demo-library.json")      # the published Demo Library ("demo": true)
 
 CRITICAL = "#rw-log-critical"
 STRIP = "[data-org-held]"
@@ -120,6 +123,10 @@ with App() as app:
                          "lastSyncTime": 1700000000000, "savedAt": 1700000000000})
         held_start(app, v4, "the version 4 page's shape")
         close_critical(app)
+        text = app.restore(FIXTURE, via=page.locator(STRIP).get_by_role("button", name="Restore Backup…"))
+        check("Saving is back on." in text, f"the receipt: {text!r}")
+        app.until(lambda: page.evaluate(FOLDERS_SAVED))
+        check(page.evaluate(FOLDERS_SAVED), "after Restore Backup the restored folders weren't saved")
     def the_strip_and_an_incomplete_backup():
         # (held since UNREAD-001's second start) the strip says so where the eye already is, with its two ways out
         strip = page.locator(STRIP)
@@ -152,6 +159,32 @@ with App() as app:
     test("UNREAD-005", "while held: the strip, its two buttons and their hints; Save Backup saves an incomplete backup that "
          "says what's missing, carrying the text that couldn't be read", the_strip_and_an_incomplete_backup)
 
+    def restore_without_folders_stays_paused():
+        # the incomplete backup just saved (UNREAD-005) has no folders: restoring it brings the books back, but saving stays
+        # paused — else the stand-in Inbox would be saved as the folders (Ron, 2026-12-24, decided item 1)
+        saved = page.evaluate("() => window._saved")
+        path = os.path.join(tempfile.mkdtemp(prefix="rw-test-unread-"), saved[-1]["name"])
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(saved[-1]["text"])
+        text = app.restore(path, via=page.locator(STRIP).get_by_role("button", name="Restore Backup…"))
+        check("Saving is still paused — this backup doesn't have your folders either." in text, f"the receipt: {text!r}")
+        check("Saving is back on" not in text, "the receipt says saving is back on")
+        app.caught_up()
+        check(page.evaluate(SAVED) == damaged, "a Restore without folders saved over the original")
+        check(page.locator(STRIP).count() == 1, "the strip went, though saving is still paused")
+    test("UNREAD-006", "while held, a Restore of a backup without folders leaves saving paused and says so (Ron, 2026-12-24)",
+         restore_without_folders_stays_paused)
+
+    def restore_with_folders_reopens():
+        text = app.restore(FIXTURE, via=page.locator(STRIP).get_by_role("button", name="Restore Backup…"))
+        check("Saving is back on." in text, f"the receipt doesn't say saving is back on: {text!r}")
+        app.until(lambda: page.evaluate(FOLDERS_SAVED))
+        check(page.evaluate(FOLDERS_SAVED), "after Restore Backup the restored folders weren't saved")
+        check(page.locator(STRIP).count() == 0, "the strip stayed after Restore Backup")
+        check(page.evaluate(ASIDE) == damaged, "the kept-aside copy was lost by the Restore")
+    test("UNREAD-007", "the way out: the strip's Restore Backup… with a backup that has the folders — 'Saving is back on.', "
+         "the folders saved, the strip gone, the kept-aside copy kept", restore_with_folders_reopens)
+
     test("UNREAD-002", "a readable saved organization of another shape (the old version 4 page's — no folder list) is "
          "kept aside and held the same way, with the box", other_shape_kept)
 
@@ -180,6 +213,29 @@ with App() as app:
               "the box has no [Report a problem…] button")
     test("UNREAD-003", "with no books in the browser, a saved organization that can't be read is kept aside, and the start "
          "goes on with an empty Inbox (saving open), the box saying so with its [Report a problem…]", no_books_kept_and_open)
+
+    def leaving_the_demo_keeps_it():
+        close_critical(app)
+        aside = page.evaluate(ASIDE)
+        check(aside, "the test needs a kept-aside copy (UNREAD-003's)")
+        app.restore(DEMO)
+        strip = page.locator("[data-demo-strip]")
+        strip.wait_for(timeout=LIMIT_MS)
+        strip.get_by_role("button", name="Start with my own books").click()
+        page.get_by_role("dialog").get_by_role("button", name="Start with my own books").click()
+        page.get_by_text("Welcome to ReaderWrangler").wait_for(timeout=LIMIT_MS)
+        page.keyboard.press("Escape")
+        check(page.evaluate(ASIDE) == aside, "leaving the Demo Library removed the kept-aside copy")
+    test("UNREAD-008", "[Start with my own books] (leaving the Demo Library) keeps the kept-aside copy", leaving_the_demo_keeps_it)
+
+    def reset_app_removes_it():
+        app.restore(FIXTURE)
+        app.menu("Tools", "Reset App").click()
+        page.get_by_role("button", name="Reset App", exact=True).last.click()
+        page.get_by_text("Welcome to ReaderWrangler").wait_for(timeout=LIMIT_MS)
+        app.wait_console(r"Reset App: the library was cleared", LIMIT_MS // 1000)
+        check(page.evaluate(ASIDE) is None, "Reset App left the kept-aside copy")
+    test("UNREAD-009", "Reset App erases the kept-aside copy with everything else", reset_app_removes_it)
 
 with App() as app:
     page = app.page
@@ -222,5 +278,26 @@ with App() as app:
     test("UNREAD-004", "the contributor's test switch ?test_unreadable_folders=on: one start held as if the folders couldn't "
          "be read, nothing touched; the next normal start is the real library; ignored outside contributor mode",
          test_switch_touches_nothing)
+
+with App(relay=True) as app:
+    page = app.page
+    app.expect("STORE-01")   # caused on purpose
+
+    def restore_with_cloud_sync():
+        # #019 Found 3: with Cloud Sync set up, a Restore out of the paused state could log a STORE-13 warning (its cloud send
+        # read the saved time before the save landed). Now the send is given its time (#206), and what the Restore applied
+        # goes to the cloud even though storage still held the unreadable organization a moment before.
+        app.restore(FIXTURE)
+        page.wait_for_function(FOLDERS_SAVED, timeout=LIMIT_MS)
+        good = page.evaluate(SAVED)
+        start_with(app, good[: len(good) * 9 // 10])
+        critical_text(app, "STORE-01")
+        close_critical(app)
+        n0 = len(app.console)
+        text = app.restore(FIXTURE, via=page.locator(STRIP).get_by_role("button", name="Restore Backup…"))
+        check("23 books restored and synced to the cloud." in text and "Saving is back on." in text, f"the receipt: {text!r}")
+        check(not since(app, n0, r"STORE-13|SYNC-08"), f"a warning: {since(app, n0, r'STORE-13|SYNC-08')}")
+    test("UNREAD-010", "with Cloud Sync set up, a Restore out of the paused state is sent to the cloud — no STORE-13, no "
+         "failed send — and saving is back on", restore_with_cloud_sync)
 
 done()
