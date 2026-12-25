@@ -171,4 +171,68 @@ def by_size():
 test("BKLG-019", "the forecast by size: each task's own size as days; a holder 0, a lone unsized task M and named",
      by_size)
 
+
+# ---------- steps 5 and 6: the sprint log, the velocity chart, velocity in the forecast ----------
+# The log is Ron's private file (it notes his schedule): only its numbers table is read, and only planned days, done
+# days and velocity per sprint may reach the page — never its notes, goals or dates (Ron, 2026-12-25, answer 5).
+
+SECRET = 'ZEBRAMARKER'
+PROSE = ("| Sprint | Dates | Ron's days | Goal | Planned | Done | Carried over | Done ÷ planned | Velocity | Notes |\n"
+         "|---|---|---|---|---|---|---|---|---|---|\n"
+         f"| 15 | 12-22 (Tue) {SECRET}DATE | ~8 planned, ~2 used | {SECRET}GOAL | ≈ 10½ days | All 3 | none | 100 % | "
+         f"not meaningful | {SECRET}NOTES Company Christmas. |\n")
+
+
+def log(*rows, header="| Sprint | Planned days | Done days | Ron's days used |"):
+    return (PROSE + "\n**Numbers for the backlog report**\n\n" + header + "\n|---|---|---|---|\n"
+            + "".join(f"| {' | '.join(r)} |\n" for r in rows))
+
+
+def sprint_log():
+    sprints, notes = br.read_sprint_log(log(('13', '4', '3', '2'), ('14', '6', '6.5', '1.5'), ('15', '11.5', '11.5', '2')))
+    check([(x['sprint'], x['planned'], x['done'], x['used']) for x in sprints] ==
+          [(13, 4, 3, 2), (14, 6, 6.5, 1.5), (15, 11.5, 11.5, 2)] and notes == [],
+          f"three rows of the numbers table → three sprints: {sprints} {notes}")
+    sprints, notes = br.read_sprint_log(log(('15', '~8', '11.5', '2'), ('16', '12', '', '')))
+    check(sprints == [] and notes == ["sprint 15: “Planned days” isn’t a number — left out",
+                                      "sprint 16 isn’t finished yet — left out"],
+          f"a cell that isn't a number: the row is named and left out, never guessed: {notes}")
+    sprints, notes = br.read_sprint_log(None)
+    check(sprints == [] and notes == ['no sprint log on this PC'], f"no log file: said so: {notes}")
+    sprints, notes = br.read_sprint_log(PROSE)
+    check(sprints == [] and notes == ['the sprint log has no numbers table yet'],
+          f"the readable table alone is never read for numbers: {notes}")
+    html = br.report_page(WEEK, SNAPS, today=dt.date(2026, 12, 18), todo_text=SIZED,
+                          log_text=log(('13', '4', '3', '2'), ('14', '6', '6.5', '1.5'), ('15', '11.5', '11.5', '2'),
+                                       ('16', '~8', '', '')))[0]
+    check(SECRET not in html, "nothing of the log's goals, notes or dates is on the page")
+    check("Ron's days" not in html and 'days used' not in html,
+          "and not Ron's days per sprint either: only planned, done and velocity")
+test("BKLG-020", "the sprint log: its numbers table read, odd rows named and left out; nothing private on the page",
+     sprint_log)
+
+
+def velocity():
+    one = br.report_page(WEEK, SNAPS, today=dt.date(2026, 12, 18), todo_text=SIZED, log_text=log(('15', '11.5', '11.5', '2')))[0]
+    vel = re.search(r'<section class="panel" id="velocity">(.*?)</section>', one, re.S).group(1)
+    check('<svg' not in vel and 'The velocity chart starts at 3 sprints (1 logged so far)' in vel,
+          f"under 3 sprints: no chart, and a line saying when it starts: {vel}")
+    check('isn’t measured yet (1 of 3 sprints logged)' in one and 'weeks at ~6 days a week' not in one,
+          "…and the forecast by size gives days of work only, no weeks")
+    rows = (('13', '4', '3', '2'), ('14', '6', '6.5', '1.5'), ('15', '11.5', '11.5', '2'))
+    sprints, _ = br.read_sprint_log(log(*rows))
+    check(abs(br.velocity(sprints) - 21 / 5.5) < 1e-9, f"velocity pooled: Σ done ÷ Σ Ron's days = 21 ÷ 5.5: "
+          f"{br.velocity(sprints)}")
+    three = br.report_page(WEEK, SNAPS, today=dt.date(2026, 12, 18), todo_text=SIZED, log_text=log(*rows))[0]
+    vel = re.search(r'<section class="panel" id="velocity">(.*?)</section>', three, re.S).group(1)
+    check(vel.count('<svg') == 1 and 'Planned (days of work)' in vel and 'Done (days of work)' in vel
+          and 'Sprint 14' in vel and 'velocity: 4.3 days of work per day of yours' in vel,
+          f"3 sprints: grouped bars, planned and done, each sprint's velocity on hover: {vel}")
+    # 12½ days of work at 21 ÷ 5.5 a day of yours ≈ 3.3 of your days ≈ 0.5 weeks at ~6 days a week
+    check('about 3 of your days at the measured pace (3.8 days of work per day of yours) ≈ 0.5 weeks at ~6 days a '
+          'week' in three, f"from the third sprint the weeks come from the measured velocity: "
+          f"{re.search(r'By size:.*?</p>', three).group(0)}")
+test("BKLG-021", "the velocity chart from 3 sprints; the forecast by size in weeks only then, at the measured pace",
+     velocity)
+
 done()

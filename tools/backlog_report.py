@@ -75,6 +75,14 @@ LAUNCH = ('sprint', 'up_next', 'before_launch')
 FITS = ('if_it_fits',)
 LAUNCH_WITH_FITS = LAUNCH + FITS
 
+# The sprint log (Ron, 2026-12-22 — HOW-WE-WORK rule 3): private, in the MAIN folder's .private (its own repository,
+# which working copies don't have) — only ever READ here. Only its numbers table is read (Ron, 2026-12-25 — answer 3):
+# plain numbers under these headers, one row per sprint, filled at each release from the post-mortem.
+SPRINT_LOG = os.path.join('.private', 'SPRINT-LOG.md')
+LOG_COLUMNS = ['Sprint', 'Planned days', 'Done days', "Ron's days used"]
+VELOCITY_FROM = 3        # sprints logged before the velocity chart and the weeks by size start (answer 2)
+RON_DAYS_A_WEEK = 6      # "Ron's ~6 working days a week" (2026-12-08) — the weeks figure, once velocity is measured
+
 # Renames and merges made BEFORE task IDs existed (the TODO review, 2026-10-20/21). After the ID baseline, the ID
 # lines carry this information themselves and these lists need no additions.
 RENAMES = {
@@ -649,9 +657,10 @@ def svg_line(series, width=760, height=240, y_label='', bands=(), ticks=()):
     return ''.join(out)
 
 
-def svg_bars(rows, keys, width=760, height=220, shade=()):
+def svg_bars(rows, keys, width=760, height=220, shade=(), tips=()):
     """rows: [(label, {key: value})]; keys: [(key, css_var)] — grouped bars. shade: per row, a tooltip (that row is
-    shaded and named on hover — an EVENT) or None."""
+    shaded and named on hover — an EVENT) or None. tips: per row, what each of its bars says on hover (else
+    'label: value')."""
     if not rows:
         return ''
     ymax = max([1] + [v for _, d in rows for v in d.values()])
@@ -665,7 +674,7 @@ def svg_bars(rows, keys, width=760, height=220, shade=()):
     for v in sorted({0, ymax // 2, ymax}):
         y = T + H - H * v / ymax
         out.append(f'<line x1="{L}" x2="{width - R}" y1="{y:.1f}" y2="{y:.1f}" class="grid"/>'
-                   f'<text x="{L - 6}" y="{y + 4:.1f}" class="tick" text-anchor="end">{v}</text>')
+                   f'<text x="{L - 6}" y="{y + 4:.1f}" class="tick" text-anchor="end">{v:g}</text>')
     every = max(1, len(rows) // 12)
     for i, (label, d) in enumerate(rows):
         gx = L + i * gw + (gw - bw * len(keys)) / 2
@@ -673,7 +682,8 @@ def svg_bars(rows, keys, width=760, height=220, shade=()):
             v = d.get(k, 0)
             h = H * v / ymax
             out.append(f'<rect x="{gx + j * bw:.1f}" y="{T + H - h:.1f}" width="{bw - 2:.1f}" height="{h:.1f}" '
-                       f'fill="var({var})" rx="1.5"><title>{html.escape(label)}: {v}</title></rect>')
+                       f'fill="var({var})" rx="1.5"><title>{html.escape(tips[i] if tips else f"{label}: {v}")}'
+                       '</title></rect>')
         if i % every == 0:
             out.append(f'<text x="{L + i * gw + gw / 2:.1f}" y="{height - 8}" class="tick" '
                        f'text-anchor="middle">{html.escape(label)}</text>')
@@ -809,9 +819,60 @@ def size_days(text):
     return {'by_section': by, 'unsized': unsized, 'problem': None}
 
 
-def forecast(s, states, today, todo_text=None):
+def _number(cell):
+    return float(cell) if re.fullmatch(r'\d+(?:\.\d+)?', cell) else None
+
+
+def read_sprint_log(text):
+    """(sprints, notes) from the sprint log's text — sprints: [{sprint, planned, done, used}] from its numbers table
+    (LOG_COLUMNS) only; the readable table, its goals, notes and dates are never read. A row that isn't plain numbers is
+    left out and named in a note, never guessed (as tools/todo_file.py refuses TODO.md's odd lines). Pure."""
+    if text is None:
+        return [], ['no sprint log on this PC']
+
+    def cells(line):
+        return [c.strip() for c in line.strip().strip('|').split('|')]
+    lines = text.splitlines()
+    want = [c.lower() for c in LOG_COLUMNS]
+    start = next((i for i, ln in enumerate(lines) if ln.lstrip().startswith('|')
+                  and [c.lower().replace('’', "'") for c in cells(ln)] == want), None)
+    if start is None:
+        return [], ['the sprint log has no numbers table yet']
+    sprints, notes = [], []
+    for ln in lines[start + 1:]:
+        if not ln.lstrip().startswith('|'):
+            break
+        row = cells(ln)
+        if all(re.fullmatch(r':?-+:?', c) for c in row):
+            continue                                   # the |---| line
+        n = row[0] if re.fullmatch(r'\d+', row[0]) else None
+        if len(row) != len(LOG_COLUMNS) or n is None:
+            notes.append('the sprint log has a row that isn’t one sprint’s numbers — left out')
+            continue
+        if not row[2] or not row[3]:
+            notes.append(f'sprint {n} isn’t finished yet — left out')
+            continue
+        vals = [_number(c) for c in row[1:]]
+        bad = next((LOG_COLUMNS[k + 1] for k, v in enumerate(vals) if v is None), None)
+        if bad:
+            notes.append(f'sprint {n}: “{bad}” isn’t a number — left out')
+        elif vals[2] == 0:
+            notes.append(f'sprint {n}: no days used — left out')
+        else:
+            sprints.append({'sprint': int(n), 'planned': vals[0], 'done': vals[1], 'used': vals[2]})
+    return sprints, notes
+
+
+def velocity(sprints):
+    """Days of work done per day Ron USED (answer 4), pooled over the logged sprints — Σ done ÷ Σ days used, so one
+    short sprint doesn't swing it (the mean of the ratios would)."""
+    used = sum(x['used'] for x in sprints)
+    return sum(x['done'] for x in sprints) / used if used else None
+
+
+def forecast(s, states, today, todo_text=None, log_text=None):
     """The forecast panel's figures (#156): the launch and if it fits now, both forecasts, the comings and goings since
-    last Monday."""
+    last Monday, the sprints logged and (from VELOCITY_FROM of them) the velocity."""
     monday = last_monday(today)
     sizes = size_days(todo_text) if todo_text is not None else None
     fc = {'monday': monday,
@@ -820,6 +881,8 @@ def forecast(s, states, today, todo_text=None):
           'weeks': forecast_by_count(s['launch_open'], s['launch_done_rate']),
           'fits_weeks': forecast_by_count(s['fits_open'], s['fits_done_rate']),
           'sizes': sizes}
+    fc['sprints'], fc['log_notes'] = read_sprint_log(log_text)
+    fc['velocity'] = velocity(fc['sprints']) if len(fc['sprints']) >= VELOCITY_FROM else None
     if sizes and not sizes['problem']:
         fc['days'] = sum(sizes['by_section'].get(k, 0) for k in LAUNCH)
         fc['fits_days'] = sum(sizes['by_section'].get(k, 0) for k in FITS)
@@ -878,18 +941,47 @@ def _days(d):
     return str(_whole(d)) if d >= 10 else f'{_whole(d * 2) / 2:g}'
 
 
+def _weeks(w):
+    return f'{w:.1f}' if w < 2 else str(_whole(w))
+
+
 def pace_words(fc):
-    """What the forecast by size says about time — until 3 sprints are logged, only that it isn't measured yet."""
-    return 'How fast we get through it isn’t measured yet (0 of 3 sprints logged).'
+    """What the forecast by size says about time: until VELOCITY_FROM sprints are logged, only that it isn't measured
+    yet — no weeks figure (answer 2); from then, the weeks at the measured velocity."""
+    v = fc.get('velocity')
+    if not v:
+        return (f'How fast we get through it isn’t measured yet ({len(fc.get("sprints", []))} of {VELOCITY_FROM} '
+                'sprints logged).')
+    yours = fc['days'] / v
+    return (f'That’s about {_whole(yours)} of your days at the measured pace ({v:.1f} days of work per day of yours) ≈ '
+            f'{_weeks(yours / RON_DAYS_A_WEEK)} weeks at ~{RON_DAYS_A_WEEK} days a week.')
 
 
-def report_page(real, snaps, today, tidied=(), monthly=None, rels=(), todo_text=None):
+def velocity_panel(fc):
+    """Planned vs done, per sprint, from the sprint log — only planned days, done days and velocity (answer 5)."""
+    sprints = fc.get('sprints', [])
+    notes = ''.join(f'<p class="note">{html.escape(n[0].upper() + n[1:])}.</p>' for n in fc.get('log_notes', []))
+    if len(sprints) < VELOCITY_FROM:
+        chart = (f'<p>The velocity chart starts at {VELOCITY_FROM} sprints ({len(sprints)} logged so far).</p>')
+    else:
+        rows = [(f'Sprint {x["sprint"]}', {'p': x['planned'], 'd': x['done']}) for x in sprints]
+        tips = [f'Sprint {x["sprint"]}: planned {x["planned"]:g} · done {x["done"]:g} days of work · velocity: '
+                f'{x["done"] / x["used"]:.1f} days of work per day of yours' for x in sprints]
+        chart = ('<div class="legend"><span><i style="background:var(--approx)"></i>Planned (days of work)</span>'
+                 '<span><i style="background:var(--done)"></i>Done (days of work)</span></div>'
+                 f'<div class="chart">{svg_bars(rows, [("p", "--approx"), ("d", "--done")], tips=tips)}</div>'
+                 f'<p class="note">Velocity over all {len(sprints)}: {fc["velocity"]:.1f} days of work per day of yours '
+                 '(hover a sprint for its own).</p>')
+    return f'<section class="panel" id="velocity"><h2>Planned vs done, per sprint</h2>{chart}{notes}</section>'
+
+
+def report_page(real, snaps, today, tidied=(), monthly=None, rels=(), todo_text=None, log_text=None):
     """Everything the page needs, from made-up or real records — (the page, the summary, the forecast). Pure: no git,
     no file (main() and the tests share it)."""
     s = summarize(real, snaps, tidied=tidied)
     approx, measured = daily_series(real, snaps)
     weeks = weekly_flows(real, s['base'], s['now'])
-    fc = forecast(s, day_states(real, snaps), today, todo_text)
+    fc = forecast(s, day_states(real, snaps), today, todo_text, log_text)
     return page(s, approx, measured, weeks, monthly or {}, real, rels=rels, fc=fc), s, fc
 
 
@@ -918,6 +1010,7 @@ def page(s, approx, measured, weeks, monthly, recs, rels=(), fc=None):
   <p class="meta">TODO.md · measured {s["base"]:%b %d} → {s["now"]:%b %d %Y, %H:%M} ({s["weeks"]:.1f} weeks)</p>
 </header>
 {forecast_panel(s, fc) if fc else ''}
+{velocity_panel(fc) if fc else ''}
 <section class="panel">
   <p class="verdict">The backlog is <b>{E(s["hump"])}</b>: {s["arrive_rate"]:.1f} tasks arrive per week and
   {s["done_rate"]:.1f} get done.</p>
@@ -1042,6 +1135,24 @@ def all_marks():
     return marks
 
 
+def sprint_log_text():
+    """The sprint log's text, from the MAIN folder (so a run from a working copy still finds it) — None when there's
+    none on this PC. Only ever read."""
+    try:
+        tools = os.path.join(REPO, 'tools')
+        if tools not in sys.path:
+            sys.path.insert(0, tools)
+        import copies
+        main_folder = copies.main_folder(REPO)
+    except (SystemExit, Exception):
+        main_folder = REPO
+    try:
+        with open(os.path.join(main_folder, SPRINT_LOG), encoding='utf-8') as f:
+            return f.read()
+    except OSError:
+        return None
+
+
 def main():
     sys.stdout.reconfigure(encoding='utf-8')
     versions = load_versions(main_only=True)
@@ -1051,7 +1162,8 @@ def main():
         return
     real = real_work(recs)
     text, s, fc = report_page(real, snaps, dt.date.today(), tidied=[r for r in recs if r not in real],
-                              monthly=changelog_monthly(), rels=releases(), todo_text=versions[-1][2])
+                              monthly=changelog_monthly(), rels=releases(), todo_text=versions[-1][2],
+                              log_text=sprint_log_text())
     with open(OUT, 'w', encoding='utf-8') as f:
         f.write(text)
     print(f'Backlog: {s["open"]} open tasks — {s["hump"]}. The launch (the current sprint + Before launch): '
