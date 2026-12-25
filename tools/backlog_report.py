@@ -67,9 +67,13 @@ def _runner():
 TODO = 'TODO.md'
 FORMAT_START = 'aafe5dc'          # 2026-10-14: the TODO became one header per task
 OUT = os.path.join(REPO, 'tools', 'backlog-report.html')
-# "done for announcing" = these sections empty. 2026-12-22 (#141's move): the launch is Current sprint + Before launch +
-# Before launch, if it fits; Up next is the launch list's name before the move (the history still has it).
-LAUNCH_SCOPE = ('sprint', 'up_next', 'before_launch', 'if_it_fits')
+# "The launch" = what must ship (Ron, 2026-12-25, the sprint-16 check-in): the current sprint + Before launch — the
+# headline here and on the TODO page, and the burn-up's scope line. Up next and Before public launch are the launch
+# list's names before #141's move (2026-12-22); the history still has them. "If it fits" is counted beside it,
+# everywhere, as a second figure. One definition, used the same way in every place.
+LAUNCH = ('sprint', 'up_next', 'before_launch')
+FITS = ('if_it_fits',)
+LAUNCH_WITH_FITS = LAUNCH + FITS
 
 # Renames and merges made BEFORE task IDs existed (the TODO review, 2026-10-20/21). After the ID baseline, the ID
 # lines carry this information themselves and these lists need no additions.
@@ -146,9 +150,10 @@ EVENTS = [
 # Spaces around the ";" are optional (2026-10-22) — keep in step with ID_RE in git-hooks/check-toc.js.
 ID_RE = re.compile(r'^<!-- id (\d{8}-\d{4}[a-z]*)(?:\s*;\s*merged\s+([0-9a-z, \-]+))? -->\s*$')
 DATE_RE = re.compile(r'\b(20\d\d)-(\d\d)-(\d\d)\b')
-SECTIONS = [('sprint', 'Current sprint'), ('up_next', 'Up next'), ('before_launch', 'Before launch'),
-            ('if_it_fits', 'Before launch, if it fits'), ('after_launch', 'After launch'),
-            ('watching', 'Watching'), ('someday', 'Someday'), ('backlog', 'Backlog (not yet sorted)')]
+# TODO.md's seven sections, as the page and the printout list them (#156). 'up_next' is not a row: it's only history
+# (section_of still maps it, and LAUNCH counts it for the days before the move).
+SECTIONS = [('sprint', 'Current sprint'), ('before_launch', 'Before launch'), ('if_it_fits', 'Before launch, if it fits'),
+            ('after_launch', 'After launch'), ('watching', 'Watching'), ('someday', 'Someday'), ('backlog', 'Backlog')]
 
 
 def git(*args):
@@ -160,8 +165,8 @@ def git(*args):
 
 # 2026-12-22 (#141's move): the new names — "before launch, if it fits" tested before "before launch".
 SECTION_WORDS = [('current sprint', 'sprint'), ('before launch, if it fits', 'if_it_fits'),
-                 ('before launch', 'before_launch'), ('up next', 'up_next'), ('before public launch', 'before_launch'), ('after launch', 'after_launch'),
-                 ('watching', 'watching'), ('someday', 'someday'),
+                 ('before launch', 'before_launch'), ('up next', 'up_next'), ('before public launch', 'before_launch'),
+                 ('after launch', 'after_launch'), ('watching', 'watching'), ('someday', 'someday'),
                  ('backlog', 'backlog')]   # 2026-12-08: new tasks wait here until the weekly sorting places them
 
 
@@ -434,13 +439,15 @@ def summarize(recs, snaps, tidied=()):
     }
     s['arrive_rate'] = s['arrived'] / weeks
     s['done_rate'] = s['done'] / weeks
-    scope_open = sum(s['by_section'][k] for k in LAUNCH_SCOPE)
-    scope_arr = len([r for r in after if r.arrival_section in LAUNCH_SCOPE]) / weeks
-    scope_done = len([r for r in recs if r.done_at and r.done_at > base and r.section in LAUNCH_SCOPE]) / weeks
-    s.update(scope_open=scope_open, scope_arr=scope_arr, scope_done=scope_done)
-    net = scope_done - scope_arr
-    s['scope_weeks'] = scope_open / net if net > 0 else None
-    s['scope_weeks_no_new'] = scope_open / scope_done if scope_done > 0 else None   # if nothing new arrived
+    # The launch's own comings and goings over the whole history, by membership on each day (#156): a task placed from
+    # the Backlog at the grooming, or moved in, CAME IN — not only one first seen there (rule 1 files every new task in
+    # the Backlog, so "first seen" counted almost none).
+    states = day_states(recs, snaps)
+    for key, scope in (('launch', LAUNCH), ('fits', LAUNCH_WITH_FITS)):
+        c = comings_and_goings(states, states[0][0], states[-1][0], scope)
+        s[key + '_open'] = c['now']
+        s[key + '_came_in'], s[key + '_done'], s[key + '_moved_out'] = c['came_in'], c['done'], c['moved_out']
+        s[key + '_came_rate'], s[key + '_done_rate'] = c['came_in'] / weeks, c['done'] / weeks
     s['pre_dated'] = sum(1 for r in recs if r.arrived < base)
     s['pre_undated'] = sum(1 for r in recs if r.arrived == base)
     total_net = s['done_rate'] - s['arrive_rate']
@@ -449,8 +456,94 @@ def summarize(recs, snaps, tidied=()):
     return s
 
 
+def _is_open(r, day, base):
+    if max(r.arrived, base).date() > day:
+        return False
+    if r.done_at and r.done_at.date() <= day:
+        return False
+    return not (r.end in ('merged', 'dropped') and r.end_at.date() <= day)
+
+
+def day_states(recs, snaps):
+    """[(day, {rec: (section, done?)})] — every day of the measured history, each task's place at the end of that day.
+    Each task by its OWN dates (2026-11-10): open from its ID's time (or the start, for tasks already listed) until it's
+    done (its ✅, wherever it was made), merged or dropped — main's clock alone would show a branch's tasks arriving all
+    at once at the release squash. An open task's section comes from main's latest version that lists it, else the
+    section it arrived in; a done task keeps the section it was in on the day it was done (finished WITHIN that set).
+    The one source of every per-day count: the hump, the burn-ups, the comings and goings (#156)."""
+    base = snaps[0][0]
+    by_day = {}
+    for when, opn in snaps:
+        by_day[when.date()] = {id(r): sec for r, sec in opn}
+    secs, done_in, out, day = {}, {}, [], base.date()
+    while day <= snaps[-1][0].date():
+        secs.update(by_day.get(day, {}))
+        state = {}
+        for r in recs:
+            if r.done_at and r.done_at.date() <= day and r.end not in ('merged', 'dropped'):
+                if r not in done_in:
+                    done_in[r] = secs.get(id(r), r.arrival_section)
+                state[r] = (done_in[r], True)
+            elif _is_open(r, day, base):
+                state[r] = (secs.get(id(r), r.arrival_section), False)
+        out.append((day, state))
+        day += dt.timedelta(days=1)
+    return out
+
+
+def state_on(states, day):
+    """The places at the end of `day` (the history's first day for a day before it; its last for a day after it)."""
+    best = states[0][1]
+    for d, st in states:
+        if d > day:
+            break
+        best = st
+    return best
+
+
+def _step(a, b, scope):
+    """One day's change for the set of sections `scope`, from places `a` to places `b`: (came in, done, moved out) —
+    came in = not open in the set before, and open in it after or finished in it; done = finished in it; moved out =
+    open in it before, and neither after."""
+    in_a = {r for r, (sec, dn) in a.items() if not dn and sec in scope}
+    in_b = {r for r, (sec, dn) in b.items() if not dn and sec in scope}
+    done = {r for r, (sec, dn) in b.items() if dn and sec in scope and not (r in a and a[r][1])}
+    return len((in_b | done) - in_a), len(done), len(in_a - in_b - done)
+
+
+def open_in(st, scope):
+    return sum(1 for sec, dn in st.values() if not dn and sec in scope)
+
+
+def comings_and_goings(states, first, last, scope):
+    """Between the end of day `first` and the end of day `last`, for the set of sections `scope`: {before, now, came_in,
+    done, moved_out} — summed day by day, so a task placed at the grooming and moved out by the next day's move counts
+    once each way (counting only the two ends would hide both). So now − before = came_in − done − moved_out, exactly."""
+    came = fin = out = 0
+    prev = state_on(states, first)
+    for d, st in states:
+        if first < d <= last:
+            c, f, o = _step(prev, st, scope)
+            came, fin, out, prev = came + c, fin + f, out + o, st
+    return {'before': open_in(state_on(states, first), scope), 'now': open_in(state_on(states, last), scope),
+            'came_in': came, 'done': fin, 'moved_out': out}
+
+
+def last_monday(today):
+    """The Monday 'since last Monday' counts from: this week's — and on a Monday (the grooming's day), the one before."""
+    back = today.weekday() or 7
+    return today - dt.timedelta(days=back)
+
+
+def launch_since(recs, snaps, since, scope=LAUNCH):
+    """The launch's comings and goings since `since` 00:00 (the end of the day before) until the history's last day."""
+    states = day_states(recs, snaps)
+    return comings_and_goings(states, since - dt.timedelta(days=1), states[-1][0], scope)
+
+
 def daily_series(recs, snaps):
-    """Open tasks per day: approximate before the history starts, then measured."""
+    """Open tasks per day: approximate before the history starts, then measured — (day, all open, open in the launch
+    with if it fits)."""
     base = snaps[0][0]
     pre_recs = [r for r in recs if r.arrived <= base]
     first = min((r.arrived.date() for r in pre_recs), default=base.date())
@@ -458,27 +551,10 @@ def daily_series(recs, snaps):
     while day < base.date():
         approx.append((day, sum(1 for r in pre_recs if r.arrived.date() <= day)))
         day += dt.timedelta(days=1)
-    # Measured: each task by its OWN dates (2026-11-10) — open from its ID's time (or the start, for tasks already
-    # listed) until it's done (its ✅, wherever it was made), merged or dropped. Main's clock alone would show a
-    # branch's tasks arriving all at once at the release squash. The section comes from main's latest version that
-    # lists the task, else the section it arrived in.
-    secs, by_day = {}, {}
-    for when, opn in snaps:
-        by_day[when.date()] = {id(r): sec for r, sec in opn}
-
-    def is_open(r, day):
-        if max(r.arrived, base).date() > day:
-            return False
-        if r.done_at and r.done_at.date() <= day:
-            return False
-        return not (r.end in ('merged', 'dropped') and r.end_at.date() <= day)
-    measured, day = [], base.date()
-    while day <= snaps[-1][0].date():
-        secs.update(by_day.get(day, {}))
-        now_open = [r for r in recs if is_open(r, day)]
-        scope = sum(1 for r in now_open if secs.get(id(r), r.arrival_section) in LAUNCH_SCOPE)
-        measured.append((day, len(now_open), scope))
-        day += dt.timedelta(days=1)
+    measured = []
+    for day, st in day_states(recs, snaps):
+        opn = [sec for sec, dn in st.values() if not dn]
+        measured.append((day, len(opn), sum(1 for sec in opn if sec in LAUNCH_WITH_FITS)))
     return approx, measured
 
 
@@ -700,20 +776,48 @@ td.n { font-family: var(--mono); text-align: right; font-variant-numeric: tabula
 '''
 
 
-def page(s, approx, measured, weeks, monthly, recs, rels=()):
+def forecast(s, states, today):
+    """The forecast panel's figures (#156): the launch and if it fits now, and the comings and goings since last Monday."""
+    monday = last_monday(today)
+    return {'monday': monday,
+            'week': comings_and_goings(states, monday - dt.timedelta(days=1), states[-1][0], LAUNCH),
+            'by_section': {k: sum(1 for sec, dn in states[-1][1].values() if not dn and sec == k) for k, _ in SECTIONS}}
+
+
+def _n(n, one, many):
+    return f'{n} {one if n == 1 else many}'
+
+
+def forecast_panel(s, fc):
+    """The panel at the top: the launch (the current sprint + Before launch), if it fits beside it, the net change."""
+    E = html.escape
+    by = fc['by_section']
+    fits = by['if_it_fits']
+    w = fc['week']
+    change = w['now'] - w['before']
+    net = ('no change' if change == 0 else f'{abs(change)} {"more" if change > 0 else "fewer"}')
+    lines = [f'<p class="verdict"><b>The launch: {_n(s["launch_open"], "open task", "open tasks")}</b> — the current '
+             f'sprint {by["sprint"]} · Before launch {by["before_launch"]}. If it fits too: {s["fits_open"]} '
+             f'(“if it fits” {fits}).</p>',
+             f'<p><b>Since Monday {fc["monday"]:%b} {fc["monday"].day}: {net}</b> — {w["came_in"]} came in (filed there, '
+             f'placed from the Backlog or moved in), {w["done"]} done, {w["moved_out"]} moved out.</p>']
+    return '<section class="panel" id="forecast">' + ''.join(lines) + '</section>'
+
+
+def report_page(real, snaps, today, tidied=(), monthly=None, rels=()):
+    """Everything the page needs, from made-up or real records — (the page, the summary, the forecast). Pure: no git,
+    no file (main() and the tests share it)."""
+    s = summarize(real, snaps, tidied=tidied)
+    approx, measured = daily_series(real, snaps)
+    weeks = weekly_flows(real, s['base'], s['now'])
+    fc = forecast(s, day_states(real, snaps), today)
+    return page(s, approx, measured, weeks, monthly or {}, real, rels=rels, fc=fc), s, fc
+
+
+def page(s, approx, measured, weeks, monthly, recs, rels=(), fc=None):
     E = html.escape
     young_note = ('<p class="note">Fewer than 4 weeks of task-by-task history — read the rates as a first '
                   'impression, not a trend.</p>') if s['weeks'] < 4 else ''
-    if s['scope_weeks'] is None:
-        launch = ('The launch scope (the current sprint, Before launch and if it fits) is <b>not shrinking yet</b>: '
-                  'tasks are arriving there about as fast as they are finished, or faster.')
-        if s['scope_weeks_no_new']:
-            launch += (f' If nothing new arrived, it would take about <b>{s["scope_weeks_no_new"]:.0f} weeks</b> '
-                       'at this pace.')
-    else:
-        eta = s['now'] + dt.timedelta(weeks=s['scope_weeks'])
-        launch = (f'At this pace the launch scope empties in about <b>{s["scope_weeks"]:.0f} weeks</b> '
-                  f'(around {eta:%B %Y}).')
     sec_rows = ''.join(f'<tr><td>{name}</td><td class="n">{s["by_section"][k]}</td></tr>' for k, name in SECTIONS)
     hump = svg_line([('Approximate (before Oct 14)', '--approx', True, approx),
                      ('All open tasks', '--accent', False, [(d, n) for d, n, _ in measured]),
@@ -734,13 +838,14 @@ def page(s, approx, measured, weeks, monthly, recs, rels=()):
   <h1>ReaderWrangler Backlog</h1>
   <p class="meta">TODO.md · measured {s["base"]:%b %d} → {s["now"]:%b %d %Y, %H:%M} ({s["weeks"]:.1f} weeks)</p>
 </header>
+{forecast_panel(s, fc) if fc else ''}
 <section class="panel">
   <p class="verdict">The backlog is <b>{E(s["hump"])}</b>: {s["arrive_rate"]:.1f} tasks arrive per week and
-  {s["done_rate"]:.1f} get done. {launch}</p>
+  {s["done_rate"]:.1f} get done.</p>
   {young_note}
   <div class="nums">
     <div class="num"><span class="v">{s["open"]}</span><span class="k">Open tasks</span></div>
-    <div class="num"><span class="v">{s["scope_open"]}</span><span class="k">Launch scope</span></div>
+    <div class="num"><span class="v">{s["launch_open"]}</span><span class="k">The launch</span></div>
     <div class="num"><span class="v">{s["arrived"]}</span><span class="k">Arrived since {s["base"]:%b %d}</span></div>
     <div class="num"><span class="v">{s["done"]}</span><span class="k">Done since {s["base"]:%b %d}</span></div>
     <div class="num"><span class="v">{s["merged"] + s["dropped"]}</span><span class="k">Tidied away</span></div>
@@ -865,19 +970,18 @@ def main():
         stamp(recs, snaps)
         return
     real = real_work(recs)
-    s = summarize(real, snaps, tidied=[r for r in recs if r not in real])
-    approx, measured = daily_series(real, snaps)
-    weeks = weekly_flows(real, s['base'], s['now'])
-    monthly = changelog_monthly()
+    text, s, fc = report_page(real, snaps, dt.date.today(), tidied=[r for r in recs if r not in real],
+                              monthly=changelog_monthly(), rels=releases())
     with open(OUT, 'w', encoding='utf-8') as f:
-        f.write(page(s, approx, measured, weeks, monthly, real, rels=releases()))
-    print(f'Backlog: {s["open"]} open tasks ({s["scope_open"]} in the launch scope) — {s["hump"]}.')
+        f.write(text)
+    print(f'Backlog: {s["open"]} open tasks — {s["hump"]}. The launch (the current sprint + Before launch): '
+          f'{s["launch_open"]}; if it fits too: {s["fits_open"]}.')
     print(f'Since {s["base"]:%Y-%m-%d} ({s["weeks"]:.1f} weeks): {s["arrived"]} arrived, {s["done"]} done '
           f'(real work: the line moves by the difference). Tidied away, not counted: {s["merged"]} merged, '
           f'{s["dropped"]} dropped.')
-    print(f'Per week: {s["arrive_rate"]:.1f} arrive, {s["done_rate"]:.1f} done. Launch scope: '
-          + (f'empties in ~{s["scope_weeks"]:.0f} weeks.' if s['scope_weeks'] else 'not shrinking yet'
-             + (f' (~{s["scope_weeks_no_new"]:.0f} weeks if nothing new arrived).' if s['scope_weeks_no_new'] else '.')))
+    w = fc['week']
+    print(f'Since Monday {fc["monday"]:%Y-%m-%d}, the launch: {w["before"]} → {w["now"]} ({w["came_in"]} came in, '
+          f'{w["done"]} done, {w["moved_out"]} moved out).')
     for k, name in SECTIONS:
         print(f'  {name:26} {s["by_section"][k]}')
     print(f'\nPage: {OUT}')
