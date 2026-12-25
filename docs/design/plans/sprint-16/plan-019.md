@@ -1,5 +1,16 @@
 # Plan — #019 "A saved organization that can't be read is kept aside, never replaced at the next start" (sprint 16, phase 1; the backup chain's step 6)
 
+> **Decided at the sprint-16 check-in (Ron, 2026-12-24/25 — these win over the plan below):**
+> 1. **Saving reopens only when the restored backup brought the folders**; otherwise it stays paused and the receipt says
+>    _"Saving is still paused — this backup doesn't have your folders either."_ ("Agreed")
+> 2. **The sprint-13 words are kept** (the STORE-14 box, its advice, the strip's two button hints) ("Agreed") — except:
+> 3. **A [Report a problem…] button, not directions:** the boxes' advice says _"If this keeps happening, tell us."_ and
+>    offers the button, calling the one shared helper (`reportProblem.js`, window.RWReport) — Law 20 ("Yes").
+> 4. **A test switch for Ron's own run:** `?test_unreadable_folders=on` on a local server in contributor mode makes that
+>    one start behave as if the saved folders couldn't be read, WITHOUT touching them (the next normal start is the real
+>    library); ignored on a public address, like the other contributor switches; the screen tests use it too ("Yes").
+
+
 _Read-only plan, written 2026-12-24 against `main` at 92e5509. Sources: TODO.md #019 (Decided 1–3, Found 1–4),
 BACKUP-MARKERS-PLAN.md (decision 8; the plan's #019 section), BACKUP-MARKERS.md §7, GLOSSARY.md,
 test/test_retired_claims.py; the held branch `fix/unreadable-organization` (its own commits 2ae9f6c, 8cd7276, f0df57d —
