@@ -95,6 +95,29 @@ document.addEventListener('DOMContentLoaded', () => {
             lead: RWReport.TEXT.pleaseTell, where: 'the reset page', headerLines: ['From the reset page (reset.html)'] });
     }
 
+    // #018 (sprint 16; Ron, 2026-12-25) - "Save my data to a file first", above Reset App: people land here when the app won't
+    // open, so File → Save Backup can't be reached. The one emergency save (backupWriter.js — a real backup, the same as the
+    // "Something went wrong" screen's). Without its scripts (one didn't download) the button stays, greyed out, saying why
+    // (Law 16) — never hidden.
+    const saveSlot = document.getElementById('resetSave');
+    if (window.RWBackup && typeof RWBackup.addEmergencySave === 'function') {
+        RWBackup.addEmergencySave(saveSlot, { label: 'Save my data to a file first', from: 'the reset page',
+            buttonStyle: 'padding:10px 22px; background:#2563eb; color:white; border:none; border-radius:8px; font-size:1em; font-weight:600; cursor:pointer;' });
+    } else if (saveSlot) {
+        const wrap = document.createElement('div');
+        wrap.style.cssText = 'margin:0 0 16px;';
+        const off = document.createElement('button');
+        off.type = 'button';
+        off.disabled = true;
+        off.textContent = 'Save my data to a file first';
+        off.style.cssText = 'padding:10px 22px; background:#94a3b8; color:white; border:none; border-radius:8px; font-size:1em; font-weight:600; cursor:not-allowed;';
+        const why = document.createElement('div');
+        why.style.cssText = 'font-size:.9em;margin-top:8px;';
+        why.textContent = "Saving a file isn't available on this page right now — reload it to try again.";
+        wrap.append(off, why);
+        saveSlot.append(wrap);
+    }
+
     const resetButton = document.getElementById('resetButton');
 
     resetButton.addEventListener('click', () => {

@@ -35,7 +35,7 @@
         <div class="text-center mb-8">
             <h1 class="title-font text-4xl font-bold text-gray-900 mb-2">ReaderWrangler</h1>
             <h2 class="text-2xl font-semibold text-red-600 mb-4">Emergency Reset</h2>
-            <p class="text-gray-600">Use this page if ReaderWrangler won't open.</p>
+            <p class="text-gray-600">Use this page if ReaderWrangler won't open. You can save your data to a file first, then reset to start over.</p>
         </div>
 
         <!-- Warning Box -->
@@ -71,6 +71,10 @@
              puts them here), before the reset -->
         <div id="resetReport" class="text-center"></div>
 
+        <!-- #018 (sprint 16) - "Save my data to a file first", above Reset App: the one emergency save (backupWriter.js
+             addEmergencySave — the same as the "Something went wrong" screen's); reset.js puts it here -->
+        <div id="resetSave" class="text-center"></div>
+
         <!-- Action Buttons -->
         <div class="flex gap-4 justify-center">
             <a href="readerwrangler.html"
@@ -95,8 +99,13 @@
     <script src="logkit-settings.js?v=7.31.0"></script> <!-- 7.28.0 - RW's settings for the logging module, just before it -->
     <script src="logkit/logger.js?v=7.38.0-alpha.8"></script> <!-- 7.26.0 - storage.js logs through rwLog; 7.28.0 - moved into logkit/ -->
     <script src="reportProblem.js?v=7.29.1"></script> <!-- 7.29.0 - THE "report a problem" helper (window.RWReport) -->
+    <!-- #018 - the emergency save's pieces: the one reading (uiHelpers.js), the one book packer (bookFields.js), the one
+         writer (backupWriter.js) — stand-alone scripts, no app code -->
+    <script src="uiHelpers.js?v=7.38.0-alpha.13"></script>
+    <script src="bookFields.js?v=7.19.0"></script>
+    <script src="backupWriter.js?v=7.38.0-alpha.13"></script>
     <script src="storage.js?v=7.37.0"></script> <!-- 7.25.1 - deleteBookStore, the one delete (waits when another tab blocks it) -->
-    <script src="reset.js?v=7.38.0-alpha.11"></script> <!-- 7.26.0 - had no cache-buster at all -->
+    <script src="reset.js?v=7.38.0-alpha.14"></script> <!-- 7.26.0 - had no cache-buster at all -->
 
 </body>
 </html>
