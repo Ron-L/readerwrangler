@@ -15,6 +15,9 @@
 #
 # What state: each surface as it opens (a menu's item under the pointer then is hovered, and a sub-menu's item while its
 # sub-menu shows); READ-007 then points at every item of every menu, one by one (the hover colours, Q-057).
+# Edges (Ron, 2026-12-25: in High-contrast dark "the dialog box outline is indistinguishable from the background"): every
+# window, box, menu and popup must show where it ends — its border or its fill 3:1 against what's beside it (WCAG 1.4.11;
+# rw.App.edge). Notes and site pages have no edge to measure.
 # What counts: every visible piece of text, a field's typed words and its hint. Not counted: greyed-out items (WCAG sets
 # them no minimum — their readings are in the table all the same), text only of emoji (drawn in their own colours), and
 # text over a picture or gradient (no single colour to measure) — those are listed as the by-eye list, never as passed.
@@ -66,9 +69,23 @@ with App() as app:
 
     ctx = surfaces.Ctx(app, FIXTURE)
 
-    def close_all():
-        left = surfaces.close_all(app)
-        check(left == 0, f"Esc didn't close everything: {left} still open")
+    def close_all(problems=None, theme=None):
+        """Esc until nothing is open. With `problems`: a surface left open (or a step that fails while closing) is noted
+        there and the page reloaded in `theme`, so the next surfaces are still measured — one stuck surface used to end
+        the whole cell (2026-12-25: High-contrast light's popups after the search box were never measured)."""
+        try:
+            left = surfaces.close_all(app)
+            why = None if left == 0 else f"Esc didn't close everything: {left} still open"
+        except Exception as e:      # noqa: BLE001
+            why = f"closing it failed — {str(e).splitlines()[0][:160]}"
+        if why is None:
+            return
+        if problems is None:
+            check(False, why)
+        problems.append(why)
+        set_theme(theme)
+
+    EDGE_NEED = 3       # WCAG 1.4.11: a non-text boundary, 3:1 against what's beside it
 
     def worst(rs):
         counted = [r for r in rs if not r["exempt"] and not r["unmeasurable"]]
@@ -93,10 +110,12 @@ with App() as app:
         set_theme(theme)
         problems = []
         for s in [s for s in surfaces.CATALOGUE if s.group == group]:
+            ed = None
             try:
                 m = surfaces.open_surface(app, ctx, s)
                 rs = app.readings(m)
                 shoot(s, theme, m)
+                ed = app.edge(m) if s.edge else None
                 for lb in page.evaluate("() => [...document.querySelectorAll('[role=menu]')].map(m => "
                                         "m.getAttribute('aria-label'))"):
                     if lb not in KNOWN_LABELS:
@@ -109,7 +128,7 @@ with App() as app:
                     s.after(app, ctx)
             except Exception as e:      # noqa: BLE001
                 problems.append(f"{s.name}: couldn't close it — {str(e).splitlines()[0][:200]}")
-            close_all()
+            close_all(problems, theme)
             if rs is None:
                 continue
             if not rs:
@@ -118,13 +137,18 @@ with App() as app:
             w = worst(rs)
             bad = [r for r in rs if not r["exempt"] and not r["unmeasurable"] and r["ratio"] < r["need"]]
             off = [r for r in rs if r["exempt"]]
+            edge_words = (f"edge {ed['ratio']:.2f} ({ed['side']}: {ed['edge']} / fill {ed['fill']} beside {ed['outside']})"
+                          if ed else "")
             table.append(f"{theme_name:<20} {s.name:<60} worst {say(w) if w else '(nothing measurable)'}"
                          + (f"   | greyed-out, worst {min(r['ratio'] for r in off if r['ratio'] is not None):.2f}"
                             if any(r["ratio"] is not None for r in off) else "")
-                         + (f"   | {len(bad)} of {len(rs)} hard to read" if bad else ""))
+                         + (f"   | {len(bad)} of {len(rs)} hard to read" if bad else "")
+                         + (f"   | {edge_words}" if ed else ""))
             by_eye.extend(f"{theme_name} · {s.name}: \"{r['text']}\" — {r['unmeasurable']}" for r in rs if r["unmeasurable"])
             if bad:
                 problems.append(f"{s.name}: {len(bad)} of {len(rs)} hard to read, worst {say(w)}")
+            if ed and ed["ratio"] < EDGE_NEED:
+                problems.append(f"{s.name}: its edge can't be seen — {edge_words}, needs {EDGE_NEED}")
         table.extend(f"{theme_name:<20} PROBLEM {p}" for p in problems)     # the whole list (a failure shows its first few)
         check(not problems, f"{len(problems)} surface(s) in {theme_name}:\n" + "\n".join(problems))
 
@@ -158,7 +182,7 @@ with App() as app:
                     table.append(f"{theme_name:<20} {s.name + ' (each item pointed at)':<60} worst {say(worst_one)}")
             except Exception as e:      # noqa: BLE001
                 problems.append(f"{s.name}: couldn't point at its items — {str(e).splitlines()[0][:200]}")
-            close_all()
+            close_all(problems, theme)
         check(not problems, f"{len(problems)} menu(s) in {theme_name} with an item hard to read while pointed at:\n"
               + "\n".join(problems))
 
