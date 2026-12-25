@@ -1,6 +1,7 @@
-# Tests: every menu in the code is in the readability catalogue (test/ui/surfaces.py) — a new one can't be born unchecked.
+# Tests: every menu, window, old-style box, popup, kind of note and site page in the code is in the readability catalogue
+# (test/ui/surfaces.py) — a new one can't be born unchecked.
 # tags: theme, menus, tier 1
-# covers: readerwrangler.js, mobile.js, test/ui/surfaces.py
+# covers: readerwrangler.js, mobile.js, test/ui/surfaces.py, logkit/diagnostics-window.js
 # Run: python test/test_surfaces_listed.py
 #
 # TODO "Every window, menu and panel readable in all four themes" (Ron, 2026-12-07), Decided item 3: "the test keeps a
@@ -9,6 +10,8 @@
 # role="menu" (a menu or a sub-menu) must have as many entries in the catalogue as it has places in the code, by its label;
 # every other popup (<Popover>, <FlipToFitPopup>) must be in the catalogue or in its LATER list with the phase that takes
 # it in. test/ui/test_readable.py then opens each entry in all four themes and measures it.
+# Phase 2 (sprint 16): every window (<Dialog>, by its name — SURFACE-006 refuses a nameless one), every old-style box
+# builder, every kind of note (toast) and every site page must be in the catalogue or in LATER, with why (SURFACE-007).
 import collections
 import os
 import sys
@@ -84,6 +87,66 @@ def entries_are_whole():
     check(not bad, f"catalogue entries with no label, no way to open them, or a parent that isn't listed: {bad}")
 test("SURFACE-003", "every catalogue entry has a label and a way to open it (a sub-menu: a listed parent)",
      entries_are_whole)
+
+
+def tracked():
+    import subprocess
+    return subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True).stdout.split()
+
+
+# ── phase 2 (sprint 16): windows, old-style boxes, notes, site pages ──────────────────────────────────────────────────
+def unlisted_phase2(read, files):
+    """Every window, box, note and site page in the code that is neither in the catalogue (by the label as the code
+    writes it) nor in LATER — [(kind, label, where)]."""
+    known = {s.written for s in surfaces.CATALOGUE} | set(surfaces.LATER)
+    found = surfaces.found_in_code_2(read) + [("page", p, p) for p in surfaces.site_pages(files)]
+    return sorted({f for f in found if f[1] not in known})
+
+
+def every_window_named():
+    nameless = [where for kind, label, where in surfaces.found_in_code_2(read) if kind == "window" and label.startswith("@")]
+    check(not nameless, "windows (<Dialog>) with no name — give each an ariaLabel (its title's words; a screen reader says "
+          "it, and the catalogue matches it): " + ", ".join(nameless))
+test("SURFACE-006", "every window (<Dialog>) has a name (ariaLabel, or a title in words)", every_window_named)
+
+
+def every_phase2_surface_listed():
+    missing = unlisted_phase2(read, tracked())
+    check(not missing, "windows, old-style boxes, notes or site pages in the code that are neither in the catalogue nor in "
+          "its LATER list (test/ui/surfaces.py) — add each with a way to open it: "
+          + "; ".join(f"{kind} '{label}' ({where})" for kind, label, where in missing))
+test("SURFACE-007", "every window, old-style box, kind of note and site page is in the catalogue (or in LATER, with why)",
+     every_phase2_surface_listed)
+
+
+def a_new_phase2_surface_fails():
+    extra = ('\n<Dialog ariaLabel="A New Window" onClose={() => {}}><div/></Dialog>'
+             "\nfunction aNewBox() { const overlay = document.createElement('div'); overlay.className = 'rw-imperative-overlay'; }\n")
+    grown = lambda name: read(name) + (extra if name == "readerwrangler.js" else "")   # noqa: E731
+    said = unlisted_phase2(grown, tracked() + ["a-new-page.html"])
+    labels = {label for _, label, _ in said}
+    check({"A New Window", "aNewBox", "a-new-page.html"} <= labels,
+          f"a new window, box or site page with no catalogue entry didn't fail the check — it said: {said!r}")
+    nameless = '\n<Dialog onClose={() => {}}><div/></Dialog>\n'
+    found = surfaces.found_in_code_2(lambda n: read(n) + (nameless if n == "readerwrangler.js" else ""))
+    check(any(k == "window" and lb.startswith("@line") for k, lb, _ in found), "a nameless <Dialog> wasn't seen as one")
+test("SURFACE-008", "a window, box or site page added with no catalogue entry fails SURFACE-007; a nameless one fails "
+     "SURFACE-006", a_new_phase2_surface_fails)
+
+
+def finder_sees_phase2():
+    found = {(k, lb) for k, lb, _ in surfaces.found_in_code_2(read)}
+    for want in [("window", "Manage Tags"), ("window", "Diagnostics"), ("window", "{config.title}"),
+                 ("box", "infoBox"), ("box", "progressBox"), ("box", "deleteWarningBox"),
+                 ("note", "toast:info"), ("note", "toast:warning"), ("note", "toast:error")]:
+        check(want in found, f"the finder misses {want}")
+    boxes = sorted(lb for k, lb in found if k == "box")
+    check(len(boxes) == 6, f"six old-style box builders expected (info, progress, confirm, choice, input, delete "
+          f"warning): {boxes}")
+    check(surfaces.site_pages(tracked()) == ["changelog.html", "features.html", "index.html", "reset.html",
+                                             "security.html", "tutorials.html"],
+          f"the site pages: {surfaces.site_pages(tracked())}")
+test("SURFACE-009", "the finder sees every kind of window, box, note and site page the code writes", finder_sees_phase2)
 
 
 def finder_sees_known_ones():

@@ -97,12 +97,12 @@
         }
 
         .nav-btn-primary {
-            background: #3b82f6;
+            background: #2563eb;
             color: white;
         }
 
         .nav-btn-primary:hover {
-            background: #2563eb;
+            background: #1d4ed8;
         }
 
         .nav-bar-links {
@@ -119,11 +119,11 @@
         }
 
         .nav-bar-links a:hover {
-            color: #3b82f6;
+            color: #2563eb;
         }
 
         .nav-bar-links a.active {
-            color: #3b82f6;
+            color: #2563eb;
             font-weight: 600;
         }
 
@@ -156,7 +156,7 @@
         .container h2 {
             font-family: 'Libre Baskerville', Georgia, serif;
             font-size: 1.6em;
-            color: #3b82f6;
+            color: #2563eb;
             margin-bottom: 24px;
         }
 
@@ -352,18 +352,18 @@
         }
 
         .btn-primary {
-            background: #3b82f6;
+            background: #2563eb;
             color: white;
         }
 
         .btn-primary:hover {
-            background: #2563eb;
+            background: #1d4ed8;
         }
 
         .btn-secondary {
             background: white;
-            color: #3b82f6;
-            border: 2px solid #3b82f6;
+            color: #2563eb;
+            border: 2px solid #2563eb;
         }
 
         .btn-secondary:hover {
@@ -388,7 +388,7 @@
         }
 
         .footer-links a {
-            color: #3b82f6;
+            color: #2563eb;
             text-decoration: none;
             font-size: 0.95em;
         }
@@ -791,6 +791,11 @@
         /* v7.9.0 - "You are here": current page stays in the nav, bold-muted and non-clickable (a lurching nav disorients; gray-disabled would read as unavailable) */
         .nav-current { font-size: 0.85em; font-weight: 700; color: #64748b; cursor: default; }
         [data-theme="dark"] .nav-current, [data-theme="hc-dark"] .nav-current { color: #94a3b8; }
+        /* 7.38.0 (TODO #138 phase 2, sprint 16: the site pages measured in all four themes, fixed inside the page's own
+           rules — the shared site colour file stays with #064). The fine print: pale grey in Light (2.45), dim in Dark
+           (3.75). */
+        .notice { color: #57667a; }
+        [data-theme="dark"] .notice { color: #94a3b8; }
     </style>
     <script>
         (function() {

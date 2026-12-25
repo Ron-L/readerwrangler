@@ -21,21 +21,38 @@
     --bg-input: #ffffff;
     --bg-selected: #dbeafe;
     --bg-hover: #f1f5f9;
-    --bg-accent: #3b82f6;
-    --bg-accent-hover: #2563eb;
+    /* 7.38.0 (TODO #138 phase 2; Ron, 2026-12-25: "#2563eb wherever white text sits on blue") - was #3b82f6: white words
+       on it measured 3.68 (readable needs 4.5). Now 5.17; the hover one step darker. */
+    --bg-accent: #2563eb;
+    --bg-accent-hover: #1d4ed8;
     --bg-danger-hover: #fef2f2;
     --bg-book-placeholder: #d4c5a9;
+    /* 7.38.0 (TODO #063) - names the screens used but no theme defined (a fallback showed Light's colour in Dark, or
+       nothing was painted at all): the app's own background (was a fixed light gradient in every theme — the light strip
+       under "Active: Search"), a quiet panel, a window's header strip, and the info / success / danger panels. */
+    --bg-app: linear-gradient(to bottom right, #eff6ff, #dbeafe);
+    --bg-muted: #f1f5f9;
+    --bg-chrome: #e5e7eb;
+    --bg-info: #eff6ff;
+    --bg-success: #f0fdf4;
+    --bg-danger: #fef2f2;
 
     /* Text */
     --text-primary: #1e293b;
     --text-secondary: #475569;
     /* 7.35.0 - was #94a3b8: 2.56:1 on white — unreadable hints (TODO #138; test_readable.py). Now 4.6+ on every light
-       background a menu uses (white, --bg-surface-alt, --bg-hover). */
-    --text-muted: #607085;
-    --text-accent: #2563eb;
+       background a menu uses (white, --bg-surface-alt, --bg-hover). 7.38.0 - #607085 → #57667a: 4.14 on the selected
+       blue (test_palette_pairs.py); every Tailwind grey text (text-gray-400…) now takes this name (tailwind.config.js). */
+    --text-muted: #57667a;
+    /* 7.38.0 - the accent and danger words one step darker: 4.24 and 3.96 on the selected blue (test_palette_pairs.py) */
+    --text-accent: #1d4ed8;
     --text-accent-strong: #1e3a8a;
     --text-on-accent: #ffffff;
-    --text-danger: #dc2626;
+    --text-danger: #b91c1c;
+    /* 7.38.0 - Tailwind's green / amber / orange text and the greyed-out grey, named (tailwind.config.js) */
+    --text-success: #166534;
+    --text-warning: #92400e;
+    --text-disabled: #a8b3c2;
     --text-series: #621e31;
     /* 7.30.0 - a warning toast: amber (ONE-TABLE.md §6 item 6) */
     --toast-warning-bg: #fef3c7;
@@ -48,6 +65,17 @@
     --border-accent: #93c5fd;
     --border-focus: #3b82f6;
     --border-danger: #ef4444;
+    --border-info: #93c5fd;
+    --border-success: #86efac;
+    /* 7.38.0 (TODO #138 phase 2 item 4, Law 22) - the shades Tailwind's background and border classes take in the other
+       three themes ("Tailwind's colour classes, at names", below the High Contrast Dark theme). Light keeps Tailwind's
+       own colours (no rules), so these Light values are Tailwind's, for completeness. */
+    --bg-strong: #d1d5db; --bg-stronger: #9ca3af; --bg-strongest: #9ca3af;
+    --bg-info-strong: #dbeafe; --bg-info-stronger: #dbeafe; --bg-danger-strong: #fee2e2; --bg-danger-stronger: #fecaca;
+    --bg-success-strong: #dcfce7; --bg-warning: #fffbeb; --bg-warning-strong: #fef3c7;
+    --bg-accent-pressed: #1d4ed8; --bg-accent-deep: #1e40af; --bg-danger-solid: #dc2626; --bg-danger-solid-hover: #b91c1c;
+    --bg-success-solid: #16a34a; --bg-success-solid-hover: #15803d;
+    --border-subtle: #f3f4f6; --border-stronger: #9ca3af; --border-warning: #fde68a; --border-warning-strong: #fcd34d;
 
     /* Gradients (menu bar chrome) */
     --gradient-chrome-from: #f8fafc;
@@ -94,11 +122,19 @@
     --bg-elevated: #334155;
     --bg-input: #1e293b;
     --bg-selected: #1e3a5f;
-    --bg-hover: #475569;
+    /* 7.38.0 (Q-057: quieter hovers) - was #475569: the secondary, muted, accent and danger words measured 2.74–3.58 on
+       it (test_palette_pairs.py). Now a quiet step from both the surface and the menus' background, every word 5+. */
+    --bg-hover: #2b3a50;
     --bg-accent: #2563eb;
     --bg-accent-hover: #1d4ed8;
     --bg-danger-hover: #3b1c1c;
     --bg-book-placeholder: #5c4f3a;
+    --bg-app: #0f172a;
+    --bg-muted: #273548;
+    --bg-chrome: #334155;
+    --bg-info: #172554;
+    --bg-success: #14332a;
+    --bg-danger: #3b1c1c;
 
     --text-primary: #e2e8f0;
     --text-secondary: #a3b4c8;
@@ -108,7 +144,11 @@
     --text-accent: #74b1fb;
     --text-accent-strong: #93c5fd;
     --text-on-accent: #ffffff;
-    --text-danger: #f87171;
+    /* 7.38.0 - was #f87171: 3.74 on the menus' background (test_palette_pairs.py) */
+    --text-danger: #fca5a5;
+    --text-success: #4ade80;
+    --text-warning: #fbbf24;
+    --text-disabled: #64748b;
     --text-series: #e8a0b5;
     --toast-warning-bg: #422006;
     --toast-warning-text: #fcd34d;
@@ -119,6 +159,15 @@
     --border-accent: #3b82f6;
     --border-focus: #60a5fa;
     --border-danger: #ef4444;
+    --border-info: #1e3a5f;
+    --border-success: #22c55e;
+    /* 7.38.0 - Tailwind's background and border shades, named (the colours the old per-class rules copied by hand) */
+    --bg-strong: #475569; --bg-stronger: #64748b; --bg-strongest: #94a3b8;
+    --bg-info-strong: #1e3a5f; --bg-info-stronger: #1e40af; --bg-danger-strong: #4a2020; --bg-danger-stronger: #6b2020;
+    --bg-success-strong: #1a3d30; --bg-warning: #3b3520; --bg-warning-strong: #4a4225;
+    --bg-accent-pressed: #1e40af; --bg-accent-deep: #1e3a8a; --bg-danger-solid: #dc2626; --bg-danger-solid-hover: #b91c1c;
+    --bg-success-solid: #16a34a; --bg-success-solid-hover: #15803d;
+    --border-subtle: #1e293b; --border-stronger: #64748b; --border-warning: #5c4a2a; --border-warning-strong: #a16207;
 
     --gradient-chrome-from: #1e293b;
     --gradient-chrome-to: #0f172a;
@@ -140,10 +189,11 @@
 }
 
 /* ===== Dark Theme — CSS class overrides ===== */
-[data-theme="dark"] body { background-color: #0f172a; }
-[data-theme="dark"] .app-title { color: #e2e8f0; }
-[data-theme="dark"] .tagline { color: #94a3b8; }
-[data-theme="dark"] .attribution { color: #64748b; }
+/* 7.38.0 - these point at the palette's names (Law 22: a colour copied by hand drifts) */
+[data-theme="dark"] body { background-color: var(--bg-page); }
+[data-theme="dark"] .app-title { color: var(--text-primary); }
+[data-theme="dark"] .tagline { color: var(--text-muted); }
+[data-theme="dark"] .attribution { color: var(--text-muted); }
 [data-theme="dark"] .book-note {
     background: linear-gradient(135deg, #3a3520 0%, #2e2a1a 100%);
     color: #d4c5a9;
@@ -152,114 +202,19 @@
 [data-theme="dark"] .book-note-edit-btn { color: #a1887f; }
 [data-theme="dark"] .book-note-edit-btn:hover { background-color: rgba(255,255,255,0.1); }
 [data-theme="dark"] .book-note-editor { background: #2e2a1a; border-color: #a68c29; color: #d4c5a9; }
-[data-theme="dark"] .book-note-editor:focus { border-color: #60a5fa; }
-[data-theme="dark"] .columns-scroll-container { scrollbar-color: #475569 #1e293b; }
+[data-theme="dark"] .book-note-editor:focus { border-color: var(--border-focus); }
+[data-theme="dark"] .columns-scroll-container { scrollbar-color: var(--border-strong) var(--bg-surface); }
 [data-theme="dark"] .book-clickable.selected {
-    outline-color: #60a5fa;
+    outline-color: var(--border-focus);
     box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.3);
 }
-[data-theme="dark"] .book-clickable.selected:hover { outline-color: #3b82f6; }
+[data-theme="dark"] .book-clickable.selected:hover { outline-color: var(--border-accent); }
 [data-theme="dark"] .status-indicator:hover { background-color: rgba(255, 255, 255, 0.08); }
 [data-theme="dark"] .editable-title:hover { background-color: rgba(96, 165, 250, 0.15); }
 [data-theme="dark"] .drop-target { background-color: rgba(96, 165, 250, 0.15); }
 
-/* ===== Dark Theme — Tailwind class overrides ===== */
-
-/* Backgrounds */
-[data-theme="dark"] .bg-white { background-color: #1e293b !important; }
-[data-theme="dark"] .bg-gray-50 { background-color: #1e293b !important; }
-[data-theme="dark"] .bg-gray-100 { background-color: #273548 !important; }
-[data-theme="dark"] .bg-gray-200 { background-color: #334155 !important; }
-[data-theme="dark"] .bg-gray-300 { background-color: #475569 !important; }
-[data-theme="dark"] .bg-gray-400 { background-color: #64748b !important; }
-[data-theme="dark"] .bg-blue-50 { background-color: #172554 !important; }
-[data-theme="dark"] .bg-blue-100 { background-color: #1e3a5f !important; }
-[data-theme="dark"] .bg-red-50 { background-color: #3b1c1c !important; }
-[data-theme="dark"] .bg-red-100 { background-color: #4a2020 !important; }
-[data-theme="dark"] .bg-red-200 { background-color: #5a2828 !important; }
-[data-theme="dark"] .bg-green-50 { background-color: #14332a !important; }
-[data-theme="dark"] .bg-green-100 { background-color: #1a3d30 !important; }
-[data-theme="dark"] .bg-yellow-50 { background-color: #3b3520 !important; }
-[data-theme="dark"] .bg-amber-50 { background-color: #3b3520 !important; }
-[data-theme="dark"] .bg-amber-100 { background-color: #4a4225 !important; }
-
-/* Text */
-[data-theme="dark"] .text-gray-300 { color: #94a3b8 !important; }
-[data-theme="dark"] .text-gray-400 { color: #94a3b8 !important; }
-[data-theme="dark"] .text-gray-500 { color: #94a3b8 !important; }
-[data-theme="dark"] .text-gray-600 { color: #cbd5e1 !important; }
-[data-theme="dark"] .text-gray-700 { color: #e2e8f0 !important; }
-[data-theme="dark"] .text-gray-800 { color: #e2e8f0 !important; }
-[data-theme="dark"] .text-gray-900 { color: #f1f5f9 !important; }
-[data-theme="dark"] .text-blue-600 { color: #60a5fa !important; }
-[data-theme="dark"] .text-blue-700 { color: #60a5fa !important; }
-[data-theme="dark"] .text-blue-800 { color: #93c5fd !important; }
-[data-theme="dark"] .text-red-500 { color: #f87171 !important; }
-[data-theme="dark"] .text-red-600 { color: #f87171 !important; }
-[data-theme="dark"] .text-red-700 { color: #fca5a5 !important; }
-[data-theme="dark"] .text-green-600 { color: #4ade80 !important; }
-[data-theme="dark"] .text-green-700 { color: #86efac !important; }
-[data-theme="dark"] .text-green-800 { color: #86efac !important; }
-[data-theme="dark"] .text-yellow-500 { color: #facc15 !important; }
-[data-theme="dark"] .text-orange-600 { color: #fb923c !important; }
-[data-theme="dark"] .text-amber-800 { color: #fbbf24 !important; }
-
-/* Borders (no !important — lets inline drag indicator styles override) */
-[data-theme="dark"] .border-gray-100 { border-color: #1e293b; }
-[data-theme="dark"] .border-gray-200 { border-color: #334155; }
-[data-theme="dark"] .border-gray-300 { border-color: #475569; }
-[data-theme="dark"] .border-gray-400 { border-color: #64748b; }
-[data-theme="dark"] .border-blue-200 { border-color: #1e3a5f; }
-[data-theme="dark"] .border-blue-300 { border-color: #2563eb; }
-[data-theme="dark"] .border-blue-500 { border-color: #3b82f6; }
-[data-theme="dark"] .border-green-300 { border-color: #22c55e; }
-[data-theme="dark"] .border-green-400 { border-color: #4ade80; }
-[data-theme="dark"] .border-red-200 { border-color: #7f1d1d; }
-[data-theme="dark"] .border-yellow-200 { border-color: #854d0e; }
-[data-theme="dark"] .border-yellow-300 { border-color: #a16207; }
-[data-theme="dark"] .border-amber-200 { border-color: #5c4a2a; }
-[data-theme="dark"] .border-amber-300 { border-color: #a16207; }
-[data-theme="dark"] .border-amber-400 { border-color: #b45309; }
-
-/* Hover backgrounds */
-[data-theme="dark"] .hover\:bg-gray-50:hover { background-color: #273548 !important; }
-[data-theme="dark"] .hover\:bg-gray-100:hover { background-color: #334155 !important; }
-[data-theme="dark"] .hover\:bg-gray-200:hover { background-color: #475569 !important; }
-[data-theme="dark"] .hover\:bg-gray-300:hover { background-color: #64748b !important; }
-[data-theme="dark"] .hover\:bg-gray-400:hover { background-color: #94a3b8 !important; }
-[data-theme="dark"] .hover\:bg-blue-50:hover { background-color: #1e3a5f !important; }
-[data-theme="dark"] .hover\:bg-blue-100:hover { background-color: #1e40af !important; }
-[data-theme="dark"] .hover\:bg-red-50:hover { background-color: #4a2020 !important; }
-[data-theme="dark"] .hover\:bg-red-200:hover { background-color: #6b2020 !important; }
-
-/* Filled button backgrounds */
-[data-theme="dark"] .bg-blue-500 { background-color: #2563eb !important; }
-[data-theme="dark"] .bg-blue-600 { background-color: #2563eb !important; }
-[data-theme="dark"] .bg-blue-700 { background-color: #1d4ed8 !important; }
-[data-theme="dark"] .bg-red-600 { background-color: #dc2626 !important; }
-[data-theme="dark"] .bg-green-500 { background-color: #16a34a !important; }
-[data-theme="dark"] .bg-green-600 { background-color: #16a34a !important; }
-
-/* Filled button hover */
-[data-theme="dark"] .hover\:bg-blue-600:hover { background-color: #1d4ed8 !important; }
-[data-theme="dark"] .hover\:bg-blue-700:hover { background-color: #1e40af !important; }
-[data-theme="dark"] .hover\:bg-blue-800:hover { background-color: #1e3a8a !important; }
-[data-theme="dark"] .hover\:bg-red-700:hover { background-color: #b91c1c !important; }
-[data-theme="dark"] .hover\:bg-green-600:hover { background-color: #15803d !important; }
-[data-theme="dark"] .hover\:bg-green-700:hover { background-color: #166534 !important; }
-
-/* Hover text */
-[data-theme="dark"] .hover\:text-gray-600:hover { color: #cbd5e1 !important; }
-[data-theme="dark"] .hover\:text-gray-700:hover { color: #e2e8f0 !important; }
-[data-theme="dark"] .hover\:text-gray-800:hover { color: #f1f5f9 !important; }
-[data-theme="dark"] .hover\:text-blue-600:hover { color: #60a5fa !important; }
-[data-theme="dark"] .hover\:text-blue-700:hover { color: #60a5fa !important; }
-[data-theme="dark"] .hover\:text-blue-800:hover { color: #93c5fd !important; }
-[data-theme="dark"] .hover\:text-red-500:hover { color: #f87171 !important; }
-[data-theme="dark"] .hover\:text-red-700:hover { color: #fca5a5 !important; }
-
-/* Hover borders */
-[data-theme="dark"] .hover\:border-blue-300:hover { border-color: #2563eb; }
+/* ===== Dark Theme — Tailwind class overrides: one table for the three themes, pointed at names — see "Tailwind's
+   colour classes, at names" after the High Contrast Dark theme ===== */
 
 /* Shadows (stronger for dark backgrounds) */
 [data-theme="dark"] .shadow { box-shadow: 0 1px 3px rgba(0,0,0,0.4), 0 1px 2px rgba(0,0,0,0.3) !important; }
@@ -268,7 +223,7 @@
 [data-theme="dark"] .shadow-2xl { box-shadow: 0 25px 50px -12px rgba(0,0,0,0.6) !important; }
 
 /* Selection (placeholders: one rule for every theme — ":root ::placeholder", after the theme blocks) */
-[data-theme="dark"] ::selection { background: #1e3a5f; color: #e2e8f0; }
+[data-theme="dark"] ::selection { background: var(--bg-selected); color: var(--text-primary); }
 
 /* Form elements (browsers default inputs to white bg) */
 [data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
@@ -296,6 +251,20 @@
     --bg-accent-hover: #003399;
     --bg-danger-hover: #ffe0e0;
     --bg-book-placeholder: #c4b896;
+    --bg-app: linear-gradient(to bottom right, #eff6ff, #dbeafe);
+    --bg-muted: #f3f4f6;
+    --bg-chrome: #e5e7eb;
+    --bg-info: #eff6ff;
+    --bg-success: #f0fdf4;
+    --bg-danger: #fef2f2;
+    /* 7.38.0 - the phone's Dashboard section tints (were Light and Dark only: the high-contrast phone had none) */
+    --section-tint-search: rgba(0, 68, 204, 0.08);
+    --section-tint-booklist: rgba(0, 128, 48, 0.08);
+    --section-tint-folder: rgba(184, 120, 0, 0.10);
+    --section-heading-bg: #e0e0e0;
+    --section-accent-search: #0044cc;
+    --section-accent-booklist: #008030;
+    --section-accent-folder: #b87800;
 
     --text-primary: #000000;
     --text-secondary: #222222;
@@ -303,7 +272,11 @@
     --text-accent: #0033aa;
     --text-accent-strong: #002288;
     --text-on-accent: #ffffff;
-    --text-danger: #cc0000;
+    /* 7.38.0 - was #cc0000: 4.05 on the hover grey, 3.86 on the selected blue (test_palette_pairs.py) */
+    --text-danger: #a30000;
+    --text-success: #00632a;
+    --text-warning: #7a4100;
+    --text-disabled: #6b6b6b;
     --text-series: #4a0e1e;
     --toast-warning-bg: #ffe9a8;
     --toast-warning-text: #4a2a00;
@@ -314,6 +287,16 @@
     --border-accent: #0044cc;
     --border-focus: #0033aa;
     --border-danger: #cc0000;
+    --border-info: #0044cc;
+    --border-success: #008030;
+    /* 7.38.0 - Tailwind's background and border shades, named: Tailwind's own where this theme had no rule; its
+       filled buttons and grey borders as before */
+    --bg-strong: #d1d5db; --bg-stronger: #9ca3af; --bg-strongest: #9ca3af;
+    --bg-info-strong: #dbeafe; --bg-info-stronger: #dbeafe; --bg-danger-strong: #fee2e2; --bg-danger-stronger: #fecaca;
+    --bg-success-strong: #dcfce7; --bg-warning: #fffbeb; --bg-warning-strong: #fef3c7;
+    --bg-accent-pressed: #002266; --bg-accent-deep: #001a4d; --bg-danger-solid: #cc0000; --bg-danger-solid-hover: #990000;
+    --bg-success-solid: #008030; --bg-success-solid-hover: #006020;
+    --border-subtle: #cccccc; --border-stronger: #9ca3af; --border-warning: #fde68a; --border-warning-strong: #fcd34d;
 
     --gradient-chrome-from: #f0f0f0;
     --gradient-chrome-to: #e0e0e0;
@@ -335,37 +318,12 @@
 }
 
 /* HC Light — CSS class overrides */
-[data-theme="hc-light"] .app-title { color: #000000; }
-[data-theme="hc-light"] .tagline { color: #222222; }
-[data-theme="hc-light"] .attribution { color: #444444; }
-[data-theme="hc-light"] .columns-scroll-container { scrollbar-color: #666666 #e0e0e0; }
+[data-theme="hc-light"] .app-title { color: var(--text-primary); }
+[data-theme="hc-light"] .tagline { color: var(--text-secondary); }
+[data-theme="hc-light"] .attribution { color: var(--text-muted); }
+[data-theme="hc-light"] .columns-scroll-container { scrollbar-color: var(--border-strong) var(--bg-chrome); }
 
-/* HC Light — Tailwind overrides (only low-contrast classes) */
-[data-theme="hc-light"] .text-gray-300 { color: #555555 !important; }
-[data-theme="hc-light"] .text-gray-400 { color: #444444 !important; }
-[data-theme="hc-light"] .text-gray-500 { color: #333333 !important; }
-[data-theme="hc-light"] .text-gray-600 { color: #222222 !important; }
-[data-theme="hc-light"] .border-gray-100 { border-color: #cccccc; }
-[data-theme="hc-light"] .border-gray-200 { border-color: #999999; }
-[data-theme="hc-light"] .border-gray-300 { border-color: #666666; }
-[data-theme="hc-light"] .hover\:bg-gray-50:hover { background-color: #d6d6d6 !important; }
-[data-theme="hc-light"] .hover\:bg-gray-100:hover { background-color: #cccccc !important; }
-
-/* Filled button backgrounds (stronger contrast) */
-[data-theme="hc-light"] .bg-blue-500 { background-color: #0044cc !important; }
-[data-theme="hc-light"] .bg-blue-600 { background-color: #0044cc !important; }
-[data-theme="hc-light"] .bg-blue-700 { background-color: #003399 !important; }
-[data-theme="hc-light"] .bg-red-600 { background-color: #cc0000 !important; }
-[data-theme="hc-light"] .bg-green-500 { background-color: #008030 !important; }
-[data-theme="hc-light"] .bg-green-600 { background-color: #008030 !important; }
-
-/* Filled button hover */
-[data-theme="hc-light"] .hover\:bg-blue-600:hover { background-color: #003399 !important; }
-[data-theme="hc-light"] .hover\:bg-blue-700:hover { background-color: #002266 !important; }
-[data-theme="hc-light"] .hover\:bg-blue-800:hover { background-color: #001a4d !important; }
-[data-theme="hc-light"] .hover\:bg-red-700:hover { background-color: #990000 !important; }
-[data-theme="hc-light"] .hover\:bg-green-600:hover { background-color: #006020 !important; }
-[data-theme="hc-light"] .hover\:bg-green-700:hover { background-color: #004d1a !important; }
+/* HC Light — Tailwind overrides: the one table, after the High Contrast Dark theme */
 
 /* ===== High Contrast Dark Theme ===== */
 [data-theme="hc-dark"] {
@@ -380,14 +338,32 @@
     --bg-accent-hover: #3399ff;
     --bg-danger-hover: #4a0000;
     --bg-book-placeholder: #4a3d28;
+    --bg-app: #000000;
+    --bg-muted: #141414;
+    --bg-chrome: #1a1a1a;
+    --bg-info: #001133;
+    --bg-success: #003300;
+    --bg-danger: #330000;
+    /* 7.38.0 - the phone's Dashboard section tints (were Light and Dark only) */
+    --section-tint-search: rgba(77, 166, 255, 0.18);
+    --section-tint-booklist: rgba(68, 221, 102, 0.16);
+    --section-tint-folder: rgba(255, 204, 51, 0.18);
+    --section-heading-bg: #1a1a1a;
+    --section-accent-search: #4da6ff;
+    --section-accent-booklist: #44dd66;
+    --section-accent-folder: #e6c030;
 
     --text-primary: #ffffff;
     --text-secondary: #dddddd;
-    --text-muted: #888888;
+    /* 7.38.0 - were #888888 and #ff6666: 3.56 and 4.42 on the hover and selected backgrounds (test_palette_pairs.py) */
+    --text-muted: #a6a6a6;
     --text-accent: #66bbff;
     --text-accent-strong: #99ccff;
     --text-on-accent: #000000;
-    --text-danger: #ff6666;
+    --text-danger: #ff8080;
+    --text-success: #44dd66;
+    --text-warning: #ffcc33;
+    --text-disabled: #8a8a8a;
     --text-series: #ffb3c6;
     --toast-warning-bg: #3d2a00;
     --toast-warning-text: #ffd166;
@@ -398,6 +374,15 @@
     --border-accent: #4da6ff;
     --border-focus: #66bbff;
     --border-danger: #ff4444;
+    --border-info: #003366;
+    --border-success: #44dd66;
+    /* 7.38.0 - Tailwind's background and border shades, named (the colours the old per-class rules copied by hand) */
+    --bg-strong: #333333; --bg-stronger: #555555; --bg-strongest: #888888;
+    --bg-info-strong: #002255; --bg-info-stronger: #003377; --bg-danger-strong: #4a0000; --bg-danger-stronger: #660000;
+    --bg-success-strong: #004400; --bg-warning: #332200; --bg-warning-strong: #443300;
+    --bg-accent-pressed: #2288ee; --bg-accent-deep: #1177dd; --bg-danger-solid: #ff6666; --bg-danger-solid-hover: #ff4444;
+    --bg-success-solid: #44dd66; --bg-success-solid-hover: #33cc55;
+    --border-subtle: #333333; --border-stronger: #888888; --border-warning: #7a6030; --border-warning-strong: #aa6600;
 
     --gradient-chrome-from: #0a0a0a;
     --gradient-chrome-to: #000000;
@@ -419,10 +404,10 @@
 }
 
 /* HC Dark — CSS class overrides */
-[data-theme="hc-dark"] body { background-color: #000000; }
-[data-theme="hc-dark"] .app-title { color: #ffffff; }
-[data-theme="hc-dark"] .tagline { color: #dddddd; }
-[data-theme="hc-dark"] .attribution { color: #888888; }
+[data-theme="hc-dark"] body { background-color: var(--bg-page); }
+[data-theme="hc-dark"] .app-title { color: var(--text-primary); }
+[data-theme="hc-dark"] .tagline { color: var(--text-secondary); }
+[data-theme="hc-dark"] .attribution { color: var(--text-muted); }
 [data-theme="hc-dark"] .book-note {
     background: linear-gradient(135deg, #3a3520 0%, #2e2a1a 100%);
     color: #d4c5a9;
@@ -431,101 +416,18 @@
 [data-theme="hc-dark"] .book-note-edit-btn { color: #a1887f; }
 [data-theme="hc-dark"] .book-note-edit-btn:hover { background-color: rgba(255,255,255,0.15); }
 [data-theme="hc-dark"] .book-note-editor { background: #2e2a1a; border-color: #a68c29; color: #d4c5a9; }
-[data-theme="hc-dark"] .book-note-editor:focus { border-color: #66bbff; }
-[data-theme="hc-dark"] .columns-scroll-container { scrollbar-color: #888888 #0a0a0a; }
+[data-theme="hc-dark"] .book-note-editor:focus { border-color: var(--border-focus); }
+[data-theme="hc-dark"] .columns-scroll-container { scrollbar-color: var(--border-strong) var(--bg-surface); }
 [data-theme="hc-dark"] .book-clickable.selected {
-    outline-color: #66bbff;
+    outline-color: var(--border-focus);
     box-shadow: 0 0 0 3px rgba(102, 187, 255, 0.4);
 }
-[data-theme="hc-dark"] .book-clickable.selected:hover { outline-color: #4da6ff; }
+[data-theme="hc-dark"] .book-clickable.selected:hover { outline-color: var(--border-accent); }
 [data-theme="hc-dark"] .status-indicator:hover { background-color: rgba(255, 255, 255, 0.1); }
 [data-theme="hc-dark"] .editable-title:hover { background-color: rgba(102, 187, 255, 0.2); }
 [data-theme="hc-dark"] .drop-target { background-color: rgba(102, 187, 255, 0.2); }
 
-/* HC Dark — Tailwind class overrides */
-
-/* Backgrounds */
-[data-theme="hc-dark"] .bg-white { background-color: #0a0a0a !important; }
-[data-theme="hc-dark"] .bg-gray-50 { background-color: #0a0a0a !important; }
-[data-theme="hc-dark"] .bg-gray-100 { background-color: #141414 !important; }
-[data-theme="hc-dark"] .bg-gray-200 { background-color: #1a1a1a !important; }
-[data-theme="hc-dark"] .bg-gray-300 { background-color: #333333 !important; }
-[data-theme="hc-dark"] .bg-gray-400 { background-color: #555555 !important; }
-[data-theme="hc-dark"] .bg-blue-50 { background-color: #001133 !important; }
-[data-theme="hc-dark"] .bg-blue-100 { background-color: #002255 !important; }
-[data-theme="hc-dark"] .bg-red-50 { background-color: #330000 !important; }
-[data-theme="hc-dark"] .bg-red-100 { background-color: #4a0000 !important; }
-[data-theme="hc-dark"] .bg-red-200 { background-color: #5a0000 !important; }
-[data-theme="hc-dark"] .bg-green-50 { background-color: #003300 !important; }
-[data-theme="hc-dark"] .bg-green-100 { background-color: #004400 !important; }
-[data-theme="hc-dark"] .bg-yellow-50 { background-color: #332200 !important; }
-[data-theme="hc-dark"] .bg-amber-50 { background-color: #332200 !important; }
-[data-theme="hc-dark"] .bg-amber-100 { background-color: #443300 !important; }
-
-/* Text */
-[data-theme="hc-dark"] .text-gray-300 { color: #bbbbbb !important; }
-[data-theme="hc-dark"] .text-gray-400 { color: #bbbbbb !important; }
-[data-theme="hc-dark"] .text-gray-500 { color: #bbbbbb !important; }
-[data-theme="hc-dark"] .text-gray-600 { color: #dddddd !important; }
-[data-theme="hc-dark"] .text-gray-700 { color: #eeeeee !important; }
-[data-theme="hc-dark"] .text-gray-800 { color: #f5f5f5 !important; }
-[data-theme="hc-dark"] .text-gray-900 { color: #ffffff !important; }
-[data-theme="hc-dark"] .text-blue-600 { color: #66bbff !important; }
-[data-theme="hc-dark"] .text-blue-700 { color: #66bbff !important; }
-[data-theme="hc-dark"] .text-blue-800 { color: #99ccff !important; }
-[data-theme="hc-dark"] .text-red-500 { color: #ff6666 !important; }
-[data-theme="hc-dark"] .text-red-600 { color: #ff6666 !important; }
-[data-theme="hc-dark"] .text-red-700 { color: #ff9999 !important; }
-[data-theme="hc-dark"] .text-green-600 { color: #44dd66 !important; }
-[data-theme="hc-dark"] .text-green-700 { color: #77ee88 !important; }
-[data-theme="hc-dark"] .text-green-800 { color: #77ee88 !important; }
-[data-theme="hc-dark"] .text-yellow-500 { color: #ffdd33 !important; }
-[data-theme="hc-dark"] .text-orange-600 { color: #ffaa44 !important; }
-[data-theme="hc-dark"] .text-amber-800 { color: #ffcc33 !important; }
-
-/* Borders */
-[data-theme="hc-dark"] .border-gray-100 { border-color: #333333; }
-[data-theme="hc-dark"] .border-gray-200 { border-color: #555555; }
-[data-theme="hc-dark"] .border-gray-300 { border-color: #777777; }
-[data-theme="hc-dark"] .border-gray-400 { border-color: #888888; }
-[data-theme="hc-dark"] .border-blue-200 { border-color: #003366; }
-[data-theme="hc-dark"] .border-blue-300 { border-color: #3399ff; }
-[data-theme="hc-dark"] .border-blue-500 { border-color: #4da6ff; }
-[data-theme="hc-dark"] .border-green-300 { border-color: #44dd66; }
-[data-theme="hc-dark"] .border-green-400 { border-color: #66ee77; }
-[data-theme="hc-dark"] .border-red-200 { border-color: #990000; }
-[data-theme="hc-dark"] .border-yellow-200 { border-color: #996600; }
-[data-theme="hc-dark"] .border-yellow-300 { border-color: #aa7700; }
-[data-theme="hc-dark"] .border-amber-200 { border-color: #7a6030; }
-[data-theme="hc-dark"] .border-amber-300 { border-color: #aa6600; }
-[data-theme="hc-dark"] .border-amber-400 { border-color: #bb7700; }
-
-/* Hover backgrounds */
-[data-theme="hc-dark"] .hover\:bg-gray-50:hover { background-color: #1a1a1a !important; }
-[data-theme="hc-dark"] .hover\:bg-gray-100:hover { background-color: #222222 !important; }
-[data-theme="hc-dark"] .hover\:bg-gray-200:hover { background-color: #333333 !important; }
-[data-theme="hc-dark"] .hover\:bg-gray-300:hover { background-color: #555555 !important; }
-[data-theme="hc-dark"] .hover\:bg-gray-400:hover { background-color: #888888 !important; }
-[data-theme="hc-dark"] .hover\:bg-blue-50:hover { background-color: #002255 !important; }
-[data-theme="hc-dark"] .hover\:bg-blue-100:hover { background-color: #003377 !important; }
-[data-theme="hc-dark"] .hover\:bg-red-50:hover { background-color: #4a0000 !important; }
-[data-theme="hc-dark"] .hover\:bg-red-200:hover { background-color: #660000 !important; }
-
-/* Filled button backgrounds (bright on black) */
-[data-theme="hc-dark"] .bg-blue-500 { background-color: #4da6ff !important; }
-[data-theme="hc-dark"] .bg-blue-600 { background-color: #4da6ff !important; }
-[data-theme="hc-dark"] .bg-blue-700 { background-color: #3399ff !important; }
-[data-theme="hc-dark"] .bg-red-600 { background-color: #ff6666 !important; }
-[data-theme="hc-dark"] .bg-green-500 { background-color: #44dd66 !important; }
-[data-theme="hc-dark"] .bg-green-600 { background-color: #44dd66 !important; }
-
-/* Filled button hover */
-[data-theme="hc-dark"] .hover\:bg-blue-600:hover { background-color: #3399ff !important; }
-[data-theme="hc-dark"] .hover\:bg-blue-700:hover { background-color: #2288ee !important; }
-[data-theme="hc-dark"] .hover\:bg-blue-800:hover { background-color: #1177dd !important; }
-[data-theme="hc-dark"] .hover\:bg-red-700:hover { background-color: #ff4444 !important; }
-[data-theme="hc-dark"] .hover\:bg-green-600:hover { background-color: #33cc55 !important; }
-[data-theme="hc-dark"] .hover\:bg-green-700:hover { background-color: #22bb44 !important; }
+/* HC Dark — Tailwind class overrides: the one table, below */
 
 /* Button text: white → black on bright accent backgrounds */
 [data-theme="hc-dark"] .bg-blue-500.text-white,
@@ -533,20 +435,7 @@
 [data-theme="hc-dark"] .bg-blue-700.text-white,
 [data-theme="hc-dark"] .bg-red-600.text-white,
 [data-theme="hc-dark"] .bg-green-500.text-white,
-[data-theme="hc-dark"] .bg-green-600.text-white { color: #000000 !important; }
-
-/* Hover text */
-[data-theme="hc-dark"] .hover\:text-gray-600:hover { color: #dddddd !important; }
-[data-theme="hc-dark"] .hover\:text-gray-700:hover { color: #eeeeee !important; }
-[data-theme="hc-dark"] .hover\:text-gray-800:hover { color: #ffffff !important; }
-[data-theme="hc-dark"] .hover\:text-blue-600:hover { color: #66bbff !important; }
-[data-theme="hc-dark"] .hover\:text-blue-700:hover { color: #66bbff !important; }
-[data-theme="hc-dark"] .hover\:text-blue-800:hover { color: #99ccff !important; }
-[data-theme="hc-dark"] .hover\:text-red-500:hover { color: #ff6666 !important; }
-[data-theme="hc-dark"] .hover\:text-red-700:hover { color: #ff9999 !important; }
-
-/* Hover borders */
-[data-theme="hc-dark"] .hover\:border-blue-300:hover { border-color: #3399ff; }
+[data-theme="hc-dark"] .bg-green-600.text-white { color: var(--text-on-accent) !important; }
 
 /* Shadows */
 [data-theme="hc-dark"] .shadow { box-shadow: 0 1px 3px rgba(0,0,0,0.6), 0 1px 2px rgba(0,0,0,0.4) !important; }
@@ -555,7 +444,7 @@
 [data-theme="hc-dark"] .shadow-2xl { box-shadow: 0 25px 50px -12px rgba(0,0,0,0.8) !important; }
 
 /* Selection (placeholders: one rule for every theme — ":root ::placeholder", after the theme blocks) */
-[data-theme="hc-dark"] ::selection { background: #003366; color: #ffffff; }
+[data-theme="hc-dark"] ::selection { background: var(--bg-selected); color: var(--text-primary); }
 
 /* Form elements */
 [data-theme="hc-dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
@@ -569,6 +458,62 @@
 [data-theme="hc-dark"] .about-logo {
     filter: invert(1) hue-rotate(180deg);
 }
+
+/* ===== Tailwind's colour classes, at names — Dark, High-contrast light, High-contrast dark (7.38.0) =====
+   TODO #063 Decided 3 (Ron: "fix by naming colours, not by adding override rules") and #138 phase 2 item 4 (Law 22): the
+   three themes each kept their own list of these rules, every colour copied by hand (~150 rules), and the copies had
+   drifted from the palettes. Now ONE list, each class pointed at a NAME every theme defines (test_theme_names.py), so
+   a theme's colours live only in its palette. Light has no rules (Tailwind's own colours). TEXT colours need none at
+   all: they are names already (tools/build/tailwind.config.js). These background rules stay for now — one grey plays
+   several roles (a panel; a hover), so retiring them means choosing a name at each of ~500 places: a Backlog task
+   ("retire the background special cases"). :is() keeps each rule's weight as before (one attribute + one class).
+   Colours as before, except: the hovers (hover:bg-gray-50 / -100) are each theme's own hover colour (Q-057: one value
+   per theme, quieter in Dark); High-contrast light's panels take its own palette; a few borders take the nearest
+   named shade. Classes no screen uses any more (bg-gray-400, bg-red-200, border-red-200, hover:bg-green-700) are gone. */
+:is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) .bg-white { background-color: var(--bg-surface) !important; }
+:is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) .bg-gray-50 { background-color: var(--bg-surface-alt) !important; }
+:is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) .bg-gray-100 { background-color: var(--bg-muted) !important; }
+:is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) .bg-gray-200 { background-color: var(--bg-chrome) !important; }
+:is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) .bg-gray-300 { background-color: var(--bg-strong) !important; }
+:is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) :is(.bg-blue-50, .bg-indigo-50) { background-color: var(--bg-info) !important; }
+:is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) :is(.bg-blue-100, .bg-indigo-100) { background-color: var(--bg-info-strong) !important; }
+:is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) .bg-red-50 { background-color: var(--bg-danger) !important; }
+:is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) .bg-red-100 { background-color: var(--bg-danger-strong) !important; }
+:is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) .bg-green-50 { background-color: var(--bg-success) !important; }
+:is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) .bg-green-100 { background-color: var(--bg-success-strong) !important; }
+:is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) :is(.bg-yellow-50, .bg-amber-50) { background-color: var(--bg-warning) !important; }
+:is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) :is(.bg-amber-100, .bg-yellow-100, .bg-amber-200) { background-color: var(--bg-warning-strong) !important; }
+/* filled buttons */
+:is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) :is(.bg-blue-500, .bg-blue-600) { background-color: var(--bg-accent) !important; }
+:is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) .bg-blue-700 { background-color: var(--bg-accent-hover) !important; }
+:is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) .bg-red-600 { background-color: var(--bg-danger-solid) !important; }
+:is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) :is(.bg-green-500, .bg-green-600) { background-color: var(--bg-success-solid) !important; }
+/* hover backgrounds */
+:is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) :is(.hover\:bg-gray-50, .hover\:bg-gray-100):hover { background-color: var(--bg-hover) !important; }
+:is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) .hover\:bg-gray-200:hover { background-color: var(--bg-strong) !important; }
+:is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) .hover\:bg-gray-300:hover { background-color: var(--bg-stronger) !important; }
+:is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) .hover\:bg-gray-400:hover { background-color: var(--bg-strongest) !important; }
+:is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) :is(.hover\:bg-blue-50, .hover\:bg-indigo-50):hover { background-color: var(--bg-info-strong) !important; }
+:is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) :is(.hover\:bg-blue-100, .hover\:bg-blue-200):hover { background-color: var(--bg-info-stronger) !important; }
+:is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) :is(.hover\:bg-amber-50, .hover\:bg-amber-100, .hover\:bg-amber-200):hover { background-color: var(--bg-warning-strong) !important; }
+:is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) .hover\:bg-red-50:hover { background-color: var(--bg-danger-strong) !important; }
+:is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) .hover\:bg-red-200:hover { background-color: var(--bg-danger-stronger) !important; }
+:is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) .hover\:bg-blue-600:hover { background-color: var(--bg-accent-hover) !important; }
+:is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) .hover\:bg-blue-700:hover { background-color: var(--bg-accent-pressed) !important; }
+:is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) .hover\:bg-blue-800:hover { background-color: var(--bg-accent-deep) !important; }
+:is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) .hover\:bg-red-700:hover { background-color: var(--bg-danger-solid-hover) !important; }
+:is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) .hover\:bg-green-600:hover { background-color: var(--bg-success-solid-hover) !important; }
+/* borders (no !important — lets inline drag indicator styles override) */
+:is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) .border-gray-100 { border-color: var(--border-subtle); }
+:is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) .border-gray-200 { border-color: var(--border-default); }
+:is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) .border-gray-300 { border-color: var(--border-strong); }
+:is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) .border-gray-400 { border-color: var(--border-stronger); }
+:is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) .border-blue-200 { border-color: var(--border-info); }
+:is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) :is(.border-blue-300, .border-blue-400, .border-blue-500, .border-indigo-300, .border-indigo-400, .hover\:border-blue-300:hover) { border-color: var(--border-accent); }
+:is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) :is(.border-green-200, .border-green-300, .border-green-400) { border-color: var(--border-success); }
+:is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) .border-red-300 { border-color: var(--border-danger); }
+:is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) :is(.border-amber-100, .border-yellow-200, .border-amber-200) { border-color: var(--border-warning); }
+:is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) :is(.border-yellow-300, .border-amber-300, .border-amber-400) { border-color: var(--border-warning-strong); }
 
 body { margin: 0; padding: 0; overflow: hidden; }
 
@@ -784,9 +729,9 @@ body { margin: 0; padding: 0; overflow: hidden; }
 .folder-scroll-container::-webkit-scrollbar-track { background: #f1f5f9; }
 .folder-scroll-container::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 4px; }
 .folder-scroll-container::-webkit-scrollbar-thumb:hover { background: #64748b; }
-[data-theme="dark"] .folder-scroll-container::-webkit-scrollbar-track { background: #1e293b; }
-[data-theme="dark"] .folder-scroll-container::-webkit-scrollbar-thumb { background: #475569; }
-[data-theme="dark"] .folder-scroll-container::-webkit-scrollbar-thumb:hover { background: #64748b; }
+[data-theme="dark"] .folder-scroll-container::-webkit-scrollbar-track { background: var(--bg-surface); }
+[data-theme="dark"] .folder-scroll-container::-webkit-scrollbar-thumb { background: var(--border-strong); }
+[data-theme="dark"] .folder-scroll-container::-webkit-scrollbar-thumb:hover { background: var(--border-stronger); }
 
 /* v5.5.15-alpha.37 - 1K: Warm/cool background tints for folder vs tag view */
 .folder-view-tint { background-color: #fffef5; }
@@ -971,7 +916,11 @@ tr.rw-cut-pending {
    inside a popup; the other themes already set their own (the .text-gray-400 rules above). test_readable.py measures
    every menu in all four themes. */
 .rw-popup { color: var(--text-primary); }
-.rw-popup .text-gray-400 { color: var(--text-muted); }
+/* 7.38.0 (TODO #138 phase 2) - the same for every window (<Dialog>'s panel, .rw-dialog): moved to <body> too, its text
+   with no colour of its own was black on navy in Dark (Manage Tags, Folder Properties, Auto-Organize's Choose folder:
+   1.44; 1.06 in High-contrast dark). (The popups' grey-text rule that stood here is gone: every Tailwind text colour is
+   now a theme name — tools/build/tailwind.config.js.) */
+.rw-dialog { color: var(--text-primary); }
 
 /* 7.35.0 - a field's hint (placeholder), every theme: the theme's muted text colour (was Tailwind's fixed grey, 2.54:1 on
    white, in Light and High-contrast light; Dark's own #64748b, 3.07). Above Tailwind's "input::placeholder" by weight. */

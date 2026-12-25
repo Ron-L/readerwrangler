@@ -2,26 +2,31 @@
 # (test/ui/surfaces.py) opened in Light, Dark, High-contrast light and High-contrast dark, every piece of text in it measured
 # against what's really behind it (rw.App.readings: 4.5:1, or 3:1 for large text).
 # tags: theme, menus, tier 2
-# covers: readerwrangler.js, readerwrangler.css, test/ui/surfaces.py
-# shards: 4
+# covers: readerwrangler.js, readerwrangler.css, test/ui/surfaces.py, index.html, features.html, tutorials.html, security.html, changelog.html, reset.html, dist/tailwind.css
+# shards: 10
 # Run: py tools/run_tests.py --id READ-001     (or --tier 2; or directly with the venv's Python)
 #
 # TODO "Every window, menu and panel readable in all four themes" (Ron, 2026-12-07): in Dark, the book's right-click menu
 # showed black text on navy — measured 1.44 (readable needs 4.5) — and nothing but the waiting-books strip had ever been
 # measured. Decided: a test that opens every surface in every theme and measures; the catalogue fails when a surface
-# exists in the code with no entry (test/test_surfaces_listed.py). Phase 1 (7.35.0): every menu. Later phases add their
-# surfaces to the same catalogue; this file takes them in unchanged. Written to fail before the fix.
+# exists in the code with no entry (test/test_surfaces_listed.py). Phase 1 (7.35.0): every menu. Phase 2 (sprint 16,
+# 7.38.0): every window (<Dialog>), the old-style boxes, the other popups, the notes (toasts) and the site pages. This file
+# takes each new kind in unchanged. Written to fail before the fix.
 #
-# What state: each menu as it opens (the item under the pointer then is hovered, and a sub-menu's item while its sub-menu
-# shows) — NOT every item's hover colour yet: a probe that pointed at every item (2026-12-08) found red, blue and grey
-# text too faint on the hover greys in every theme (High-contrast light worst, 2.34) — a palette decision, left to #138.
+# What state: each surface as it opens (a menu's item under the pointer then is hovered, and a sub-menu's item while its
+# sub-menu shows); READ-007 then points at every item of every menu, one by one (the hover colours, Q-057).
 # What counts: every visible piece of text, a field's typed words and its hint. Not counted: greyed-out items (WCAG sets
 # them no minimum — their readings are in the table all the same), text only of emoji (drawn in their own colours), and
 # text over a picture or gradient (no single colour to measure) — those are listed as the by-eye list, never as passed.
 # Every reading is written to a table in the screenshots folder (its path is printed) — the before / after for a report.
-# Shards: one process per theme (READ-001–004, listed by --list-cells, which starts nothing; RW_CELLS=READ-002 runs Dark
-# alone) — the four are independent, and phase 2 will add many windows to each. READ-005 runs in every process.
+# RW_READ_SHOTS=<folder>[,<suffix>]: also a screenshot of each surface in each theme (name-theme-suffix.png) — Ron judges
+# colours by eye.
+# Cells: one per theme and group of surfaces (menus READ-001–004; windows and boxes READ-008–011; popups and notes
+# READ-012–015; site pages READ-016–019), listed by --list-cells, which starts nothing; RW_CELLS=READ-002 runs one alone.
+# READ-005 and READ-006 run in every process; READ-007 (every menu item pointed at) is a cell of its own per theme
+# (READ-020–023).
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -30,23 +35,36 @@ from rw import ARTIFACTS, FIXTURE, App   # noqa: E402
 import surfaces                          # noqa: E402
 
 THEMES = [("light", "Light"), ("dark", "Dark"), ("hc-light", "High-contrast light"), ("hc-dark", "High-contrast dark")]
+GROUPS = [("menus", 1, "every menu, as it opens,"), ("windows", 8, "every window and old-style box"),
+          ("popups", 12, "every other popup and each kind of note"), ("pages", 16, "every site page")]
+HOVER_FIRST = 20        # READ-020–023: every menu item pointed at, one theme each
 KNOWN_LABELS = {s.label for s in surfaces.CATALOGUE}
 LIST_CELLS = "--list-cells" in sys.argv
 ONLY = [x.strip() for x in os.environ.get("RW_CELLS", "").split(",") if x.strip()]
-CELLS = [(f"READ-00{i}", theme, name) for i, (theme, name) in enumerate(THEMES, start=1)]
+CELLS = [(f"READ-{first + t:03d}", group, theme, name, words)
+         for group, first, words in GROUPS for t, (theme, name) in enumerate(THEMES)]
+CELLS += [(f"READ-{HOVER_FIRST + t:03d}", "hover", theme, name, "every menu item, pointed at,")
+          for t, (theme, name) in enumerate(THEMES)]
 if LIST_CELLS:
-    for tid, _, _ in CELLS:
-        print(tid)
+    for c in CELLS:
+        print(c[0])
     sys.exit(0)
 CELLS = [c for c in CELLS if not ONLY or c[0] in ONLY]
-TABLE = os.path.join(ARTIFACTS, "readable-readings" + ("-" + "-".join(t for t, _, _ in CELLS) if ONLY else "") + ".txt")
+TABLE = os.path.join(ARTIFACTS, "readable-readings" + ("-" + "-".join(c[0] for c in CELLS) if ONLY else "") + ".txt")
+SHOTS = os.environ.get("RW_READ_SHOTS", "")
+SHOTS_DIR, _, SHOTS_SUFFIX = SHOTS.partition(",")
+
+
+def slug(text):
+    return re.sub(r"-+", "-", re.sub(r"[^a-z0-9]+", "-", text.lower())).strip("-")[:70]
+
 
 with App() as app:
     page = app.page
     check("23 books restored" in app.restore(FIXTURE), "the fixture didn't restore")
     table, by_eye, unlisted = [], [], set()
 
-    ctx = surfaces.Ctx(app)
+    ctx = surfaces.Ctx(app, FIXTURE)
 
     def close_all():
         left = surfaces.close_all(app)
@@ -59,41 +77,98 @@ with App() as app:
     def say(r):
         return f"{r['ratio']:.2f} (needs {r['need']:g}) — \"{r['text']}\" {r['fg']} on {r['bg']} [{r['where']}]"
 
-    def every_surface_readable(theme, theme_name):
+    def set_theme(theme):
         page.evaluate(f"() => localStorage.setItem('readerwrangler-theme', '{theme}')")
         app.reload()
         app.wait_loaded()
+
+    def shoot(s, theme, where):
+        if not SHOTS_DIR:
+            return
+        os.makedirs(SHOTS_DIR, exist_ok=True)
+        name = f"{slug(s.name)}-{theme}" + (f"-{SHOTS_SUFFIX}" if SHOTS_SUFFIX else "") + ".png"
+        where.page.screenshot(path=os.path.join(SHOTS_DIR, name))
+
+    def every_surface_readable(group, theme, theme_name):
+        set_theme(theme)
         problems = []
-        for s in surfaces.CATALOGUE:
+        for s in [s for s in surfaces.CATALOGUE if s.group == group]:
             try:
                 m = surfaces.open_surface(app, ctx, s)
                 rs = app.readings(m)
+                shoot(s, theme, m)
                 for lb in page.evaluate("() => [...document.querySelectorAll('[role=menu]')].map(m => "
                                         "m.getAttribute('aria-label'))"):
                     if lb not in KNOWN_LABELS:
                         unlisted.add(f"{lb!r} (seen open with {s.name})")
             except Exception as e:      # noqa: BLE001 — one surface that won't open is reported, the rest still measured
                 problems.append(f"{s.name}: couldn't open or measure it — {str(e).splitlines()[0][:200]}")
-                close_all()
-                continue
+                rs = None
+            try:
+                if s.after:
+                    s.after(app, ctx)
+            except Exception as e:      # noqa: BLE001
+                problems.append(f"{s.name}: couldn't close it — {str(e).splitlines()[0][:200]}")
             close_all()
+            if rs is None:
+                continue
             if not rs:
                 problems.append(f"{s.name}: no text found in it to measure")
                 continue
             w = worst(rs)
             bad = [r for r in rs if not r["exempt"] and not r["unmeasurable"] and r["ratio"] < r["need"]]
             off = [r for r in rs if r["exempt"]]
-            table.append(f"{theme_name:<20} {s.name:<52} worst {say(w) if w else '(nothing measurable)'}"
+            table.append(f"{theme_name:<20} {s.name:<60} worst {say(w) if w else '(nothing measurable)'}"
                          + (f"   | greyed-out, worst {min(r['ratio'] for r in off if r['ratio'] is not None):.2f}"
-                            if any(r["ratio"] is not None for r in off) else ""))
+                            if any(r["ratio"] is not None for r in off) else "")
+                         + (f"   | {len(bad)} of {len(rs)} hard to read" if bad else ""))
             by_eye.extend(f"{theme_name} · {s.name}: \"{r['text']}\" — {r['unmeasurable']}" for r in rs if r["unmeasurable"])
             if bad:
                 problems.append(f"{s.name}: {len(bad)} of {len(rs)} hard to read, worst {say(w)}")
+        table.extend(f"{theme_name:<20} PROBLEM {p}" for p in problems)     # the whole list (a failure shows its first few)
         check(not problems, f"{len(problems)} surface(s) in {theme_name}:\n" + "\n".join(problems))
 
-    for tid, theme, theme_name in CELLS:
-        test(tid, f"every menu, as it opens, is readable in {theme_name} (every piece of text 4.5:1, large text 3:1)",
-             lambda t=theme, n=theme_name: every_surface_readable(t, n))
+    # READ-020–023 (#138 phase 2 item 2, Q-057: "quieter hovers, judged on sight"): every item of every menu, the pointer
+    # on it — the hover colour behind red, blue and grey words. (An item that opens a sub-menu is skipped: pointing at it
+    # opens the sub-menu, measured as its own entry.)
+    ITEMS = ('[role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], :scope > button, '
+             ':scope > div > button')
+
+    def every_item_hovered(theme, theme_name):
+        set_theme(theme)
+        problems = []
+        for s in [s for s in surfaces.CATALOGUE if s.group == "menus"]:
+            try:
+                m = surfaces.open_surface(app, ctx, s)
+                items = m.locator(ITEMS)
+                worst_one = None
+                for k in range(items.count()):
+                    it = items.nth(k)
+                    if not it.is_visible() or it.is_disabled() or it.get_attribute("aria-disabled") == "true":
+                        continue
+                    if it.get_attribute("aria-haspopup") in ("true", "menu"):
+                        continue
+                    it.hover()
+                    rs = [r for r in app.readings(it) if not r["exempt"] and not r["unmeasurable"]]
+                    for r in rs:
+                        if r["ratio"] < r["need"] and (worst_one is None or r["ratio"] < worst_one["ratio"]):
+                            worst_one = r
+                if worst_one:
+                    problems.append(f"{s.name}: pointed at, worst {say(worst_one)}")
+                    table.append(f"{theme_name:<20} {s.name + ' (each item pointed at)':<60} worst {say(worst_one)}")
+            except Exception as e:      # noqa: BLE001
+                problems.append(f"{s.name}: couldn't point at its items — {str(e).splitlines()[0][:200]}")
+            close_all()
+        check(not problems, f"{len(problems)} menu(s) in {theme_name} with an item hard to read while pointed at:\n"
+              + "\n".join(problems))
+
+    for tid, group, theme, theme_name, words in CELLS:
+        if group == "hover":
+            test(tid, f"{words} is readable in {theme_name} (4.5:1; large text 3:1)",
+                 lambda t=theme, n=theme_name: every_item_hovered(t, n))
+        else:
+            test(tid, f"{words} is readable in {theme_name} (every piece of text 4.5:1, large text 3:1)",
+                 lambda g=group, t=theme, n=theme_name: every_surface_readable(g, t, n))
     page.evaluate("() => localStorage.setItem('readerwrangler-theme', 'light')")
 
     def every_open_menu_listed():
@@ -103,7 +178,7 @@ with App() as app:
     def quiet_console():
         found = app.unexpected_console()
         check(not found, "unexpected console messages:\n" + "\n".join(found[:12]))
-    test("READ-006", "no unexpected console messages (opening every menu in every theme)", quiet_console)
+    test("READ-006", "no unexpected console messages (opening every surface in every theme)", quiet_console)
 
     os.makedirs(ARTIFACTS, exist_ok=True)
     with open(TABLE, "w", encoding="utf-8") as f:
