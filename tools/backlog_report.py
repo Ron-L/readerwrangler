@@ -37,6 +37,7 @@ Double-clicking works too (the window stays open to show the summary).
 import datetime as dt
 import difflib
 import html
+import json
 import os
 import re
 import subprocess
@@ -67,6 +68,9 @@ def _runner():
 TODO = 'TODO.md'
 FORMAT_START = 'aafe5dc'          # 2026-10-14: the TODO became one header per task
 OUT = os.path.join(REPO, 'tools', 'backlog-report.html')
+# The measured pace, for the TODO page's pace line (#156): beside the page, git-ignored. The TODO page reads the MAIN
+# folder's copy — the history walk takes minutes, too slow to run on every load.
+PACE = os.path.join(REPO, 'tools', 'backlog-pace.json')
 # "The launch" = what must ship (Ron, 2026-12-25, the sprint-16 check-in): the current sprint + Before launch — the
 # headline here and on the TODO page, and the burn-up's scope line. Up next and Before public launch are the launch
 # list's names before #141's move (2026-12-22); the history still has them. "If it fits" is counted beside it,
@@ -1203,6 +1207,20 @@ def all_marks():
     return marks
 
 
+def pace_data(s, fc, today):
+    """What the TODO page's pace line needs: the launch's done rate (and with if it fits), the day measured, and the
+    velocity once measured."""
+    return {'measured': today.isoformat(), 'since': s['base'].date().isoformat(),
+            'launch_done_per_week': round(s['launch_done_rate'], 2), 'fits_done_per_week': round(s['fits_done_rate'], 2),
+            'velocity': round(fc['velocity'], 2) if fc.get('velocity') else None,
+            'sprints_logged': len(fc.get('sprints', []))}
+
+
+def write_pace(path, data):
+    with open(path, 'w', encoding='utf-8') as f:
+        json.dump(data, f, indent=1)
+
+
 def sprint_log_text():
     """The sprint log's text, from the MAIN folder (so a run from a working copy still finds it) — None when there's
     none on this PC. Only ever read."""
@@ -1234,11 +1252,17 @@ def main():
                               log_text=sprint_log_text())
     with open(OUT, 'w', encoding='utf-8') as f:
         f.write(text)
+    write_pace(PACE, pace_data(s, fc, dt.date.today()))
     print(f'Backlog: {s["open"]} open tasks — {s["hump"]}. The launch (the current sprint + Before launch): '
           f'{s["launch_open"]}; if it fits too: {s["fits_open"]}.')
     print(f'Since {s["base"]:%Y-%m-%d} ({s["weeks"]:.1f} weeks): {s["arrived"]} arrived, {s["done"]} done '
           f'(real work: the line moves by the difference). Tidied away, not counted: {s["merged"]} merged, '
           f'{s["dropped"]} dropped.')
+    by_count = (f'about {_whole(fc["weeks"])} weeks by count' if fc['weeks'] else 'no pace measured yet')
+    by_size = f', about {_days(fc["days"])} days of work by size' if 'days' in fc else ''
+    fits = (f'; if it fits too: {s["fits_open"]} tasks' + (f', about {_whole(fc["fits_weeks"])} weeks' if fc['fits_weeks'] else ''))
+    print(f'The launch: {s["launch_open"]} tasks — {by_count}{by_size} (measured {dt.date.today():%b} '
+          f'{dt.date.today().day}){fits}.')
     w = fc['week']
     print(f'Since Monday {fc["monday"]:%Y-%m-%d}, the launch: {w["before"]} → {w["now"]} ({w["came_in"]} came in, '
           f'{w["done"]} done, {w["moved_out"]} moved out).')

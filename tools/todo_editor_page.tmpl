@@ -206,7 +206,7 @@ dialog .said.bad { color: var(--bad); }
   var KEY = document.body.dataset.key;
   var COLOURS = JSON.parse(document.body.dataset.colours);
   var CH = JSON.parse(document.body.dataset.choices);
-  var W = {"S-": .25, "S": .5, "S+": .75, "M-": 1, "M": 1.5, "M+": 2, "L-": 3, "L": 4, "L+": 6};
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var S = null, busy = false, lastOk = null, noteDraft = {};   // noteDraft: id → text typed, not yet saved
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -508,6 +508,17 @@ dialog .said.bad { color: var(--bad); }
     });
     return li;
   }
+  // The launch = the current sprint + Before launch, open tasks — as the backlog report's headline (#156); the pace is
+  // the report's measured one, from the file it writes (S.pace), never a number of this page's own.
+  function paceLine(open, P) {
+    var launch = (open['Current sprint'] || 0) + (open['Before launch'] || 0), all = launch + (open['Before launch, if it fits'] || 0);
+    var line = 'The launch (the current sprint and Before launch): ' + launch + ' tasks';
+    if (!P || !(P.launch_done_per_week > 0)) return line + '; with “if it fits” too, ' + all + '. Run the backlog report to see the pace.';
+    var d = String(P.measured || '').split('-'), when = d.length === 3 ? MONTHS[+d[1] - 1] + ' ' + (+d[2]) : '?';
+    line += ' — about ' + Math.round(launch / P.launch_done_per_week) + ' weeks at ' + P.launch_done_per_week.toFixed(1) + ' done a week';
+    line += '; with “if it fits” too, ' + all + ' tasks' + (P.fits_done_per_week > 0 ? ', about ' + Math.round(all / P.fits_done_per_week) + ' weeks' : '');
+    return line + '. The pace is the backlog report’s, measured ' + when + '.';
+  }
   function render() {
     if (!S) return;
     var y = window.scrollY, focus = document.activeElement && document.activeElement.id;
@@ -533,11 +544,12 @@ dialog .said.bad { color: var(--bad); }
     });
     GLABEL = { none: 'Not labelled yet' };
     var root = $('sections'); root.textContent = '';
-    var shown = 0, total = 0, counts = {}, nums = $('nums'); nums.textContent = '';
+    var shown = 0, total = 0, counts = {}, openBy = {}, nums = $('nums'); nums.textContent = '';
     S.sections.forEach(function (s) {
-      var n = 0, days = 0;
-      s.cards.forEach(function (c) { [c].concat(c.subs).forEach(function (t) { n++; days += W[t.labels.size] || 1.5; }); });
-      counts[s.name] = n; total += n;
+      var n = 0, days = 0, o = 0;
+      // each task's days: todo_file's one table (a holder card with no size 0, any other unsized task as M)
+      s.cards.forEach(function (c) { [c].concat(c.subs).forEach(function (t) { n++; days += t.days; if (!t.done) o++; }); });
+      counts[s.name] = n; openBy[s.name] = o; total += n;
       var d = el('div', 'num ' + s.colour); d.appendChild(el('span', 'v', String(n))); d.appendChild(el('span', 'k', s.name)); nums.appendChild(d);
       var sec = el('section', 'section'); sec.dataset.colour = s.colour; sec.dataset.name = s.name;
       var head = el('header', 'section-head'); head.appendChild(el('h2', null, s.name));
@@ -560,10 +572,7 @@ dialog .said.bad { color: var(--bad); }
       sec.classList.toggle('hidden', !!hidden[s.name]);
       root.appendChild(sec);
     });
-    var launch = (counts['Current sprint'] || 0) + (counts['Before launch'] || 0), fits = counts['Before launch, if it fits'] || 0;
-    $('pace').textContent = 'Before launch, the current sprint included: ' + launch + ' tasks — about ' + Math.round(launch / 5) +
-      ' weeks at the pace the backlog report measures (about 5 tasks done a week); with “if it fits” too, ' + (launch + fits) +
-      ' tasks, about ' + Math.round((launch + fits) / 5) + ' weeks.';
+    $('pace').textContent = paceLine(openBy, S.pace);
     $('shown').textContent = 'Showing ' + shown + ' of ' + total;
     window.scrollTo(0, y);
     if (focus && $(focus)) { var f = $(focus); f.focus(); if (caret != null && f.setSelectionRange) { try { f.setSelectionRange(caret, caret); } catch (x) {} } }

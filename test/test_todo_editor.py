@@ -349,4 +349,34 @@ def help_prints_on_windows():
           f"--help prints its options and exits cleanly (code {r.returncode}): {r.stderr[-200:]!r}")
 test("TODOEDIT-009", "--help prints, even in a plain Windows window", help_prints_on_windows)
 
+
+def pace_from_the_report():
+    # #156 item 7: the pace line read "about 5 tasks done a week", fixed in the template; now the backlog report's
+    # measured pace, from the small file it writes beside its page — in the MAIN folder's tools/ (the TODO.md's folder)
+    r = Running()
+    try:
+        code, st = r.api("GET", "/api/todo")
+        check(code == 200 and st["pace"] is None, f"no pace file: the pace is null: {st.get('pace')!r}")
+        os.makedirs(os.path.join(r.dir, "tools"))
+        pace = {"measured": "2026-12-25", "since": "2026-10-14", "launch_done_per_week": 4.76,
+                "fits_done_per_week": 4.76, "velocity": None, "sprints_logged": 1}
+        with open(os.path.join(r.dir, "tools", "backlog-pace.json"), "w", encoding="utf-8") as f:
+            json.dump(pace, f)
+        code, st = r.api("GET", "/api/todo")
+        check(st["pace"] == pace, f"with the report's file, the page gets its pace: {st['pace']}")
+        with open(os.path.join(r.dir, "tools", "backlog-pace.json"), "w", encoding="utf-8") as f:
+            f.write("{not json")
+        check(r.api("GET", "/api/todo")[1]["pace"] is None, "a damaged file: null, not a broken page")
+        a = st["sections"][0]["cards"][0]
+        check(a["days"] == tf.SIZE_DAYS["S"] and a["subs"][1]["days"] == tf.SIZE_DAYS["M"],
+              f"each task's days come from todo_file's one table (an unsized task as M): {a['days']}, {a['subs'][1]['days']}")
+        page = open(te.TEMPLATE, encoding="utf-8").read()
+        check("/ 5)" not in page and "about 5 tasks" not in page and "var W =" not in page,
+              "the page no longer divides by a fixed 5, nor keeps its own size table")
+        check("Run the backlog report to see the pace." in page, "with no pace file, it says how to get one")
+    finally:
+        r.stop()
+test("TODOEDIT-010", "the TODO page's pace comes from the backlog report's file; each task's days from todo_file",
+     pace_from_the_report)
+
 done()

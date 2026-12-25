@@ -287,4 +287,25 @@ def burn_ups():
 test("BKLG-024", "two burn-ups — the launch (if it fits a lighter band) and all tasks: scope steps, done climbs",
      burn_ups)
 
+
+# ---------- step 8: the pace reaches the TODO page through a small file ----------
+
+def pace_file():
+    import json
+    import tempfile
+    s = br.summarize(WEEK, SNAPS)
+    fc = br.forecast(s, br.day_states(WEEK, SNAPS), dt.date(2026, 12, 18))
+    data = br.pace_data(s, fc, dt.date(2026, 12, 19))
+    check(data == {'measured': '2026-12-19', 'since': '2026-12-10', 'launch_done_per_week': round(s['launch_done_rate'], 2),
+                   'fits_done_per_week': round(s['fits_done_rate'], 2), 'velocity': None, 'sprints_logged': 0},
+          f"the pace: the launch's done rate and with if it fits, the day measured, the velocity once measured: {data}")
+    path = os.path.join(tempfile.mkdtemp(prefix='rw-pace-'), 'backlog-pace.json')
+    br.write_pace(path, data)
+    check(json.load(open(path, encoding='utf-8')) == data, "written as the TODO page reads it")
+    check(os.path.basename(br.PACE) == 'backlog-pace.json' and os.path.dirname(br.PACE) == os.path.dirname(br.OUT),
+          "beside the report's page")
+    ignored = open(os.path.join(ROOT, '.gitignore'), encoding='utf-8').read().splitlines()
+    check('tools/backlog-pace.json' in ignored, "and never committed (.gitignore)")
+test("BKLG-023", "the report writes its measured pace beside its page, for the TODO page", pace_file)
+
 done()

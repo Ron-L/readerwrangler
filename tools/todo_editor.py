@@ -146,6 +146,7 @@ def task_view(node):
     how, tech, plain = summarize(body)
     labels = node.labels
     return {"id": node.id, "n": node.number, "title": node.title, "done": node.done, "level": node.level,
+            "days": tf.task_days(node)[0],
             "labels": {k: labels.get(k, "") for k in tf.LABEL_ORDER}, "labelled": node.label_index() is not None,
             "note": node.note, "why": clean(why.group(1)) if why else "", "how": how, "tech": tech, "plain": plain,
             "text": text.strip("\n"), "subs": [task_view(k) for k in node.children]}
@@ -197,6 +198,16 @@ class Editor:
         except (OSError, subprocess.TimeoutExpired):
             return ""
 
+    def pace(self):
+        """The backlog report's measured pace (tools/backlog-pace.json beside this TODO.md — the main folder's), or None:
+        no file, or one that can't be read (#156)."""
+        try:
+            with open(os.path.join(self.folder(), "tools", "backlog-pace.json"), encoding="utf-8") as f:
+                data = json.load(f)
+            return data if isinstance(data, dict) else None
+        except (OSError, ValueError):
+            return None
+
     def head_version(self):
         try:
             r = subprocess.run(["git", "show", "HEAD:./" + os.path.basename(self.path)], cwd=self.folder(),
@@ -209,7 +220,7 @@ class Editor:
     def state(self, data=None):
         data = self.read() if data is None else data
         out = {"version": tf.version(data), "file": self.path, "branch": self.branch(), "problem": None,
-               "sections": [], "undo": self.undo[-1][2] if self.undo else None, "tasks": 0}
+               "sections": [], "undo": self.undo[-1][2] if self.undo else None, "tasks": 0, "pace": self.pace()}
         try:
             todo = tf.parse(data.decode("utf-8"))
             out["sections"] = view(todo)
