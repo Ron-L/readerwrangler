@@ -141,6 +141,26 @@ with App() as app:
     test("SAVEBK-004", 'a part that couldn\'t be read: the file marks it, is named "… (incomplete).json", and the receipt '
          "names exactly what's missing", incomplete_file)
 
+    def back_up_first_tells_the_truth():
+        # the Restore question open over a library with books (the demo, from SAVEBK-003): its [Back up current first…]
+        with page.expect_file_chooser() as fc:
+            app.menu("File", "Restore Backup").click()
+        fc.value.set_files(FIXTURE)
+        button = page.get_by_role("button", name="Back up current first…", exact=True)
+        button.wait_for(timeout=LIMIT_S * 1000)
+        page.evaluate("""() => { window.showSaveFilePicker = async () => {
+            throw new DOMException('The user aborted a request.', 'AbortError'); }; }""")
+        n0 = len(app.console)
+        button.click()
+        app.wait_console(r"^info · BACKUP · Backup cancelled — nothing saved", LIMIT_S, since=n0)
+        page.evaluate("0")
+        check(not since(app, n0, r"Current state backed up"), "the cancelled save still says 'Current state backed up'")
+        check(button.is_visible(), "the Restore question closed after the save")
+        page.get_by_role("button", name="Cancel", exact=True).click()
+        button.wait_for(state="detached", timeout=LIMIT_S * 1000)
+    test("SAVEBK-006", "the Restore question's [Back up current first…], its file window closed: only \"Backup cancelled — "
+         "nothing saved\", never \"Current state backed up\"; the question stays open", back_up_first_tells_the_truth)
+
     test("SAVEBK-005", "no unexpected console messages (SAVEBK-004's incomplete receipt excepted)",
          lambda: check(not [x for x in app.unexpected_console() if "BACKUP-09" not in x and "STORE-13" not in x],
                        [x for x in app.unexpected_console() if "BACKUP-09" not in x and "STORE-13" not in x]))

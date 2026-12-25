@@ -159,7 +159,7 @@
         // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
         // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
         const POSITION_HINT = 'e.g., 3 or 2.5';
-        const ORGANIZER_VERSION = "7.38.0-alpha.3";  // Build version for this file
+        const ORGANIZER_VERSION = "7.38.0-alpha.4";  // Build version for this file
         // 7.37.0 (TODO #043 step 4) - THE version stamp of what the app sends to the cloud library's Fetched Copy (a Restore's
         // reset run, a permanent delete's letter) — its own, never a backup file's (relay-client.js composeCanonical: the same)
         const FETCHED_COPY_VERSION = '2.3';
@@ -12897,7 +12897,10 @@
                                     {changesLost && <p className="text-xs text-gray-500 mt-3">{W.keepACopy}</p>}
                                 </div>
                                 <div className="p-4 border-t border-gray-200 flex justify-end gap-2">
-                                    <button onClick={async () => { await exportBackup(); rwLog.log('info', 'BACKUP', 'Current state backed up', null, { toast: true }); }}
+                                    {/* #206 step D - Save Backup's own receipt is the one message ("Backup saved — …", "Backup
+                                        cancelled — nothing saved", its error box): the toast this added, "Current state backed up",
+                                        was said even when the save was cancelled or failed */}
+                                    <button onClick={() => exportBackup()}
                                         className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-lg font-medium transition-colors">
                                         Back up current first…
                                     </button>
