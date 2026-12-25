@@ -218,7 +218,7 @@ t('BWRITE-008', 'saveFile: the file window first, then the file is built and wri
     savePage({ picker: async ({ suggestedName }) => { order.push('picker:' + suggestedName);
         return { name: 'chosen.json', createWritable: async () => ({ write: async (b) => chunks.push(await b.text()), close: async () => order.push('closed') }) }; } });
     const r = await saveFile({ name: 'readerwrangler-backup-x.json', build: async () => { order.push('built'); return { a: 1 }; } });
-    assert.deepStrictEqual(r, { state: 'saved', name: 'chosen.json', size: 12 }, 'saved names the file, and its size');
+    assert.deepStrictEqual(r, { state: 'saved', name: 'chosen.json', size: 12, via: 'picker' }, 'saved names the file, and its size');
     assert.deepStrictEqual(order, ['picker:readerwrangler-backup-x.json', 'built', 'closed']);
     assert.deepStrictEqual(JSON.parse(chunks.join('')), { a: 1 });
 });
@@ -234,12 +234,12 @@ t('BWRITE-009', 'saveFile: a closed file window is "cancelled" and nothing is bu
     assert.match(String(failed.error && failed.error.message), /disk full/);
     const downloads = [];
     savePage({ download: (a) => downloads.push(a.download) });
-    assert.deepStrictEqual(await saveFile({ name: 'y.json', build: () => ({ b: 2 }) }), { state: 'saved', name: 'y.json', size: 12 });
+    assert.deepStrictEqual(await saveFile({ name: 'y.json', build: () => ({ b: 2 }) }), { state: 'saved', name: 'y.json', size: 12, via: 'download' });
     assert.deepStrictEqual(downloads, ['y.json']);
     // a file window the browser refuses (not allowed here) falls back to the download too
     downloads.length = 0;
     savePage({ picker: async () => { throw Object.assign(new Error('no'), { name: 'SecurityError' }); }, download: (a) => downloads.push(a.download) });
-    assert.deepStrictEqual(await saveFile({ name: 'z.json', build: () => ({}) }), { state: 'saved', name: 'z.json', size: 2 });
+    assert.deepStrictEqual(await saveFile({ name: 'z.json', build: () => ({}) }), { state: 'saved', name: 'z.json', size: 2, via: 'download' });
     assert.deepStrictEqual(downloads, ['z.json']);
 });
 
@@ -280,7 +280,7 @@ t('BWRITE-013', 'saveFile saves any kind of file: a spreadsheet type offers .csv
     savePage({ picker: async (opts) => { offered = opts;
         return { name: 'lib.csv', createWritable: async () => ({ write: async (b) => blobs.push(b), close: async () => {} }) }; } });
     const r = await saveFile({ name: 'readerwrangler-library-2026-12-24.csv', build: () => '﻿ASIN,Title\r\n', type: SPREADSHEET });
-    assert.deepStrictEqual(r, { state: 'saved', name: 'lib.csv', size: 15 });
+    assert.deepStrictEqual(r, { state: 'saved', name: 'lib.csv', size: 15, via: 'picker' });
     assert.deepStrictEqual(offered.types, [{ description: 'Spreadsheet (CSV)', accept: { 'text/csv': ['.csv'] } }]);
     assert.strictEqual(blobs[0].type, 'text/csv;charset=utf-8');
     const bytes = Buffer.from(await blobs[0].arrayBuffer());

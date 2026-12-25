@@ -159,7 +159,7 @@ var MenuDivider = () => /*#__PURE__*/React.createElement("div", { className: "rw
 // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
 // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
 var POSITION_HINT = 'e.g., 3 or 2.5';
-var ORGANIZER_VERSION = "7.38.0-alpha.12"; // Build version for this file
+var ORGANIZER_VERSION = "7.38.0-alpha.13"; // Build version for this file
 // 7.37.0 (TODO #043 step 4) - THE version stamp of what the app sends to the cloud library's Fetched Copy (a Restore's
 // reset run, a permanent delete's letter) — its own, never a backup file's (relay-client.js composeCanonical: the same)
 var FETCHED_COPY_VERSION = '2.3';
@@ -2000,6 +2000,8 @@ function ReaderWrangler() {
   // after a start that failed it is offered — storage may still hold the whole library (the writer reads storage, not
   // the screen), and BOOT-01's box says to use it. ONE answer for every Save Backup button (nothingToBackUp).
   var [startOutcome, setStartOutcome] = useState('starting');
+  // #018 - the start after an emergency reset asks for the file just saved: null | { name } (name null: not known)
+  var [restoreSavedAsk, setRestoreSavedAsk] = useState(null);
   var deviceStateBootBaselineRef = useRef(false); // v7.7.0-alpha.3 - Set at load end, consumed by the device-state effect's first unguarded run: the boot render is a baseline, not a change (each boot was pushing a full identical gen on first blur)
   var blobSaveFailWarnedRef = useRef(false); // v7.7.0-alpha.1 - One loud toast per session on organization save failure
 
@@ -5329,6 +5331,11 @@ function ReaderWrangler() {
         moveOrgSave(!holdSaving ? 'loaded' : orgAside.keptAside ? 'unusable' : 'unusableNoCopy');
         deviceStateBootBaselineRef.current = !holdSaving; // v7.7.0-alpha.3 - the load's own setState wave is not a change
         setStartOutcome('loaded');
+        // #018 (Ron, 2026-12-25) - after the "Something went wrong" screen's [Save, reset and restore…]: a
+        // normal start (a library with books) ends its flag; the start in the browser it just erased asks
+        // for the file it saved — the file window needs one more click (a browser opens one only from a click)
+        if (loadedBooks.length > 0) emergencyRestore.clear();else
+        if (emergencyRestore.at() !== null) setRestoreSavedAsk({ name: savedFileToRestore() });
         if (holdSaving) {
           // decided at the 2026-12-22 check-in (item 8) and 2026-12-24/25 (item 3: a button, not directions)
           rwLog.log('critical', 'STORE-01', "Your saved folders, Book Lists and Searches couldn't be read, so changes to them aren't being saved for now.",
@@ -10149,6 +10156,19 @@ function ReaderWrangler() {
     React.createElement("div", { "data-demo-strip": true, className: "rw-demo-strip" }, /*#__PURE__*/
     React.createElement("span", null, "You're looking at the Demo Library."), /*#__PURE__*/
     React.createElement("button", { onClick: () => setLeavingDemo(true), className: "rw-demo-main" }, "Start with my own books")
+    ),
+
+
+
+    restoreSavedAsk && /*#__PURE__*/
+    React.createElement(Dialog, { onClose: () => setRestoreSavedAsk(null), title: "Restore your data", maxWidthClassName: "max-w-md" }, /*#__PURE__*/
+    React.createElement("p", { "data-dialog-body": true, className: "p-4 text-sm text-gray-700" },
+    restoreSavedAsk.name ? `Now restore the file you just saved, ${restoreSavedAsk.name}:` : 'Now restore the file you just saved:'
+    ), /*#__PURE__*/
+    React.createElement("div", { className: "flex justify-end gap-2 p-4 border-t border-gray-200" }, /*#__PURE__*/
+    React.createElement("button", { autoFocus: true, onClick: () => {setRestoreSavedAsk(null);restoreBackup();},
+      className: "px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium" }, "Restore it")
+    )
     ),
 
     leavingDemo && /*#__PURE__*/
