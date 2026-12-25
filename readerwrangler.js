@@ -58,11 +58,16 @@
         //                             window has several lists) — checks every item in THAT list (= its Select all);
         //   data-dialog-body        — the main text used when nothing in the window has been clicked yet.
         //   See the dialogUp() Ctrl+A branch in the keydown handler.
-        const Dialog = ({ onClose, title, children, panelClassName, maxWidthClassName = 'max-w-sm', showClose = true, zIndexClass = 'z-50', panelStyle, closeButton = false, selectAll }) => {
+        // 7.38.0 (TODO #138 phase 2) - every window has a NAME: ariaLabel (else its title, when that's words) is written onto
+        // the panel as aria-label — a screen reader says it, and the readability catalogue (test/ui/surfaces.py) matches
+        // each window in the code to its entry by it (SURFACE-006 fails a <Dialog> with neither). The panel carries
+        // .rw-dialog: its text takes the THEME's text colour (readerwrangler.css) — the window is moved to <body>, outside
+        // the app's box that sets it, so text with no colour of its own fell back to black (Manage Tags: 1.44 in Dark).
+        const Dialog = ({ onClose, title, ariaLabel, children, panelClassName, maxWidthClassName = 'max-w-sm', showClose = true, zIndexClass = 'z-50', panelStyle, closeButton = false, selectAll }) => {
             const panelRef = useRef(null);
             const isTopModal = useOverlayLayer({ close: onClose, kind: 'modal', nodeRef: panelRef, selectAll });
             const downOnScrimRef = useRef(false);
-            const _panelCls = (panelClassName || `bg-white rounded-lg shadow-2xl ${maxWidthClassName} w-full mx-4`) + (closeButton ? ' relative' : '');
+            const _panelCls = 'rw-dialog ' + (panelClassName || `bg-white rounded-lg shadow-2xl ${maxWidthClassName} w-full mx-4`) + (closeButton ? ' relative' : '');
             return ReactDOM.createPortal(
                 // Dim only when this is the topmost modal — a modal beneath another goes transparent so
                 // stacked backdrops don't compound to near-black (popovers above don't count as modals).
@@ -70,7 +75,8 @@
                     onMouseDown={(e) => { downOnScrimRef.current = (e.target === e.currentTarget); }}
                     onClick={(e) => { if (e.target === e.currentTarget && downOnScrimRef.current && onClose) onClose('backdrop'); downOnScrimRef.current = false; }}>
                     <div ref={panelRef} className={_panelCls}
-                        style={panelStyle} role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+                        style={panelStyle} role="dialog" aria-modal="true" aria-label={ariaLabel || (typeof title === 'string' ? title : undefined)}
+                        onClick={(e) => e.stopPropagation()}>
                         {closeButton && <button onClick={() => onClose && onClose('button')} className="absolute top-3 right-3 text-gray-400 hover:text-gray-700 text-xl leading-none z-10" title="Close" aria-label="Close">×</button>}
                         {(title || showClose) && (
                             <div className="flex justify-between items-start p-4 border-b border-gray-200">
@@ -148,6 +154,9 @@
             </button>
         );
         const MenuDivider = () => <div className="rw-menu-divider" />;
+        // 7.38.0 (TODO #138 phase 2 item 6) - THE right-pointing arrow (a sub-menu's ▶, a closed section's ▶): with the
+        // text-style marker (U+FE0E), so Windows draws it in the text's own colour, not as a blue emoji box.
+        const TRI_RIGHT = String.fromCharCode(0x25B6, 0xFE0E);
 
         // APP_VERSION - Defined ONCE in readerwrangler.html, available in global scope
         // Single source of truth - no duplication!
@@ -159,7 +168,7 @@
         // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
         // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
         const POSITION_HINT = 'e.g., 3 or 2.5';
-        const ORGANIZER_VERSION = "7.37.0";  // Build version for this file
+        const ORGANIZER_VERSION = "7.38.0-alpha.22";  // Build version for this file
         // 7.37.0 (TODO #043 step 4) - THE version stamp of what the app sends to the cloud library's Fetched Copy (a Restore's
         // reset run, a permanent delete's letter) — its own, never a backup file's (relay-client.js composeCanonical: the same)
         const FETCHED_COPY_VERSION = '2.3';
@@ -744,11 +753,11 @@
                 const deleteBtn = document.createElement('button');
                 deleteBtn.textContent = 'Delete Anyway';
                 deleteBtn.style.cssText = `
-                    background: #dc2626; color: white; border: none;
+                    background: var(--bg-danger-solid); color: var(--text-on-accent); border: none;
                     border-radius: 4px; padding: 8px 16px; font-size: 14px; cursor: pointer;
                 `;
-                deleteBtn.onmouseover = () => deleteBtn.style.background = '#b91c1c';
-                deleteBtn.onmouseout = () => deleteBtn.style.background = '#dc2626';
+                deleteBtn.onmouseover = () => deleteBtn.style.background = 'var(--bg-danger-solid-hover)';
+                deleteBtn.onmouseout = () => deleteBtn.style.background = 'var(--bg-danger-solid)';
                 deleteBtn.onclick = () => close('delete'); // v7.10.1-alpha.9 - through the shared closer
 
                 const hideBtn = document.createElement('button');
@@ -9965,7 +9974,10 @@
             }, [modalBook]); // eslint-disable-line react-hooks/exhaustive-deps
 
             return (
-                <div className="h-screen flex flex-col bg-gradient-to-br from-blue-50 to-blue-100 text-gray-900"
+                // 7.38.0 (TODO #063 item 2) - the app's background is a theme NAME (readerwrangler.css --bg-app): Light's faint
+                // blue gradient, solid in the dark themes. It was Tailwind's fixed light gradient in every theme — the light
+                // strip under "Active: Search …" and in every gap between sections in Dark.
+                <div className="h-screen flex flex-col text-gray-900" style={{ background: 'var(--bg-app)' }}
                      onMouseMove={handleMouseMove}
                      onMouseUp={handleMouseUp}>
                     <StarDefs />
@@ -10085,8 +10097,10 @@
                                         {menuName === 'File' && (
                                             <>
                                                 {/* v5.0.0-alpha.175.30 - Data Status in File menu */}
-                                                <MenuBarItem onClick={menuAction(() => setStatusModalOpen(true))} style={{ color: getUrgencyInfo().color.replace('text-', '') }}>
-                                                    {getStatusBall()} Data Status: {getUrgencyInfo().text}
+                                                {/* 7.38.0 (TODO #138 phase 2 item 6) - the urgency colour is a class (text-red-600…, now
+                                                    a theme name): it was turned into style color "red-600", which isn't a colour */}
+                                                <MenuBarItem onClick={menuAction(() => setStatusModalOpen(true))}>
+                                                    <span className={getUrgencyInfo().color}>{getStatusBall()} Data Status: {getUrgencyInfo().text}</span>
                                                 </MenuBarItem>
                                                 {/* v6.0.0-alpha.44 - Relay import first (primary action), then backups */}
                                                 {(() => {
@@ -10157,7 +10171,7 @@
                                                     onMouseEnter={() => setThemeSubmenuOpen(true)}
                                                     onMouseLeave={() => setThemeSubmenuOpen(false)}>
                                                     <MenuBarItem haspopup style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                                        Theme <span style={{ fontSize: '10px' }}>▶</span>
+                                                        Theme <span style={{ fontSize: '10px' }}>{TRI_RIGHT}</span>
                                                     </MenuBarItem>
                                                     {themeSubmenuOpen && (
                                                         <div role="menu" aria-label="Theme" style={{
@@ -10292,7 +10306,7 @@
 
                     {/* v6.0.0-alpha.23 - Full-width welcome screen when no books loaded */}
                     {books.length === 0 && syncStatus !== 'loading' ? (
-                        <div className="flex-1 min-h-0 flex items-center justify-center" style={{ background: 'var(--bg-base)' }}>
+                        <div className="flex-1 min-h-0 flex items-center justify-center" style={{ background: 'var(--bg-app)' }}>
                             <div style={{ textAlign: 'center', maxWidth: '480px', padding: '40px 20px' }}>
                                 {/* v7.7.0-alpha.9 - The actual logo, not the generic 📚 emoji (Ron: "common and lame given we have a logo") */}
                                 <img src="icons/logo-transparent.png" alt="ReaderWrangler" style={{ width: '80px', height: 'auto', display: 'block', margin: '0 auto 20px' }} />
@@ -10405,7 +10419,7 @@
 
                         {/* Status Filter */}
                         <div style={{ position: 'relative' }}>
-                            <button ref={filterBtnRefs.status} {...popupTrigger(statusDropdownOpen, 'listbox')}
+                            <button ref={filterBtnRefs.status} {...popupTrigger(statusDropdownOpen)}
                                 onClick={() => { setStatusDropdownOpen(!statusDropdownOpen); setTagsDropdownOpen(false); setTypesDropdownOpen(false); setMorePanelOpen(false); setCollectionsDropdownOpen(false); setAmazonRatingDropdownOpen(false); setMyRatingDropdownOpen(false); setSeriesDropdownOpen(false); setDateDropdownOpen(false); }}
                                 title="Filter by read status"
                                 style={{
@@ -10496,7 +10510,7 @@
 
                         {/* Tags Filter */}
                         <div style={{ position: 'relative' }}>
-                            <button ref={filterBtnRefs.tags} {...popupTrigger(tagsDropdownOpen, 'listbox')}
+                            <button ref={filterBtnRefs.tags} {...popupTrigger(tagsDropdownOpen)}
                                 onClick={() => { setTagsDropdownOpen(!tagsDropdownOpen); setStatusDropdownOpen(false); setTypesDropdownOpen(false); setMorePanelOpen(false); setCollectionsDropdownOpen(false); setAmazonRatingDropdownOpen(false); setMyRatingDropdownOpen(false); setSeriesDropdownOpen(false); setDateDropdownOpen(false); }}
                                 title="Filter by tags"
                                 style={{
@@ -10636,7 +10650,7 @@
 
                         {/* Types Filter */}
                         <div style={{ position: 'relative' }}>
-                            <button ref={filterBtnRefs.types} {...popupTrigger(typesDropdownOpen, 'listbox')}
+                            <button ref={filterBtnRefs.types} {...popupTrigger(typesDropdownOpen)}
                                 onClick={() => { setTypesDropdownOpen(!typesDropdownOpen); setStatusDropdownOpen(false); setTagsDropdownOpen(false); setMorePanelOpen(false); setCollectionsDropdownOpen(false); setAmazonRatingDropdownOpen(false); setMyRatingDropdownOpen(false); setSeriesDropdownOpen(false); setDateDropdownOpen(false); }}
                                 title="Filter by ownership type"
                                 style={{
@@ -10959,7 +10973,7 @@
                             }}>
                                 {/* v5.0.0-alpha.175.41 - Phase 5.2: Collections Filter */}
                                 <div style={{ position: 'relative' }}>
-                                    <button ref={filterBtnRefs.collections} {...popupTrigger(collectionsDropdownOpen, 'listbox')}
+                                    <button ref={filterBtnRefs.collections} {...popupTrigger(collectionsDropdownOpen)}
                                         onClick={() => { setCollectionsDropdownOpen(!collectionsDropdownOpen); setAmazonRatingDropdownOpen(false); setMyRatingDropdownOpen(false); setSeriesDropdownOpen(false); setDateDropdownOpen(false); }}
                                         title={"Filter by Kindle Collection.\nThese come from Amazon and can't be edited here.\nUse Tools › Tag from Collections to convert them into editable tags."}
                                         className={`w-full px-3 py-1.5 rounded border text-left flex justify-between items-center ${
@@ -11056,7 +11070,7 @@
 
                                 {/* v5.0.0-alpha.175.42 - Phase 5.3: Amazon Rating Filter */}
                                 <div style={{ position: 'relative' }}>
-                                    <button ref={filterBtnRefs.amazonRating} {...popupTrigger(amazonRatingDropdownOpen, 'listbox')}
+                                    <button ref={filterBtnRefs.amazonRating} {...popupTrigger(amazonRatingDropdownOpen)}
                                         onClick={() => { setAmazonRatingDropdownOpen(!amazonRatingDropdownOpen); setCollectionsDropdownOpen(false); setMyRatingDropdownOpen(false); setSeriesDropdownOpen(false); setDateDropdownOpen(false); }}
                                         title="Filter by Amazon rating"
                                         className={`w-full px-3 py-1.5 rounded border text-left flex justify-between items-center ${
@@ -11101,7 +11115,7 @@
 
                                 {/* v5.0.0-alpha.175.43 - Phase 5.4: My Rating Filter */}
                                 <div style={{ position: 'relative' }}>
-                                    <button ref={filterBtnRefs.myRating} {...popupTrigger(myRatingDropdownOpen, 'listbox')}
+                                    <button ref={filterBtnRefs.myRating} {...popupTrigger(myRatingDropdownOpen)}
                                         onClick={() => { setMyRatingDropdownOpen(!myRatingDropdownOpen); setCollectionsDropdownOpen(false); setAmazonRatingDropdownOpen(false); setSeriesDropdownOpen(false); setDateDropdownOpen(false); }}
                                         title="Filter by your rating"
                                         className={`w-full px-3 py-1.5 rounded border text-left flex justify-between items-center ${
@@ -11166,7 +11180,7 @@
                                     names are long (its list sizes to them), while Date Added's From/To fields stack and need only one
                                     column (Ron + UX pass, 2026-10-07). */}
                                 <div style={{ position: 'relative', gridColumn: '1 / 3' }}>
-                                    <button ref={filterBtnRefs.series} {...popupTrigger(seriesDropdownOpen, 'listbox')}
+                                    <button ref={filterBtnRefs.series} {...popupTrigger(seriesDropdownOpen)}
                                         onClick={() => { setSeriesDropdownOpen(!seriesDropdownOpen); setCollectionsDropdownOpen(false); setAmazonRatingDropdownOpen(false); setMyRatingDropdownOpen(false); setDateDropdownOpen(false); }}
                                         title="Filter by series"
                                         className={`w-full px-3 py-1.5 rounded border text-left flex justify-between items-center ${
@@ -11564,7 +11578,7 @@
                         const duplicateCount = duplicateAsins.length;
 
                         return (
-                        <Dialog onClose={() => setStatusModalOpen(false)} showClose={false} maxWidthClassName="max-w-md">
+                        <Dialog ariaLabel="Data Status" onClose={() => setStatusModalOpen(false)} showClose={false} maxWidthClassName="max-w-md">
                                 {/* Header */}
                                 <div className="flex justify-between items-start p-4 bg-gray-200 rounded-t-lg border-b border-gray-300">
                                     <h2 data-select-text id="modal-data-status" className="text-xl font-bold text-gray-900">Data Status</h2>
@@ -11626,7 +11640,7 @@
                                     {/* v7.13.2 - which relay worker+storage this build reads (dev only; the hidden var made visible) */}
                                     {RELAY_IS_DEV && (
                                         <div className="border-b border-gray-200 pb-3">
-                                            <p className="text-sm font-medium" style={{ color: '#9333ea' }}>🔧 Relay: Dev relay worker + storage</p>
+                                            <p className="text-sm font-medium" style={{ color: 'var(--text-accent)' }}>🔧 Relay: Dev relay worker + storage</p>
                                             <p className="text-xs mt-1 text-gray-500">The dev site and contributor mode share this store; prod is separate.</p>
                                         </div>
                                     )}
@@ -11789,7 +11803,7 @@
                             </div>
                         );
                         return (
-                            <Dialog onClose={close} showClose={false}
+                            <Dialog ariaLabel="Books no longer in your Amazon library" onClose={close} showClose={false}
                                 selectAll={{ // alpha.3 - Ctrl+A checks every book in the GROUP you're working in (= its Select all)
                                     filed: () => setRemovedSel(prev => new Set([...prev, ...filed.map(b => b.id)])),
                                     trashed: () => setRemovedSel(prev => new Set([...prev, ...trashed.map(b => b.id)])),
@@ -11950,7 +11964,7 @@
                         });
 
                         return (
-                        <Dialog onClose={() => setDupReviewOpen(false)} showClose={false}
+                        <Dialog ariaLabel="Review Duplicates" onClose={() => setDupReviewOpen(false)} showClose={false}
                             panelClassName="bg-white rounded-lg shadow-2xl w-full" panelStyle={{ maxWidth: '600px', maxHeight: '80vh', display: 'flex', flexDirection: 'column' }}>
                                 {/* Header */}
                                 <div className="flex justify-between items-start p-4 bg-gray-200 rounded-t-lg border-b border-gray-300">
@@ -12019,7 +12033,7 @@
                     {/* v6.0.0 - Relay Setup Modal */}
                     {relaySetupOpen && (
                         // v7.18.0 - smart onClose: Esc backs out of the manual-creds sub-view first (one level); backdrop/✕ close the dialog.
-                        <Dialog onClose={(reason) => { if (reason === 'esc' && relayManualCreds) { setRelayManualCreds(false); } else { closeRelaySetup(); } }} showClose={false}
+                        <Dialog ariaLabel="Relay Setup" onClose={(reason) => { if (reason === 'esc' && relayManualCreds) { setRelayManualCreds(false); } else { closeRelaySetup(); } }} showClose={false}
                             panelClassName="bg-white rounded-lg shadow-2xl max-w-lg w-full"
                             panelStyle={{ background: 'var(--bg-surface)', color: 'var(--text-primary)', maxHeight: '90vh', display: 'flex', flexDirection: 'column' }}>
                                 <div className="flex justify-between items-start p-4 rounded-t-lg border-b" style={{ background: 'var(--bg-chrome)', borderColor: 'var(--border-default)', flexShrink: 0 }}>
@@ -12128,8 +12142,8 @@
                                                                 React.createElement('p', { style: { fontSize: '11px', fontWeight: '600', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '6px' } }, 'Status'),
                                                                 React.createElement('div', { style: { display: 'flex', gap: '8px', alignItems: 'stretch', marginBottom: '12px' } },
                                                                     React.createElement('div', { className: 'rounded p-3 text-sm', style: { flex: '1',
-                                                                        background: relayTestStatus === 'revoked' ? 'var(--bg-danger, #fef2f2)' : (relayTestStatus === 'ok' || deviceStateSynced) ? 'var(--bg-success)' : '#f3f4f6',
-                                                                        border: `1px solid ${relayTestStatus === 'revoked' ? 'var(--border-danger, #fca5a5)' : (relayTestStatus === 'ok' || deviceStateSynced) ? 'var(--border-success, #86efac)' : '#d1d5db'}` } },
+                                                                        background: relayTestStatus === 'revoked' ? 'var(--bg-danger, #fef2f2)' : (relayTestStatus === 'ok' || deviceStateSynced) ? 'var(--bg-success)' : 'var(--bg-muted)',
+                                                                        border: `1px solid ${relayTestStatus === 'revoked' ? 'var(--border-danger, #fca5a5)' : (relayTestStatus === 'ok' || deviceStateSynced) ? 'var(--border-success, #86efac)' : 'var(--border-strong)'}` } },
                                                                         React.createElement('p', { className: 'font-semibold', style: { display: 'flex', alignItems: 'center', gap: '6px' } },
                                                                             relayTestStatus === 'revoked' ? '⚠ These credentials have been revoked'
                                                                             : (relayTestStatus === 'ok' || deviceStateSynced) ? '✅ Credentials are set up'
@@ -12139,7 +12153,7 @@
                                                                             )
                                                                         ),
                                                                         React.createElement('p', { className: 'mt-1', style: { color: 'var(--text-secondary)' } }, `Channel: ${rwLog.shortChannelId(stored.channelId)}`),   // 7.26.0 - the one short form (7.28.0: logkit-settings.js), shared with the log
-                                                                        RELAY_IS_DEV && React.createElement('p', { className: 'mt-1 font-medium', style: { color: '#9333ea' } }, '🔧 Dev relay worker + storage') // v7.13.2 - the store this build reads (dev only)
+                                                                        RELAY_IS_DEV && React.createElement('p', { className: 'mt-1 font-medium', style: { color: 'var(--text-accent)' } }, '🔧 Dev relay worker + storage') // v7.13.2 - the store this build reads (dev only)
                                                                     ),
                                                                     React.createElement('button', {
                                                                         onClick: () => relayOp('test', { channelId: stored.channelId }),
@@ -12156,9 +12170,9 @@
                                                                         title: relayTestStatus === 'ok' ? 'Connection verified — click to re-test' : relayTestStatus === 'revoked' ? 'These credentials have been revoked — generate new credentials' : relayTestStatus === 'error' ? 'Could not reach relay — click to retry' : 'Check if the relay can be reached with these credentials'
                                                                     },
                                                                         React.createElement('span', null, relayTestStatus === 'testing' ? 'Testing…' : 'Test connection'),
-                                                                        relayTestRan && relayTestStatus === 'ok' && React.createElement('span', { style: { fontSize: '11px', color: '#16a34a', fontWeight: '600' } }, '✅ Confirmed'),
-                                                                        relayTestRan && relayTestStatus === 'revoked' && React.createElement('span', { style: { fontSize: '11px', color: '#dc2626', fontWeight: '600' } }, '⚠ Revoked'),
-                                                                        relayTestRan && relayTestStatus === 'error' && React.createElement('span', { style: { fontSize: '11px', color: '#dc2626' } }, '⚠ Failed')
+                                                                        relayTestRan && relayTestStatus === 'ok' && React.createElement('span', { style: { fontSize: '11px', color: 'var(--text-success)', fontWeight: '600' } }, '✅ Confirmed'),
+                                                                        relayTestRan && relayTestStatus === 'revoked' && React.createElement('span', { style: { fontSize: '11px', color: 'var(--text-danger)', fontWeight: '600' } }, '⚠ Revoked'),
+                                                                        relayTestRan && relayTestStatus === 'error' && React.createElement('span', { style: { fontSize: '11px', color: 'var(--text-danger)' } }, '⚠ Failed')
                                                                     )
                                                                 )
                                                             )
@@ -12352,7 +12366,7 @@
                                                 React.createElement('button', {
                                                     onClick: () => closeRelaySetup(),
                                                     className: 'px-4 py-2 rounded-lg font-medium text-sm',
-                                                    style: { background: 'var(--bg-accent)', color: 'white', cursor: 'pointer' }
+                                                    style: { background: 'var(--bg-accent)', color: 'var(--text-on-accent)', cursor: 'pointer' }
                                                 }, hasCreds ? 'Done' : 'Close')
                                             )
                                         );
@@ -12363,7 +12377,7 @@
 
                     {/* v6.10.0 - Relay Setup Help Overlay */}
                     {relayHelpOpen && (
-                        <Dialog onClose={() => setRelayHelpOpen(false)} showClose={false}
+                        <Dialog ariaLabel="Understanding Relay Setup" onClose={() => setRelayHelpOpen(false)} showClose={false}
                             panelClassName="rounded-lg shadow-2xl max-w-lg w-full"
                             panelStyle={{ background: 'var(--bg-surface)', color: 'var(--text-primary)', maxHeight: '85vh', display: 'flex', flexDirection: 'column' }}>
                                 <div className="flex justify-between items-start p-4 rounded-t-lg border-b" style={{ background: 'var(--bg-chrome)', borderColor: 'var(--border-default)', flexShrink: 0 }}>
@@ -12425,7 +12439,7 @@
                     )}
 
                     {resetConfirmOpen && (
-                        <Dialog onClose={() => setResetConfirmOpen(false)} showClose={false} maxWidthClassName="max-w-md">
+                        <Dialog ariaLabel="Reset App Confirmation" onClose={() => setResetConfirmOpen(false)} showClose={false} maxWidthClassName="max-w-md">
                                 <div className="flex justify-between items-start p-4 bg-gray-200 rounded-t-lg border-b border-gray-300">
                                     <h2 data-select-text id="modal-reset-confirm" className="text-xl font-bold text-gray-900">Reset App Confirmation</h2>
                                     <button onClick={() => setResetConfirmOpen(false)} className="text-gray-500 hover:text-gray-700 text-2xl font-bold" title="Close" aria-label="Close">×</button>
@@ -12478,7 +12492,7 @@
                         dismiss — every edit here would be lost or would bring the old library back (Law 18's exception:
                         there's no intent left to honor but reloading). Words from storage.js BOOK_STORE_TEXT (Ron's). */}
                     {bookStoreGone && (
-                        <Dialog onClose={() => {}} showClose={false} zIndexClass="z-[100]" maxWidthClassName="max-w-md">
+                        <Dialog ariaLabel={BOOK_STORE_TEXT.goneTitle(bookStoreGone)} onClose={() => {}} showClose={false} zIndexClass="z-[100]" maxWidthClassName="max-w-md">
                             <div className="p-6">
                                 <h2 data-select-text className="text-lg font-semibold text-gray-900 mb-2">{BOOK_STORE_TEXT.goneTitle(bookStoreGone)}</h2>
                                 <p data-dialog-body className="text-sm text-gray-700 mb-5">{BOOK_STORE_TEXT.goneBody}</p>
@@ -12528,7 +12542,7 @@
                     {diagnosticsOpen && <DiagnosticsWindow onClose={() => setDiagnosticsOpen(false)} />}
                     {reportState && <ReportProblemDialog state={reportState} onRetry={copyForReport} onClose={() => setReportState(null)} />}
                     {aboutDialogOpen && (
-                        <Dialog onClose={() => setAboutDialogOpen(false)} showClose={false} maxWidthClassName="max-w-md">
+                        <Dialog ariaLabel="About ReaderWrangler" onClose={() => setAboutDialogOpen(false)} showClose={false} maxWidthClassName="max-w-md">
                                 <div className="flex justify-between items-start p-4 bg-gray-200 rounded-t-lg border-b border-gray-300">
                                     <h2 data-select-text id="modal-about" className="text-xl font-bold text-gray-900">About ReaderWrangler™</h2>
                                     <button onClick={() => setAboutDialogOpen(false)} className="text-gray-500 hover:text-gray-700 text-2xl leading-none" title="Close" aria-label="Close">×</button>
@@ -12557,7 +12571,7 @@
 
                     {/* v5.0.0-alpha.175.2 - Keyboard Shortcuts Dialog */}
                     {shortcutsDialogOpen && (
-                        <Dialog onClose={() => setShortcutsDialogOpen(false)} showClose={false} maxWidthClassName="max-w-lg">
+                        <Dialog ariaLabel="Keyboard Shortcuts" onClose={() => setShortcutsDialogOpen(false)} showClose={false} maxWidthClassName="max-w-lg">
                                 <div className="flex justify-between items-start p-4 bg-gray-200 rounded-t-lg border-b border-gray-300">
                                     <h2 data-select-text id="modal-shortcuts" className="text-xl font-bold text-gray-900">Keyboard Shortcuts</h2>
                                     <button onClick={() => setShortcutsDialogOpen(false)} className="text-gray-500 hover:text-gray-700 text-2xl leading-none" title="Close" aria-label="Close">×</button>
@@ -12600,7 +12614,7 @@
 
                     {/* v5.0.0-alpha.175.2 - How To Use Dialog */}
                     {howToDialogOpen && (
-                        <Dialog onClose={() => setHowToDialogOpen(false)} showClose={false} maxWidthClassName="max-w-md">
+                        <Dialog ariaLabel="How To Use ReaderWrangler" onClose={() => setHowToDialogOpen(false)} showClose={false} maxWidthClassName="max-w-md">
                                 <div className="flex justify-between items-start p-4 bg-gray-200 rounded-t-lg border-b border-gray-300">
                                     <h2 data-select-text id="modal-how-to" className="text-xl font-bold text-gray-900">How To Use ReaderWrangler</h2>
                                     <button onClick={() => setHowToDialogOpen(false)} className="text-gray-500 hover:text-gray-700 text-2xl leading-none" title="Close" aria-label="Close">×</button>
@@ -12609,7 +12623,7 @@
                                     <div className="bg-blue-50 border border-blue-200 rounded p-4 text-sm text-gray-700">
                                         <p className="font-semibold mb-2">Getting Started:</p>
                                         <ol className="list-decimal list-inside space-y-2 ml-2">
-                                            <li><a href="#" onClick={(e) => { e.preventDefault(); setHowToDialogOpen(false); setRelaySetupOpen(true); setRelaySetupSection('credentials'); }} style={{ color: '#2563eb', textDecoration: 'underline', cursor: 'pointer' }}>Set up the relay</a> (File &rsaquo; Relay Setup)
+                                            <li><a href="#" onClick={(e) => { e.preventDefault(); setHowToDialogOpen(false); setRelaySetupOpen(true); setRelaySetupSection('credentials'); }} style={{ color: 'var(--text-accent)', textDecoration: 'underline', cursor: 'pointer' }}>Set up the relay</a> (File &rsaquo; Relay Setup)
                                                 <ol style={{ listStyleType: 'lower-alpha', paddingLeft: '20px', marginTop: '4px', lineHeight: '1.7' }}>
                                                     <li>Generate your credentials</li>
                                                     <li>Drag the bookmarklet to your bookmarks bar</li>
@@ -12621,14 +12635,14 @@
                                             <li>Organize books into folders, tags, and collections — your way</li>
                                         </ol>
                                     </div>
-                                    <p className="text-xs" style={{ color: '#6b7280' }}>Repeat steps 2–3 occasionally to add newly purchased books.</p>
+                                    <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Repeat steps 2–3 occasionally to add newly purchased books.</p>
                                 </div>
                         </Dialog>
                     )}
 
                     {/* v5.1.0-alpha.3 - Auto-Organize Wizard Modal */}
                     {wizardModalOpen && (
-                        <Dialog onClose={() => setWizardModalOpen(false)} showClose={false} maxWidthClassName="max-w-2xl"
+                        <Dialog ariaLabel="Auto-Organize — Choose Authors" onClose={() => setWizardModalOpen(false)} showClose={false} maxWidthClassName="max-w-2xl"
                             selectAll={() => setWizardSelectedAuthors(prev => new Set([...prev, ...wizardFilteredAuthors().map(a => a.normalizedName)]))} /* v7.18.0-alpha.34 Ctrl+A = Select All; v7.19.0 declared here */>
                                 <div className="flex justify-between items-center p-4 bg-gray-200 rounded-t-lg border-b border-gray-300">
                                     <h2 data-select-text id="modal-wizard" className="text-xl font-bold text-gray-900">✨ Auto-Organize — Choose Authors</h2>
@@ -12842,7 +12856,7 @@
 
                     {/* v5.1.0-alpha.10 - Wizard Help Dialog */}
                     {wizardHelpOpen && (
-                        <Dialog onClose={() => setWizardHelpOpen(false)} showClose={false} maxWidthClassName="max-w-lg">
+                        <Dialog ariaLabel="Auto-Organize Tips" onClose={() => setWizardHelpOpen(false)} showClose={false} maxWidthClassName="max-w-lg">
                                 <div className="flex justify-between items-start p-4 bg-gray-200 rounded-t-lg border-b border-gray-300">
                                     <h2 data-select-text id="modal-wizard-help" className="text-xl font-bold text-gray-900">📖 Auto-Organize Tips</h2>
                                     <button onClick={() => setWizardHelpOpen(false)} className="text-gray-500 hover:text-gray-700 text-2xl leading-none" title="Close" aria-label="Close">×</button>
@@ -12899,7 +12913,7 @@
 
                     {/* v6.17.1 - Sync-corruption recovery: shown when Import from Relay hits a checksum mismatch. */}
                     {corruptionRecovery && (
-                        <Dialog onClose={() => setCorruptionRecovery(false)} showClose={false} closeButton zIndexClass="z-[100]"
+                        <Dialog ariaLabel="Sync data check failed" onClose={() => setCorruptionRecovery(false)} showClose={false} closeButton zIndexClass="z-[100]"
                             panelClassName="bg-white rounded-lg shadow-2xl w-full" panelStyle={{ maxWidth: '560px', maxHeight: '85vh', display: 'flex', flexDirection: 'column' }}>
                                 <div className="p-4 bg-amber-100 rounded-t-lg border-b border-amber-300">
                                     <h2 data-select-text className="text-lg font-bold text-gray-900">⚠️ Sync data check failed</h2>
@@ -12938,7 +12952,7 @@
                         ].filter(Boolean);
                         const changesLost = preview.undone.length > 0 || removedLines.length > 0 || preview.removedBooks.length > 0;
                         return (
-                        <Dialog onClose={() => { rwLog.log('debug', 'BACKUP', 'Restore cancelled'); setRestoreConfirm(null); setRestoreShowRemoved(false); }}
+                        <Dialog ariaLabel="Restore backup?" onClose={() => { rwLog.log('debug', 'BACKUP', 'Restore cancelled'); setRestoreConfirm(null); setRestoreShowRemoved(false); }}
                             showClose={false} closeButton zIndexClass="z-[100]" panelClassName="bg-white rounded-lg shadow-2xl w-full" panelStyle={{ maxWidth: '760px' }}>
                                 <div className="p-4 bg-amber-100 rounded-t-lg border-b border-amber-300">
                                     <h2 data-select-text className="text-lg font-bold text-gray-900">Restore backup?</h2>
@@ -13041,7 +13055,7 @@
                             <span role="checkbox" aria-checked={st === 'all'} title={st === 'all' ? 'Deselect all' : 'Select all'}
                                 onClick={(e) => { e.stopPropagation(); toggleGroup(ids); }}
                                 className="inline-flex items-center justify-center flex-shrink-0 cursor-pointer select-none rounded-sm"
-                                style={{ width: '16px', height: '16px', border: `1.5px solid ${st === 'none' ? '#9ca3af' : '#4f46e5'}`, background: st === 'none' ? '#fff' : '#4f46e5', color: '#fff', fontSize: '11px', lineHeight: 1 }}>
+                                style={{ width: '16px', height: '16px', border: `1.5px solid ${st === 'none' ? 'var(--border-stronger)' : 'var(--bg-accent)'}`, background: st === 'none' ? 'var(--bg-surface)' : 'var(--bg-accent)', color: 'var(--text-on-accent)', fontSize: '11px', lineHeight: 1 }}>
                                 {st === 'all' ? '✓' : st === 'some' ? '–' : ''}
                             </span>
                         ); };
@@ -13049,7 +13063,7 @@
                             const sel = autoOrgSel.has(b.id);
                             return (
                             <div key={b.id}
-                                style={{ width: '46px', flex: '0 0 auto', position: 'relative', cursor: 'pointer', borderRadius: '4px', outline: sel ? '2px solid #4f46e5' : '2px solid transparent', outlineOffset: '1px' }}
+                                style={{ width: '46px', flex: '0 0 auto', position: 'relative', cursor: 'pointer', borderRadius: '4px', outline: sel ? '2px solid var(--bg-accent)' : '2px solid transparent', outlineOffset: '1px' }}
                                 onClick={(e) => handlePreviewCoverClick(e, b)}
                                 onDoubleClick={(e) => { e.stopPropagation(); openBookModal(b, null, navList); }}
                                 onContextMenu={(e) => {
@@ -13065,7 +13079,7 @@
                                 {b.coverUrl
                                     ? <img src={b.coverUrl} alt="" style={{ width: '46px', height: '69px', objectFit: 'cover', borderRadius: '3px', boxShadow: '0 1px 3px rgba(0,0,0,0.2)' }} />
                                     : <div style={{ width: '46px', height: '69px', borderRadius: '3px', background: 'var(--bg-hover, #e5e7eb)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '8px', lineHeight: 1.1, textAlign: 'center', padding: '3px', overflow: 'hidden', color: 'var(--text-secondary, #6b7280)' }}>{b.title || 'Untitled'}</div>}
-                                {sel && <div style={{ position: 'absolute', top: '-6px', right: '-6px', width: '16px', height: '16px', borderRadius: '50%', background: '#4f46e5', color: 'white', fontSize: '10px', lineHeight: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 1px 2px rgba(0,0,0,0.3)' }}>✓</div>}
+                                {sel && <div style={{ position: 'absolute', top: '-6px', right: '-6px', width: '16px', height: '16px', borderRadius: '50%', background: 'var(--bg-accent)', color: 'var(--text-on-accent)', fontSize: '10px', lineHeight: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 1px 2px rgba(0,0,0,0.3)' }}>✓</div>}
                             </div>
                             );
                         };
@@ -13099,15 +13113,15 @@
                             const showTip = (e) => previewTip.show(e.currentTarget, b.id, e.clientX, e.clientY, { tray: true });
                             return (
                             <div key={'ctx-' + b.id}
-                                style={{ width: '38px', flex: '0 0 auto', position: 'relative', cursor: 'pointer', borderRadius: '4px', outline: sel ? '2px solid #4f46e5' : '2px solid transparent', outlineOffset: '1px' }}
+                                style={{ width: '38px', flex: '0 0 auto', position: 'relative', cursor: 'pointer', borderRadius: '4px', outline: sel ? '2px solid var(--bg-accent)' : '2px solid transparent', outlineOffset: '1px' }}
                                 onClick={(e) => handlePreviewCoverClick(e, b)}
                                 onDoubleClick={(e) => { e.stopPropagation(); openBookModal(b, null, navList); }}
                                 onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); const ids = autoOrgSel.size > 0 ? [...autoOrgSel] : [b.id]; previewTip.close(); setAutoOrgMenu({ x: e.clientX, y: e.clientY, bookIds: ids }); }}
                                 onMouseEnter={showTip} onMouseMove={showTip} onMouseLeave={previewTip.leave}>
                                 {b.coverUrl
                                     ? <img src={b.coverUrl} alt="" style={{ width: '38px', height: '57px', objectFit: 'cover', borderRadius: '3px' }} />
-                                    : <div style={{ width: '38px', height: '57px', borderRadius: '3px', background: '#e5e7eb', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '7px', lineHeight: 1.1, textAlign: 'center', padding: '2px', overflow: 'hidden', color: '#6b7280' }}>{b.title || 'Untitled'}</div>}
-                                {sel && <div style={{ position: 'absolute', top: '-5px', right: '-5px', width: '14px', height: '14px', borderRadius: '50%', background: '#4f46e5', color: 'white', fontSize: '9px', lineHeight: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 1px 2px rgba(0,0,0,0.3)' }}>✓</div>}
+                                    : <div style={{ width: '38px', height: '57px', borderRadius: '3px', background: 'var(--bg-chrome)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '7px', lineHeight: 1.1, textAlign: 'center', padding: '2px', overflow: 'hidden', color: 'var(--text-muted)' }}>{b.title || 'Untitled'}</div>}
+                                {sel && <div style={{ position: 'absolute', top: '-5px', right: '-5px', width: '14px', height: '14px', borderRadius: '50%', background: 'var(--bg-accent)', color: 'var(--text-on-accent)', fontSize: '9px', lineHeight: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 1px 2px rgba(0,0,0,0.3)' }}>✓</div>}
                             </div>
                             );
                         };
@@ -13115,7 +13129,7 @@
                         // shelved here" at a glance — distinct from the incoming movers (the raised, outlined foreground)
                         // without graying (reserved for wishlist) or motion (which would say "attention", not "settled").
                         const existingTray = (bks, navList) => (
-                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', padding: '5px 7px', background: '#f1f3f5', border: '1px solid #e5e7eb', borderRadius: '6px', boxShadow: 'inset 0 1px 3px rgba(0,0,0,0.06)' }}>
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', padding: '5px 7px', background: 'var(--bg-muted)', border: '1px solid var(--border-default)', borderRadius: '6px', boxShadow: 'inset 0 1px 3px rgba(0,0,0,0.06)' }}>
                                 {bks.map(b => (
                                     <div key={'trayw-' + b.id} style={{ width: '38px', flex: '0 0 auto' }}>
                                         {contextCover(b, navList)}
@@ -13140,10 +13154,10 @@
                             const chip = locs.length === 0 ? 'elsewhere' : locs.length <= 2 ? locs.join(', ') : `${locs.length} places`;
                             return (
                             <div style={{ marginTop: '6px' }}>
-                                <div style={{ fontSize: '11px', color: '#64748b', marginBottom: '3px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '3px', display: 'flex', alignItems: 'center', gap: '4px' }}>
                                     <span>📥</span><span>In {chip} — not organized</span>
                                 </div>
-                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', padding: '5px 7px', background: '#fafafa', border: '1px dashed #cbd5e1', borderRadius: '6px' }}>
+                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', padding: '5px 7px', background: 'var(--bg-surface-alt)', border: '1px dashed var(--border-strong)', borderRadius: '6px' }}>
                                     {bks.map(b => contextCover(b, navList))}
                                 </div>
                             </div>
@@ -13172,7 +13186,7 @@
                             return (
                                 <div onClick={(e) => { e.stopPropagation(); previewTip.close(); setAutoOrgSrcPopup({ bookId: b.id, x: e.clientX, y: e.clientY }); }}
                                     title={tip}
-                                    style={{ fontSize: '9px', color: !isMover ? '#16a34a' : stays.length > 0 ? '#b45309' : '#64748b', textAlign: 'center', marginTop: '2px', width: `${width}px`, cursor: 'pointer', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textDecoration: 'underline dotted' }}>
+                                    style={{ fontSize: '9px', color: !isMover ? 'var(--text-success)' : stays.length > 0 ? 'var(--text-warning)' : 'var(--text-muted)', textAlign: 'center', marginTop: '2px', width: `${width}px`, cursor: 'pointer', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textDecoration: 'underline dotted' }}>
                                     {capText}
                                 </div>
                             );
@@ -13193,7 +13207,7 @@
                             );
                         };
                         return (
-                        <Dialog onClose={closeAutoOrgPreview} showClose={false}
+                        <Dialog ariaLabel="Auto-Organize" onClose={closeAutoOrgPreview} showClose={false}
                             selectAll={() => setAutoOrgSel(new Set(getPreviewOrderedBooks(autoOrgPreview).map(b => b.id)))} /* v6.16.0 Ctrl+A = check every book; v7.19.0 declared here */
                             panelClassName="bg-white rounded-lg shadow-2xl w-full"
                             panelStyle={{ maxWidth: '640px', maxHeight: '85vh', display: 'flex', flexDirection: 'column' }}>
@@ -13457,7 +13471,7 @@
                         const n = autoOrgFileUnder.bookIds.length;
                         const pick = (name) => { const ids = autoOrgFileUnder.bookIds; setAutoOrgFileUnder(null); retargetPreviewBooks(ids, name); };
                         return (
-                            <Dialog onClose={() => setAutoOrgFileUnder(null)} showClose={false} zIndexClass="z-[80]"
+                            <Dialog ariaLabel="File under" onClose={() => setAutoOrgFileUnder(null)} showClose={false} zIndexClass="z-[80]"
                                 panelClassName="bg-white rounded-lg shadow-2xl w-full" panelStyle={{ maxWidth: '380px' }}>
                                     <div className="p-3 border-b border-gray-200">
                                         <div data-select-text data-dialog-body className="text-sm font-semibold text-gray-900 mb-2">File {n} book{n !== 1 ? 's' : ''} under…</div>
@@ -13722,7 +13736,7 @@
                         };
 
                         return (
-                        <Dialog onClose={() => setTagFromCollectionsOpen(false)} showClose={false}
+                        <Dialog ariaLabel="Tag from Collections" onClose={() => setTagFromCollectionsOpen(false)} showClose={false}
                             selectAll={{ // v7.19.0-alpha.3 - Ctrl+A checks every item in the list you're working in
                                 collections: () => setTfcCheckedCollections(new Set(enabledNames)),   // = the top bar's "All"
                                 removals: () => setTfcCheckedRemovals(new Set(removalLabels)),
@@ -14086,7 +14100,7 @@
 
                     {/* v4.20.0.a - Bulk price goal modal (v5.0.0-alpha.169.8 - use bulkPriceBookIds) */}
                     {showBulkPriceModal && (
-                        <Dialog onClose={() => { setShowBulkPriceModal(false); setBulkPriceInput(''); setBulkPriceBookIds([]); }} showClose={false} closeButton panelClassName="bg-white rounded-lg shadow-2xl p-6 max-w-sm">
+                        <Dialog ariaLabel="Set Custom Price Goal" onClose={() => { setShowBulkPriceModal(false); setBulkPriceInput(''); setBulkPriceBookIds([]); }} showClose={false} closeButton panelClassName="bg-white rounded-lg shadow-2xl p-6 max-w-sm">
                                 <h2 data-select-text id="modal-bulk-price" className="text-lg font-bold text-gray-900 mb-4">Set Custom Price Goal</h2>
                                 <p data-select-text data-dialog-body className="text-sm text-gray-600 mb-4">
                                     Set price goal for {bulkPriceBookIds.length} selected book{bulkPriceBookIds.length !== 1 ? 's' : ''}
@@ -14162,7 +14176,7 @@
                         return (
                             // v7.18.0-alpha.54 - the series list is a <Popover kind="list"> layer ABOVE this dialog, so the registry
                             // closes it first on Esc — the old "Esc backs out the dropdown first" branch here is gone.
-                            <Dialog onClose={() => { setShowBulkEditModal(false); setBulkEditSeriesDropdownOpen(false); }} showClose={false} closeButton
+                            <Dialog ariaLabel={config.title} onClose={() => { setShowBulkEditModal(false); setBulkEditSeriesDropdownOpen(false); }} showClose={false} closeButton
                                 panelClassName="bg-white rounded-lg shadow-2xl p-6 max-w-sm w-80">
                                     <h2 data-select-text id="modal-bulk-edit" className="text-lg font-bold text-gray-900 mb-2">{config.title}</h2>
                                     <p data-select-text data-dialog-body className="text-sm text-gray-600 mb-4">
@@ -14305,7 +14319,7 @@
                         (the "Owned Book" warning). Was v4.16.0-era; the archived v4/ copy still has it. */}
 
                     {modalBook && (
-                        <Dialog showClose={false} panelClassName="bg-white rounded-lg shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto"
+                        <Dialog ariaLabel={modalBook.title || 'Book details'} showClose={false} panelClassName="bg-white rounded-lg shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto"
                             onClose={(reason) => {
                                 // Smart multi-level Esc (innermost-first). Backdrop/✕ ('button') always close the dialog.
                                 // (v7.18.0-alpha.49/54 - the Share menu and the Series list are <Popover> layers above this dialog,
@@ -14359,7 +14373,7 @@
                                                         <div className="text-sm font-serif font-bold text-gray-800 leading-tight mb-3">
                                                             {modalBook.title}
                                                         </div>
-                                                        <div className="text-xs text-gray-600 mt-3">KINDLE EDITION</div>
+                                                        <div className="text-xs text-gray-800 mt-3">KINDLE EDITION</div>{/* 7.38.0 - the primary text colour: secondary was 3.77 on Dark's placeholder */}
                                                     </div>
                                                 </div>
                                             </div>
@@ -14407,7 +14421,7 @@
                                                         return (
                                                             <button
                                                                 onClick={() => window.open(getAmazonUrl(modalBook.asin), '_blank')}
-                                                                className={`px-3 py-1 ${atGoal ? 'bg-green-500 hover:bg-green-600' : 'bg-orange-500 hover:bg-orange-600'} text-white rounded text-sm font-medium`}
+                                                                className={`px-3 py-1 ${atGoal ? 'bg-green-700 hover:bg-green-800' : 'bg-orange-700 hover:bg-orange-800'} text-white rounded text-sm font-medium`}
                                                                 title="Opens Amazon with affiliate link">
                                                                 View on Amazon {atGoal ? `— $${modalBook.currentPrice.toFixed(2)}` : '→'}
                                                             </button>
@@ -14428,7 +14442,7 @@
                                                         return (
                                                             <button
                                                                 onClick={() => window.open(getAmazonUrl(modalBook.asin), '_blank')}
-                                                                className={`px-3 py-1 ${atGoal ? 'bg-green-500 hover:bg-green-600' : 'bg-orange-500 hover:bg-orange-600'} text-white rounded text-sm font-medium`}
+                                                                className={`px-3 py-1 ${atGoal ? 'bg-green-700 hover:bg-green-800' : 'bg-orange-700 hover:bg-orange-800'} text-white rounded text-sm font-medium`}
                                                                 title="Opens Amazon with affiliate link">
                                                                 View on Amazon {atGoal ? `— $${modalBook.currentPrice.toFixed(2)}` : '→'}
                                                             </button>
@@ -15254,7 +15268,7 @@
                                             className="text-gray-400 hover:text-gray-600 text-xs px-0.5 hover:bg-gray-200 rounded leading-none"
                                             title={viewsSectionCollapsed ? 'Expand searches' : 'Collapse searches'}
                                             aria-label={viewsSectionCollapsed ? 'Expand searches' : 'Collapse searches'}>
-                                            {viewsSectionCollapsed ? '▶' : '▼'}
+                                            {viewsSectionCollapsed ? TRI_RIGHT : '▼'}
                                         </button>
                                         <span
                                             className={`text-xs font-semibold uppercase tracking-wide cursor-pointer ${selectedFolderId === '__views__' ? 'text-blue-600' : 'text-gray-400 hover:text-gray-600'}`}
@@ -15430,7 +15444,7 @@
                                                 className="text-gray-400 hover:text-gray-600 text-xs px-0.5 hover:bg-gray-200 rounded leading-none"
                                                 title={bookListsSectionCollapsed ? 'Expand book lists' : 'Collapse book lists'}
                                                 aria-label={bookListsSectionCollapsed ? 'Expand book lists' : 'Collapse book lists'}>
-                                                {bookListsSectionCollapsed ? '▶' : '▼'}
+                                                {bookListsSectionCollapsed ? TRI_RIGHT : '▼'}
                                             </button>
                                             <span
                                                 className="text-xs font-semibold uppercase tracking-wide text-gray-400 hover:text-gray-600 cursor-default"
@@ -15573,7 +15587,7 @@
                                             className="text-gray-400 hover:text-gray-600 text-xs px-0.5 hover:bg-gray-200 rounded leading-none flex-shrink-0"
                                             title={foldersSectionCollapsed ? 'Expand folders' : 'Collapse folders'}
                                             aria-label={foldersSectionCollapsed ? 'Expand folders' : 'Collapse folders'}>
-                                            {foldersSectionCollapsed ? '▶' : '▼'}
+                                            {foldersSectionCollapsed ? TRI_RIGHT : '▼'}
                                         </button>
                                         <span
                                             className={`text-xs font-semibold uppercase tracking-wide cursor-pointer ${selectedFolderId === '__library__' ? 'text-blue-600' : 'text-gray-400 hover:text-gray-600'}`}
@@ -16038,7 +16052,7 @@
                                                                         f.id === folder.id ? { ...f, collapsed: !f.collapsed } : f
                                                                     ));
                                                                 }}>
-                                                                {isExpanded ? '▼' : '▶'}
+                                                                {isExpanded ? '▼' : TRI_RIGHT}
                                                             </span>
                                                         ) : (
                                                             <span className="w-4"></span>
@@ -16438,7 +16452,7 @@
                                                 onClick={() => setExplorerView('list')}
                                                 title="List View" aria-label="List view"
                                                 className={`px-3 py-1.5 border-r border-gray-300 ${explorerView === 'list'
-                                                    ? 'bg-blue-500 text-white'
+                                                    ? 'bg-blue-600 text-white'
                                                     : 'bg-white hover:bg-gray-50 text-gray-600'}`}>
                                                 <div style={{
                                                     display: 'flex',
@@ -16473,7 +16487,7 @@
                                                 onClick={() => setExplorerView('covers')}
                                                 title="Grid View" aria-label="Grid view"
                                                 className={`px-3 py-1.5 flex items-center justify-center ${explorerView === 'covers'
-                                                    ? 'bg-blue-500 text-white'
+                                                    ? 'bg-blue-600 text-white'
                                                     : 'bg-white hover:bg-gray-50 text-gray-600'}`}>
                                                 <div style={{
                                                     display: 'grid',
@@ -16799,7 +16813,7 @@
                                                                 return columnOrder.map(colKey => {
                                                                     if (colKey === 'title') {
                                                                         return (
-                                                                            <label key={colKey} className="flex items-center gap-2 text-sm text-gray-600 cursor-not-allowed opacity-50">
+                                                                            <label key={colKey} aria-disabled="true" className="flex items-center gap-2 text-sm text-gray-600 cursor-not-allowed opacity-50">
                                                                                 <input type="checkbox" checked={true} disabled className="cursor-not-allowed" />
                                                                                 {labels[colKey]} (always visible)
                                                                             </label>
@@ -17387,7 +17401,7 @@
                                                                     }}>
                                                                     <div className={`w-3.5 h-3.5 border rounded flex items-center justify-center text-xs ${
                                                                         isSelected(folder.id)
-                                                                            ? 'opacity-100 bg-blue-500 border-blue-500 text-white'
+                                                                            ? 'opacity-100 bg-blue-600 border-blue-500 text-white'
                                                                             : 'opacity-0 group-hover:opacity-100 border-gray-400'
                                                                     }`}>
                                                                         {isSelected(folder.id) && '✓'}
@@ -17668,7 +17682,7 @@
                                                                 }}>
                                                                 <div className={`w-3.5 h-3.5 border rounded flex items-center justify-center text-xs ${
                                                                     isSelected(book.id)
-                                                                        ? 'opacity-100 bg-blue-500 border-blue-500 text-white'
+                                                                        ? 'opacity-100 bg-blue-600 border-blue-500 text-white'
                                                                         : 'opacity-0 group-hover:opacity-100 border-gray-400'
                                                                 }`}>
                                                                     {isSelected(book.id) && '✓'}
@@ -17679,7 +17693,7 @@
                                                                     {blankImageBooks.has(book.id) ? (
                                                                         <div className={`h-12 w-8 rounded flex items-center justify-center ${isWishlisted(book) ? 'opacity-40' : ''}`}
                                                                              style={{ backgroundColor: 'var(--bg-book-placeholder)' }}>
-                                                                            <span style={{ fontSize: '6px', color: 'var(--text-secondary)', textAlign: 'center', lineHeight: 1.1, overflow: 'hidden' }}>
+                                                                            <span style={{ fontSize: '6px', color: 'var(--text-primary)', textAlign: 'center', lineHeight: 1.1, overflow: 'hidden' }}>
                                                                                 {book.title?.substring(0, 20)}
                                                                             </span>
                                                                         </div>
@@ -18380,7 +18394,7 @@
 
                     {/* v4.27.0 Phase 3 - Tag Management Modal */}
                     {tagManagementOpen && (
-                        <Dialog onClose={() => { setTagManagementOpen(false); setEditingTagId(null); }} showClose={false}
+                        <Dialog ariaLabel="Manage Tags" onClose={() => { setTagManagementOpen(false); setEditingTagId(null); }} showClose={false}
                             panelClassName="bg-white rounded-lg shadow-xl w-full max-w-lg max-h-[80vh] flex flex-col">
                                 <div className="flex items-center justify-between p-4 border-b border-gray-200">
                                     <h2 data-select-text className="text-xl font-semibold">Manage Tags</h2>
@@ -18530,9 +18544,9 @@
                                                     <span className="w-8 flex-shrink-0 text-center">
                                                         {selectedTags.size > 0 && (
                                                             <button onClick={handleBulkDelete}
-                                                                    className="p-1 rounded hover:bg-red-50"
+                                                                    className="p-1 rounded hover:bg-red-50 text-red-500"
                                                                     title={`Delete ${selectedTags.size} selected`}>
-                                                                <TrashIconSVG size={14} color="#ef4444" />
+                                                                <TrashIconSVG size={14} />
                                                             </button>
                                                         )}
                                                     </span>
@@ -18584,7 +18598,7 @@
                                                                     ) : (
                                                                         <span className="inline-flex items-center gap-2">
                                                                             {tagSortColumn === 'manual' && (
-                                                                                <span draggable onDragStart={(e) => { e.stopPropagation(); setTagDragId(tagId); }} title="Drag to reorder" style={{ cursor: 'grab', color: '#9ca3af', userSelect: 'none' }}>⠿</span>
+                                                                                <span draggable onDragStart={(e) => { e.stopPropagation(); setTagDragId(tagId); }} title="Drag to reorder" style={{ cursor: 'grab', color: 'var(--text-muted)', userSelect: 'none' }}>⠿</span>
                                                                             )}
                                                                             <span onDoubleClick={() => setEditingTagId(tagId)} style={{ cursor: 'default' }}>{label}</span>
                                                                         </span>
@@ -18594,9 +18608,9 @@
                                                                 <td className="py-1.5 text-center w-8" onClick={(e) => e.stopPropagation()}>
                                                                     <button
                                                                         onClick={() => setEditingTagId(tagId)}
-                                                                        className="p-1 rounded hover:bg-blue-50"
+                                                                        className="p-1 rounded hover:bg-blue-50 text-gray-400"
                                                                         title="Rename">
-                                                                        <PencilIconSVG size={14} color="#9ca3af" />
+                                                                        <PencilIconSVG size={14} />
                                                                     </button>
                                                                 </td>
                                                                 {/* v6.12.0 Phase 7 - drag-to-save-view handle removed (Searches are saved via the filter-bar "Save" control) */}
@@ -18627,9 +18641,9 @@
                                                                                 setSelectedTags(prev => { const next = new Set(prev); next.delete(tagId); return next; });
                                                                             }
                                                                         }}
-                                                                        className="p-1 rounded hover:bg-red-50"
+                                                                        className="p-1 rounded hover:bg-red-50 text-gray-400"
                                                                         title="Delete">
-                                                                        <TrashIconSVG size={14} color="#9ca3af" />
+                                                                        <TrashIconSVG size={14} />
                                                                     </button>
                                                                 </td>
                                                             </tr>
@@ -19129,7 +19143,7 @@
                                             }}>
                                             <span>➡️</span>
                                             <span>Move to</span>
-                                            <span className="ml-auto">▶</span>
+                                            <span className="ml-auto">{TRI_RIGHT}</span>
 
                                         {/* Submenu */}
                                         {contextSubmenu === 'move-to' && (() => {
@@ -19168,7 +19182,7 @@
                                                                     <span
                                                                         className="w-4 text-center cursor-pointer select-none"
                                                                         onClick={(e) => hasChildren && toggleExpand(f.id, e)}>
-                                                                        {hasChildren ? (isExpanded ? '▼' : '▶') : ' '}
+                                                                        {hasChildren ? (isExpanded ? '▼' : TRI_RIGHT) : ' '}
                                                                     </span>
                                                                     {/* Folder icon and name */}
                                                                     <div
@@ -19605,7 +19619,7 @@
                                                             });
                                                         }
                                                     }}>
-                                                    {hasChildren ? (isExpanded ? '▼' : '▶') : ' '}
+                                                    {hasChildren ? (isExpanded ? '▼' : TRI_RIGHT) : ' '}
                                                 </span>
                                                 {/* Folder icon and name */}
                                                 <div
@@ -19689,7 +19703,7 @@
                                         }}>
                                         <span>📁</span>
                                         <span>Move to</span>
-                                        <span className="ml-auto">▶</span>
+                                        <span className="ml-auto">{TRI_RIGHT}</span>
 
                                         {/* Submenu - v5.0.0-alpha.169.8 viewport-aware positioning */}
                                         <FlipToFitPopup open={contextSubmenu === 'move-to'}
@@ -19730,7 +19744,7 @@
                                     }}>
                                     <span>📋</span>
                                     <span>Copy to</span>
-                                    <span className="ml-auto">▶</span>
+                                    <span className="ml-auto">{TRI_RIGHT}</span>
 
                                     {/* Submenu - v5.0.0-alpha.169.8 viewport-aware positioning */}
                                     <FlipToFitPopup open={contextSubmenu === 'copy-to'}
@@ -19760,7 +19774,7 @@
                                     onMouseLeave={() => { setTimeout(() => { const a = document.querySelector('.context-submenu:hover'); const t = document.querySelector('.submenu-trigger:hover'); if (!a && !t) setContextSubmenu(null); }, 600); }}>
                                     <span>📗</span>
                                     <span>Add to Book List</span>
-                                    <span className="ml-auto">▶</span>
+                                    <span className="ml-auto">{TRI_RIGHT}</span>
                                     <FlipToFitPopup open={contextSubmenu === 'add-to-booklist'}
                                             className="context-submenu bg-white border border-gray-300 shadow-lg rounded py-1 min-w-[240px] max-h-[400px] overflow-y-auto z-[70]"
                                             role="menu" ariaLabel="Add to Book List"
@@ -19912,7 +19926,7 @@
                                                 }}>
                                                 <ShareIcon />
                                                 <span>Share</span>
-                                                <span className="ml-auto">▶</span>
+                                                <span className="ml-auto">{TRI_RIGHT}</span>
 
                                                 <FlipToFitPopup open={contextSubmenu === 'share'}
                                                         className="context-submenu bg-white border border-gray-300 shadow-lg rounded py-1 min-w-[180px] z-[70]"
@@ -20056,7 +20070,7 @@
                                                 }}>
                                                 <span>✏️</span>
                                                 <span>Edit</span>
-                                                <span className="ml-auto">▶</span>
+                                                <span className="ml-auto">{TRI_RIGHT}</span>
 
                                                 <FlipToFitPopup open={contextSubmenu === 'bulk-edit'}
                                                         className="context-submenu bg-white border border-gray-300 shadow-lg rounded py-1 min-w-[160px] z-[70]"
@@ -20149,7 +20163,7 @@
                                                     selectedBooksArray.forEach(b => (b.tags || []).forEach(t => allTags.add(t)));
                                                     return allTags.size > 0 ? <span className="text-xs text-gray-500">({allTags.size})</span> : null;
                                                 })()}
-                                                <span className="ml-auto">▶</span>
+                                                <span className="ml-auto">{TRI_RIGHT}</span>
 
                                                 {/* Tags Submenu */}
                                                 <FlipToFitPopup open={contextSubmenu === 'explorer-tags'}
@@ -20403,7 +20417,7 @@
                                                 }}>
                                                 <span>💰</span>
                                                 <span>Set Price Goal</span>
-                                                <span className="ml-auto">▶</span>
+                                                <span className="ml-auto">{TRI_RIGHT}</span>
 
                                                 {/* Price Goal Submenu - v5.0.0-alpha.169.9 viewport-aware vertical positioning */}
                                                 <FlipToFitPopup open={contextSubmenu === 'price-goal'}
@@ -20639,7 +20653,7 @@
 
                         return (
                             // v7.18.0 - converted to <Dialog>; drag (dialogDrag) dropped here, restored later by the draggable-dialogs feature (TODO)
-                            <Dialog onClose={() => setFolderPropertiesDialog(null)} showClose={false} closeButton
+                            <Dialog ariaLabel="Folder Properties" onClose={() => setFolderPropertiesDialog(null)} showClose={false} closeButton
                                 panelClassName="bg-white rounded-lg shadow-xl w-full max-w-md">
                                     <h2 data-select-text id="modal-folder-properties" className="text-xl font-semibold mb-4 p-6 pb-0">
                                         Folder Properties
@@ -20723,7 +20737,7 @@
 
                     {/* v6.10.0-alpha.13 - Share Email Fallback Dialog */}
                     {shareEmailChoice && (
-                        <Dialog onClose={() => setShareEmailChoice(null)} showClose={false} closeButton panelClassName="bg-white rounded-lg shadow-xl p-6 max-w-md">
+                        <Dialog ariaLabel="Share by Email" onClose={() => setShareEmailChoice(null)} showClose={false} closeButton panelClassName="bg-white rounded-lg shadow-xl p-6 max-w-md">
                                 <h3 data-select-text className="text-lg font-bold text-gray-900 mb-2">Share by Email</h3>
                                 <p data-select-text data-dialog-body className="text-sm text-gray-600 mb-4">How would you like to send this?</p>
                                 <div className="flex flex-col gap-2">

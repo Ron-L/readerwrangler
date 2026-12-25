@@ -2,20 +2,27 @@
 test/ui/surfaces.py — THE catalogue of everything a person reads, and how a test opens each (TODO "Every window, menu and
 panel readable in all four themes", Ron 2026-12-07, Decided items 1–3). ONE list, read by two tests:
 
-    test/test_surfaces_listed.py   tier 1, no browser — every menu in the code has an entry here (a new one can't be
-                                   born unchecked: the commit that adds it fails until it's listed)
+    test/test_surfaces_listed.py   tier 1, no browser — every menu, window, box, popup, note and site page in the code has
+                                   an entry here (a new one can't be born unchecked: the commit that adds it fails until
+                                   it's listed)
     test/ui/test_readable.py       tier 2 — opens every entry in all four themes and measures every piece of text in it
                                    (rw.App.readings — 4.5:1, or 3:1 for large text)
 
 Phase 1 (7.35.0): MENUS — the menu bar's menus and their sub-menus, every right-click menu and its sub-menus, and every
-button that opens a menu (the filter bar's, the sort pickers', Save ▾, the book window's Share ▾). Later phases add their
-own KIND and FINDER here — windows (<Dialog>), the old-style boxes, popups, strips, notes, the phone view, the site pages —
-and the two tests take them in with no change of their own. What's still to come is listed in LATER, each with its phase,
-so the completeness check already covers every popup in the code: nothing is silently left out.
+button that opens a menu (the filter bar's, the sort pickers', Save ▾, the book window's Share ▾). Phase 2 (sprint 16,
+7.38.0): every WINDOW (<Dialog>, by its name), every old-style BOX builder, the other POPUPS (the hover cards too), each
+kind of NOTE (toast), the SITE PAGES — each with its finder (found_in_code_2, site_pages). Next sprint: the strips and the
+phone's screens. What isn't measured yet is listed in LATER, each with why, so the completeness check already covers
+every surface in the code: nothing is silently left out.
 
 A surface:
     name     what a person would call it
-    kind     'menu' | 'submenu' (phase 1) — later 'window', 'box', 'popup', 'strip', 'note', 'phone', 'page'
+    kind     'menu' | 'submenu' (phase 1); 'window' (a <Dialog>), 'box' (an old-style box, one per builder), 'popup',
+             'note' (a toast, one per look), 'page' (a site page, in a tab of its own) — phase 2, sprint 16; later
+             'strip', 'phone' (next sprint)
+    written  the label as the CODE writes it, when that's an expression ({config.title}) — what the completeness check
+             matches; label is then the words on the page
+    after    after(app, ctx): what closes it when Esc can't (a running box; a site page's tab)
     label    the name it carries on the page (its aria-label) — how a test finds it once open, and how the completeness
              check matches it to the code (the code's ariaLabel= / aria-label=)
     open     open(app, ctx) → a locator of the open surface, ready to measure (ctx: the helpers below, e.g. ctx.go)
@@ -69,22 +76,28 @@ def _attr(attrs, *names):
     return None
 
 
+WINDOW_SOURCES = SOURCES + ("logkit/diagnostics-window.js",)     # the Diagnostics window lives in the logging kit
+APP_PAGE = "readerwrangler.html"        # the app itself — every OTHER page at the top of the project is a site page
+
+
 def found_in_code(read):
     """Every popup the code can open — [(kind, label, where)]. `read(name)` returns a source file's text.
        kind 'menu'  : any element with role="menu" (a menu or a sub-menu), labelled by its ariaLabel / aria-label;
-       kind 'popup' : any other <Popover> / <FlipToFitPopup> (a dialog-like panel, a list) — its role and label, or, with
-                      none, '@' + the state that opens it (x={autoOrgSrcPopup.x} → '@autoOrgSrcPopup').
+       kind 'popup' : any other <Popover> / <FlipToFitPopup> / <HoverPopup> (a dialog-like panel, a list, a hover card) —
+                      its role and label, or, with none, '@' + the state that opens it (x={autoOrgSrcPopup.x} →
+                      '@autoOrgSrcPopup', hover={coverTip} → '@coverTip').
+    Phase 2 (sprint 16) — found_in_code_2 below adds windows, old-style boxes and notes.
     A label {expr} in EXPANSIONS becomes one entry per name in the code's own list."""
     out = []
     for src in SOURCES:
         text = read(src)
         for line, tag, attrs in _tags(text):
             role = _attr(attrs, "role")
-            if role != "menu" and tag not in ("Popover", "FlipToFitPopup"):
+            if role != "menu" and tag not in ("Popover", "FlipToFitPopup", "HoverPopup"):
                 continue
             label = _attr(attrs, "ariaLabel", "aria-label")
             if label is None:
-                state = re.search(r"\b(?:x|anchorRef|open)=\{!?(\w+)", attrs)
+                state = re.search(r"\b(?:x|anchorRef|open|hover)=\{!?(\w+)", attrs)
                 label = "@" + (state.group(1) if state else f"line {line}")
             names = [label]
             m = re.fullmatch(r"\{(\w+)\}", label)
@@ -96,11 +109,51 @@ def found_in_code(read):
     return out
 
 
+def found_in_code_2(read):
+    """Phase 2's kinds — [(kind, label, where)], each label as the code WRITES it:
+       kind 'window' : every <Dialog> — its ariaLabel, else its title (what <Dialog> writes as the panel's aria-label);
+                       with neither, '@line N' (SURFACE-006 refuses that: every window has a name);
+       kind 'box'    : every function that builds an old-style box (it makes the 'rw-imperative-overlay' element) — by the
+                       function's name (infoBox…): the places that call one share its look, so one opener measures them;
+       kind 'note'   : every level a toast has its own look for (TOAST_HOLD_MS's names: 'toast:info'…)."""
+    out = []
+    for src in WINDOW_SOURCES:
+        text = read(src)
+        for line, tag, attrs in _tags(text):
+            if tag == "Dialog":
+                out.append(("window", _attr(attrs, "ariaLabel") or _attr(attrs, "title") or f"@line {line}",
+                            f"{src}:{line}"))
+        if src not in SOURCES:
+            continue
+        bare = _without_comments(text)
+        for m in re.finditer(r"""className\s*=\s*['"]rw-imperative-overlay['"]""", bare):
+            builders = list(re.finditer(r"\bfunction\s+(\w+)\s*\(", bare[:m.start()]))
+            out.append(("box", builders[-1].group(1) if builders else "@line ?",
+                        f"{src}:{bare.count(chr(10), 0, m.start()) + 1}"))
+        hold = re.search(r"TOAST_HOLD_MS\s*=\s*\{([^}]*)\}", bare)
+        if hold:
+            line = bare.count("\n", 0, hold.start()) + 1
+            out.extend(("note", "toast:" + lv, f"{src}:{line}") for lv in re.findall(r"(\w+)\s*:", hold.group(1)))
+    return out
+
+
+def site_pages(names):
+    """The site pages among `names` (the project's files): every .html at the top of the project but the app."""
+    return sorted(n for n in names if n.endswith(".html") and "/" not in n and n != APP_PAGE)
+
+
 # ── the catalogue ─────────────────────────────────────────────────────────────────────────────────────────────────────
+GROUPS = {"menu": "menus", "submenu": "menus", "window": "windows", "box": "windows", "popup": "popups",
+          "note": "popups", "page": "pages"}
+
+
 class Surface:
-    def __init__(self, name, kind, label, open=None, via=None, again=False):
+    def __init__(self, name, kind, label, open=None, via=None, again=False, written=None, after=None):
         self.name, self.kind, self.label, self.open_fn, self.via = name, kind, label, open, via
         self.again = again      # the same menu as another entry, in another state (not a second place in the code)
+        self.written = written or label     # the label as the CODE writes it, when that's an expression ({config.title})
+        self.after = after      # after(app, ctx): what closes it when Esc can't (a running box; a site page's tab)
+        self.group = GROUPS[kind]           # test_readable.py's processes: one per theme and group
 
 
 def _menu(app, label):
@@ -201,11 +254,254 @@ def _preview_cover(app, ctx):
     return _menu(app, "Add to a Book List")
 
 
+# ── phase 2 (sprint 16): windows, old-style boxes, popups, notes, site pages ─────────────────────────────────────────────
+def _window(app, label):
+    """The open window named `label` (its aria-label — <Dialog> writes it)."""
+    w = app.page.locator(f'[role="dialog"][aria-label="{label}"]').last
+    w.wait_for(state="visible")
+    return w
+
+
+def _top_window(app):
+    w = app.page.locator('[role="dialog"]:visible').last
+    w.wait_for(state="visible")
+    return w
+
+
+def _from_menu_bar(top, item, label):
+    """A window opened from the menu bar: `top` ▸ the item starting with `item`."""
+    def open_it(app, ctx):
+        app.menu(top, item).click()
+        return _window(app, label)
+    return open_it
+
+
+def _from_item(parent, item, label):
+    """A window opened by an item of a catalogued menu (by the item's words)."""
+    def open_it(app, ctx):
+        menu = open_surface(app, ctx, BY_NAME[parent])
+        menu.get_by_text(item, exact=True).first.click()
+        return _window(app, label) if label else _top_window(app)
+    return open_it
+
+
+def _then_button(first, button_css, label):
+    """A window opened by a button inside another one (`first` opens it)."""
+    def open_it(app, ctx):
+        first(app, ctx).locator(button_css).first.click()
+        return _window(app, label)
+    return open_it
+
+
+def _book_window(app, ctx):
+    ctx.go("f-saga")
+    app.page.locator("tbody tr").first.dblclick()
+    return _top_window(app)
+
+
+def _restore_question(drop=0):
+    """File ▸ Restore Backup… with the fixture (onto the same library) → the "Restore backup?" window, before its answer.
+    drop: leave that many books out of the backup, so the window lists books the backup would remove."""
+    def open_it(app, ctx):
+        import json
+        data = json.load(open(ctx.fixture, encoding="utf-8"))
+        if drop:
+            data["books"]["items"] = data["books"]["items"][:-drop]
+        item = app.menu("File", "Restore Backup")
+        with app.page.expect_file_chooser() as fc:
+            item.click()
+        fc.value.set_files(files=[{"name": "fixture.json", "mimeType": "application/json",
+                                   "buffer": json.dumps(data).encode("utf-8")}])
+        return _window(app, "Restore backup?")
+    return open_it
+
+
+def _box(app):
+    """The old-style box on top (its panel: the overlay's one child)."""
+    b = app.page.locator(".rw-imperative-overlay > div").last
+    b.wait_for(state="visible")
+    return b
+
+
+def _info_box(app, ctx):
+    """An information box with its OK: "Backup Restored" — Restore Backup… of the fixture, answered Restore."""
+    _restore_question()(app, ctx).get_by_role("button", name="Restore", exact=True).click()
+    app.page.locator(".rw-imperative-overlay").filter(has_text="Backup Restored").first.wait_for(state="visible",
+                                                                                                 timeout=120_000)
+    return _box(app)
+
+
+HELD_SAVE = """() => {
+    // a save-file picker whose writing waits until the test lets it go — the "Saving Backup" box stays up meanwhile
+    window.__rwHeld = new Promise(r => { window.__rwRelease = r; });
+    window.showSaveFilePicker = async () => ({ name: 'backup.json', createWritable: async () => {
+        await window.__rwHeld;
+        return { write: async () => {}, close: async () => {} };
+    } });
+}"""
+
+
+def _progress_box(app, ctx):
+    """A box that says work is under way (its moving bar, no button): File ▸ Save Backup…, its save held open."""
+    app.page.evaluate(HELD_SAVE)
+    app.menu("File", "Save Backup").click()
+    app.page.locator(".rw-imperative-overlay").filter(has_text="Saving Backup").first.wait_for(state="visible")
+    return _box(app)
+
+
+def _release_save(app, ctx):
+    app.page.evaluate("() => window.__rwRelease && window.__rwRelease()")
+    app.page.locator(".rw-imperative-overlay").filter(has_text="Saving Backup").first.wait_for(state="detached",
+                                                                                               timeout=60_000)
+
+
+def _confirm_box(app, ctx):
+    """A yes / no box: a Search's right-click menu ▸ Delete Search."""
+    open_surface(app, ctx, BY_NAME["a Search's right-click menu"]).get_by_text("Delete Search", exact=True).first.click()
+    return _box(app)
+
+
+def _select_rows(app, *words):
+    for i, w in enumerate(words):
+        app.page.locator("tbody tr", has_text=w).first.click(modifiers=["Control"] if i else None)
+
+
+def _choice_box(app, ctx):
+    """A box with several named answers: in Science Fiction, the folder Space Opera and an owned book chosen → Delete
+    (Cancel · Hide Instead · Delete)."""
+    ctx.go("f-scifi")
+    _select_rows(app, "Space Opera", "A Book With No Description")
+    app.page.keyboard.press("Delete")
+    return _box(app)
+
+
+def _input_box(app, ctx):
+    """A box that asks for a name: the book menu's Add to Book List ▸ New Book List…"""
+    open_surface(app, ctx, BY_NAME["the book menu's Add to Book List ▸"]).get_by_text(
+        re.compile(r"New Book List")).first.click()
+    return _box(app)
+
+
+def _delete_warning_box(app, ctx):
+    """The owned-book warning (Hide Instead · Delete Anyway · Cancel): an owned book in the Inbox only → Delete."""
+    ctx.go_to(_left(app, "Inbox"))
+    _select_rows(app, "New Arrival One")
+    app.page.keyboard.press("Delete")
+    return _box(app)
+
+
+def _popup(app, label):
+    p = app.page.locator(f'[aria-label="{label}"]:visible').last
+    p.wait_for(state="visible")
+    return p
+
+
+def _date_added(app, ctx):
+    _more_filters(app, ctx)
+    app.page.locator('button[title="Filter by date book was added to your Amazon library"]').first.click()
+    return _popup(app, "Date Added")
+
+
+def _show_columns(app, ctx):
+    ctx.go("f-saga")
+    app.page.locator('button[title="Choose columns"]').first.click()
+    return _popup(app, "Show Columns")
+
+
+def _recent_messages(app, ctx):
+    app.page.locator('button[aria-label="Recent messages"]').first.click()
+    return _popup(app, "Recent messages")
+
+
+def _recent_searches(app, ctx):
+    """The search box's list of recent searches — one search typed and kept first (the app keeps a search once it has
+    stood 1.5 s: recordRecent)."""
+    box = app.page.locator('input[placeholder="Title, author or series..."]').first
+    box.click()
+    box.fill("Saga")
+    app.page.wait_for_function("() => (localStorage.getItem('readerwrangler-search-history') || '[]') !== '[]'",
+                               timeout=30_000)
+    box.fill("")
+    app.page.mouse.click(900, 600)
+    box.click()
+    return _popup(app, "Recent searches")
+
+
+def _series_suggestions(app, ctx):
+    """Edit ▸ Series… for two books, a letter typed → the series names that match."""
+    menu = open_surface(app, ctx, BY_NAME["the two-book menu's Edit ▸"])
+    menu.get_by_text("Series...", exact=True).click()
+    w = _top_window(app)
+    field = w.locator("input").first
+    field.fill("")
+    field.type("T")
+    return _popup(app, "Series")
+
+
+def _preview(app, ctx):
+    _book_menu()(app, ctx).get_by_text("Auto-Organize…", exact=True).click()
+    return _window(app, "Auto-Organize")
+
+
+def _preview_source(app, ctx):
+    """Auto-Organize's Preview → a cover's place label (under the cover) → its "moves from / stays in" panel."""
+    p = _preview(app, ctx)
+    p.locator('div[title^="In: "], div[title^="Already where it belongs"]').first.click()
+    pop = app.page.locator(".rw-popup:visible").last
+    pop.wait_for(state="visible")
+    return pop
+
+
+def _hover_card(open_place, cover_css):
+    """A hover card: the pointer resting on a cover."""
+    def open_it(app, ctx):
+        root = open_place(app, ctx)
+        app.hover(root.locator(cover_css).first if root is not None else app.page.locator(cover_css).first)
+        card = app.page.locator(".rw-hover-popup:visible").last
+        card.wait_for(state="visible")
+        return card
+    return open_it
+
+
+def _in_saga(app, ctx):
+    ctx.go("f-saga")
+    return None
+
+
+def _toast(level):
+    """A note (toast) of each look, said by the app's own logger as a planted test message (its words say so)."""
+    code = {"info": "UI", "warning": "UI-99", "error": "UI-98"}[level]
+
+    def open_it(app, ctx):
+        app.page.evaluate("([lv, code]) => rwLog.log(lv, code, 'A test note: how this kind of message looks', null, "
+                          "{ test: true, toast: { x: 700, y: 400 } })", [level, code])
+        t = app.page.locator(".clipboard-toast:not(.animating)").filter(has_text="A test note").last
+        t.wait_for(state="visible")
+        return t
+    return open_it
+
+
+def _site_page(path):
+    """A site page in a tab of its own, in the theme the app's tab saved (the pages read the same setting)."""
+    def open_it(app, ctx):
+        tab, _ = app.open_tab(path, wait_for_app=False)
+        tab.wait_for_load_state("load")
+        ctx.tabs.append(tab)
+        return tab.locator("body")
+    return open_it
+
+
+def _close_tabs(app, ctx):
+    while ctx.tabs:
+        ctx.tabs.pop().close()
+
+
 class Ctx:
     """What an opener needs besides the app: going to a place (a click the way a person makes it, then the page caught
-    up). go(folder_id) — a folder in the left pane; go_to(locator) — anything else."""
-    def __init__(self, app):
-        self.app = app
+    up). go(folder_id) — a folder in the left pane; go_to(locator) — anything else. fixture: the backup the test restored
+    (the Restore openers use it again); tabs: the site pages' tabs still open (closed after each is measured)."""
+    def __init__(self, app, fixture=None):
+        self.app, self.fixture, self.tabs = app, fixture, []
 
     def go(self, folder_id):
         self.go_to(self.app.page.locator(f'[data-left-pane] [data-folder-id="{folder_id}"]').first)
@@ -231,7 +527,7 @@ def close_all(app):
     then a search an opener applied is cleared (it stays on across a reload and would hide the folders the next openers
     look for)."""
     page = app.page
-    up = page.locator('[role="menu"]:visible, [role="dialog"]:visible, .rw-popup:visible')
+    up = page.locator('[role="menu"]:visible, [role="dialog"]:visible, .rw-popup:visible, .rw-imperative-overlay:visible')
     for _ in range(8):
         if up.count() == 0:
             break
@@ -303,17 +599,93 @@ CATALOGUE = [
             _button_menu('button[title^="Click to change sort"]', "Sort", _in_folder("f-saga"))),
     Surface("the book window's Share ▾", "menu", "Share options",
             _button_menu('button[title="Share this book"]', "Share options", _book_window_share)),
-]
 
-# What the catalogue doesn't measure yet — every other popup in the code, with the phase that takes it in. A menu can't be
-# put here: phase 1 measures every menu (test_surfaces_listed.py refuses one).
+    # ── phase 2 (sprint 16) — windows (<Dialog>), each the way a person opens it ──
+    Surface("File ▸ Data Status", "window", "Data Status", _from_menu_bar("File", "Data Status", "Data Status")),
+    Surface("File ▸ Relay Setup", "window", "Relay Setup", _from_menu_bar("File", "Relay Setup", "Relay Setup")),
+    Surface("Relay Setup ▸ ? (its help)", "window", "Understanding Relay Setup",
+            _then_button(_from_menu_bar("File", "Relay Setup", "Relay Setup"), 'button[title^="How"], button:has-text("?")',
+                         "Understanding Relay Setup")),
+    Surface("File ▸ Restore Backup ▸ the question", "window", "Restore backup?", _restore_question()),
+    Surface("File ▸ Restore Backup ▸ the question, with books it would remove", "window", "Restore backup?",
+            _restore_question(drop=3), again=True),
+    Surface("Tools ▸ Auto-Organize (choose authors)", "window", "Auto-Organize — Choose Authors",
+            _from_menu_bar("Tools", "Auto-Organize", "Auto-Organize — Choose Authors")),
+    Surface("Auto-Organize ▸ Show tips", "window", "Auto-Organize Tips",
+            _then_button(_from_menu_bar("Tools", "Auto-Organize", "Auto-Organize — Choose Authors"),
+                         'button[title="Show tips"]', "Auto-Organize Tips")),
+    Surface("Tools ▸ Removed books", "window", "Books no longer in your Amazon library",
+            _from_menu_bar("Tools", "Removed books", "Books no longer in your Amazon library")),
+    Surface("Tools ▸ Manage Tags", "window", "Manage Tags", _from_menu_bar("Tools", "Manage Tags", "Manage Tags")),
+    Surface("Tools ▸ Tag from Collections", "window", "Tag from Collections",
+            _from_menu_bar("Tools", "Tag from Collections", "Tag from Collections")),
+    Surface("Tools ▸ Reset App (the question)", "window", "Reset App Confirmation",
+            _from_menu_bar("Tools", "Reset App", "Reset App Confirmation")),
+    Surface("Help ▸ How To Use", "window", "How To Use ReaderWrangler",
+            _from_menu_bar("Help", "How To Use", "How To Use ReaderWrangler")),
+    Surface("Help ▸ Keyboard Shortcuts", "window", "Keyboard Shortcuts",
+            _from_menu_bar("Help", "Keyboard Shortcuts", "Keyboard Shortcuts")),
+    Surface("Help ▸ Diagnostics", "window", "Diagnostics", _from_menu_bar("Help", "Diagnostics", "Diagnostics")),
+    Surface("Help ▸ Report a problem", "window", "Report a problem",
+            _from_menu_bar("Help", "Report a problem", "Report a problem"), written="{T.title}"),
+    Surface("Help ▸ About", "window", "About ReaderWrangler",
+            _from_menu_bar("Help", "About ReaderWrangler", "About ReaderWrangler")),
+    Surface("the book window", "window", "The Test Saga, Book One", _book_window,
+            written="{modalBook.title || 'Book details'}"),
+    Surface("Auto-Organize's Preview", "window", "Auto-Organize", _preview),
+    Surface("Auto-Organize Preview ▸ Choose folder…", "window", "File under",
+            _from_item("Auto-Organize Preview: a cover's right-click menu", "Choose folder… (or create new)",
+                       "File under")),
+    Surface("the book menu's Set Price Goal ▸ Custom…", "window", "Set Custom Price Goal",
+            _from_item("the book menu's Set Price Goal ▸", "Custom...", "Set Custom Price Goal")),
+    Surface("the two-book menu's Edit ▸ Author…", "window", "Edit Author",
+            _from_item("the two-book menu's Edit ▸", "Author...", "Edit Author"), written="{config.title}"),
+    Surface("a folder's right-click menu ▸ Folder Properties", "window", "Folder Properties",
+            _from_item(FOLDER, "Folder Properties", "Folder Properties")),
+    Surface("the book menu's Share ▸ Email to a Friend", "window", "Share by Email",
+            _from_item("the book menu's Share ▸", "Email to a Friend", "Share by Email")),
+
+    # ── old-style boxes: one opener per builder (its every call shares its look) ──
+    Surface("an information box (Backup Restored)", "box", "infoBox", _info_box),
+    Surface("a box while work runs (Saving Backup)", "box", "progressBox", _progress_box, after=_release_save),
+    Surface("a yes / no box (Delete Search)", "box", "confirmBox", _confirm_box),
+    Surface("a box with named answers (Delete Books and Folder)", "box", "choiceBox", _choice_box),
+    Surface("a box that asks for a name (New Folder)", "box", "inputBox", _input_box),
+    Surface("the owned-book warning (Delete)", "box", "deleteWarningBox", _delete_warning_box),
+
+    # ── popups ──
+    Surface("the filter bar's More filters panel", "popup", "More filters",
+            lambda app, ctx: (_more_filters(app, ctx), _popup(app, "More filters"))[1]),
+    Surface("More filters ▸ Date Added", "popup", "Date Added", _date_added),
+    Surface("the column chooser (⚙)", "popup", "Show Columns", _show_columns),
+    Surface("the status bar's 🕐 Recent messages", "popup", "Recent messages", _recent_messages),
+    Surface("the search box's Recent searches", "popup", "Recent searches", _recent_searches),
+    Surface("Edit ▸ Series…'s suggestions", "popup", "Series", _series_suggestions),
+    Surface("Auto-Organize Preview: a cover's moves-from panel", "popup", "@autoOrgSrcPopup", _preview_source),
+    Surface("Auto-Organize Preview: a cover's hover card", "popup", "@previewTip",
+            _hover_card(_preview, 'div[style*="width: 46px"]')),
+    Surface("the book list: a book's hover card", "popup", "@coverTip", _hover_card(_in_saga, "tbody tr")),
+
+    # ── notes (toasts): each look ──
+    Surface("a note (toast)", "note", "toast:info", _toast("info")),
+    Surface("a warning note (toast)", "note", "toast:warning", _toast("warning")),
+    Surface("an error note (toast)", "note", "toast:error", _toast("error")),
+
+    # ── the site pages, each in a tab of its own ──
+] + [Surface(f"the site page {p}", "page", p, _site_page(p), after=_close_tabs)
+     for p in ("index.html", "features.html", "tutorials.html", "security.html", "changelog.html", "reset.html")]
+
+# What the catalogue doesn't measure yet — every other surface in the code, with why and when. A menu can't be put here:
+# phase 1 measures every menu (test_surfaces_listed.py refuses one). Keyed by the label as the code writes it.
 LATER = {
-    "More filters": "phase 2 (popups) — the filter bar's More panel",
-    "Date Added": "phase 2 (popups) — More filters ▸ Date Added",
-    "Show Columns": "phase 2 (popups) — the column chooser (the ⚙ button, or a right-click on the list's headings)",
-    "Recent messages": "phase 2 (popups) — the status bar's 🕐 list of messages",
-    "Recent searches": "phase 2 (popups) — the search box's list of recent searches",
-    "Series": "phase 2 (popups) — the Series suggestions under the book window's and Edit ▸ Series' field",
-    "@autoOrgSrcPopup": "phase 2 (popups) — Auto-Organize Preview: a cover's 'moves from / stays in' panel",
+    # windows that need a state no quick action reaches (sprint 16: Ron's "a window that can't be reached cheaply goes
+    # here with its reason, never silently") — each is built from the same <Dialog> panel the measured ones are
+    "Start with my own books": "the Demo Library loaded (its strip's button) — measured with the strips, next sprint (#139)",
+    "📚 Your books from Amazon are ready": ("an upload waiting on the relay (test_waiting_books.py's set-up) — next "
+                                          "sprint, with the strips (#139)"),
+    "Review Duplicates": "a library with two copies of one book (Data Status ▸ Review) — next sprint",
+    "{BOOK_STORE_TEXT.goneTitle(bookStoreGone)}": "another tab resetting the app (test_reset.py's set-up) — next sprint",
+    "Sync data check failed": "an Import whose cloud copy fails its check — next sprint",
+    "New folder is hidden": "a folder made while filters hide it — next sprint",
 }
 BY_NAME = {s.name: s for s in CATALOGUE}

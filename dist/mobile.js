@@ -1,6 +1,6 @@
 // mobile.js — ReaderWrangler Mobile Viewer
 // MOBILE_VERSION tracks mobile-specific iterations
-var MOBILE_VERSION = '1.15.0'; // suffix mirrors ORGANIZER_VERSION's -alpha.N in any alpha commit touching this file (Ron, 2026-08-30: invisible changes + no build marker = guaranteed mystery)
+var MOBILE_VERSION = '1.16.0-alpha.22'; // suffix mirrors ORGANIZER_VERSION's -alpha.N in any alpha commit touching this file (Ron, 2026-08-30: invisible changes + no build marker = guaranteed mystery)
 rwLog.log('info', 'BOOT', `Phone app ${MOBILE_VERSION} running (page ${APP_VERSION})`);
 
 // 1.12.3 (TODO 20261201-1205) - how long the phone waits for the cloud before saying so (a test may shorten it), and
@@ -61,6 +61,9 @@ var PHONE_LOAD_ADVICE = "Close the app and open it again to try again. Your libr
 var MOBILE_PREFS_KEY = 'readerwrangler-mobile-prefs';
 var NAV_STACK_KEY = 'readerwrangler-mobile-nav';
 var SHELF_LIMIT = 20;
+// 7.38.0 (TODO #138 phase 2 item 6) - the right-pointing arrow with the text-style marker (U+FE0E): Windows drew a bare
+// one as a blue emoji box (the computer's copy: readerwrangler.js TRI_RIGHT)
+var TRI_RIGHT = String.fromCharCode(0x25B6, 0xFE0E);
 
 // Inject mobile-only styles (hidden scrollbar for shelf containers, folder tile theme colors)
 if (!document.getElementById('mobile-styles')) {
@@ -69,10 +72,12 @@ if (!document.getElementById('mobile-styles')) {
   style.textContent = [
   '.shelf-scroll::-webkit-scrollbar { display: none }',
   'body { overflow: auto !important; }',
-  ':root { --folder-tile-bg: #fffbeb; --folder-tile-border: #fde68a; --cover-border: none; --label-bar-bg: #fffbeb; --label-bar-border: #fde68a; }',
-  '[data-theme="dark"] { --folder-tile-bg: #422006; --folder-tile-border: #5c4a2a; --cover-border: 1px solid rgba(255,255,255,0.1); --label-bar-bg: #422006; --label-bar-border: #92400e; }',
-  '[data-theme="hc-light"] { --folder-tile-bg: #fffbeb; --folder-tile-border: #d97706; --cover-border: none; }',
-  '[data-theme="hc-dark"] { --folder-tile-bg: #451a03; --folder-tile-border: #b45309; --cover-border: 1px solid rgba(255,255,255,0.15); }'].
+  // 7.38.0 (TODO #063) - every name in all four themes (test_theme_names.py): the label bar was Light and Dark only
+  // (High-contrast dark showed a light-cream bar), and the bottom bar's --bg-card was defined nowhere
+  ':root { --folder-tile-bg: #fffbeb; --folder-tile-border: #fde68a; --cover-border: none; --label-bar-bg: #fffbeb; --label-bar-border: #fde68a; --bg-card: #f0f7ff; }',
+  '[data-theme="dark"] { --folder-tile-bg: #422006; --folder-tile-border: #5c4a2a; --cover-border: 1px solid rgba(255,255,255,0.1); --label-bar-bg: #422006; --label-bar-border: #92400e; --bg-card: #172554; }',
+  '[data-theme="hc-light"] { --folder-tile-bg: #fffbeb; --folder-tile-border: #d97706; --cover-border: none; --label-bar-bg: #fffbeb; --label-bar-border: #d97706; --bg-card: #eef4ff; }',
+  '[data-theme="hc-dark"] { --folder-tile-bg: #451a03; --folder-tile-border: #b45309; --cover-border: 1px solid rgba(255,255,255,0.15); --label-bar-bg: #451a03; --label-bar-border: #b45309; --bg-card: #001133; }'].
   join('\n');
   document.head.appendChild(style);
 }
@@ -726,7 +731,7 @@ function FolderDrawer({ folders, books, pinnedTagFolders, tagRegistry, bookLists
       borderTop: '1px solid var(--border-default, #e2e8f0)', marginTop: '4px',
       display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', touchAction: 'manipulation'
     }, role: "button", "aria-expanded": !collapsed[sectionKey], "aria-label": `${collapsed[sectionKey] ? 'Expand' : 'Collapse'} ${label}` }, /*#__PURE__*/
-  React.createElement("span", { style: { fontSize: '13px', width: '14px', color: 'var(--text-secondary, #475569)' } }, collapsed[sectionKey] ? '▶' : '▼'), /*#__PURE__*/
+  React.createElement("span", { style: { fontSize: '13px', width: '14px', color: 'var(--text-secondary, #475569)' } }, collapsed[sectionKey] ? TRI_RIGHT : '▼'), /*#__PURE__*/
   React.createElement("span", null, label),
   extra && /*#__PURE__*/React.createElement("span", { style: { marginLeft: 'auto' }, onClick: (e) => e.stopPropagation() }, extra)
   );
@@ -1082,7 +1087,7 @@ function AppMenu({ themePreference, viewMode, showDealsOnly, showHidden, onApply
 
     React.createElement("div", { className: "py-3 px-4 text-xs", style: { color: 'var(--text-muted, #64748b)' } }, /*#__PURE__*/
     React.createElement("p", { className: "font-semibold mb-1", style: { color: 'var(--text-primary, #1e293b)' } }, "Help & About"), /*#__PURE__*/
-    React.createElement("p", null, /*#__PURE__*/React.createElement("a", { href: "changelog.html", style: { color: 'var(--text-link, #2563eb)', textDecoration: 'none' } }, "App v", APP_VERSION)), /*#__PURE__*/
+    React.createElement("p", null, /*#__PURE__*/React.createElement("a", { href: "changelog.html", style: { color: 'var(--text-accent)', textDecoration: 'none' } }, "App v", APP_VERSION)), /*#__PURE__*/
     React.createElement("p", null, "Mobile v", MOBILE_VERSION), /*#__PURE__*/
     React.createElement("p", null, "Server: ", SERVER_ENV.label),
     RELAY_IS_DEV && /*#__PURE__*/React.createElement("p", null, "Relay: Dev relay worker + storage"),
@@ -1831,7 +1836,7 @@ function Dashboard({ books, folders, pinnedTagFolders, tagRegistry, bookLists, s
           textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-secondary, #475569)',
           display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer'
         }, role: "button", "aria-expanded": !isCollapsed }, /*#__PURE__*/
-      React.createElement("span", { style: { fontSize: '11px', width: '10px' } }, isCollapsed ? '▶' : '▼'), /*#__PURE__*/
+      React.createElement("span", { style: { fontSize: '11px', width: '10px' } }, isCollapsed ? TRI_RIGHT : '▼'), /*#__PURE__*/
       React.createElement("span", { style: { fontSize: '15px' } }, SECTION_ICON[group.section]), /*#__PURE__*/
       React.createElement("span", null, label),
 
@@ -1981,7 +1986,7 @@ function FolderView({ folderId, books, folders, pinnedTagFolders, tagRegistry, b
       React.createElement("button", { onClick: onToggleHidden, title: title,
         style: {
           background: 'none', border: 'none', padding: 0, cursor: 'pointer',
-          color: 'var(--text-link, #2563eb)', fontSize: 'inherit',
+          color: 'var(--text-accent)', fontSize: 'inherit',
           touchAction: 'manipulation', textDecoration: 'underline dotted'
         } }, text);
 
@@ -3386,7 +3391,7 @@ function MobileApp() {
     showA2HS && /*#__PURE__*/
     React.createElement("div", { style: {
         position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 8000,
-        background: 'var(--bg-card, #f0f7ff)', borderTop: '1px solid var(--border-color, #e2e8f0)',
+        background: 'var(--bg-card, #f0f7ff)', borderTop: '1px solid var(--border-default)',
         padding: '12px 16px', display: 'flex', alignItems: 'center', gap: '12px',
         boxShadow: '0 -2px 8px rgba(0,0,0,0.1)'
       } }, /*#__PURE__*/

@@ -164,12 +164,12 @@
         }
 
         .btn-primary {
-            background: #3b82f6;
+            background: #2563eb;
             color: white;
         }
 
         .btn-primary:hover {
-            background: #2563eb;
+            background: #1d4ed8;
             transform: translateY(-2px);
             box-shadow: 0 8px 25px rgba(59, 130, 246, 0.3);
         }
@@ -180,7 +180,7 @@
         }
 
         .hero-demo-link a {
-            color: #3b82f6;
+            color: #2563eb;
             text-decoration: none;
         }
 
@@ -298,18 +298,18 @@
         }
 
         .nav-btn-primary {
-            background: #3b82f6;
+            background: #2563eb;
             color: white;
         }
 
         .nav-btn-primary:hover {
-            background: #2563eb;
+            background: #1d4ed8;
         }
 
         .nav-btn-secondary {
             background: white;
-            color: #3b82f6;
-            border: 1.5px solid #3b82f6;
+            color: #2563eb;
+            border: 1.5px solid #2563eb;
         }
 
         .nav-btn-secondary:hover {
@@ -331,7 +331,7 @@
         }
 
         .nav-bar-links a:hover {
-            color: #3b82f6;
+            color: #2563eb;
         }
 
         /* ===== Layout ===== */
@@ -593,8 +593,8 @@
 
         .btn-secondary {
             background: white;
-            color: #3b82f6;
-            border: 2px solid #3b82f6;
+            color: #2563eb;
+            border: 2px solid #2563eb;
         }
 
         .btn-secondary:hover {
@@ -1383,6 +1383,17 @@
         /* v7.9.0 - "You are here": current page stays in the nav, bold-muted and non-clickable (a lurching nav disorients; gray-disabled would read as unavailable) */
         .nav-current { font-size: 13px; font-weight: 700; color: #64748b; cursor: default; }
         [data-theme="dark"] .nav-current, [data-theme="hc-dark"] .nav-current { color: #94a3b8; }
+        /* 7.38.0 (TODO #138 phase 2, sprint 16: the site pages measured in all four themes, fixed inside the page's own
+           rules — the shared site colour file stays with #064). The fine print and the reset link on the dark footer
+           (4.43), the setup note and the fine print in Dark (3.75) and High-contrast dark (4.16), the nav links in
+           High-contrast dark (4.41); High-contrast light painted its footer's links dark blue on the dark footer (1.62),
+           so its footer is light, as the rest of that page. */
+        .notice, footer a.reset-link { color: #b3b3b3; }
+        .setup-note { margin-top: 10px; font-size: 0.9em; color: #57667a; }
+        [data-theme="dark"] .notice, [data-theme="dark"] .setup-note, [data-theme="dark"] footer a.reset-link { color: #94a3b8 !important; }
+        [data-theme="hc-dark"] .setup-note, [data-theme="hc-dark"] .nav-bar-links a { color: #bbbbbb; }
+        [data-theme="hc-light"] footer { background: #ffffff; color: #000000; border-top: 2px solid #000000; }
+        [data-theme="hc-light"] footer a.reset-link { color: #333333; }
     </style>
     <script>
         (function() {
@@ -1468,7 +1479,7 @@
             </div>
             <div style="text-align: center; margin-top: 32px;">
                 <a href="readerwrangler.html" class="btn btn-primary" style="font-size: 1.15em; padding: 14px 36px;">Launch ReaderWrangler &rarr;</a>
-                <p style="margin-top: 10px; font-size: 0.9em; color: #64748b;">The app walks you through setup &#8212; relay, bookmarklet, and first import</p>
+                <p class="setup-note">The app walks you through setup &#8212; relay, bookmarklet, and first import</p>
             </div>
         </div>
     </div>
@@ -1532,7 +1543,7 @@
             <p>Amazon, Kindle, and Amazon Kindle are trademarks of Amazon.com, Inc.</p>
             <p>ReaderWrangler&#8482; is not affiliated with, endorsed by, or sponsored by Amazon.</p>
             <p style="margin-top: 15px;">As an Amazon Associate, I earn from qualifying purchases.</p>
-            <p style="margin-top: 20px; font-size: 0.85em;"><a href="reset.html" style="color: #999;">Having trouble? Emergency Reset</a></p>
+            <p style="margin-top: 20px; font-size: 0.85em;"><a href="reset.html" class="reset-link">Having trouble? Emergency Reset</a></p>
         </div>
     </footer>
 
