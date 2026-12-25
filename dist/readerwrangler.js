@@ -159,7 +159,7 @@ if (window._appMountTimer) {clearTimeout(window._appMountTimer);window._appMount
 // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
 // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
 var POSITION_HINT = 'e.g., 3 or 2.5';
-var ORGANIZER_VERSION = "7.38.0-alpha.5"; // Build version for this file
+var ORGANIZER_VERSION = "7.38.0-alpha.6"; // Build version for this file
 // 7.37.0 (TODO #043 step 4) - THE version stamp of what the app sends to the cloud library's Fetched Copy (a Restore's
 // reset run, a permanent delete's letter) — its own, never a backup file's (relay-client.js composeCanonical: the same)
 var FETCHED_COPY_VERSION = '2.3';
@@ -6781,73 +6781,58 @@ function ReaderWrangler() {
   // by book id. Excel-safe: UTF-8 BOM, CRLF, RFC-4180 quoting; multi-value cells joined
   // with "; " (folder/list names can contain commas). Same picker-first save flow as
   // backups (the 7.6.2 lesson: picker before work, completion means the file exists).
+  // #206 step F (Law 22) - on the one picker-first save (backupWriter.js saveFile, its spreadsheet type): this kept its
+  // own copy of the file window and the download. Its content and words are as they were.
   var exportSpreadsheet = async () => {
     var now = new Date();
     var dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-    var suggestedName = `readerwrangler-library-${dateStr}.csv`;
-    var fileHandle = null;
-    if (window.showSaveFilePicker) {
-      try {
-        fileHandle = await window.showSaveFilePicker({
-          suggestedName,
-          types: [{ description: 'Spreadsheet (CSV)', accept: { 'text/csv': ['.csv'] } }]
+    var progress = null;
+    var count = 0;
+    var outcome = await RWBackup.saveFile({
+      name: `readerwrangler-library-${dateStr}.csv`,
+      type: RWBackup.SPREADSHEET,
+      build: async () => {
+        progress = showProgressDialog('BACKUP', 'Saving Spreadsheet', 'Preparing your spreadsheet…');
+        var allBooks = (await loadBooksFromIndexedDB()).filter((b) => !b.isDeleted);
+        // Reverse joins: book id → folder paths / Book List names
+        var folderById = new Map(folders.map((f) => [f.id, f]));
+        var VIRTUAL = new Set(['__all__', '__library__', '__views__', '__booklists__', '__trash__', '__search__']);
+        var folderPath = (f) => {var parts = [];var cur = f,guard = 0;while (cur && guard++ < 50) {parts.unshift(cur.name);cur = cur.parentId ? folderById.get(cur.parentId) : null;}return parts.join(' / ');};
+        var foldersOf = new Map();
+        folders.forEach((f) => {
+          if (VIRTUAL.has(f.id)) return;
+          var path = f.id === '__inbox__' ? 'Inbox' : folderPath(f);
+          (f.bookIds || []).forEach((id) => {if (!foldersOf.has(id)) foldersOf.set(id, []);foldersOf.get(id).push(path);});
         });
-      } catch (e) {
-        if (e && e.name === 'AbortError') {rwLog.log('info', 'BACKUP', 'Spreadsheet cancelled — nothing saved', null, { toast: true });return;}
-        fileHandle = null; // picker unavailable/refused → anchor fallback below
+        var listsOf = new Map();
+        bookLists.forEach((bl) => (bl.bookIds || []).forEach((id) => {if (!listsOf.has(id)) listsOf.set(id, []);listsOf.get(id).push(bl.name);}));
+        var esc = (v) => {var s = v == null ? '' : String(v);return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;};
+        var header = ['ASIN', 'Title', 'Author', 'Series', 'Series #', 'Ownership', 'Format', 'Tags', 'Folders', 'Book Lists', 'My Rating', 'Amazon Rating', 'Current Price', 'List Price', 'Price Goal', 'Date Added', 'Note'];
+        var rows = allBooks.map((b) => [
+        b.asin, b.title || '', b.author || '', b.series || '', b.seriesPosition ?? '',
+        getOwnershipLabel(b), b.binding || '',
+        (b.tags || []).join('; '),
+        (foldersOf.get(b.id) || []).join('; '),
+        (listsOf.get(b.id) || []).join('; '),
+        b.myRating || '', b.rating ?? '',
+        b.currentPrice ?? '', b.listPrice ?? '', b.priceTrigger ?? b.targetPrice ?? '',
+        b.dateAdded || '', b.userNote || ''].
+        map(esc).join(','));
+        var csv = '\ufeff' + header.map(esc).join(',') + '\r\n' + rows.join('\r\n') + '\r\n'; // \ufeff = the BOM; Excel needs it to read UTF-8
+        count = allBooks.length;
+        return csv;
       }
-    }
-    var progress = showProgressDialog('BACKUP', 'Saving Spreadsheet', 'Preparing your spreadsheet…');
-    try {
-      var allBooks = (await loadBooksFromIndexedDB()).filter((b) => !b.isDeleted);
-      // Reverse joins: book id → folder paths / Book List names
-      var folderById = new Map(folders.map((f) => [f.id, f]));
-      var VIRTUAL = new Set(['__all__', '__library__', '__views__', '__booklists__', '__trash__', '__search__']);
-      var folderPath = (f) => {var parts = [];var cur = f,guard = 0;while (cur && guard++ < 50) {parts.unshift(cur.name);cur = cur.parentId ? folderById.get(cur.parentId) : null;}return parts.join(' / ');};
-      var foldersOf = new Map();
-      folders.forEach((f) => {
-        if (VIRTUAL.has(f.id)) return;
-        var path = f.id === '__inbox__' ? 'Inbox' : folderPath(f);
-        (f.bookIds || []).forEach((id) => {if (!foldersOf.has(id)) foldersOf.set(id, []);foldersOf.get(id).push(path);});
-      });
-      var listsOf = new Map();
-      bookLists.forEach((bl) => (bl.bookIds || []).forEach((id) => {if (!listsOf.has(id)) listsOf.set(id, []);listsOf.get(id).push(bl.name);}));
-      var esc = (v) => {var s = v == null ? '' : String(v);return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;};
-      var header = ['ASIN', 'Title', 'Author', 'Series', 'Series #', 'Ownership', 'Format', 'Tags', 'Folders', 'Book Lists', 'My Rating', 'Amazon Rating', 'Current Price', 'List Price', 'Price Goal', 'Date Added', 'Note'];
-      var rows = allBooks.map((b) => [
-      b.asin, b.title || '', b.author || '', b.series || '', b.seriesPosition ?? '',
-      getOwnershipLabel(b), b.binding || '',
-      (b.tags || []).join('; '),
-      (foldersOf.get(b.id) || []).join('; '),
-      (listsOf.get(b.id) || []).join('; '),
-      b.myRating || '', b.rating ?? '',
-      b.currentPrice ?? '', b.listPrice ?? '', b.priceTrigger ?? b.targetPrice ?? '',
-      b.dateAdded || '', b.userNote || ''].
-      map(esc).join(','));
-      var csv = '\ufeff' + header.map(esc).join(',') + '\r\n' + rows.join('\r\n') + '\r\n'; // \ufeff = the BOM; Excel needs it to read UTF-8
-      var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-      var savedName;
-      if (fileHandle) {
-        var writable = await fileHandle.createWritable();
-        await writable.write(blob);
-        await writable.close();
-        savedName = fileHandle.name;
-      } else {
-        var url = URL.createObjectURL(blob);
-        var a = document.createElement('a');
-        a.href = url;
-        a.download = suggestedName;
-        a.click();
-        URL.revokeObjectURL(url);
-        savedName = suggestedName;
-      }
-      trackEvent('spreadsheet-saved'); // v7.21.0 - labeled prod-/dev- (readerwrangler.html)
-      progress.close();
-      rwLog.log('info', 'BACKUP', `Spreadsheet saved — ${allBooks.length.toLocaleString()} books, ${(blob.size / 1048576).toFixed(1)} MB → ${savedName}`, null, { toast: true });
-    } catch (error) {
-      progress.close();
+    });
+    if (progress) progress.close();
+    if (outcome.state === 'cancelled') {
+      rwLog.log('info', 'BACKUP', 'Spreadsheet cancelled — nothing saved', null, { toast: true });
+    } else if (outcome.state === 'failed') {
+      var error = outcome.error;
       rwLog.log('error', 'BACKUP-06', `Save as Spreadsheet failed: ${error && error.message || error}`, { stack: error && error.stack });
       showInfoDialog('BACKUP', 'Spreadsheet Error', 'Failed to save the spreadsheet.');
+    } else {
+      trackEvent('spreadsheet-saved'); // v7.21.0 - labeled prod-/dev- (readerwrangler.html)
+      rwLog.log('info', 'BACKUP', `Spreadsheet saved — ${count.toLocaleString()} books, ${(outcome.size / 1048576).toFixed(1)} MB → ${outcome.name}`, null, { toast: true });
     }
   };
 
