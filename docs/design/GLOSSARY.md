@@ -153,7 +153,7 @@ stay true if the writers change (the phone may edit one day)._
 are listed in `test/test_retired_claims.py`, which refuses them in everything we ship; a false claim goes there the
 moment it's found (CLAUDE.md, 2026-11-30).
 
-Relay · Credentials · Channel ID · Passphrase (until the rename ships, they're still on screen) · **the salesman's tics** (the voice section above; Ron, 2026-12-06): "magic" · "Finally!" · "It's Free!" · "That's it." · "the heavy lifting" · "the only tool" · any exclamation mark (the loading screen's lines excepted) · "Sync now" ·
+Relay · Credentials · Channel ID · Passphrase (until the rename ships, they're still on screen) · **"re-pair"** — say "pair … again" (Ron, 2026-12-25: Chrome's model read "re-pair your phone" as "Repair"; "repair" is fine when it means fix) · **the salesman's tics** (the voice section above; Ron, 2026-12-06): "magic" · "Finally!" · "It's Free!" · "That's it." · "the heavy lifting" · "the only tool" · any exclamation mark (the loading screen's lines excepted) · "Sync now" ·
 "Import/Export" for backups · IndexedDB · JSON · localStorage · tombstone · mailbox · storage bucket · "your cloud copy"
 (now "your cloud library", 2026-11-23) · **PC** and **desktop** for the machine — say "computer" (Ron, 2026-12-01; on
 2026-12-01 "desktop" was on screen 47 times — USER-GUIDE, the phone view, the app page, README — and "PC" once, in

@@ -1907,6 +1907,8 @@ Kind: Upkeep. Size: about M+.
 **Also in the rename (Ron, 2026-12-24):** the Cloud Sync indicator's radio-tower icon (`icons/sync-tower-*.svg`) becomes
 a cloud — the tower pictures "Relay", the word this task retires; with the Import tray and the Backup floppy disk it
 makes one family of status lights (#067 point 8).
+**Open, for the rename (Ron, 2026-12-25):** the Relay Setup window's own banner shows the tower too — "I think maybe
+this would remain unchanged." Decide it with the status light's cloud: keep the tower in the setup banner, or a cloud.
 
 **Viewing your key — grouped with it** (Ron, 2026-11-26, outside review 2 item 6): show the current key in **Relay Setup → Credentials → Enter
 Credentials Manually** (where people look — today it's visible only, by accident, in the phone-pairing section's "Or
