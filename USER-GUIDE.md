@@ -95,7 +95,7 @@ Your desktop pushes updates to the relay automatically. On mobile, pull down or 
 
 ### Credentials
 
-Don't worry too much about credentials. If you ever lose them, you can generate a new set from **File > Relay Setup** on desktop — you'll just need to reinstall the bookmarklet and re-pair your phone.
+Don't worry too much about credentials. If you ever lose them, you can generate a new set from **File > Relay Setup** on desktop — you'll just need to reinstall the bookmarklet and pair your phone again.
 
 ---
 
@@ -461,7 +461,7 @@ A backup file is the one copy only you control.
 A: Just repeat the pairing process — open ReaderWrangler on your new phone and scan the QR code from your desktop's **File > Relay Setup**.
 
 **Q: I got a new desktop. How do I set it up?**
-A: If you have a backup file, restore it on the new computer (**File > Restore Backup**). You'll need to generate new relay credentials (**File > Relay Setup**), reinstall the bookmarklet, and re-pair your phone.
+A: If you have a backup file, restore it on the new computer (**File > Restore Backup**). You'll need to generate new relay credentials (**File > Relay Setup**), reinstall the bookmarklet, and pair your phone again.
 
 If you don't have a backup but have your relay credentials, enter them in **File > Relay Setup** and **File > Import from Relay** to get your books back (organization will need to be rebuilt).
 
