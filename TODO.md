@@ -2326,6 +2326,12 @@ report `.private/OUTSIDE-REVIEW-NEWCOMER-REPORT.md` §2.4)
 <!-- id 20261030-1039 -->
 <!-- review #052 | group=Recovery & data safety | test=b | size=M | reason=Reset messages point at things that don't exist and miss the main way back. -->
 
+**Ron's warning, for all four reset messages (2026-12-25, from #018's check-in):** _⚠ This can't be undone. It erases
+ReaderWrangler's data in this browser — your books, folders, Book Lists and settings. To get them back, restore a backup
+file afterwards. Without one, you'd import your books again and redo your organizing._ (The reset page's first line
+changes with #018: _"Use this page if ReaderWrangler won't open. You can save your data to a file first, then reset to
+start over."_)
+
 **Built together with "What a reset clears: four resets, four different lists"** (just below — the same four places,
 Ron 2026-11-19): what each reset clears, and what it says it clears, become one.
 

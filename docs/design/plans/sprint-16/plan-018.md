@@ -1,5 +1,42 @@
 # Plan — #018 "The 'Something went wrong' screen: when the app didn't load, say so — never recommend a reset" (sprint 16, phase 1; the backup chain's step 7)
 
+> **Decided at the sprint-16 check-in (Ron, 2026-12-25, after several rounds — "Yes!"; these win over the plan below,
+> including its "three buttons" design and its words table):**
+> 1. **"Couldn't load"** (one of the app's own files didn't arrive — the internet connection to the website, not the
+>    relay, not the browser's storage):
+>    **ReaderWrangler couldn't load** — _Part of the ReaderWrangler app didn't arrive from the internet, so it couldn't
+>    start. Check your internet connection, then reload the page. Your library in this browser is safe — it wasn't
+>    touched._ **[Reload the page]** — no reset offered (it would only erase a library that's fine).
+> 2. **"Something went wrong"** (everything arrived; the app stopped with an error):
+>    _ReaderWrangler loaded, but stopped with an error while starting. Reload the page to try again — that's often enough
+>    to fix it._ **[Reload the page]** · _If you see this page again after the reload, the button below fixes most
+>    problems:_ **[Save, reset and restore…]** · _It does three things, in order: 1. Saves your books, folders and
+>    settings to a backup file — you choose where. 2. **Erases everything ReaderWrangler keeps in this browser.** Step 3
+>    is what brings it back. 3. Reopens ReaderWrangler and asks you to restore the file you just saved. If the save
+>    doesn't work, nothing is erased._
+> 3. **ONE button, not three** (Ron's idea): Save → (only if the save worked) erase → reopen; after the reopen the
+>    browser needs one more click to open a file window: _"Now restore the file you just saved, (file name):"_
+>    **[Restore it]**. No separate Reset button on this screen — the reset page is the way to erase without saving.
+> 4. **The save's lines:** _Saving your data…_ · _Saved: (file name) (3,295 books)._ · _Save cancelled — nothing was
+>    saved._ · failed: _Your data couldn't be saved to a file. Don't reset — your library is still in this browser, and a
+>    reset would erase it. Tell us, and we'll help:_ **[Report a problem…]**
+> 5. **After restoring, if it fails to start again:** _ReaderWrangler still can't start after restoring, so the problem is
+>    probably in your data. Tell us, and we'll help:_ **[Report a problem…]** — known by a FLAG,
+>    `readerwrangler-emergency-restore`, whose value is the time step 3 set it; a normal start clears it; the error screen
+>    trusts it only for about a day (a stale flag can't mislabel a later failure). The Security page and SECURITY.md get
+>    its line in the same release: _"Whether an emergency restore just happened, as the time it was done — removed at the
+>    next normal start."_
+> 6. **The reset page's first line:** _Use this page if ReaderWrangler won't open. You can save your data to a file
+>    first, then reset to start over._ ("damaged data" retired in test_retired_claims.py). **Ron's warning wording goes
+>    to #052** ("Reset App: one honest message in all four places"), so all four reset messages change together:
+>    _⚠ This can't be undone. It erases ReaderWrangler's data in this browser — your books, folders, Book Lists and
+>    settings. To get them back, restore a backup file afterwards. Without one, you'd import your books again and redo
+>    your organizing._
+> 7. **When the save can't run on the reset page** (a script didn't download): the button stays visible, greyed out,
+>    with the reason under it — _"Saving a file isn't available on this page right now — reload it to try again."_
+>    (Law 16).
+
+
 _Read-only plan, written 2026-12-24 against `main` at 92e5509. Sources: TODO.md #018 (Decided 1–3, Found 1–6),
 BACKUP-MARKERS-PLAN.md (decision 9; the plan's #018 section), BACKUP-MARKERS.md §5 and §7, GLOSSARY.md,
 test/test_retired_claims.py; the held branch `fix/error-screen` — its own commits 92e3254, d322416, 560d67c, read as the
