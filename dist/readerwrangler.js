@@ -159,7 +159,7 @@ if (window._appMountTimer) {clearTimeout(window._appMountTimer);window._appMount
 // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
 // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
 var POSITION_HINT = 'e.g., 3 or 2.5';
-var ORGANIZER_VERSION = "7.38.0-alpha.4"; // Build version for this file
+var ORGANIZER_VERSION = "7.38.0-alpha.5"; // Build version for this file
 // 7.37.0 (TODO #043 step 4) - THE version stamp of what the app sends to the cloud library's Fetched Copy (a Restore's
 // reset run, a permanent delete's letter) — its own, never a backup file's (relay-client.js composeCanonical: the same)
 var FETCHED_COPY_VERSION = '2.3';
@@ -5417,7 +5417,7 @@ function ReaderWrangler() {
       deviceStatePushingRef.current = true;
       deviceStatePendingRef.current = false; // optimistic: a change mid-push re-sets this true
       try {
-        var payload = await buildDeviceStatePayload();
+        var payload = await cloudCopy(); // (refused when incomplete: logged below, tried again)
         await window.RWRelay.putDeviceState(JSON.stringify(payload));
         await relayOp('pushOk');
       } catch (err) {
@@ -6724,97 +6724,23 @@ function ReaderWrangler() {
 
   };
 
-  // v6.0.0 Phase 2 - Build device-state payload (shared with exportBackup and device-state push)
-  // Returns the same backup-format object but without relay credentials (mobile already has them from QR pairing)
-  var buildDeviceStatePayload = async () => {
-    var allBooks = await loadBooksFromIndexedDB();
+  // (#206 step E - the cloud library's Complete Copy had its own builder here, buildDeviceStatePayload, built from the
+  // screen; it already differed from Save Backup's file. Both are built by the one writer now: cloudCopy, below.)
 
-    // v7.16.0 (one-table v7.17.0) - ONE packer (bookFields.js `packBook`) replaces this device-state copy of the
-    // book serializer. See docs/design/SERIALIZATION.md.
-    var bookItems = allBooks.map(packBook);
-
-    var collectionItems = allBooks.
-    filter((book) => book.collections || book.readStatus).
-    map((book) => ({
-      asin: book.asin,
-      readStatus: book.readStatus || 'UNKNOWN',
-      collections: book.collections || []
-    }));
-
-    var hasRealCollections = collectionsStatus.loadStatus !== 'empty' && collectionsStatus.loadDate;
-    var payload = {
-      schemaVersion: "2.4",
-      isBackup: true,
-      books: {
-        fetchDate: libraryStatus.loadDate || new Date().toISOString(),
-        fetcherVersion: "device-state",
-        totalBooks: bookItems.length,
-        items: bookItems
-      },
-      organization: {
-        // v7.6.0-alpha.6 - Source-stamp (MULTI-INSTANCE.md §3): the savedAt of the state this
-        // payload serializes — NOT the send time (a wall-clock stamp would be newer than the
-        // blob it was built from and mobile's guest guard would misfire). Same clock lineage
-        // as the blob, so the guard's comparison is exact.
-        savedAt: readSaved(STORAGE_KEY, {}, 'object').savedAt || Date.now(),
-        blankImageBooks: Array.from(blankImageBooks),
-        // v6.12.0 - Deny-list serialization: spread the whole object so a newly-added field
-        // persists automatically. The old allow-list silently dropped sortIndex (bug #3).
-        // Folder/bookList objects carry only persistent fields (counts and drag state live
-        // elsewhere), so there is nothing transient to strip — just normalize bookIds.
-        folders: folders.map((folder) => ({ ...folder, bookIds: folder.bookIds || [] })),
-        bookLists: bookLists.map((bl) => ({ ...bl, bookIds: bl.bookIds || [] })), // v6.12.0 - Curated Book Lists (mobile consumes in Phase 8)
-        explorerSettings: {
-          folderSortSettings,
-          folderListSort, // v7.6.0-alpha.13 - folder-tree sort mode: mobile's order mirror needs it
-          explorerView,
-          explorerCoverCols,
-          leftPaneWidth,
-          visibleColumns,
-          columnWidths: (() => {
-            var defaultWidths = {
-              title: 200, author: 150, series: 150, seriesNum: 50, rating: 96,
-              myRating: 100, dateAdded: 112, price: 80, priceGoal: 80, delta: 80, amazon: 70
-            };
-            return Object.fromEntries(
-              Object.keys(defaultWidths).map((key) => [
-              key,
-              columnWidths[key] ?? defaultWidths[key]]
-              )
-            );
-          })()
-        },
-        exportDate: new Date().toISOString(),
-        tagRegistry,
-        savedSearches,
-        hiddenInstances: Array.from(hiddenInstances),
-        appVersion: ORGANIZER_VERSION
-      }
-    };
-
-    if (hasRealCollections) {
-      payload.collections = {
-        fetchDate: collectionsStatus.loadDate,
-        fetcherVersion: "device-state",
-        totalBooksScanned: collectionItems.length,
-        booksWithCollections: collectionItems.filter((b) => b.collections.length > 0).length,
-        items: collectionItems
-      };
-    }
-
-    return payload;
+  // THE Complete Copy sent to the cloud library (#206, sprint 16 — plan-206.md step E; BACKUP-MARKERS.md §2): built by
+  // the one writer from what storage holds — the same code as Save Backup's file, with what only the cloud copy needs
+  // (forCloud: the organization's own savedAt — the phone's guard — never a key, never the demo; complete only: a
+  // build with a part that couldn't be read is REFUSED, an Error with writerRefused, and its caller logs it as a
+  // failed send that is tried again). `applied`: what a Restore has just applied, put over the stored organization
+  // part by part (storage holds it only once the organization's save has run), with its own fresh time.
+  var cloudCopy = async (applied = null) => {
+    var stored = await RWBackup.readStoredLibrary();
+    var s = applied && stored.organization ?
+    { ...stored, organization: { ...stored.organization, ...applied.organization }, organizationSavedAt: applied.savedAt } :
+    stored;
+    return RWBackup.buildBackup(s, { forCloud: true, appVersion: ORGANIZER_VERSION });
   };
 
-  // THE Save Backup — File → Save Backup…, the Reset App box's button, Restore's [Back up current first…].
-  // #206 (sprint 16, plan-206.md step B — docs/design/BACKUP-MARKERS.md §2, §5): built by THE one writer from what
-  // storage holds (backupWriter.js: readStoredLibrary → buildBackup — the cloud copy is built by the same code),
-  // never from the screen, so it is safe after a start that failed too (7.26.0's BACKUP-08 refusal went: storage
-  // still holds the whole library). Saved by the one picker-first save (saveFile — the 7.6.2 lesson: the file
-  // window first, while the click's permission lasts; then the progress box and the slow read; "saved" means
-  // written). The name says what the file is (backupFileName: "… (incomplete).json", "… (demo).json") — the file
-  // window needs it before the read, so it comes from what can be told at once (expectedMarkers); the receipt
-  // comes from the file itself: an incomplete one names exactly what's missing, from Restore's own list of parts
-  // (backupCheck.js savedIncompleteText; Ron, 2026-12-24). Answers the outcome — 'saved' | 'cancelled' | 'failed'.
   // greyed out only when the start loaded an empty library (startOutcome, above) — every Save Backup button reads this
   var nothingToBackUp = startOutcome === 'loaded' && books.length === 0;
   var exportBackup = async () => {
@@ -7325,8 +7251,8 @@ function ReaderWrangler() {
 
     if (orgToRestore) {
       // v7.6.0-alpha.19 - The APPLIED org values, captured for the relay push below: mid-restore
-      // the component closure still holds pre-restore state, so buildDeviceStatePayload's org
-      // fields must be overridden with what was actually restored.
+      // the component closure still holds pre-restore state (and storage the organization from before, until
+      // its save runs), so the cloud copy's org fields must be overridden with what was actually restored.
       var pushOrgOverride = {};
       // v6.12.0 - Restore these only if the source carries them; absent → preserve current
       // (prevents a relay import / pre-field backup from wiping tags or the blank-image cache)
@@ -7488,8 +7414,8 @@ function ReaderWrangler() {
       // v6.0.0 - Upload restored library to relay so fetchers/mobile find it
       // v7.6.0-alpha.19 - Now AFTER the org restore, carrying the applied (integrity-checked)
       // org + a FRESH stamp — phones accept it immediately instead of guard-skipping a
-      // stale-stamped pre-restore payload. Presentation fields stay the CURRENT ones from
-      // buildDeviceStatePayload (rollbacks keep your eyes — the 7.4.0 cluster rule).
+      // stale-stamped pre-restore payload. Presentation fields stay the CURRENT ones — the saved view
+      // settings (rollbacks keep your eyes — the 7.4.0 cluster rule).
       if (isBackupRestore) {
         // (7.37.0 - what the library now holds: the backup's sections, or the ones kept here)
         rwLog.log('info', 'BACKUP', `Backup restored: ${mergedBooks.length} books, ${(pushOrgOverride.folders || folders).length} folders, ${(pushOrgOverride.bookLists || bookLists).length} Book Lists, ${(pushOrgOverride.savedSearches || savedSearches).length} Searches${keepBooksHere ? ' (the books here kept — the backup has none)' : ''}`);
@@ -7502,10 +7428,12 @@ function ReaderWrangler() {
       // item 4: no "Set up cloud sync…" for the demo) — the strip under the menus shows the way on
       var demoLoaded = isBackupRestore && isDemoLibrary();
       if (organizationFromFile !== null && !demoLoaded && window.RWRelay && window.RWRelay.isConfigured()) {
+        var cloudSent = false;
         try {
           phase('Preparing cloud sync…');
-          var payload = await buildDeviceStatePayload();
-          payload.organization = { ...payload.organization, ...pushOrgOverride, savedAt: Date.now() };
+          // #206 step E - the one writer: what storage holds, with what this Restore APPLIED put over its
+          // organization and a fresh time (the phone takes it at once — MULTI-INSTANCE.md §3)
+          var payload = await cloudCopy({ organization: pushOrgOverride, savedAt: Date.now() });
           await window.RWRelay.putDeviceState(JSON.stringify(payload), (p, detail) => phase(detail));
           rwLog.log('info', 'SYNC', `Sent the restored organization to the relay (${mergedBooks.length} books)`);
           // v7.6.2-alpha.3 - Echo suppression: without this, the post-restore setState wave
@@ -7519,11 +7447,23 @@ function ReaderWrangler() {
           // as pushNow's success path does (else the next blur flushes an identical ~17MB
           // echo generation — seen live 2026-09-02, gen minted 10:59:59).
           deviceStatePendingRef.current = false;
+          // #206 (found by CLOUDCOPY-002) - and the start's "first wave is no change" flag, still set when
+          // this Restore landed in an empty library (the push skips an empty one before reading it): left
+          // set, it swallowed the person's FIRST change after the Restore — never sent until a second
+          deviceStateBootBaselineRef.current = false;
           await relayOp('pushOk');
+          cloudSent = true;
         } catch (err) {
           rwLog.log('warning', 'SYNC-08', `A backup restored here, but sending your organization to the relay failed: ${err && err.message}`);
+          // #206 (Ron, 2026-12-24, decided item 2) - tried again as an ordinary change is: at the next
+          // change, or when the tab is left (the push's own flush reads this)
+          deviceStatePendingRef.current = true;
+          await relayOp('pushFail', { status: err && err.status });
         }
-        showInfoDialog('BACKUP', 'Backup Restored', `${receiptHead ? `${receiptHead} and synced to the cloud.` : 'Restored and synced to the cloud.'}${receiptMore}`);
+        // ...and the receipt says which: "synced" only when it was (it said so after a failed send too)
+        var head = cloudSent ? receiptHead ? `${receiptHead} and synced to the cloud.` : 'Restored and synced to the cloud.' :
+        `${receiptHead ? `${receiptHead}.` : 'Restored.'} Sending ${receiptHead ? 'them' : 'it'} to the cloud didn't work — it's tried again at your next change, or when you leave this tab.`;
+        showInfoDialog('BACKUP', 'Backup Restored', `${head}${receiptMore}`);
       } else if (demoLoaded) {
         showInfoDialog('BACKUP', 'Backup Restored', `${receiptHead ? `${receiptHead}.` : ''}${receiptHead ? receiptMore : receiptMore.trim()}`);
       } else if (organizationFromFile !== null) {
