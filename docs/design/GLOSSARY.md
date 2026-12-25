@@ -104,6 +104,22 @@ browser", "temporary copy", "relay", "never leaves your device" for the library)
 | Save Backup while paused | the incomplete receipt and `… (incomplete).json` (above) | From #206 |
 | Retired | _…isn't saving any changes_ (the held build's title: a book's own changes still save) | test_retired_claims.py |
 
+### When the app won't open — the "Something went wrong" screen and the reset page (7.38.0 — TODO #018)
+
+| Where | Words | Status |
+| --- | --- | --- |
+| Couldn't load — title, text, button | **ReaderWrangler couldn't load** · _Part of the ReaderWrangler app didn't arrive from the internet, so it couldn't start. Check your internet connection, then reload the page. Your library in this browser is safe — it wasn't touched._ · **[Reload the page]** (no reset) | Decided (Ron, 2026-12-25, plan-018 item 1) |
+| Something went wrong — text, button | _ReaderWrangler loaded, but stopped with an error while starting. Reload the page to try again — that's often enough to fix it._ · **[Reload the page]** | Decided (item 2) |
+| — the one button | _If you see this page again after the reload, the button below fixes most problems:_ **[Save, reset and restore…]** · _It does three things, in order: 1. Saves your books, folders and settings to a backup file — you choose where. 2. **Erases everything ReaderWrangler keeps in this browser.** Step 3 is what brings it back. 3. Reopens ReaderWrangler and asks you to restore the file you just saved. If the save doesn't work, nothing is erased._ | Decided (items 2–3) |
+| — the save's lines | _Saving your data…_ · _Saved: (file name) (3,295 books)._ · _Save cancelled — nothing was saved._ · _Your data couldn't be saved to a file. Don't reset — your library is still in this browser, and a reset would erase it. Tell us, and we'll help:_ **[Report a problem…]** | Decided (item 4) |
+| — under the button, when the file will hold the key | _It holds your Cloud Sync credentials, so keep it to yourself._ | Decided (2026-12-22, item 9) — shown under both emergency buttons; **its place under the new one button is Claude's reading** |
+| The app reopened, asking for the file | title **Restore your data** · _Now restore the file you just saved, (file name):_ **[Restore it]** | The line and button decided (item 3); **the title "Restore your data" Proposed** (Claude, 2026-12-25); without a known name: _Now restore the file you just saved:_ — Proposed |
+| Still can't start after restoring | _ReaderWrangler still can't start after restoring, so the problem is probably in your data. Tell us, and we'll help:_ **[Report a problem…]** | Decided (item 5) |
+| The phone's screen when the app broke | the "Something went wrong" text with **[Reload the page]** and the report buttons — no Save, reset and restore… (the phone can't restore a file) | **Proposed** (Claude, 2026-12-25 — not asked; a question for Ron) |
+| The reset page — first line | _Use this page if ReaderWrangler won't open. You can save your data to a file first, then reset to start over._ | Decided (item 6); "damaged data" retired |
+| — its save | **[Save my data to a file first]** (the same lines as above) · without its scripts: the button greyed out, and _Saving a file isn't available on this page right now — reload it to try again._ | The button's name decided (TODO #018 Decided 2); the greyed line decided (item 7) |
+| The Security page | _Whether an emergency restore just happened, as the time it was done — removed at the next normal start._ (its lead-in **After an emergency restore:** Proposed) | Decided (item 5) |
+
 ### Restore's question, its refusals and its receipt (7.37.0 — TODO #043 build step 4; the words live in `backupCheck.js` RESTORE_WORDS)
 
 _Every sentence that names the key says **Cloud Sync credentials** (as Restore's refusal already does) and goes on the

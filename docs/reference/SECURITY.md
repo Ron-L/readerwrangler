@@ -30,6 +30,7 @@ This document covers: what data exists, where it lives, how it's protected, and 
 | Integrity check results | localStorage (`readerwrangler-integrity`) | Auto-repair audit log |
 | The upload of waiting books last asked about, and the one last hidden (their times only) | localStorage (`readerwrangler-waiting-asked`, `readerwrangler-waiting-hidden`) | 7.34.0 — the "Your books from Amazon are ready" window asks once per upload; the strip's Hide lasts for that upload |
 | A saved organization that couldn't be used, kept aside as it was (its text, byte for byte) | localStorage (`readerwrangler-state-set-aside`) | 7.38.0 (#019) — written only when the saved folders, Book Lists and Searches couldn't be read, before anything is saved over them, so they can still be mended; never read by the app. Never leaves the browser except inside an incomplete backup the person saves (`organization.unreadableText`); erased by every reset (not by leaving the Demo Library) |
+| Whether an emergency restore just happened, as the time it was done — removed at the next normal start | localStorage (`readerwrangler-emergency-restore`) | 7.38.0 (#018) — set by the "Something went wrong" screen's Save, reset and restore… after it saved the backup and erased this browser; a start that still fails within about a day says the problem is probably in the data. Never leaves the browser |
 | Whether this browser's library is the Demo Library (the word `"demo"`, or nothing) | localStorage (`readerwrangler-library-kind`) | 7.36.0 — set by restoring the Demo Library file (it carries `"demo": true` at its top); while set, nothing of the library is sent to the cloud library and no Import mixes with it. Never leaves the browser; cleared by any other library arriving and by every reset |
 
 This data leaves the browser only through the **encrypted relay** — Cloud Sync's server (see Section 2) — AES-256-GCM encrypted before it leaves; the server stores what it cannot read and keeps it as the user's cloud library (not a temporary pass-through). The app loads static files from GitHub Pages and runs entirely in the browser, with the relay as the sole network dependency for data transfer.
@@ -190,7 +191,10 @@ Its name says what kind of file it is: `readerwrangler-backup-<date> <time>.json
 be read — it says which), `… (demo).json` (the Demo Library: no credentials). Restore never trusts the name; it reads the
 file.
 
-**The backup file should be treated as sensitive.** It is the only file a user saves locally that contains relay credentials.
+**The backup file should be treated as sensitive.** It is the only kind of file a user saves locally that contains relay
+credentials — whether saved with File → Save Backup or, when the app won't open, by the "Something went wrong" screen's
+Save, reset and restore… or the reset page's Save my data to a file first (7.38.0, #018: the same backup, built by the
+same writer; it says so under the button when it will hold them).
 
 The published Demo Library (`readerwrangler-demo-library.json`) is a backup file too, with no credentials (a commit check
 refuses any) and one marker at its top, `"demo": true` (7.36.0): restored, it is kept out of the cloud library — see
