@@ -153,6 +153,10 @@ EVENTS = [
      'four cold outside reviews (launch risks, security, data safety, newcomer) and Ron deciding each item, then the '
      'TODO re-review (Dec 6-8: scope, order, groups) — new tasks filed and moved ON PURPOSE, so the open count climbs '
      'while the done count barely moves (a few small fixes shipped along the way: 7.31.1 to 7.34.3)'),
+    # Made Dec 22 (#141's move), on main with that release on Dec 24. Its counts are the history's, never typed in (#156).
+    (dt.date(2026, 12, 22), dt.date(2026, 12, 24), 'The TODO move',
+     'the TODO page’s one-time move sorted the launch list on purpose — tasks went to “if it fits” and to After '
+     'launch — so the drop is sorting, not work done'),
 ]
 
 # Spaces around the ";" are optional (2026-10-22) — keep in step with ID_RE in git-hooks/check-toc.js.
@@ -537,6 +541,17 @@ def comings_and_goings(states, first, last, scope):
             'came_in': came, 'done': fin, 'moved_out': out}
 
 
+def burnup(states, scope=None):
+    """[(day, scope, done)] — a burn-up (Ron, 2026-12-24): `scope` = every task in the set that day, done or not (it
+    steps when tasks come in or move out); `done` = the tasks finished within it (only ever climbs); the gap is what's
+    left. scope None = all tasks."""
+    out = []
+    for d, st in states:
+        inside = [dn for sec, dn in st.values() if scope is None or sec in scope]
+        out.append((d, len(inside), sum(inside)))
+    return out
+
+
 def last_monday(today):
     """The Monday 'since last Monday' counts from: this week's — and on a Monday (the grooming's day), the one before."""
     back = today.weekday() or 7
@@ -599,10 +614,11 @@ def week_shade(start, events=EVENTS):
     return '; '.join(hits) or None
 
 
-def svg_line(series, width=760, height=240, y_label='', bands=(), ticks=()):
+def svg_line(series, width=760, height=240, y_label='', bands=(), ticks=(), areas=()):
     """series: [(name, css_var, dashed, [(date, value)])]; bands: [(first, last, name, why)] shaded behind the lines,
-    named on hover; ticks: [(date, label)] small marks on the date axis (releases), named on hover."""
-    pts = [p for _, _, _, s in series for p in s]
+    named on hover; ticks: [(date, label)] small marks on the date axis (releases), named on hover; areas: [(name,
+    css_var, lower, upper)] — a lighter band between two series of the same days, named on hover."""
+    pts = [p for _, _, _, s in series for p in s] + [p for _, _, lo, up in areas for p in lo + up]
     if not pts:
         return ''
     x0, x1 = min(d for d, _ in pts), max(d for d, _ in pts)
@@ -624,7 +640,10 @@ def svg_line(series, width=760, height=240, y_label='', bands=(), ticks=()):
         if a <= b:
             out.append(f'<rect class="band" x="{X(a):.1f}" y="{T}" width="{max(X(b) - X(a), 2):.1f}" height="{H}">'
                        f'<title>{html.escape(name)} ({first:%b %d} – {last:%b %d}): {html.escape(why)}</title></rect>'
-                       f'<text class="band-name" x="{X(a) + 4:.1f}" y="{T + 12}">{html.escape(name)}</text>')
+                       + (f'<text class="band-name" x="{X(a) + 4:.1f}" y="{T + 12}">'       # near the right edge:
+                          if X(a) + 4 + 6.5 * len(name) < width - R else              # ends at the band's end
+                          f'<text class="band-name" x="{X(b) - 2:.1f}" y="{T + 12}" text-anchor="end">')
+                       + f'{html.escape(name)}</text>')
     for d, label in ticks:
         if x0 <= d <= x1:
             out.append(f'<line class="release" x1="{X(d):.1f}" x2="{X(d):.1f}" y1="{T + H - 8}" y2="{T + H}">'
@@ -641,10 +660,15 @@ def svg_line(series, width=760, height=240, y_label='', bands=(), ticks=()):
         d = dt.date(d.year + (d.month == 12), d.month % 12 + 1, 1)
     every = max(1, len(months) // 8)
     for d in months[::every]:
-        out.append(f'<text x="{X(d):.1f}" y="{height - 8}" class="tick" text-anchor="middle">{d.strftime("%b %y")}</text>')
+        out.append(f'<text x="{X(d):.1f}" y="{height - 8}" class="tick" text-anchor="middle">{d.strftime("%b %Y")}</text>')
     if len(months) < 2:
         for d in [x0, x1]:
             out.append(f'<text x="{X(d):.1f}" y="{height - 8}" class="tick" text-anchor="middle">{d.strftime("%b %d")}</text>')
+    for name, var, lo, up in areas:
+        if lo and up:
+            edge = [(X(d), Y(v)) for d, v in up] + [(X(d), Y(v)) for d, v in reversed(lo)]
+            path = ' '.join(f'{"M" if i == 0 else "L"}{x:.1f},{y:.1f}' for i, (x, y) in enumerate(edge)) + ' Z'
+            out.append(f'<path class="area" d="{path}" fill="var({var})"><title>{html.escape(name)}</title></path>')
     for name, var, dashed, s in series:
         if not s:
             continue
@@ -737,18 +761,21 @@ PAGE = '''<title>ReaderWrangler Backlog</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="%FONTS%">
 <style>
-/* Layout: one reading column — the verdict first, then the hump, the flows, the launch burn-down, the pre-history. */
+/* Layout: one reading column — the forecast first, then the two burn-ups, planned vs done per sprint, the hump, the
+   flows, the sections, the pre-history. */
 :root {
   --bg: #f6f7f9; --panel: #ffffff; --ink: #1d2433; --muted: #5d6779; --rule: #dde2ea;
-  --accent: #2f5bd3; --arrive: #c77d14; --done: #2c8a57; --gone: #8a93a4; --approx: #9aa6bd;
+  --accent: #2f5bd3; --arrive: #c77d14; --done: #2c8a57; --gone: #8a93a4; --approx: #9aa6bd; --fits: #e2ad5b;
   --sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; --mono: "IBM Plex Mono", Consolas, monospace;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --bg: #12161f; --panel: #1a202c; --ink: #e6eaf2; --muted: #9aa5b8; --rule: #2c3445;
-  --accent: #7ea2ff; --arrive: #e9a647; --done: #5cc68b; --gone: #7d879a; --approx: #5e6b85; color-scheme: dark } }
+  --accent: #7ea2ff; --arrive: #e9a647; --done: #5cc68b; --gone: #7d879a; --approx: #5e6b85; --fits: #a87b3c;
+  color-scheme: dark } }
 :root[data-theme="dark"] {
   --bg: #12161f; --panel: #1a202c; --ink: #e6eaf2; --muted: #9aa5b8; --rule: #2c3445;
-  --accent: #7ea2ff; --arrive: #e9a647; --done: #5cc68b; --gone: #7d879a; --approx: #5e6b85; color-scheme: dark }
+  --accent: #7ea2ff; --arrive: #e9a647; --done: #5cc68b; --gone: #7d879a; --approx: #5e6b85; --fits: #a87b3c;
+  color-scheme: dark }
 body { background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.5;
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
   padding-block: 28px 48px; }
@@ -779,6 +806,7 @@ td.n { font-family: var(--mono); text-align: right; font-variant-numeric: tabula
 .band { fill: var(--accent); fill-opacity: .08; }
 .band-name { fill: var(--muted); font-family: var(--sans); font-size: 11px; }
 .release { stroke: var(--muted); stroke-width: 2; }
+.area { fill-opacity: .35; }
 </style>
 <main>
 %BODY%
@@ -881,6 +909,9 @@ def forecast(s, states, today, todo_text=None, log_text=None):
           'weeks': forecast_by_count(s['launch_open'], s['launch_done_rate']),
           'fits_weeks': forecast_by_count(s['fits_open'], s['fits_done_rate']),
           'sizes': sizes}
+    fc['burn'] = {'launch': burnup(states, LAUNCH), 'fits': burnup(states, LAUNCH_WITH_FITS), 'all': burnup(states)}
+    fc['events'] = {name: (comings_and_goings(states, first - dt.timedelta(days=1), last, LAUNCH)
+                           if last >= states[0][0] else None) for first, last, name, _ in EVENTS}
     fc['sprints'], fc['log_notes'] = read_sprint_log(log_text)
     fc['velocity'] = velocity(fc['sprints']) if len(fc['sprints']) >= VELOCITY_FROM else None
     if sizes and not sizes['problem']:
@@ -957,6 +988,36 @@ def pace_words(fc):
             f'{_weeks(yours / RON_DAYS_A_WEEK)} weeks at ~{RON_DAYS_A_WEEK} days a week.')
 
 
+def burnup_panels(fc, rels=()):
+    """The two burn-ups (Ron, 2026-12-24): the launch, with if it fits as a lighter band above it; then all tasks."""
+    b = fc['burn']
+
+    def chart(main, fits=None):
+        lines = [('Everything in it', '--accent', False, [(d, sc) for d, sc, _ in main]),
+                 ('Done', '--done', False, [(d, dn) for d, _, dn in main])]
+        areas = [('If it fits too', '--fits', [(d, sc) for d, sc, _ in main], [(d, sc) for d, sc, _ in fits])] if fits else []
+        return svg_line(lines, y_label='Tasks', bands=EVENTS, ticks=rels, areas=areas)
+    key = ('<div class="legend"><span><i style="background:var(--accent)"></i>Everything in it, done or not (it steps '
+           'when tasks come in or move out)</span><span><i style="background:var(--done)"></i>Done (only climbs)</span>'
+           '{fits}</div>')
+    fits_key = '<span><i style="background:var(--fits);height:10px;opacity:.6"></i>If it fits too (the lighter band)</span>'
+    return f'''
+<section class="panel" id="burnup-launch">
+  <h2>Burn-up: the launch</h2>
+  {key.format(fits=fits_key)}
+  <div class="chart">{chart(b['launch'], b['fits'])}</div>
+  <p class="note">The launch is the current sprint and Before launch. The gap between the two lines is what's left; a
+  finished task counts where it was on the day it was finished.</p>
+</section>
+<section class="panel" id="burnup-all">
+  <h2>Burn-up: all tasks</h2>
+  {key.format(fits='')}
+  <div class="chart">{chart(b['all'])}</div>
+  <p class="note">Every task filed so far, done or not, and every task done — less telling before launch, when much of
+  what's filed is for after it.</p>
+</section>'''
+
+
 def velocity_panel(fc):
     """Planned vs done, per sprint, from the sprint log — only planned days, done days and velocity (answer 5)."""
     sprints = fc.get('sprints', [])
@@ -990,10 +1051,12 @@ def page(s, approx, measured, weeks, monthly, recs, rels=(), fc=None):
     young_note = ('<p class="note">Fewer than 4 weeks of task-by-task history — read the rates as a first '
                   'impression, not a trend.</p>') if s['weeks'] < 4 else ''
     sec_rows = ''.join(f'<tr><td>{name}</td><td class="n">{s["by_section"][k]}</td></tr>' for k, name in SECTIONS)
-    hump = svg_line([('Approximate (before Oct 14)', '--approx', True, approx),
-                     ('All open tasks', '--accent', False, [(d, n) for d, n, _ in measured]),
-                     ('Launch scope', '--arrive', False, [(d, n) for d, _, n in measured])], y_label='Open tasks',
-                    bands=EVENTS, ticks=rels)
+    lines = [('Approximate (before Oct 14)', '--approx', True, approx),
+             ('All open tasks', '--accent', False, [(d, n) for d, n, _ in measured])]
+    if fc:
+        lines += [('The launch', '--arrive', False, [(d, sc - dn) for d, sc, dn in fc['burn']['launch']]),
+                  ('If it fits too', '--fits', True, [(d, sc - dn) for d, sc, dn in fc['burn']['fits']])]
+    hump = svg_line(lines, y_label='Open tasks', bands=EVENTS, ticks=rels)
     flows = svg_bars([(w.strftime('%b %d'), {'a': a, 'd': d}) for w, a, d, _ in weeks],
                      [('a', '--arrive'), ('d', '--done')],
                      shade=[week_shade(w) for w, *_ in weeks])
@@ -1001,7 +1064,10 @@ def page(s, approx, measured, weeks, monthly, recs, rels=(), fc=None):
     week_of = {w.strftime('%b %d'): w for w, *_ in weeks}
     net_rows = weekly_net(weeks)
     net = svg_net(net_rows, [('work', 1)], shade=[week_shade(week_of[lb]) for lb, _ in net_rows])
-    ev_note = ' '.join(f'<b>{E(name)}</b> ({first:%b %d} – {last:%b %d}): {E(why)}.'
+    def counted(name):
+        c = fc and fc['events'].get(name)
+        return (f' — the launch: {c["came_in"]} came in, {c["done"]} done, {c["moved_out"]} moved out' if c else '')
+    ev_note = ' '.join(f'<b>{E(name)}</b> ({first:%b %d} – {last:%b %d}): {E(why)}{counted(name)}.'
                        for first, last, name, why in EVENTS)
     ev_note = (f'<p class="note">Shaded: {ev_note} Hover a shaded area for its name.</p>') if EVENTS else ''
     body = f'''
@@ -1010,6 +1076,7 @@ def page(s, approx, measured, weeks, monthly, recs, rels=(), fc=None):
   <p class="meta">TODO.md · measured {s["base"]:%b %d} → {s["now"]:%b %d %Y, %H:%M} ({s["weeks"]:.1f} weeks)</p>
 </header>
 {forecast_panel(s, fc) if fc else ''}
+{burnup_panels(fc, rels) if fc else ''}
 {velocity_panel(fc) if fc else ''}
 <section class="panel">
   <p class="verdict">The backlog is <b>{E(s["hump"])}</b>: {s["arrive_rate"]:.1f} tasks arrive per week and
@@ -1029,7 +1096,8 @@ def page(s, approx, measured, weeks, monthly, recs, rels=(), fc=None):
 <section class="panel">
   <h2>The hump: open tasks over time</h2>
   <div class="legend"><span><i style="background:var(--accent)"></i>All open tasks</span>
-    <span><i style="background:var(--arrive)"></i>Launch scope (the current sprint, Before launch and if it fits)</span>
+    <span><i style="background:var(--arrive)"></i>The launch (the current sprint and Before launch)</span>
+    <span><i style="background:var(--fits)"></i>If it fits too (dashed)</span>
     <span><i style="background:var(--approx)"></i>Approximate (dashed)</span>
     <span><i style="background:var(--muted);width:2px;height:10px"></i>A release (hover for which)</span></div>
   <div class="chart">{hump}</div>

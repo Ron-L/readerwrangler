@@ -235,4 +235,56 @@ def velocity():
 test("BKLG-021", "the velocity chart from 3 sprints; the forecast by size in weeks only then, at the measured pace",
      velocity)
 
+
+# ---------- step 7: the move's days shaded; the burn-ups (Ron, 2026-12-24) ----------
+
+# A made-up move: three launch tasks on Dec 21; on Dec 23 one goes to "if it fits" and one to After launch.
+A1, A2, A3 = rec('A1', day(20), 'before_launch'), rec('A2', day(20), 'before_launch'), rec('A3', day(20), 'before_launch')
+MOVE = [A1, A2, A3]
+MOVE_SNAPS = [(day(20), [(A1, 'before_launch'), (A2, 'before_launch'), (A3, 'before_launch')]),
+              (day(23), [(A1, 'before_launch'), (A2, 'if_it_fits'), (A3, 'after_launch')]),
+              (day(26), [(A1, 'before_launch'), (A2, 'if_it_fits'), (A3, 'after_launch')])]
+
+
+def the_move_shaded():
+    ev = [e for e in br.EVENTS if e[2] == 'The TODO move']
+    check(len(ev) == 1 and ev[0][:2] == (dt.date(2026, 12, 22), dt.date(2026, 12, 24)),
+          f"the move's days are an event, Dec 22 – Dec 24: {ev}")
+    check('sorting, not work done' in ev[0][3] and '63' not in ev[0][3] and '65' not in ev[0][3],
+          f"its note says the drop is sorting, its counts never typed in: {ev[0][3]}")
+    check('The TODO move' in (br.week_shade(dt.date(2026, 12, 21)) or ''), "the weekly charts shade the move's week")
+    html = br.report_page(MOVE, MOVE_SNAPS, today=dt.date(2026, 12, 26))[0]
+    hump = re.search(r'<h2>The hump.*?</section>', html, re.S).group(0)
+    check('class="band"' in hump and 'The TODO move' in hump, "the hump shades and names the move")
+    burn = re.search(r'id="burnup-launch".*?</section>', html, re.S).group(0)
+    check('class="band"' in burn and 'The TODO move' in burn, "so does the launch's burn-up")
+    note = re.search(r'<b>The TODO move</b>[^<]*', html).group(0)
+    check('the launch: 0 came in, 0 done, 2 moved out' in note,
+          f"the note gives the launch's comings and goings over the move, counted: {note}")
+test("BKLG-022", "the TODO move's days are shaded and named on the charts; its counts come from the history",
+     the_move_shaded)
+
+
+def burn_ups():
+    states = br.day_states(WEEK, SNAPS)
+    launch = {d.day: (sc, dn) for d, sc, dn in br.burnup(states, br.LAUNCH)}
+    check(launch[10] == (3, 0) and launch[15] == (6, 0) and launch[16] == (5, 0) and launch[18] == (5, 1),
+          f"the launch's scope steps as tasks come in and move out; done climbs: {launch}")
+    dones = [dn for _, _, dn in br.burnup(states, br.LAUNCH)]
+    check(dones == sorted(dones), "the done line only ever climbs")
+    every = {d.day: (sc, dn) for d, sc, dn in br.burnup(states)}
+    check(every[10] == (5, 0) and every[15] == (8, 0) and every[18] == (8, 1),
+          f"all tasks: everything filed so far, done or not, and what's done: {every}")
+    html = br.report_page(WEEK, SNAPS, today=dt.date(2026, 12, 18))[0]
+    for pid, title in (('burnup-launch', 'Burn-up: the launch'), ('burnup-all', 'Burn-up: all tasks')):
+        sec = re.search(rf'id="{pid}">(.*?)</section>', html, re.S)
+        check(sec and title in sec.group(1) and '<svg' in sec.group(1), f"the page has the chart {title!r}")
+    sec = re.search(r'id="burnup-launch">(.*?)</section>', html, re.S).group(1)
+    check('class="area"' in sec and 'If it fits too' in sec, "the launch's burn-up shows if it fits as a lighter band")
+    hump = re.search(r'<h2>The hump.*?</section>', html, re.S).group(0)
+    check('The launch (the current sprint and Before launch)' in hump and 'If it fits too' in hump,
+          "the hump's launch line is the launch; if it fits beside it")
+test("BKLG-024", "two burn-ups — the launch (if it fits a lighter band) and all tasks: scope steps, done climbs",
+     burn_ups)
+
 done()
