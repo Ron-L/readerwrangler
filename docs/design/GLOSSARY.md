@@ -88,6 +88,22 @@ browser", "temporary copy", "relay", "never leaves your device" for the library)
 | — the same, a backup with no books | _Restored. Sending it to the cloud didn't work — it's tried again at your next change, or when you leave this tab._ | **Proposed** (Claude, 2026-12-25 — the no-books form of the decided line) |
 | User Guide, sending a backup without the credentials (FAQ steps 2–3) | _2. Search for `"relay"`. Delete from the line `"relay": {` down to its closing `}` — and the comma after it, if there is one. 3. If there was no comma after it, delete the comma at the end of the line just above where `"relay"` was._ | Decided (2026-12-22, item 11) |
 
+### When the saved folders can't be read (7.38.0 — TODO #019 "A saved organization that can't be read is kept aside…")
+
+| Where | Words | Status |
+| --- | --- | --- |
+| The strip (while saving is paused) | ⚠️ **Your saved folders couldn't be read, so changes to your folders, Book Lists and Searches aren't being saved.** Changes to your books — tags, notes, ratings — still are. **[Report a problem…] [Restore Backup…]** | Approved draft (BACKUP-MARKERS.md §10.7) |
+| — its buttons, on hover | _Copies the diagnostics, then lets you email us or report it on GitHub_ · _Your latest backup brings your folders back, and saving starts again_ | As built in sprint 13; kept (Ron, 2026-12-24/25, plan-019 item 2) |
+| The box (STORE-01), saving paused — its line | _Your saved folders, Book Lists and Searches couldn't be read, so changes to them aren't being saved for now._ | Decided (2026-12-22, item 8) |
+| — its advice | _A backup saved now will be incomplete: it says what couldn't be read. If you have a complete backup, restore it: File → Restore Backup…. No backup? Tell us. What couldn't be read is kept in this browser._ **[Report a problem…]** | Decided (item 8), with "Tell us: Help → Report a problem…." made a button (plan-019 item 3: a button, not directions) — **"No backup? Tell us." is Claude's reading of the two decisions together** (Proposed, 2026-12-25) |
+| The box (STORE-14), a copy kept and the start went on | _Your saved folders, Book Lists and Searches couldn't be read. A copy is kept in this browser, and ReaderWrangler started from an older list of your folders._ / _…started with an empty Inbox._ | As built in sprint 13; kept (plan-019 item 2) |
+| — its advice | _If you have a backup, restore it: File → Restore Backup…. If this keeps happening, tell us._ **[Report a problem…]** | Decided (plan-019 items 2–3) |
+| Restore's receipt, saving paused before | _Saving is back on._ | Approved draft (BACKUP-MARKERS.md §4, §8.4) |
+| — the backup has no folders | _Saving is still paused — this backup doesn't have your folders either._ | Decided (Ron, 2026-12-24, plan-019 item 1) |
+| — the copy couldn't be kept aside (storage full) | _Saving is still paused — the folders that couldn't be read are the only copy of them, and this browser had no room to keep another._ | **Proposed** (Claude, 2026-12-25 — the rare case plan-019 step 4 names; only Reset App leaves it) |
+| Save Backup while paused | the incomplete receipt and `… (incomplete).json` (above) | From #206 |
+| Retired | _…isn't saving any changes_ (the held build's title: a book's own changes still save) | test_retired_claims.py |
+
 ### Restore's question, its refusals and its receipt (7.37.0 — TODO #043 build step 4; the words live in `backupCheck.js` RESTORE_WORDS)
 
 _Every sentence that names the key says **Cloud Sync credentials** (as Restore's refusal already does) and goes on the

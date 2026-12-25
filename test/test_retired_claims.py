@@ -74,6 +74,9 @@ RETIRED_CLAIMS = [
     (r"it will finish in a moment", "a running Import can take minutes — say \"you'll see when it's done\" (7.35.0)"),
     # 2026-12-25 (#206 step C, plan-206.md): Save Backup is built from storage, never the screen — after a failed start it
     # saves the whole library (what can be read, marked if not), so "save a backup now" is safe advice again
+    # 2026-12-22 (the backup chain's check-in, decided item 8; #019 sprint 16): the held build's box said the app "isn't
+    # saving any changes" while the folders couldn't be read — a book's own changes still save
+    (r"isn't saving any changes", "only the folders, Book Lists and Searches pause — a book's own changes still save (#019)"),
     # 2026-12-24 (#206, Ron's decided item 2): a Restore whose send to the cloud failed said "…restored and synced to the
     # cloud." — false only THEN (the same sentence is true after a send that worked), so no pattern here can hold it: the
     # screen test does — test/ui/test_cloud_copy.py CLOUDCOPY-004 (a failed send's receipt never says "synced").

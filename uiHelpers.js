@@ -4,6 +4,10 @@
 
 // ===== Storage Keys =====
 const STORAGE_KEY = "readerwrangler-state";
+// #019 (sprint 16; TODO 20261125-1432) - where a saved organization that couldn't be used is kept aside, byte for byte,
+// before the start saves anything (setAsideUnusableOrganization, below). Never read by the app; Reset App clears it with
+// everything else — leaving the Demo Library does not.
+const ORG_SET_ASIDE_KEY = "readerwrangler-state-set-aside";
 const CACHE_KEY = "readerwrangler-enriched-cache";
 const SETTINGS_KEY = "readerwrangler-settings";
 const STATUS_KEY = "readerwrangler-status";
@@ -101,8 +105,8 @@ const saveLibraryKind = (kind) => {
 // start would show: the one organization item (STORAGE_KEY, through the one reader), and where it has no folders — or no
 // Book Lists — the old-format items saved before it (FOLDERS_KEY, BOOKLISTS_KEY: pre-blob installs, read once). READS
 // ONLY: nothing is written and nothing logged — the caller says what it means (the start: STORE-01 for `damaged`).
-// (#019 "A saved organization that can't be read is kept aside…" — build step 6 — adds the set-aside copy as its own
-// function; this reading never writes. Its held version is on fix/unreadable-organization.)
+// (#019 "A saved organization that can't be read is kept aside…" adds the set-aside copy as its own function,
+// setAsideUnusableOrganization, below; this reading never writes.)
 // Returns { saved, org, folders, bookLists, foldersFromOldFormat, problem, damaged, text }:
 //   saved — the whole saved object when it reads as one (its lastSyncTime, savedAt…), else null
 //   org — its organization when that is an object (handed back even without folders: its other parts still count)
@@ -112,7 +116,7 @@ const saveLibraryKind = (kind) => {
 //     organization can't be used, and `text` is the saved text as it is (a backup carries it to be mended by hand)
 // Tests: test/savedOrganization.test.js (ORGREAD-).
 const readSavedOrganization = ({ storage } = {}) => {
-    const store = storage || localStorage;
+    const store = storage || organizationStore();
     let damaged = null;
     const saved = readSaved(STORAGE_KEY, null, 'object', { storage: store, onDamaged: (p) => { damaged = p; } });
     const o = saved && saved.organization;
@@ -134,6 +138,47 @@ const readSavedOrganization = ({ storage } = {}) => {
     let text = null;
     if (problem) { try { text = store.getItem(STORAGE_KEY); } catch (e) { /* refused: no text to carry */ } }
     return { saved, org, folders, bookLists, foldersFromOldFormat, problem, damaged, text };
+};
+
+// Where the saved organization is read from: the browser's storage — or, for ONE start with the contributor's test switch
+// ?test_unreadable_folders=on (#019, Ron 2026-12-25, decided item 4; readerwrangler.html isTestSwitchOn), a stand-in over
+// it that reads the saved organization CUT SHORT, as if it couldn't be read, without touching it: nothing is written to it
+// (saving is paused, and the set-aside copy is only pretended), and once something saves the organization again (a Restore
+// Backup) it reads what was saved. Everything else passes through. The next normal start reads the real library.
+let _organizationStandIn = null;
+const organizationStore = () => {
+    if (!(typeof isTestSwitchOn === 'function' && isTestSwitchOn('test_unreadable_folders'))) return localStorage;   // eslint-disable-line no-undef
+    if (!_organizationStandIn) {
+        const atStart = localStorage.getItem(STORAGE_KEY);
+        _organizationStandIn = {
+            getItem: (k) => {
+                const v = localStorage.getItem(k);
+                return k === STORAGE_KEY && v !== null && v === atStart ? v.slice(0, Math.floor(v.length * 0.9)) : v;
+            },
+            setItem: (k, v) => { if (k !== ORG_SET_ASIDE_KEY) localStorage.setItem(k, v); },
+            removeItem: (k) => localStorage.removeItem(k),
+        };
+    }
+    return _organizationStandIn;
+};
+
+// THE set-aside copy (#019 "A saved organization that can't be read is kept aside…", sprint 16 — plan-019.md step 1; decided
+// Ron + Claude, 2026-11-22, item 1): before anything is saved, a saved organization that can't be used — it doesn't read,
+// it isn't an organization, it holds no folder list (readSavedOrganization's `problem`) — is copied, byte for byte, to
+// ORG_SET_ASIDE_KEY. Its own function, so the reading above stays read-only (the backup writer reads through it); called
+// only by the full view's start and the phone, before they save. Returns { problem, keptAside } — keptAside false when
+// there was nothing to keep, or the browser refused the copy (storage full: the caller keeps saving closed, since the
+// original, left in place, is then the only copy). Tests: test/savedOrganization.test.js (ORGREAD-009, -010).
+const setAsideUnusableOrganization = ({ storage } = {}) => {
+    const store = storage || organizationStore();
+    const { problem, text } = readSavedOrganization({ storage: store });
+    if (!problem || text == null) return { problem, keptAside: false };
+    try {
+        store.setItem(ORG_SET_ASIDE_KEY, text);
+        return { problem, keptAside: true };
+    } catch (e) {
+        return { problem, keptAside: false };   // refused (storage full)
+    }
 };
 
 // ===== Amazon =====
@@ -378,7 +423,7 @@ if (typeof module !== 'undefined' && module.exports) {
         parsePrice, getAmazonUrl, getAmazonShareUrl, isWishlisted, normalizeBook,
         calculateFreshness, calendarDaysBetween, daysAgoWords, readSaved, SAVED_KINDS,
         LIBRARY_KIND_KEY, libraryKind, isDemoLibrary, saveLibraryKind,
-        STORAGE_KEY, FOLDERS_KEY, BOOKLISTS_KEY, readSavedOrganization,
+        STORAGE_KEY, ORG_SET_ASIDE_KEY, FOLDERS_KEY, BOOKLISTS_KEY, readSavedOrganization, setAsideUnusableOrganization,
         datePresetRange, datePresetLabel, datePresetOptions, datePresetEarlierYears, bookAcquiredYear,
         seriesPositionText, seriesNumber, compareSeriesPositions, bookOrderTiebreak,
     };

@@ -216,7 +216,7 @@ async function readStoredLibrary({ storage } = {}) {
     let booksProblem = null;
     try { books = (await readBooks()).map(normalizeBook); }            // eslint-disable-line no-undef
     catch (e) { booksProblem = String((e && e.message) || e); }
-    const o = readSavedOrganization({ storage: store });                 // eslint-disable-line no-undef
+    const o = readSavedOrganization({ storage });   // (none given: THE organization's own store — #019's test switch)  // eslint-disable-line no-undef
     const org = o.org || {};
     let viewProblem = null;
     /* eslint-disable no-undef */
@@ -249,7 +249,7 @@ function expectedMarkers({ storage } = {}) {
     /* eslint-disable no-undef */
     let viewDamaged = false;
     readSaved(EXPLORER_KEY, null, 'object', { storage: store, onDamaged: () => { viewDamaged = true; } });
-    const o = readSavedOrganization({ storage: store });
+    const o = readSavedOrganization({ storage });
     return { demo: libraryKind() === 'demo', complete: !o.problem && !viewDamaged };
     /* eslint-enable no-undef */
 }

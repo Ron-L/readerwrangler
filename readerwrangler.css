@@ -952,6 +952,17 @@ tr.rw-cut-pending {
 .rw-waiting-import { background: var(--text-on-accent); color: var(--bg-accent-hover); font-weight: 700; border: none; }
 .rw-waiting-later { background: transparent; color: var(--text-on-accent); border: 1px solid var(--text-on-accent); }
 
+/* #019 (sprint 16; built in sprint 13) - the strip while saving is held (the saved folders couldn't be read): the warning
+   toast's own colours, set for every theme, so it reads as a warning everywhere. */
+.rw-held-strip {
+    background: var(--toast-warning-bg); color: var(--toast-warning-text);
+    border-bottom: 2px solid var(--toast-warning-border); padding: 10px 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 15px;
+}
+.rw-held-main, .rw-held-later { padding: 7px 18px; font-size: 14px; border-radius: 6px; cursor: pointer; }
+.rw-held-main { background: var(--toast-warning-text); color: var(--toast-warning-bg); font-weight: 700; border: none; }
+.rw-held-later { background: transparent; color: var(--toast-warning-text); border: 1px solid var(--toast-warning-text); }
+
 /* 7.36.0 (TODO #140) - the strip while the Demo Library is loaded ("You're looking at the Demo Library."): news, not a
    warning — the selected-item tint of each theme, its one button in the darker accent (the main action; the plain accent
    with white words is 3.68 to 1 in the light theme — DMARK-014 measures every theme). */
