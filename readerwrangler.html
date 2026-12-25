@@ -140,7 +140,7 @@
          catch an error in anything after it -->
     <!-- 7.28.0 - the module moved into logkit/ ("Logging as its own module"); RW's settings for it load just before it -->
     <script src="logkit-settings.js?v=7.31.0"></script>
-    <script src="logkit/logger.js?v=7.38.0-alpha.3"></script>
+    <script src="logkit/logger.js?v=7.38.0-alpha.8"></script>
     <!-- 7.29.0 - THE "report a problem" helper (window.RWReport): copy the diagnostics, then Email us / Report on GitHub.
          Plain script, right after the logger, so the "Something went wrong" screen below can use it when the app didn't
          load; the app's Help → Report a problem… uses it too -->
@@ -148,12 +148,12 @@
     <!-- 7.28.0 - the logging kit's Diagnostics window (JSX, built ahead of time like the app: tools/build.py) — before
          the app, which shows it -->
     <script src="dist/logkit/diagnostics-window.js?v=7.29.1"></script>
-    <script src="uiHelpers.js?v=7.38.0-alpha.7"></script>
+    <script src="uiHelpers.js?v=7.38.0-alpha.8"></script>
     <script src="sendToComputer.js?v=7.36.0"></script> <!-- 7.32.0 - "Send this link to my computer" on the phone's first screen (one implementation with the landing page); 7.36.0 - the words too (SEND_TO_COMPUTER_WORDS, every send button — Q-063) -->
     <!-- v7.17.0 - The ONE book-field table (merge classes + wire mapping) + serialize/deserialize; node-unit-tested; loads before bookMerge/storage -->
     <script src="bookFields.js?v=7.19.0"></script>
     <!-- 7.37.0 - The one backup writer (TODO #043): reads storage, never the screen; stand-alone (needs uiHelpers.js + bookFields.js above); node-unit-tested -->
-    <script src="backupWriter.js?v=7.38.0-alpha.2"></script>
+    <script src="backupWriter.js?v=7.38.0-alpha.8"></script>
     <!-- v7.17.0 - Book-merge implementation (reads the table above); node-unit-tested; loads before storage.js -->
     <script src="bookMerge.js?v=7.31.1"></script>
     <script src="storage.js?v=7.37.0"></script>
@@ -255,6 +255,14 @@
         //   remove_affiliate_tag — no affiliate tag on the links opened in this browser (isAffiliateTagOff; shared and
         //                          copied links keep it). Works on every address: it is
         //                          for the owner's everyday browsers on readerwrangler.com, his computer and his phone.
+        // ...and the TEST switches: ?<name>=on for THIS start only — never saved, removed from the address bar, and only in
+        // contributor mode (a local server AND the contributor flag; ignored anywhere else). isTestSwitchOn(name) answers.
+        //   test_unreadable_folders — #019 (Ron, 2026-12-25, decided item 4): this start reads the saved organization as if
+        //                          it couldn't be read, WITHOUT touching it (uiHelpers.js organizationStore) — the next
+        //                          normal start is the real library. For Ron's own run of "saving is paused", and the tests.
+        var TEST_SWITCHES = ['test_unreadable_folders'];
+        var testSwitchesOn = {};
+        function isTestSwitchOn(name) { return testSwitchesOn[name] === true; }
         (function () {
             var switches = [
                 { name: 'contributor', key: CONTRIBUTOR_KEY, localOnly: true },
@@ -270,6 +278,13 @@
                         if (p === 'on') localStorage.setItem(s.key, 'on'); else localStorage.removeItem(s.key);
                     }
                     u.searchParams.delete(s.name);
+                });
+                TEST_SWITCHES.forEach(function (name) {   // after the contributor switch above: it may be in the same address
+                    var p = u.searchParams.get(name);
+                    if (p === null) return;
+                    seen = true;
+                    if (p === 'on' && isContributor()) testSwitchesOn[name] = true;
+                    u.searchParams.delete(name);
                 });
                 if (seen) history.replaceState(null, '', u.pathname + u.search + u.hash);
             } catch (e) { /* storage blocked: the badge will show plain LOCAL — the fail-safe; the tag stays on */ }

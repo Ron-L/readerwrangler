@@ -116,7 +116,7 @@ const saveLibraryKind = (kind) => {
 //     organization can't be used, and `text` is the saved text as it is (a backup carries it to be mended by hand)
 // Tests: test/savedOrganization.test.js (ORGREAD-).
 const readSavedOrganization = ({ storage } = {}) => {
-    const store = storage || localStorage;
+    const store = storage || organizationStore();
     let damaged = null;
     const saved = readSaved(STORAGE_KEY, null, 'object', { storage: store, onDamaged: (p) => { damaged = p; } });
     const o = saved && saved.organization;
@@ -140,6 +140,28 @@ const readSavedOrganization = ({ storage } = {}) => {
     return { saved, org, folders, bookLists, foldersFromOldFormat, problem, damaged, text };
 };
 
+// Where the saved organization is read from: the browser's storage — or, for ONE start with the contributor's test switch
+// ?test_unreadable_folders=on (#019, Ron 2026-12-25, decided item 4; readerwrangler.html isTestSwitchOn), a stand-in over
+// it that reads the saved organization CUT SHORT, as if it couldn't be read, without touching it: nothing is written to it
+// (saving is paused, and the set-aside copy is only pretended), and once something saves the organization again (a Restore
+// Backup) it reads what was saved. Everything else passes through. The next normal start reads the real library.
+let _organizationStandIn = null;
+const organizationStore = () => {
+    if (!(typeof isTestSwitchOn === 'function' && isTestSwitchOn('test_unreadable_folders'))) return localStorage;   // eslint-disable-line no-undef
+    if (!_organizationStandIn) {
+        const atStart = localStorage.getItem(STORAGE_KEY);
+        _organizationStandIn = {
+            getItem: (k) => {
+                const v = localStorage.getItem(k);
+                return k === STORAGE_KEY && v !== null && v === atStart ? v.slice(0, Math.floor(v.length * 0.9)) : v;
+            },
+            setItem: (k, v) => { if (k !== ORG_SET_ASIDE_KEY) localStorage.setItem(k, v); },
+            removeItem: (k) => localStorage.removeItem(k),
+        };
+    }
+    return _organizationStandIn;
+};
+
 // THE set-aside copy (#019 "A saved organization that can't be read is kept aside…", sprint 16 — plan-019.md step 1; decided
 // Ron + Claude, 2026-11-22, item 1): before anything is saved, a saved organization that can't be used — it doesn't read,
 // it isn't an organization, it holds no folder list (readSavedOrganization's `problem`) — is copied, byte for byte, to
@@ -148,7 +170,7 @@ const readSavedOrganization = ({ storage } = {}) => {
 // there was nothing to keep, or the browser refused the copy (storage full: the caller keeps saving closed, since the
 // original, left in place, is then the only copy). Tests: test/savedOrganization.test.js (ORGREAD-009, -010).
 const setAsideUnusableOrganization = ({ storage } = {}) => {
-    const store = storage || localStorage;
+    const store = storage || organizationStore();
     const { problem, text } = readSavedOrganization({ storage: store });
     if (!problem || text == null) return { problem, keptAside: false };
     try {

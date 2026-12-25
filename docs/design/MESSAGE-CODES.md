@@ -2,7 +2,7 @@
 
 _Written by `py tools/message_codes.py` from every `rwLog.log(…)` call in the code (docs/design/LOGGING.md §6). The commit check refuses a commit whose copy is out of date. Support: find the code a user reports; the level says how serious it is._
 
-90 numbered codes. (168 general lines — info and debug, coded by their area alone — not listed.)
+91 numbered codes. (169 general lines — info and debug, coded by their area alone — not listed.)
 
 | Code | Level | Message | File |
 |---|---|---|---|
@@ -55,7 +55,7 @@ _Written by `py tools/message_codes.py` from every `rwLog.log(…)` call in the 
 | PHONE-06 | critical | Your library couldn't be loaded on this phone after pairing. | mobile.js |
 | PREF-02 | warning | Your filters couldn't be saved (is the browser's storage full?) | readerwrangler.js |
 | PREF-04 | warning | Your Auto-Organize settings couldn't be saved (is the browser's storage full?) | readerwrangler.js |
-| STORE-01 | critical | Your saved organization could not be read — ReaderWrangler is using a fallback copy. | readerwrangler.js |
+| STORE-01 | critical | Your saved folders, Book Lists and Searches couldn't be read, so changes to them aren't being saved for now. | readerwrangler.js |
 | STORE-02 | critical | Your library organization could not be saved — browser storage may be full. | readerwrangler.js |
 | STORE-03 | error | … failed: … | readerwrangler.js |
 | STORE-04 | warning | Could not read the saved organization while loading a library — the folders were left as they are | readerwrangler.js |
@@ -68,6 +68,7 @@ _Written by `py tools/message_codes.py` from every `rwLog.log(…)` call in the 
 | STORE-11 | error | A "reset in another tab" listener failed: … | storage.js |
 | STORE-12 | error | The emergency reset failed: … | reset.js |
 | STORE-13 | warning | The saved "…" couldn't be read (…) — the default is used | uiHelpers.js |
+| STORE-14 | critical | Your saved folders, Book Lists and Searches couldn't be read. A copy is kept in this browser, and ReaderWrangler started …. | readerwrangler.js |
 | STORE-15 | warning | Couldn't remember that this library is … — the browser refused: … | uiHelpers.js |
 | SYNC-01 | warning | A permanent delete worked here, but telling the relay failed — if the book comes back after a fetch, delete it again | readerwrangler.js |
 | SYNC-02 | warning | Couldn't check the relay for news: … | readerwrangler.js |

@@ -1,0 +1,187 @@
+# Screen test: a saved organization that can't be used is kept aside, never replaced at the next start; while books exist
+# and no folder list was found, nothing is saved over it, and the person is told what to do.
+# tags: storage, boot, backup, logging, tier 2
+# covers: readerwrangler.js, uiHelpers.js, readerwrangler.css, logkit/logger.js, logkit-settings.js, readerwrangler.html, backupWriter.js
+# Run: py tools/run_tests.py --id UNREAD-001     (or --tier 2; or directly with the venv's Python)
+#
+# TODO #019 "A saved organization that can't be read is kept aside, never replaced at the next start" (20261125-1432;
+# decided Ron + Claude, 2026-11-22 — outside review 3, item 6, its experiment 3; re-planned for sprint 16, plan-019.md,
+# with Ron's check-in decisions of 2026-12-24/25). Before, a start that met a saved organization it couldn't read (cut
+# short), or one of another shape (what the old version 4 page wrote: "columns", no folders), made an Inbox holding every
+# book and saved it over the original at once — every folder, Book List, Search and the tag list gone. Re-applied by hand
+# from the held fix/unreadable-organization (sprint 13), whose own tests these are, reworked for the decisions since: never
+# lock out a backup (a backup saved now is incomplete and says so); a [Report a problem…] button, not directions; a test
+# switch, ?test_unreadable_folders=on, that makes one start behave so without touching anything.
+# The fixture (test/fixtures/make-small-fixture.js): 23 books; Science Fiction ⊃ Space Opera ⊃ Old Favorites; Fantasy ⊃
+# The Test Saga; Every Ownership Kind; An Empty Folder; the Inbox.
+import json
+import os
+import re
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from harness import check, done, test   # noqa: E402
+from rw import FIXTURE, LIMIT_MS, App   # noqa: E402
+
+CRITICAL = "#rw-log-critical"
+SAVED = "() => localStorage.getItem('readerwrangler-state')"
+ASIDE = "() => localStorage.getItem('readerwrangler-state-set-aside')"
+# the saved organization holds the fixture's folders (a Restore's save has landed)
+FOLDERS_SAVED = """() => { try { const f = JSON.parse(localStorage.getItem('readerwrangler-state')).organization.folders;
+    return f.some(x => x.id === 'f-scifi'); } catch (e) { return false; } }"""
+HELD_TITLE = "Your saved folders, Book Lists and Searches couldn't be read, so changes to them aren't being saved for now."
+HELD_ADVICE = ("A backup saved now will be incomplete: it says what couldn't be read. If you have a complete backup, restore "
+               "it: File → Restore Backup…. No backup? Tell us. What couldn't be read is kept in this browser.")
+
+
+def since(app, n0, pattern):
+    return [x for _, x in app.console[n0:] if re.search(pattern, x)]
+
+
+def start_with(app, text):
+    """The saved organization replaced by `text`, then a start (F5) — returned once its load has finished and everything
+    it started has run (its saves included: caught_up). Returns the console line count from before the start."""
+    app.page.evaluate("(t) => localStorage.setItem('readerwrangler-state', t)", text)
+    n0 = len(app.console)
+    app.reload()
+    app.wait_loaded()
+    app.caught_up()
+    return n0
+
+
+def critical_text(app, code):
+    app.page.locator(CRITICAL).get_by_text(f"code {code}", exact=False).wait_for(timeout=LIMIT_MS)
+    return app.page.locator(CRITICAL).inner_text()
+
+
+def close_critical(app):
+    if app.page.locator(CRITICAL).count():
+        app.click_reachable(app.page.locator(CRITICAL).get_by_text("OK", exact=True))
+
+
+def held_start(app, text, what):
+    """A start with `text` saved, books in the browser: the text kept, nothing saved over it, the person told."""
+    page = app.page
+    n0 = start_with(app, text)
+    box = critical_text(app, "STORE-01")
+    check(page.evaluate(SAVED) == text, f"{what}: the start saved over the original")
+    check(page.evaluate(ASIDE) == text, f"{what}: the original text wasn't kept aside, byte for byte")
+    check(HELD_TITLE in box, f"{what}: the box's title isn't the decided one: {box!r}")
+    check(HELD_ADVICE in box, f"{what}: the box's advice isn't the decided one: {box!r}")
+    check(page.locator(CRITICAL).get_by_role("button", name="Report a problem…", exact=True).count() == 1,
+          f"{what}: the box has no [Report a problem…] button")
+    check(not since(app, n0, r"INTEG-02|Library repair"), f"{what}: the start reported a library repair")
+    return n0
+
+
+with App() as app:
+    page = app.page
+    app.expect("STORE-01")   # caused on purpose — the end-of-session log check lets exactly this through
+    app.restore(FIXTURE)
+    page.wait_for_function(FOLDERS_SAVED, timeout=LIMIT_MS)
+    good = page.evaluate(SAVED)
+    damaged = good[: len(good) * 9 // 10]          # the last tenth cut off, as the reviewer's experiment 3
+
+    def unreadable_kept():
+        n0 = held_start(app, damaged, "cut short")
+        # the box's [Report a problem…] is the one report (Help → Report a problem…'s window, the diagnostics copied)
+        app.click_reachable(page.locator(CRITICAL).get_by_role("button", name="Report a problem…", exact=True))
+        report = page.locator('[role="dialog"]', has=page.get_by_text("Report a problem", exact=True))
+        report.wait_for(timeout=LIMIT_MS)
+        check(since(app, n0, r"the critical box"), "the report doesn't say it came from the critical box")
+        page.keyboard.press("Escape")
+        report.wait_for(state="detached", timeout=LIMIT_MS)
+        close_critical(app)
+        # a change while held — the test hook takes a book out of every folder, as a change to the folders would — is
+        # not saved either, and isn't "repaired" by the check at every save (that one runs only while saving is open)
+        book = page.evaluate("() => window.books.find(b => !b.isDeleted).id")
+        page.evaluate("(id) => window._rwTestLeaveInNoFolder([id])", book)
+        app.caught_up()
+        check(page.evaluate(SAVED) == damaged, "a change while held saved over the original")
+        check(not since(app, n0, r"INTEG-08"), "the check at every save ran while held")
+        # the next start still says so, and still saves nothing over it
+        held_start(app, damaged, "the second start")
+        close_critical(app)
+    test("UNREAD-001", "a saved organization cut short: kept aside, nothing saved over it at the start or after a change, "
+         "the box's decided words and its [Report a problem…]; the next start still says so", unreadable_kept)
+
+    def other_shape_kept():
+        books = page.evaluate("() => window.books.map(b => b.id)")
+        v4 = json.dumps({"organization": {"columns": [{"id": "c1", "name": "Sci-Fi", "bookIds": books[:3]}],
+                                          "dataSource": "enriched", "blankImageBooks": [], "hiddenInstances": [],
+                                          "tagRegistry": {}},
+                         "lastSyncTime": 1700000000000, "savedAt": 1700000000000})
+        held_start(app, v4, "the version 4 page's shape")
+        close_critical(app)
+    test("UNREAD-002", "a readable saved organization of another shape (the old version 4 page's — no folder list) is "
+         "kept aside and held the same way, with the box", other_shape_kept)
+
+with App() as app:
+    page = app.page
+    app.expect("STORE-14")   # caused on purpose
+
+    def no_books_kept_and_open():
+        # no books in this browser: nothing on screen to lose, so saving stays open — but the text is still kept aside
+        # before the start saves its new Inbox
+        app.restore(FIXTURE)
+        page.wait_for_function(FOLDERS_SAVED, timeout=LIMIT_MS)
+        damaged = page.evaluate(SAVED)[:200]
+        app.empty_book_store()
+        start_with(app, damaged)
+        box = critical_text(app, "STORE-14")
+        check(page.evaluate(ASIDE) == damaged, "the original text wasn't kept aside before the start saved")
+        app.until(lambda: page.evaluate(SAVED) != damaged)
+        saved = page.evaluate(SAVED)
+        check(saved != damaged and json.loads(saved)["organization"]["folders"][0]["id"] == "__inbox__",
+              f"saving stayed closed with no books: {saved[:120]!r}")
+        check("A copy is kept in this browser, and ReaderWrangler started with an empty Inbox." in box, f"the box: {box!r}")
+        check("If you have a backup, restore it: File → Restore Backup…. If this keeps happening, tell us." in box
+              and "Help → Report a problem" not in box, f"the box's advice: {box!r}")
+        check(page.locator(CRITICAL).get_by_role("button", name="Report a problem…", exact=True).count() == 1,
+              "the box has no [Report a problem…] button")
+    test("UNREAD-003", "with no books in the browser, a saved organization that can't be read is kept aside, and the start "
+         "goes on with an empty Inbox (saving open), the box saying so with its [Report a problem…]", no_books_kept_and_open)
+
+with App() as app:
+    page = app.page
+    app.expect("STORE-01")   # caused on purpose, by the test switch
+
+    def test_switch_touches_nothing():
+        app.restore(FIXTURE)
+        page.wait_for_function(FOLDERS_SAVED, timeout=LIMIT_MS)
+        good = page.evaluate(SAVED)
+        port = app.port
+        # contributor mode, then one start with the switch: held, as if the saved folders couldn't be read
+        page.goto(f"http://localhost:{port}/readerwrangler.html?contributor=on&test_unreadable_folders=on")
+        app.wait_loaded()
+        app.caught_up()
+        box = critical_text(app, "STORE-01")
+        check(HELD_TITLE in box, f"the test switch didn't make the start behave as unreadable: {box!r}")
+        check("test_unreadable_folders" not in page.url, f"the switch stayed in the address bar: {page.url}")
+        close_critical(app)
+        book = page.evaluate("() => window.books.find(b => !b.isDeleted).id")
+        page.evaluate("(id) => window._rwTestLeaveInNoFolder([id])", book)
+        app.caught_up()
+        check(page.evaluate(SAVED) == good, "the test switch's start changed the saved organization")
+        check(page.evaluate(ASIDE) is None, "the test switch's start wrote a set-aside copy")
+        # the next normal start is the real library
+        n0 = len(app.console)
+        app.reload()
+        app.wait_loaded()
+        app.caught_up()
+        check(not since(app, n0, r"STORE-01|STORE-14"), "the next start, without the switch, still said unreadable")
+        check(page.locator(CRITICAL).count() == 0, "a critical box at the next normal start")
+        check(page.evaluate("() => window.folders.some(f => f.id === 'f-scifi')"), "the next start didn't show the real folders")
+        # outside contributor mode the switch is ignored
+        page.goto(f"http://localhost:{port}/readerwrangler.html?contributor=off")
+        app.wait_loaded()
+        n0 = len(app.console)
+        page.goto(f"http://localhost:{port}/readerwrangler.html?test_unreadable_folders=on")
+        app.wait_loaded()
+        app.caught_up()
+        check(not since(app, n0, r"STORE-01"), "the test switch worked outside contributor mode")
+    test("UNREAD-004", "the contributor's test switch ?test_unreadable_folders=on: one start held as if the folders couldn't "
+         "be read, nothing touched; the next normal start is the real library; ignored outside contributor mode",
+         test_switch_touches_nothing)
+
+done()

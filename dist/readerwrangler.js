@@ -159,7 +159,7 @@ if (window._appMountTimer) {clearTimeout(window._appMountTimer);window._appMount
 // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
 // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
 var POSITION_HINT = 'e.g., 3 or 2.5';
-var ORGANIZER_VERSION = "7.38.0-alpha.7"; // Build version for this file
+var ORGANIZER_VERSION = "7.38.0-alpha.8"; // Build version for this file
 // 7.37.0 (TODO #043 step 4) - THE version stamp of what the app sends to the cloud library's Fetched Copy (a Restore's
 // reset run, a permanent delete's letter) — its own, never a backup file's (relay-client.js composeCanonical: the same)
 var FETCHED_COPY_VERSION = '2.3';
@@ -168,6 +168,9 @@ var FETCHED_COPY_VERSION = '2.3';
 var DIAGNOSTICS_HEADER = [`Desktop app ${ORGANIZER_VERSION} (page ${APP_VERSION})`];
 // Why File → Save Backup… (and the Reset App box's Save Backup…) is greyed out (7.29.0, Law 16) — one sentence
 var NO_BOOKS_TO_BACK_UP = 'Your library is empty — there are no books to back up';
+// #019 (decided item 3: a button, not directions) - THE label of the [Report a problem…] buttons outside the Help menu's
+// own item: the boxes' (rwLog's `report`) and the strip's; each calls the one shared helper (copyForReport → RWReport)
+var REPORT_A_PROBLEM = 'Report a problem…';
 // 7.26.0 - the code's own build, once it runs: the page-load entry can't know it (it's written before this code is
 // compiled) and the page's APP_VERSION doesn't move during alphas
 rwLog.log('info', 'BOOT', `Desktop app ${ORGANIZER_VERSION} running (page ${APP_VERSION})`);
@@ -1959,7 +1962,34 @@ function ReaderWrangler() {
   var dataOpInProgressRef = useRef(null);
   // 7.35.0 - what's running, for the "still running" refusals of Import (IMPORT-01) and Restore (BACKUP-01)
   var runningOpName = () => dataOpInProgressRef.current === 'restore' ? 'A restore' : 'An Import';
-  var orgLoadedRef = useRef(false); // v7.7.0-alpha.1 (F1) - Gate for ALL organization persistence: opens only when the load path completed
+  // v7.7.0-alpha.1 (F1) - the gate for ALL organization persistence (was the boolean orgLoadedRef). #019 (sprint 16 —
+  // plan-019.md step 2; decided Ron + Claude, 2026-11-22; re-applied from the held fix/unreadable-organization) - ONE
+  // state with its legal moves (Law 17), because "loaded" no longer means "may save": a start that couldn't use the
+  // saved organization while books exist must never save its stand-in over it.
+  //   'loading' — the start hasn't finished: nothing is saved (a failed start stays here: it writes nothing, ever)
+  //   'open'    — the organization is saved at every change, and sent to the cloud library
+  //   'held'    — the saved organization couldn't be used (kept aside first) while books exist and no folder list
+  //               was found: nothing is saved over it — not the organization, not the cloud's copy — until Restore
+  //               Backup (with the folders) or Reset App replaces it, which reopens saving. (A backup can still be
+  //               saved: it is built from storage and says it's incomplete — Ron, Q-059: never lock out a backup.)
+  //   'stopped' — another tab reset or upgraded the book store: final, only a reload leaves it
+  // orgSaveRef is what the saves read (at once, in the same moment as the load's last setState); orgSaveShown is
+  // its copy for drawing (the strip) and for re-running the save when saving reopens. Moved ONLY by moveOrgSave.
+  var ORG_SAVE_MOVES = {
+    loading: { loaded: 'open', unusable: 'held', storeGone: 'stopped' },
+    open: { replaced: 'open', storeGone: 'stopped' },
+    held: { replaced: 'open', storeGone: 'stopped' },
+    stopped: {}
+  };
+  var orgSaveRef = useRef('loading');
+  var [orgSaveShown, setOrgSaveShown] = useState('loading');
+  var moveOrgSave = (event) => {
+    var next = ORG_SAVE_MOVES[orgSaveRef.current][event];
+    if (!next) return; // not a move from here (a Restore after a failed start, anything after 'stopped')
+    orgSaveRef.current = next;
+    setOrgSaveShown(next);
+  };
+  var orgLoaded = () => orgSaveRef.current === 'open' || orgSaveRef.current === 'held'; // the start finished
   // #206 (sprint 16, plan-206.md step C) - how the start ended, for drawing: 'starting' → 'loaded' | 'failed' (set once,
   // in the start's success and failure paths). Save Backup is greyed out only when the start LOADED an empty library:
   // after a start that failed it is offered — storage may still hold the whole library (the writer reads storage, not
@@ -3341,7 +3371,9 @@ function ReaderWrangler() {
     // 7.31.0 (TODO 20261115-1239) - the red error bar's report button: the same as Help → Report a problem… (copy
     // the diagnostics in this click, then the window), in the helper's words — one copy (reportProblem.js)
     if (window.rwLog && window.rwLog.setReportButton) {
-      window.rwLog.setReportButton({ label: RWReport.TEXT.reportButton, onClick: () => copyForReport('the error banner') });
+      // (#019 - the critical box's own report button, a message's `report`, uses it too: it says where)
+      window.rwLog.setReportButton({ label: RWReport.TEXT.reportButton,
+        onClick: (where) => copyForReport(typeof where === 'string' ? where : 'the error banner') });
     }
     // 7.31.0 (review queue Q-044, Ron 2026-11-16: "we'll want to see what was going on") - what the bar's Copy and
     // the critical box's Copy details copy: the full diagnostics, as Copy diagnostics and Report this problem copy
@@ -5131,12 +5163,17 @@ function ReaderWrangler() {
         // installs — FOLDERS_KEY, and BOOKLISTS_KEY, read where the blob has no lists) are read there too;
         // unguarded until 7.29.1: a damaged one stopped the whole library from loading (BOOT-01).
         var savedOrg = readSavedOrganization();
-        if (savedOrg.damaged) {
-          rwLog.log('critical', 'STORE-01', 'Your saved organization could not be read — ReaderWrangler is using a fallback copy.', { problem: savedOrg.damaged });
-        }
+        // #019 (decided item 1) - a saved organization that can't be used — unreadable, or another shape (no
+        // folder list: an older tab or page meeting a newer one) — is first kept aside, byte for byte, before
+        // anything is saved; whether saving then opens is decided once the books are read (holdSaving, below).
+        // Until #019 this start saved its stand-in over it — every folder, Book List, Search and the tag list.
+        var orgAside = savedOrg.problem ? setAsideUnusableOrganization() : { problem: null, keptAside: false };
+        if (savedOrg.problem) rwLog.log('info', 'STORE', `The saved organization can't be used (${savedOrg.problem}) — ` + (
+        orgAside.keptAside ? `its text was kept aside as "${ORG_SET_ASIDE_KEY}"` : 'and the browser refused to keep a copy of it aside'));
         var orgState = savedOrg.saved;
         var org = savedOrg.org;
         var loadedFolders = savedOrg.folders;
+        var foundFolderList = loadedFolders.length > 0; // the saved organization's, or the old format's
         if (savedOrg.foldersFromOldFormat) rwLog.log('info', 'BOOT', 'Folders moved from the old storage format (a one-time move)');
         var loadedBookLists = savedOrg.bookLists;
 
@@ -5181,6 +5218,11 @@ function ReaderWrangler() {
 
         // Load books from IndexedDB
         var loadedBooks = await loadBooksFromIndexedDB();
+
+        // #019 (decided item 2) - saving stays closed when the saved organization couldn't be used while books
+        // exist and no folder list was found — the screen's one Inbox would be saved over every folder. Closed
+        // too when its copy couldn't be kept aside (storage full): then the original, left in place, is the only copy.
+        var holdSaving = !!savedOrg.problem && (!orgAside.keptAside || loadedBooks.length > 0 && !foundFolderList);
         if (loadedBooks.length > 0) {
           loadedBooks = await mergeCollectionsIntoBooks(loadedBooks);
 
@@ -5203,7 +5245,11 @@ function ReaderWrangler() {
           // v6.3.0 - Data integrity check (ghost refs, duplicates, homeless, corrupted).
           // v7.7.0-alpha.1 - No direct localStorage write: the guarded blob save persists
           // the corrected folders once setFolders lands.
-          if (loadedFolders.length > 0) {
+          // #019 - while saving is held, the books are only SHOWN in the Inbox (the check's own rule,
+          // fileHomelessBooks) — not a repair: nothing is saved, nothing to report
+          if (holdSaving) {
+            loadedFolders = fileHomelessBooks(loadedBooks, loadedFolders).folders;
+          } else if (loadedFolders.length > 0) {
             var integrityResult = runIntegrityCheck(loadedBooks, loadedFolders);
             if (integrityResult) {
               loadedFolders = integrityResult.correctedFolders;
@@ -5273,9 +5319,24 @@ function ReaderWrangler() {
 
         // v7.7.0-alpha.1 (F1) - THE success gate: organization persistence stays closed
         // until the load path completed. A failed boot writes nothing, ever.
-        orgLoadedRef.current = true;
-        deviceStateBootBaselineRef.current = true; // v7.7.0-alpha.3 - the load's own setState wave is not a change
+        // #019 - ...and opens only when the saved organization was usable, or nothing would be lost (holdSaving,
+        // above): otherwise it is held, and the person is told what to do (the strip stays while it's true)
+        moveOrgSave(holdSaving ? 'unusable' : 'loaded');
+        deviceStateBootBaselineRef.current = !holdSaving; // v7.7.0-alpha.3 - the load's own setState wave is not a change
         setStartOutcome('loaded');
+        if (holdSaving) {
+          // decided at the 2026-12-22 check-in (item 8) and 2026-12-24/25 (item 3: a button, not directions)
+          rwLog.log('critical', 'STORE-01', "Your saved folders, Book Lists and Searches couldn't be read, so changes to them aren't being saved for now.",
+          { problem: savedOrg.problem, keptAside: orgAside.keptAside, books: loadedBooks.length },
+          { advice: "A backup saved now will be incomplete: it says what couldn't be read. If you have a complete " +
+            'backup, restore it: File → Restore Backup…. No backup? Tell us. ' +
+            "What couldn't be read is kept in this browser.", report: REPORT_A_PROBLEM });
+        } else if (savedOrg.problem) {
+          rwLog.log('critical', 'STORE-14', `Your saved folders, Book Lists and Searches couldn't be read. A copy is kept in this browser, and ReaderWrangler started ${foundFolderList ? 'from an older list of your folders' : 'with an empty Inbox'}.`,
+          { problem: savedOrg.problem, books: loadedBooks.length },
+          { advice: 'If you have a backup, restore it: File → Restore Backup…. If this keeps happening, tell us.',
+            report: REPORT_A_PROBLEM });
+        }
 
         // Loading complete - set syncStatus to indicate we're done loading
         // Actual status display now comes from libraryStatus/collectionsStatus
@@ -5306,8 +5367,10 @@ function ReaderWrangler() {
   // empty-but-loaded library persists fine (the proxy blocked that, which is why the load
   // path used to need FOLDERS_KEY as a fallback). Save failures are LOUD now — a silently
   // stale blob time-travels the library on next boot.
+  // #019 - only while saving is OPEN (never 'held': the saved organization couldn't be used and this screen's is a
+  // stand-in); orgSaveShown in the list, so the moment a Restore reopens saving, what's on screen is saved
   useEffect(() => {
-    if (!orgLoadedRef.current) return;
+    if (orgSaveRef.current !== 'open') return;
     try {
       var state = {
         organization: {
@@ -5333,7 +5396,7 @@ function ReaderWrangler() {
         rwLog.log('error', 'STORE-10', 'Your library organization still can\'t be saved', { error: String(e) });
       }
     }
-  }, [folders, blankImageBooks, dataSource, lastSyncTime, hiddenInstances, tagRegistry, savedSearches, bookLists]);
+  }, [folders, blankImageBooks, dataSource, lastSyncTime, hiddenInstances, tagRegistry, savedSearches, bookLists, orgSaveShown]);
 
   // 7.31.0 (TODO 20261115-1239 "A book left in no folder is caught the moment it happens…"; Ron, 2026-11-16) - THE
   // check at every save: a book not in the Trash that no folder holds goes to the Inbox (integrity.js
@@ -5352,7 +5415,7 @@ function ReaderWrangler() {
   var catchBooksInNoFolder = () => {
     var c = noFolderCheckRef.current;
     c.timer = null;
-    if (!orgLoadedRef.current || dataOpInProgressRef.current) return;
+    if (orgSaveRef.current !== 'open' || dataOpInProgressRef.current) return; // (#019: nor while held — nothing is saved)
     if (c.books === books && c.folders === folders) return;
     var filed = fileHomelessBooks(books, folders);
     c.books = books;
@@ -5373,7 +5436,7 @@ function ReaderWrangler() {
   catchBooksInNoFolderRef.current = catchBooksInNoFolder; // the timer runs the latest render's (its books, folders)
   useEffect(() => {
     var c = noFolderCheckRef.current;
-    if (!orgLoadedRef.current || c.timer || c.books === books && c.folders === folders) return;
+    if (orgSaveRef.current !== 'open' || c.timer || c.books === books && c.folders === folders) return;
     c.timer = setTimeout(() => catchBooksInNoFolderRef.current(), 0);
   }, [books, folders]);
 
@@ -5384,6 +5447,9 @@ function ReaderWrangler() {
   // tab / switch devices — same "synced when I walk away" feel, ~15-50x fewer writes.
   useEffect(() => {
     if (syncStatus === 'loading' || books.length === 0) return;
+    // #019 - the Complete Copy is a save of the organization too: never while saving is held (this screen's
+    // folders are a stand-in) — the cloud's copy may be the way back
+    if (orgSaveRef.current !== 'open') return;
     if (!window.RWRelay || !window.RWRelay.isConfigured()) return;
     // v7.6.2-alpha.3 - Echo suppression: the settling wave right after a restore is the
     // restore's own setStates — its push already carried them. Changes after the window
@@ -5624,14 +5690,15 @@ function ReaderWrangler() {
   // already let go of the store and refuses book saves; close the organization gate too, so nothing here writes
   // the old folders back (that half-undid a reset), and show the one-button window below. RESET-002/003.
   useEffect(() => onBookStoreGone((state) => {
-    orgLoadedRef.current = false;
+    moveOrgSave('storeGone'); // (moveOrgSave reads and writes refs only — this first render's copy is fine)
     setBookStoreGone(state);
   }), []);
 
   // Save libraryStatus and collectionsStatus to localStorage (v3.7.0.n)
   useEffect(() => {
     // v7.7.0-alpha.1 (F1) - Load gate: don't stamp defaults over the saved statuses on mount
-    if (!orgLoadedRef.current) return;
+    // (#019 - "how fresh is your library" isn't the organization: saved while held too)
+    if (!orgLoaded()) return;
     var statusData = { libraryStatus, collectionsStatus };
     localStorage.setItem(STATUS_KEY, JSON.stringify(statusData));
   }, [libraryStatus, collectionsStatus]);

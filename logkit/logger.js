@@ -1,7 +1,7 @@
 // logkit/logger.js — a logging module for a web page (written for ReaderWrangler 7.26.0, made its own module in 7.28.0;
 // design: docs/design/LOGGING.md, the README beside this file — Ron + Claude, 2026-11-05/07/11).
 //
-// One call for every message:   log.log(level, code, text, data, { test, toast, hint, advice, banner })
+// One call for every message:   log.log(level, code, text, data, { test, toast, hint, advice, report, banner })
 //   level — 'debug' | 'info' | 'warning' | 'error' | 'critical', written at the call, where the message is written
 //   code  — 'IMPORT' (the bare area: a general line) or 'IMPORT-12' (one specific message — required for warning and
 //           above, each used at ONE call: the kit's commit check, check_messages.py beside this file — called by the
@@ -158,6 +158,8 @@ function createLogger(opts = {}) {
         if (isTest) entry.test = true;
         // a message's own advice for the critical box, in place of the usual words (BOOT-01's: what to do after a failed start)
         if (toastOptions && typeof toastOptions.advice === 'string') entry.advice = toastOptions.advice;
+        // ...and, with it, the page's report button in that box, under these words (ReaderWrangler #019: "Report a problem…")
+        if (toastOptions && typeof toastOptions.report === 'string' && toastOptions.report) entry.report = toastOptions.report;
         if (recorded(level)) {   // the console prints exactly what is recorded (its own level filter does the rest)
             try {
                 const write = con[CONSOLE_METHOD[level]] || con.log;
@@ -443,6 +445,10 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
                 : ((S.critical && S.critical.advice) || 'If this keeps happening, press Copy details and send it to us.')));
         if (shown.critical.length > 1) box.append(el('div', 'margin-bottom:8px;font-style:italic', `and ${shown.critical.length - 1} more`));
         const row = el('div', 'text-align:right');
+        // the advice's own report button (its `report` words), when the page gave one (setReportButton) — the same report the
+        // banner's button makes; told it was this box (the page's log says where the report came from)
+        const report = advised && advised.report && pageLog.bannerButtons().find(b => b.id === 'report');
+        if (report) row.append(button(advised.report, CRITICAL_BTN, () => { try { report.onClick('the critical box'); } catch (e) { /* the page's problem */ } }));
         const copyBtn = button('Copy details', CRITICAL_BTN, () => copyInto(copyBtn, shown.critical, 'Copy details', 'the critical box'));
         row.append(copyBtn, button('OK', CRITICAL_OK, () => { shown.critical = []; box.remove(); }));
         box.append(row);
