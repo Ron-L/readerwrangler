@@ -1,13 +1,23 @@
-# Screen test: when the app can't open — the "Something went wrong" screen offers Copy diagnostics and Report this problem.
-# tags: report, emergency, diagnostics, tier 2
-# covers: readerwrangler.html, reportProblem.js, logkit/logger.js
+# Screen test: when the app can't open — the screen says whether it couldn't load or stopped with an error, and offers
+# what fits: a download that failed offers Reload and no reset; an app that broke offers Reload, then [Save, reset and
+# restore…]; both offer Copy diagnostics and Report this problem.
+# tags: report, emergency, diagnostics, backup, tier 2
+# covers: readerwrangler.html, reportProblem.js, logkit/logger.js, backupWriter.js, uiHelpers.js, readerwrangler.js, mobile.js
 # Run: py tools/run_tests.py --tier 2     (or directly with the venv's Python)
+#
+# TODO #018 "The 'Something went wrong' screen: when the app didn't load, say so — never recommend a reset" (id
+# 20261125-1431; sprint 16, plan-018.md). Decided (Ron + Claude, 2026-11-22): (1) a script failed to load → "ReaderWrangler
+# couldn't load", check the connection and reload, with no reset; (2) the app really broke → save the data first. Ron's
+# design at the sprint-16 check-in (2026-12-25, "Yes!"): ONE button, [Save, reset and restore…] — it saves a real backup
+# (the one writer, backupWriter.js), erases only if that worked, and reopens the app to restore the file. Told apart by
+# the page's own record from its first line (readerwrangler.html): a script that didn't download, or an app whose code
+# never arrived, is "couldn't load"; code that arrived and then stopped with an error is "broke". Built in sprint 13
+# (fix/error-screen), the screen half cherry-picked and its words replaced by Ron's.
 #
 # TODO "When the app can't open: Copy diagnostics and Report this problem, right there" (id 20261111-1104a). Decided
 # (Ron + Claude, 2026-11-11): the emergency screen gets a Copy diagnostics button and Report this problem (the shared
-# helper, reportProblem.js: copy, then Email us / Report on GitHub — Ron, 2026-11-12); NOT on its "Erase and Reset"
-# confirmation — one place, offered before anyone reaches the reset. The logging module loads first and survives a
-# failed app, so the copy has the kept log; it also carries the build line and the error that stopped the load.
+# helper, reportProblem.js: copy, then Email us / Report on GitHub — Ron, 2026-11-12). The logging module loads first and
+# survives a failed app, so the copy has the kept log; it also carries the build line and the error that stopped the load.
 #
 # The load is made to fail ON PURPOSE (rw.py open_broken_app: the app's code is answered with a syntax error, as
 # 7.27.1's screenshots did). Nothing real is opened: window.open and the clipboard are recorders (rw.py stub_outside).
@@ -18,12 +28,18 @@ from urllib.parse import parse_qs, urlsplit
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from harness import check, done, test   # noqa: E402
-from rw import LIMIT_MS, App             # noqa: E402
+from rw import FIXTURE, LIMIT_MS, ROOT, App    # noqa: E402
 
 COPIED = "Diagnostics copied — paste them into your message to us."
 REFUSED = "Diagnostics couldn't be copied — the browser refused the clipboard."
-
+COULDNT = "ReaderWrangler couldn't load"
+COULDNT_TEXT = ("Part of the ReaderWrangler app didn't arrive from the internet, so it couldn't start. Check your internet "
+                "connection, then reload the page. Your library in this browser is safe — it wasn't touched.")
+BROKE_TEXT = ("ReaderWrangler loaded, but stopped with an error while starting. Reload the page to try again — that's often "
+              "enough to fix it.")
+RELOAD = "Reload the page"
 with App() as app:
+    app.restore(FIXTURE)             # books and folders in this browser
     page, log = app.open_broken_app()
     app.stub_outside(page)
     screen = page.locator("#splash")
@@ -109,6 +125,16 @@ with App() as app:
         confirm.wait_for(state="detached", timeout=LIMIT_MS)
     test("EMERG-005", "the 'Erase and Reset' confirmation offers neither (one place, before the reset)", not_on_the_confirmation)
 
+    def broke_words():
+        text = screen.inner_text()
+        check(BROKE_TEXT in text, f"the broken app's screen doesn't say the decided words: {text[:300]!r}")
+        check(button(RELOAD).count() == 1, f"no {RELOAD!r} button")
+        check("damaged" not in text.lower() and "reset the app to fix" not in text,
+              f"the screen still names damaged data as the cause, or a reset as the fix: {text[:300]!r}")
+        check(COULDNT not in text, "the broken app's screen says it couldn't load")
+    test("EMERG-007", "an app that broke says so in Ron's words, with Reload the page — and no longer blames damaged data",
+         broke_words)
+
     def nothing_else_wrong():
         crashes = [x for t, x in log if t == "crash"]
         errors = [x for t, x in log if t == "error" and "UI-03" not in x]   # UI-03: the logger's record of that one crash
@@ -117,5 +143,55 @@ with App() as app:
     test("EMERG-006", "nothing else goes wrong on the emergency screen (the broken load's own error excepted)",
          nothing_else_wrong)
     page.close()
+
+    # --- a script didn't download: "couldn't load", no reset (TODO 20261125-1431, item 1) --------------------------------
+    def couldnt_load(how, wait_until="load"):
+        p, _ = app.open_broken_app(route=how, expect=COULDNT, wait_until=wait_until)
+        try:
+            text = p.locator("#splash").inner_text()
+            check(COULDNT_TEXT in text, f"the screen doesn't say the decided words: {text[:300]!r}")
+            for name in ("Reset App", "Save, reset and restore…"):
+                check(p.get_by_role("button", name=name, exact=True).count() == 0, f"the screen offers {name!r}")
+            check("Something went wrong" not in text and "damaged" not in text.lower(), f"it blames the app or the data: {text[:300]!r}")
+            for name in (RELOAD, "Copy diagnostics", "Report this problem"):
+                check(p.get_by_role("button", name=name, exact=True).count() == 1, f"no {name!r} button")
+            with p.expect_navigation(wait_until="commit", timeout=LIMIT_MS):
+                p.get_by_role("button", name=RELOAD, exact=True).click()
+        finally:
+            p.unroute_all(behavior="ignoreErrors")   # a request held on purpose (EMERG-015) is let go quietly
+            p.close()
+
+    test("EMERG-013", "the app's own code refused (a dropped download) → 'couldn't load' in Ron's words, with Reload the "
+         "page and no reset",
+         lambda: couldnt_load((lambda u: "/dist/readerwrangler.js" in u, lambda r: r.abort("failed"))))
+    # ("failed", not "blockedbyclient": Playwright names that one ERR_BLOCKED_BY_CLIENT.Inspector, which the driver
+    # can't tell from the network's own trouble)
+    test("EMERG-014", "React refused at the library site → the same — its 'React is not defined' isn't taken for a "
+         "broken app", lambda: couldnt_load((lambda u: "unpkg.com/react@" in u, lambda r: r.abort("failed"))))
+    test("EMERG-015", "the app's code never arrives (a download that hangs) → the same",
+         lambda: couldnt_load((lambda u: "/dist/readerwrangler.js" in u, lambda r: None), wait_until="domcontentloaded"))
+    # (found on the way: the page's own first log line threw without the logging kit, so the app was never asked for)
+    test("EMERG-016", "the logging kit refused → the same (the start screen no longer stays up for good)",
+         lambda: couldnt_load((lambda u: "/logkit/logger.js" in u, lambda r: r.abort("failed"))))
+    # (found on the way: the app stopped the screen's timer at the TOP of its code, so a crash while it first drew left a
+    # blank page for good; it now stops it once it has drawn. NOT covered: a failure AFTER the first drawing — the book
+    # store's script missing fails in the app's first effects — still leaves a blank page; reported, not fixed here.)
+    def crash_while_drawing():
+        src = open(os.path.join(ROOT, "dist", "readerwrangler.js"), encoding="utf-8").read()
+        needle = "ReactDOM.render(/*#__PURE__*/React.createElement(ReaderWrangler, null)"
+        check(needle in src, "the built app's first drawing line wasn't found — this test's setup is out of date")
+        src = src.replace(needle, "ReactDOM.render(React.createElement(function Broken() { throw new Error('broken on "
+                                  "purpose (screen test)'); }, null)")
+        p, plog = app.open_broken_app(route=(lambda u: "/dist/readerwrangler.js" in u,
+                                             lambda r: r.fulfill(status=200, content_type="application/javascript", body=src)))
+        try:
+            for name in (RELOAD, "Reset App"):
+                check(p.get_by_role("button", name=name, exact=True).count() == 1, f"no {name!r} button")
+            check(COULDNT not in p.locator("#splash").inner_text(), "it says it couldn't load")
+            check(any("broken on purpose" in x for t, x in plog if t == "crash"), "the crash wasn't the planted one")
+        finally:
+            p.close()
+    test("EMERG-017", "a crash while the app first draws itself → 'Something went wrong' (was a blank page for good)",
+         crash_while_drawing)
 
 done()
