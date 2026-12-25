@@ -5648,7 +5648,14 @@ _Why it matters:_ Lets users get answers without waiting for you.
    capable machine (one estimate: ~60% of desktops) — so a fallback (a plain search of the guide, or "ask us"); a small
    model with a limited amount of text per question; other browsers object to the API (fine: we already need Chrome or
    Edge — check whether Edge offers the same). **First step at build:** a time-limited trial — five real questions about
-   the guide, answered well enough? A proof of concept was made 2026-12-25 (see the sprint log's notes).
+   the guide, answered well enough?
+6. **Proof of concept, 2026-12-25** (Ron ran it: "great POC… very exciting"): six guide sections, a simple search
+   picking three, Chrome's model on his PC. The answer was right in substance, a bit terse, printed fast once started.
+   **What the real version needs:** (a) say "Thinking…" at once and load the model when the page opens — the first
+   answer took ~10–30 s with nothing on screen; (b) **keep every caveat** — it dropped "organization will need to be
+   rebuilt" from the no-backup step; (c) **cite the right section** — it named "Save and Restore Backups" for steps
+   from "I got a new desktop" (the page knows what it sent, so it can check); (d) a fuller prompt (each step with
+   its why). And in the guide itself: "re-pair your phone" came back as "Repair" — say "pair your phone again".
 
 **Spec:** docs/design/SUPPORT-GPT.md.
 
