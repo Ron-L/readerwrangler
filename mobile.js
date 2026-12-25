@@ -1,6 +1,6 @@
 // mobile.js — ReaderWrangler Mobile Viewer
 // MOBILE_VERSION tracks mobile-specific iterations
-const MOBILE_VERSION = '1.15.0'; // suffix mirrors ORGANIZER_VERSION's -alpha.N in any alpha commit touching this file (Ron, 2026-08-30: invisible changes + no build marker = guaranteed mystery)
+const MOBILE_VERSION = '1.16.0-alpha.11'; // suffix mirrors ORGANIZER_VERSION's -alpha.N in any alpha commit touching this file (Ron, 2026-08-30: invisible changes + no build marker = guaranteed mystery)
 rwLog.log('info', 'BOOT', `Phone app ${MOBILE_VERSION} running (page ${APP_VERSION})`);
 
 // 1.12.3 (TODO 20261201-1205) - how long the phone waits for the cloud before saying so (a test may shorten it), and
@@ -111,6 +111,11 @@ function restoreOrganization(org, bookIds, sourceStamp, sourceGen) {
         ...bl,
         bookIds: (bl.bookIds || []).filter(id => validIds.has(id))
     }));
+
+    // #019 (sprint 16, plan-019.md step 5) - before the cloud's copy is saved over this browser's organization, one that
+    // can't be used (unreadable, or another shape) is kept aside, byte for byte — as the full view's start does
+    // (uiHelpers.js setAsideUnusableOrganization). The cloud's copy is a whole organization, so it is saved.
+    setAsideUnusableOrganization();
 
     // v1.8.0-alpha.1 (F1 consolidation) - The blob below is the SINGLE folder store; the
     // legacy FOLDERS_KEY write is gone (readCachedFolders() falls back to it read-only
@@ -2919,7 +2924,8 @@ function MobileApp() {
     // Reset App: clear all data and return to pairing screen
     const handleReset = () => {
         if (!confirm('This will clear all ReaderWrangler data from this device, including your pairing credentials.\n\nYou will need to re-pair with your desktop (scan QR code or enter credentials manually) to restore your library.\n\nTip: Use Save Credentials in the Sync section before resetting.\n\nContinue?')) return;
-        clearAndReload([...PHONE_LIBRARY_KEYS, 'readerwrangler-mobile-prefs', 'readerwrangler-theme', 'readerwrangler-relay']);
+        // (#019 - and the kept-aside copy of an organization that couldn't be used: a reset erases it; clearing the demo doesn't)
+        clearAndReload([...PHONE_LIBRARY_KEYS, ORG_SET_ASIDE_KEY, 'readerwrangler-mobile-prefs', 'readerwrangler-theme', 'readerwrangler-relay']);
     };
     // 7.36.0 (TODO #140; Ron, 2026-12-06) - ⋮ → Clear the Demo Library: for someone who looked around and doesn't go on
     const handleClearDemo = () => {

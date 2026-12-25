@@ -22,7 +22,7 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from harness import check, done, test   # noqa: E402
-from rw import FIXTURE, LIMIT_MS, ROOT, App   # noqa: E402
+from rw import APP_TIMEOUT_MS, FIXTURE, LIMIT_MS, ROOT, App   # noqa: E402
 
 DEMO = os.path.join(ROOT, "readerwrangler-demo-library.json")      # the published Demo Library ("demo": true)
 
@@ -299,5 +299,25 @@ with App(relay=True) as app:
         check(not since(app, n0, r"STORE-13|SYNC-08"), f"a warning: {since(app, n0, r'STORE-13|SYNC-08')}")
     test("UNREAD-010", "with Cloud Sync set up, a Restore out of the paused state is sent to the cloud — no STORE-13, no "
          "failed send — and saving is back on", restore_with_cloud_sync)
+
+    def the_phone_keeps_it_aside():
+        # the phone saves the cloud's copy over this browser's organization (mobile.js restoreOrganization) — an unusable one
+        # is kept aside first, as the full view's start does
+        ctx = app.browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+        try:
+            p = ctx.new_page()
+            p.goto(f"http://localhost:{app.port}/readerwrangler.html", timeout=APP_TIMEOUT_MS)
+            p.wait_for_function("() => typeof restoreOrganization === 'function'", timeout=APP_TIMEOUT_MS)
+            r = p.evaluate("""() => { const bad = '{"organization": {"fold';
+                localStorage.setItem('readerwrangler-state', bad);
+                restoreOrganization({ folders: [{ id: '__inbox__', name: 'Inbox', bookIds: [] }] }, [], 5);
+                return { bad, aside: localStorage.getItem('readerwrangler-state-set-aside'),
+                         folders: JSON.parse(localStorage.getItem('readerwrangler-state')).organization.folders.length }; }""")
+            check(r["aside"] == r["bad"], f"the phone didn't keep the unusable organization aside: {r['aside']!r}")
+            check(r["folders"] == 1, "the phone didn't save the cloud's copy")
+        finally:
+            ctx.close()
+    test("UNREAD-011", "the phone keeps an unusable organization aside before the cloud's copy is saved over it",
+         the_phone_keeps_it_aside)
 
 done()

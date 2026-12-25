@@ -5,6 +5,7 @@
 // LocalStorage keys to clear (from uiHelpers.js)
 const STORAGE_KEYS = [
     'readerwrangler-state',
+    'readerwrangler-state-set-aside',   // #019 - a saved organization that couldn't be used, kept aside (uiHelpers.js ORG_SET_ASIDE_KEY)
     'readerwrangler-enriched-cache',
     'readerwrangler-settings',
     'readerwrangler-status',
