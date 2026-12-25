@@ -776,12 +776,54 @@ td.n { font-family: var(--mono); text-align: right; font-variant-numeric: tabula
 '''
 
 
-def forecast(s, states, today):
-    """The forecast panel's figures (#156): the launch and if it fits now, and the comings and goings since last Monday."""
+def forecast_by_count(open_tasks, done_per_week):
+    """Weeks to finish `open_tasks` at `done_per_week`, if nothing new came in — None while no pace is measured."""
+    return open_tasks / done_per_week if done_per_week > 0 else None
+
+
+def size_days(text):
+    """{'by_section': {section: days of work}, 'unsized': [launch tasks with no size], 'problem': None or why} — each
+    open task's own size as days, from the TODO.md text, through tools/todo_file.py (the one reader of labels).
+    Imported HERE, not at the top: git-hooks/check-removed-tasks.py imports this file, and a top-level import would put
+    todo_file -> merge_branches into commit check 11's path (2026-11-10: an import a copy lacked refused every TODO
+    commit)."""
+    tools = os.path.join(REPO, 'tools')
+    if tools not in sys.path:
+        sys.path.insert(0, tools)
+    import todo_file
+    try:
+        todo = todo_file.parse(text)
+    except todo_file.Unreadable as e:
+        return {'by_section': {}, 'unsized': [], 'problem': f'TODO.md line {e.line}: {e.reason}'}
+    by, unsized = {}, []
+    for sec in todo.sections:
+        key = section_of(sec.header)
+        for c in sec.children:
+            for t in [c, *c.children]:
+                if t.done:
+                    continue
+                days, no_size = todo_file.task_days(t)
+                by[key] = by.get(key, 0) + days
+                if no_size and key in LAUNCH_WITH_FITS:
+                    unsized.append(t.title)
+    return {'by_section': by, 'unsized': unsized, 'problem': None}
+
+
+def forecast(s, states, today, todo_text=None):
+    """The forecast panel's figures (#156): the launch and if it fits now, both forecasts, the comings and goings since
+    last Monday."""
     monday = last_monday(today)
-    return {'monday': monday,
-            'week': comings_and_goings(states, monday - dt.timedelta(days=1), states[-1][0], LAUNCH),
-            'by_section': {k: sum(1 for sec, dn in states[-1][1].values() if not dn and sec == k) for k, _ in SECTIONS}}
+    sizes = size_days(todo_text) if todo_text is not None else None
+    fc = {'monday': monday,
+          'week': comings_and_goings(states, monday - dt.timedelta(days=1), states[-1][0], LAUNCH),
+          'by_section': {k: sum(1 for sec, dn in states[-1][1].values() if not dn and sec == k) for k, _ in SECTIONS},
+          'weeks': forecast_by_count(s['launch_open'], s['launch_done_rate']),
+          'fits_weeks': forecast_by_count(s['fits_open'], s['fits_done_rate']),
+          'sizes': sizes}
+    if sizes and not sizes['problem']:
+        fc['days'] = sum(sizes['by_section'].get(k, 0) for k in LAUNCH)
+        fc['fits_days'] = sum(sizes['by_section'].get(k, 0) for k in FITS)
+    return fc
 
 
 def _n(n, one, many):
@@ -796,21 +838,58 @@ def forecast_panel(s, fc):
     w = fc['week']
     change = w['now'] - w['before']
     net = ('no change' if change == 0 else f'{abs(change)} {"more" if change > 0 else "fewer"}')
+    period = f'measured {s["base"]:%b} {s["base"].day} – {s["now"]:%b} {s["now"].day}'
+    if fc['weeks'] is None:
+        count = 'no pace measured yet — no launch task has been finished in the history so far.'
+    else:
+        count = (f'about <b>{_whole(fc["weeks"])} weeks</b> — {s["launch_open"]} tasks at {s["launch_done_rate"]:.1f} done a '
+                 f'week ({period}), if nothing new came in.')
+        if fc['fits_weeks'] is not None:
+            count += f' If it fits too: about {_whole(fc["fits_weeks"])} weeks ({s["fits_open"]} tasks).'
+        count += (f' Meanwhile {s["launch_came_rate"]:.1f} a week came in (filed there, placed from the Backlog or '
+                  'moved in).')
     lines = [f'<p class="verdict"><b>The launch: {_n(s["launch_open"], "open task", "open tasks")}</b> — the current '
              f'sprint {by["sprint"]} · Before launch {by["before_launch"]}. If it fits too: {s["fits_open"]} '
              f'(“if it fits” {fits}).</p>',
-             f'<p><b>Since Monday {fc["monday"]:%b} {fc["monday"].day}: {net}</b> — {w["came_in"]} came in (filed there, '
+             f'<p><b>By count:</b> {count}</p>']
+    sizes = fc.get('sizes')
+    if sizes and sizes['problem']:
+        lines.append(f'<p><b>By size:</b> the sizes couldn’t be read — {E(sizes["problem"])}.</p>')
+    elif sizes:
+        lines.append(f'<p><b>By size:</b> about <b>{_days(fc["days"])} days of work</b> as sized for one developer '
+                     f'(the current sprint {_days(sizes["by_section"].get("sprint", 0))} · Before launch '
+                     f'{_days(sizes["by_section"].get("before_launch", 0))}); if it fits too, '
+                     f'{_days(fc["fits_days"])} more. {pace_words(fc)}</p>')
+        if sizes['unsized']:
+            lines.append(f'<p class="note">{_n(len(sizes["unsized"]), "task has", "tasks have")} no size yet, counted '
+                         'as M: ' + ', '.join(f'“{E(t)}”' for t in sizes['unsized']) + '.</p>')
+    lines += [f'<p><b>Since Monday {fc["monday"]:%b} {fc["monday"].day}: {net}</b> — {w["came_in"]} came in (filed there, '
              f'placed from the Backlog or moved in), {w["done"]} done, {w["moved_out"]} moved out.</p>']
     return '<section class="panel" id="forecast">' + ''.join(lines) + '</section>'
 
 
-def report_page(real, snaps, today, tidied=(), monthly=None, rels=()):
+def _whole(x):
+    """A figure for reading, rounded half up (Python's round() makes 12.5 → 12)."""
+    return int(x + 0.5)
+
+
+def _days(d):
+    """Days of work for reading: whole days from 10 on, else to the half day."""
+    return str(_whole(d)) if d >= 10 else f'{_whole(d * 2) / 2:g}'
+
+
+def pace_words(fc):
+    """What the forecast by size says about time — until 3 sprints are logged, only that it isn't measured yet."""
+    return 'How fast we get through it isn’t measured yet (0 of 3 sprints logged).'
+
+
+def report_page(real, snaps, today, tidied=(), monthly=None, rels=(), todo_text=None):
     """Everything the page needs, from made-up or real records — (the page, the summary, the forecast). Pure: no git,
     no file (main() and the tests share it)."""
     s = summarize(real, snaps, tidied=tidied)
     approx, measured = daily_series(real, snaps)
     weeks = weekly_flows(real, s['base'], s['now'])
-    fc = forecast(s, day_states(real, snaps), today)
+    fc = forecast(s, day_states(real, snaps), today, todo_text)
     return page(s, approx, measured, weeks, monthly or {}, real, rels=rels, fc=fc), s, fc
 
 
@@ -965,13 +1044,14 @@ def all_marks():
 
 def main():
     sys.stdout.reconfigure(encoding='utf-8')
-    recs, snaps, _ = walk(load_versions(main_only=True), all_marks())
+    versions = load_versions(main_only=True)
+    recs, snaps, _ = walk(versions, all_marks())
     if '--stamp' in sys.argv:
         stamp(recs, snaps)
         return
     real = real_work(recs)
     text, s, fc = report_page(real, snaps, dt.date.today(), tidied=[r for r in recs if r not in real],
-                              monthly=changelog_monthly(), rels=releases())
+                              monthly=changelog_monthly(), rels=releases(), todo_text=versions[-1][2])
     with open(OUT, 'w', encoding='utf-8') as f:
         f.write(text)
     print(f'Backlog: {s["open"]} open tasks — {s["hump"]}. The launch (the current sprint + Before launch): '
