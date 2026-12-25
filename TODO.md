@@ -5638,6 +5638,17 @@ _Why it matters:_ Lets users get answers without waiting for you.
    a link to report an issue — never a dead end.
 4. (Not a change — the "one file" decision applied:) the help notes (SUPPORT-KB) aren't uploaded separately; their
    troubleshooting answers flow into the User Guide's FAQ and troubleshooting when the guide is written.
+5. **The leading option since 2026-12-25: Chrome's own on-device model** (Ron: "Yes, please do"). Since Chrome 148 (May
+   2026) any web page can use Gemini Nano, which runs on the person's computer, through the built-in Prompt API (the
+   `LanguageModel` global) — no API key, no per-question cost, no account, nothing leaves the PC (no new outside service
+   on the Security page), and it reads the live guide from our own site, so nothing drifts. An "Ask a question" box on
+   our Help page: pick the guide sections that match the question (a simple search), give the model only those, answer
+   with a quote and a link to the section, and "I don't know — here's how to ask us" rather than a guess. **Limits**
+   (from news reports — Google's own docs to be checked at build): Chrome on a computer only (no phones), English, a
+   capable machine (one estimate: ~60% of desktops) — so a fallback (a plain search of the guide, or "ask us"); a small
+   model with a limited amount of text per question; other browsers object to the API (fine: we already need Chrome or
+   Edge — check whether Edge offers the same). **First step at build:** a time-limited trial — five real questions about
+   the guide, answered well enough? A proof of concept was made 2026-12-25 (see the sprint log's notes).
 
 **Spec:** docs/design/SUPPORT-GPT.md.
 
