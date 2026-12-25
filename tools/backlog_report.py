@@ -7,10 +7,18 @@ TODO task counts (bugs AND the features Ron keeps wanting — Rule 0: no MVP, ge
 are tasks being FINISHED faster than they ARRIVE? The backlog rises while arrivals win, peaks when they're equal, and
 falls after — the hump.
 
-What it reads (nothing is changed unless you ask for --stamp):
+What it reads (it writes only its own page and pace file, both git-ignored — TODO.md only with --stamp):
   * The git history of TODO.md since the one-header-per-task format began (aafe5dc, 2026-10-14). A task is any header
     whose own text has a "_Why it matters:_" line; its section (Current sprint / Before launch / Before launch, if it
-    fits / After launch / Watching / Someday — before 2026-12-22, Up next) says WHEN.
+    fits / After launch / Watching / Someday / Backlog — before 2026-12-22, Up next) says WHEN.
+  * THE LAUNCH (#156, Ron 2026-12-25) = what must ship: the current sprint + Before launch; "if it fits" is counted
+    beside it, everywhere. The page opens with the forecast: by count (open launch tasks ÷ the launch's own done rate)
+    and by size (each open task's size as days, read through tools/todo_file.py), the net change since last Monday
+    (came in / done / moved out, by each task's section on each day), then two burn-ups (the launch, all tasks).
+  * The sprint log (.private/SPRINT-LOG.md in the MAIN folder — Ron's private notes, ONLY EVER READ): its numbers table
+    alone (Sprint | Planned days | Done days | Ron's days used). From 3 sprints: the velocity chart (planned vs done per
+    sprint) and the forecast by size in weeks. The page shows planned days, done days and velocity — never the log's
+    notes, goals or dates (test/test_backlog_forecast.py, BKLG-020).
   * Each task's ID line, right under its header:  <!-- id 20261021-1509 -->  (date + time it was filed; a letter
     suffix only when two land in the same minute). A task that absorbed others lists them:
     <!-- id 20261021-1509; merged 20261014-0000a, 20260903-0000 -->
@@ -29,7 +37,8 @@ What it reads (nothing is changed unless you ask for --stamp):
     listed on Oct 14, placed at the earliest date written in their own text, plus the CHANGELOG's shipped items per
     month. It's labeled as such on the page.
 
-Usage:  py tools/backlog_report.py            — writes tools/backlog-report.html, opens it, prints a summary
+Usage:  py tools/backlog_report.py            — writes tools/backlog-report.html and tools/backlog-pace.json (the TODO
+                                                page's pace line reads it), opens the page, prints a summary
         py tools/backlog_report.py --stamp    — adds the missing ID lines to TODO.md (the baseline; then review + commit)
         py tools/backlog_report.py --no-open  — don't open the browser
 Double-clicking works too (the window stays open to show the summary).

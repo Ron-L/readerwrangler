@@ -29,7 +29,8 @@ in "The rules" below, and CLAUDE.md repeats them word for word for Claude._
    3. glance at the top of the order — does it still look right?
    4. pick what's next: fill the **Current sprint** section (the first on the TODO page, in its own colour — Ron,
       2026-12-22) from the top of the order, by rule 3;
-   5. read the forecast — "Before launch: N tasks, about X weeks at this pace".
+   5. read the forecast — "The launch: N tasks, about X weeks by count, about D days of work by size" (the launch =
+      the current sprint + Before launch; "if it fits" beside it).
 3. **A sprint is one release, about a week's work** (Ron, 2026-12-22). Filled from the top in order; when the next task
    won't fit the week, the first one below it that does ("2 large and 1 small"). **Done early:** release — holding
    finished work to fill a week gains nothing — then take the next task that fits; it starts the next sprint. **Late:**
@@ -44,9 +45,12 @@ in "The rules" below, and CLAUDE.md repeats them word for word for Claude._
      days), done, carried over, done ÷ planned, velocity, notes; and one line for any task past twice its guess. Kept by
      a mechanism, not by memory: each post-mortem has a "Planned vs done" section, and the release checklist copies it
      into the log.
-   - **Later:** a velocity chart (planned vs done per sprint) on the backlog page, once there are a few rows; and the
-     forecast by size — launch work remaining ÷ velocity ÷ Ron's typical days a week (#141's item 11). A daily burndown
-     chart is left out on purpose: short sprints, and the bookkeeping would cost more than it tells.
+   - **Built (#156, sprint 16):** the backlog page's velocity chart (planned vs done per sprint, from the log's numbers
+     table: Sprint · Planned days · Done days · Ron's days used — plain numbers, filled at each release) starts at 3
+     sprints; from then the forecast by size gives weeks — launch work remaining ÷ velocity (per day Ron used, pooled)
+     ÷ ~6 days a week; until then, days of work only. Two burn-ups (the launch, all tasks) show the scope and what's
+     done. A daily burndown per sprint is left out on purpose: short sprints, and the bookkeeping would cost more than
+     it tells.
 4. **The expedite lane** — the way around the sprint: a fix that's quicker to do and test than to write up
    ships as its own small release (7.34.3 was the first by that name). Its edges: no design question in it, its own
    branch, the full tests, a CHANGELOG entry that says why — and your word each time.
@@ -100,9 +104,9 @@ Alongside the cycle:
    12-22 — only a couple of days' arrivals to place.
 2. **The expedite lane: Ron's word each time for the first few;** after that Claude may predict it from RON-PROFILE.md
    and Ron reviews after (Ron, 2026-12-08: "Yes you may predict per your suggestion").
-3. **The forecast — decided 2026-12-22:** once TODO.md's sections are the buckets ("Make the TODO page match TODO.md
-   exactly", #141), the backlog report counts the launch by section — Current sprint, Before launch, and Before launch
-   if it fits; the forecast by size and the velocity chart come from the sprint log (rule 3).
+3. **The forecast — decided 2026-12-22, refined 2026-12-25 (#156):** the backlog report counts the launch by section —
+   the launch is the current sprint + Before launch, with "if it fits" beside it, on the report and the TODO page
+   alike; the forecast by size and the velocity chart come from the sprint log (rule 3), velocity per day Ron used.
 4. **Autonomous mode — open:** tonight's experiment will say what to add here.
 
 ## Keeping this page and CLAUDE.md in step

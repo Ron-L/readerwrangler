@@ -43,6 +43,10 @@ Decided list (11 points) is in TODO.md._
   a drafted "why it matters" line each — the plan's risk 8); ticking a card Done is refused while a sub-task is open
   (as the old "apply" refused it), so the release command never removes an open task; the backlog report got only the
   new section names (so it counts the launch right after the move) — the forecasts stay #156.
+- **#156 (sprint 16):** the pace line reads the backlog report's measured pace (`tools/backlog-pace.json` in the main
+  folder's `tools/`, written by each report run; "Run the backlog report to see the pace." without it) and counts the
+  launch as the report does — open tasks in the current sprint + Before launch, "if it fits" beside it. Each task's
+  days come from `todo_file.SIZE_DAYS` / `task_days` (the page's own size table is gone).
 - Tests: `test/test_todo_file.py` (TODOFILE, also on the real TODO.md at every commit that changes it),
   `test/test_todo_editor.py` (TODOEDIT), `test/ui/test_todo_editor_page.py` (TODOPAGE, hidden Chrome),
   `test/test_shortcuts.py` SHORTCUT-004.
