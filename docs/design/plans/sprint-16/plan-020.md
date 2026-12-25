@@ -1,5 +1,9 @@
 # Plan #020: A save that fails part-way is undone, not kept (a failed Restore leaves no fragment)
 
+> **Not in sprint 16** (Ron, 2026-12-25: the sprint filled at about 12 days). Planned against main at 7.37.0 — **re-check
+> against the code before its check-in**; sprint 16's changes may move it.
+
+
 _Planned read-only on 2026-12-24 against `main` (7.37.0). Read: TODO #020 (id 20261125-1433) and #042 (20261108-1800a,
 "Restore checks every book…"), `storage.js` (all), `readerwrangler.js` performRestore (6436-6557), loadLibrary
 (7171-7650), the relay key's save (1989-2010), the status save (5630), `test/ui/test_storage.py` (STORE-001…004),

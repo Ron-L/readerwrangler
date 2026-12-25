@@ -1,5 +1,9 @@
 # Plan — "The TODO page's commit message remembers its changes across a restart" (id 20261224-1100, Backlog)
 
+> **Not in sprint 16** (Ron, 2026-12-25: the sprint filled at about 12 days). Planned against main at 7.37.0 — **re-check
+> against the code before its check-in**; sprint 16's changes may move it.
+
+
 Phase 1 of sprint 16 (read-only), 2026-12-24. Nothing in the repository was changed.
 
 ## 0. What is true today (verified in `tools/todo_editor.py`)

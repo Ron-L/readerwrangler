@@ -2,13 +2,13 @@
 
 - [TODO](#todo)
   - [Current sprint](#current-sprint)
-  - [Before launch](#before-launch)
     - [One backup writer: Save Backup and the cloud copy built by the same code](#one-backup-writer-save-backup-and-the-cloud-copy-built-by-the-same-code)
     - [🚧 A saved organization that can't be read is kept aside, never replaced at the next start](#a-saved-organization-that-cant-be-read-is-kept-aside-never-replaced-at-the-next-start)
     - [🚧 The "Something went wrong" screen: when the app didn't load, say so — never recommend a reset](#the-something-went-wrong-screen-when-the-app-didnt-load-say-so--never-recommend-a-reset)
     - [The backlog report counts the launch by section: two forecasts, the net change, the velocity chart](#the-backlog-report-counts-the-launch-by-section-two-forecasts-the-net-change-the-velocity-chart)
     - [Every window, menu and panel readable in all four themes — a test that opens them all and measures](#every-window-menu-and-panel-readable-in-all-four-themes--a-test-that-opens-them-all-and-measures)
     - [Dark theme: fix the unreadable bar and the light strips](#dark-theme-fix-the-unreadable-bar-and-the-light-strips)
+  - [Before launch](#before-launch)
     - [Restore, made whole: one safe path, from a file or from the cloud](#restore-made-whole-one-safe-path-from-a-file-or-from-the-cloud)
       - [Restore checks every book, folder and list inside a backup — skip a bad one and say so](#restore-checks-every-book-folder-and-list-inside-a-backup--skip-a-bad-one-and-say-so)
       - [Restore Backup asks whenever there's an organization, and shows what it will replace](#restore-backup-asks-whenever-theres-an-organization-and-shows-what-it-will-replace)
@@ -239,33 +239,6 @@ shows it (Ron, 2026-11-10: the table of contents is how the order is read, so th
 order; a separate "order of work" list drifted). To change the order, move the task — on the TODO page
 (`tools/todo_editor.py`) or here.
 
----
-
-## Before launch
-
-**Target: January 2027.**
-
-**Why a gate:** launching means strangers trust ReaderWrangler with their library. This gate is what must be true
-first; everything else (the sections after it) is the project continuing after launch, as a retirement project should.
-(Ron, 2026-11-19, after a cold review of this TODO — `.private/TODO-REVIEW-2026-11-19-REPORT.md`. Target January 2027:
-Ron's call, for the timing of his own income that year.)
-
-**Ready to launch means all four** (the review's definition, Ron agreed 2026-11-19):
-1. **A stranger can't lose data by ordinary use** — a second tab, someone else's Amazon account, the browser clearing
-   its storage, a fetch cut off part-way.
-2. **Nothing public is false** — the site, the README, the guide, the landing page.
-3. **The service survives a day of sign-ups** — the relay's plan and limits.
-4. **The legal and disclosure basics exist** — a privacy page; what the app sends where; the affiliate notice.
-
-**Law 23 applies inside these tasks:** several of them still plan a permanent commit check as part of the work (a
-color check, a build-stamp check, an unpinned-script check, a guide-name check…). None is built unless its task first
-states Law 23's three numbers — how often the failure happened, what it cost, what the check will cost to keep. (The
-one with an earned case — a name used before it is defined — uses ESLint's ready-made rule, not a hand-written one.)
-
-**Ron's hands are the scarce resource:** the fetcher work needs his Amazon account for testing, every relay deploy
-needs his yes, the sizzle reel needs his taste, the outside reviews need his judgment — plan those into one or two
-sprints rather than scatter them.
-
 ### One backup writer: Save Backup and the cloud copy built by the same code
 <!-- id 20261224-1200 -->
 <!-- review #206 | group=Recovery & data safety | test=a | kind=Fix | size=M | waits=before #019, #018, #044 | reason=Step 5 of the backup chain, split off #043 at release 7.37.0 (Ron, 2026-12-24); the two copies already differ. -->
@@ -468,6 +441,33 @@ _Why it matters:_ Some parts of the screen stay light in Dark mode, and one bar'
 - The check (beside `git-hooks/check-names.js`, run from `git-hooks/pre-commit`): flag inline `background: '#…'`, light `linear-gradient`, `from-*/to-*` classes and Tailwind color classes with no theme mapping, in readerwrangler.js / mobile.js / readerwrangler.css and the site pages (index, features, tutorials, security,
   changelog, reset — decided 2026-10-22; NOT the fetchers / nav hub); and flag any `var(--name)` that isn't defined for all four `[data-theme]` values. Move each hit to a CSS variable (e.g. `var(--bg-surface)`); retire remap rules as their classes go.
 - Themes: readerwrangler.css `[data-theme="dark"|"hc-light"|"hc-dark"]`; phone adds its own variables at mobile.js ~57–59.
+
+---
+
+## Before launch
+
+**Target: January 2027.**
+
+**Why a gate:** launching means strangers trust ReaderWrangler with their library. This gate is what must be true
+first; everything else (the sections after it) is the project continuing after launch, as a retirement project should.
+(Ron, 2026-11-19, after a cold review of this TODO — `.private/TODO-REVIEW-2026-11-19-REPORT.md`. Target January 2027:
+Ron's call, for the timing of his own income that year.)
+
+**Ready to launch means all four** (the review's definition, Ron agreed 2026-11-19):
+1. **A stranger can't lose data by ordinary use** — a second tab, someone else's Amazon account, the browser clearing
+   its storage, a fetch cut off part-way.
+2. **Nothing public is false** — the site, the README, the guide, the landing page.
+3. **The service survives a day of sign-ups** — the relay's plan and limits.
+4. **The legal and disclosure basics exist** — a privacy page; what the app sends where; the affiliate notice.
+
+**Law 23 applies inside these tasks:** several of them still plan a permanent commit check as part of the work (a
+color check, a build-stamp check, an unpinned-script check, a guide-name check…). None is built unless its task first
+states Law 23's three numbers — how often the failure happened, what it cost, what the check will cost to keep. (The
+one with an earned case — a name used before it is defined — uses ESLint's ready-made rule, not a hand-written one.)
+
+**Ron's hands are the scarce resource:** the fetcher work needs his Amazon account for testing, every relay deploy
+needs his yes, the sizzle reel needs his taste, the outside reviews need his judgment — plan those into one or two
+sprints rather than scatter them.
 
 ### Restore, made whole: one safe path, from a file or from the cloud
 <!-- id 20261207-1300 -->

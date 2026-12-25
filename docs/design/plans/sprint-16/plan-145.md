@@ -1,5 +1,9 @@
 # Plan #145: A book added back here is removed again at the next Import (the cloud's deletion records never expire)
 
+> **Not in sprint 16** (Ron, 2026-12-25: the sprint filled at about 12 days). Planned against main at 7.37.0 — **re-check
+> against the code before its check-in**; sprint 16's changes may move it.
+
+
 _Planned read-only on 2026-12-24 against `main` (7.37.0). Read: TODO #145 (id 20261222-1140), `storage.js`
 saveBooksToIndexedDB (the kept / deleted step, 153-172), `readerwrangler.js` loadLibrary 7335-7371 (where the deletions
 are read), permanentlyDeleteBooks 3584-3653 (the deletion letter), sendRestoreToRelay 6394-6429, `relay-client.js`

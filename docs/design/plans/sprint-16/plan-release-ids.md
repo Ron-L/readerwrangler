@@ -1,5 +1,9 @@
 # Plan — "The release command lists a task's merged IDs too" (id 20261224-1555, Backlog)
 
+> **Not in sprint 16** (Ron, 2026-12-25: the sprint filled at about 12 days). Planned against main at 7.37.0 — **re-check
+> against the code before its check-in**; sprint 16's changes may move it.
+
+
 Phase 1 of sprint 16 (read-only), 2026-12-24. Nothing in the repository was changed. Two scratch probes ran in memory
 against the real history. Neither writes anything:
 `C:\Users\Ron\AppData\Local\Temp\claude\4eb0a1b52adc2628\514f3420-d9d9-4ec3-8389-1bb27de347f4\scratchpad\sprint16\probe_check11.py`

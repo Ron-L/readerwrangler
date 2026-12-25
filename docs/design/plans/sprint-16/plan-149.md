@@ -1,5 +1,9 @@
 # Plan #149: Restore folders before the books (the library check keeps entries for books not here yet)
 
+> **Not in sprint 16** (Ron, 2026-12-25: the sprint filled at about 12 days). Planned against main at 7.37.0 — **re-check
+> against the code before its check-in**; sprint 16's changes may move it.
+
+
 _Planned read-only on 2026-12-24 against `main` (7.37.0). Read: TODO #149 (id 20261210-1417), BACKUP-MARKERS.md §4 B.1/B.5
 and §9 item 9, BACKUP-MARKERS-PLAN.md decided item 7, `integrity.js` (all), `readerwrangler.js` loadLibrary
 (7171-7650), restoreBackup (6559-6626), the save-time check (5332-5372), the folder counts (3685-3698, 3845-3862),
