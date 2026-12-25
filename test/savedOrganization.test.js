@@ -14,18 +14,19 @@ const { test: t, done } = require('./harness');
 
 const saved = {};
 const writes = [];
+let refuseWrites = false;   // the browser refusing to save (storage full)
 global.localStorage = {
     getItem: (k) => (k in saved ? saved[k] : null),
-    setItem: (k, v) => { writes.push(k); saved[k] = String(v); },
+    setItem: (k, v) => { if (refuseWrites) throw new Error('QuotaExceededError (stand-in)'); writes.push(k); saved[k] = String(v); },
     removeItem: (k) => { writes.push('-' + k); delete saved[k]; },
 };
 const logged = [];
 global.rwLog = { log: (...a) => logged.push(a) };
-const { readSavedOrganization, STORAGE_KEY, FOLDERS_KEY, BOOKLISTS_KEY } = require('../uiHelpers.js');
+const { readSavedOrganization, setAsideUnusableOrganization, STORAGE_KEY, ORG_SET_ASIDE_KEY, FOLDERS_KEY, BOOKLISTS_KEY } = require('../uiHelpers.js');
 
 const GOOD = JSON.stringify({ organization: { folders: [{ id: '__inbox__', name: 'Inbox', bookIds: ['b1'] }], tagRegistry: {},
     bookLists: [{ id: 'bl1', name: 'Read Next' }] }, lastSyncTime: 5, savedAt: 6 });
-const reset = () => { for (const k of Object.keys(saved)) delete saved[k]; writes.length = 0; logged.length = 0; };
+const reset = () => { for (const k of Object.keys(saved)) delete saved[k]; writes.length = 0; logged.length = 0; refuseWrites = false; };
 
 console.log('readSavedOrganization');
 
@@ -110,6 +111,41 @@ t('ORGREAD-008', "text that can't be read (cut short) is damage: said as such, i
     // a second store can be read the same way (the writer's tests, another page)
     const other = { getItem: (k) => (k === STORAGE_KEY ? GOOD : null) };
     assert.strictEqual(readSavedOrganization({ storage: other }).problem, null);
+});
+
+// #019 (sprint 16, plan-019.md step 1; decided Ron + Claude, 2026-11-22, item 1) - the set-aside copy, its OWN function: the
+// reading above stays read-only (the backup writer reads through it). Before anything is saved, a saved organization that
+// can't be used is copied, byte for byte, to a second item. (The held build's ORGREAD-003 and -006, under new IDs.)
+t('ORGREAD-009', "an organization that can't be used — cut short, or another shape — is copied byte for byte to the second item; the original untouched", () => {
+    for (const text of [GOOD.slice(0, Math.floor(GOOD.length * 0.9)),
+                        JSON.stringify({ organization: { columns: [{ id: 'c1', name: 'Sci-Fi', bookIds: ['b1'] }] }, savedAt: 1 })]) {
+        reset();
+        saved[STORAGE_KEY] = text;
+        const r = setAsideUnusableOrganization();
+        assert.ok(r.problem, `no problem found in ${text}`);
+        assert.strictEqual(r.keptAside, true);
+        assert.strictEqual(saved[ORG_SET_ASIDE_KEY], text, 'the second item holds the original text exactly');
+        assert.strictEqual(saved[STORAGE_KEY], text, 'the original is not touched');
+        assert.deepStrictEqual(writes, [ORG_SET_ASIDE_KEY], 'the only write is the copy');
+    }
+    // a usable one, or none at all: nothing written
+    reset();
+    saved[STORAGE_KEY] = GOOD;
+    assert.deepStrictEqual(setAsideUnusableOrganization(), { problem: null, keptAside: false });
+    reset();
+    assert.deepStrictEqual(setAsideUnusableOrganization(), { problem: null, keptAside: false });
+    assert.deepStrictEqual(writes, []);
+});
+
+t('ORGREAD-010', "when the copy can't be written (storage full) it says so — keptAside false — and the original is untouched", () => {
+    reset();
+    saved[STORAGE_KEY] = '{"organization": {"fold';
+    refuseWrites = true;
+    const r = setAsideUnusableOrganization();
+    assert.ok(r.problem);
+    assert.strictEqual(r.keptAside, false);
+    assert.strictEqual(saved[STORAGE_KEY], '{"organization": {"fold');
+    assert.strictEqual(saved[ORG_SET_ASIDE_KEY], undefined);
 });
 
 done();
