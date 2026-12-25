@@ -1,5 +1,18 @@
 # Plan — #156 "The backlog report counts the launch by section: two forecasts, the net change, the velocity chart"
 
+> **Decided at the sprint-16 check-in (Ron, 2026-12-25 — all five "Agreed"; these win over the plan below):**
+> 1. **"The launch" = what must ship: current sprint + Before launch** — the headline on the report AND the TODO page,
+>    and the burn-up's main scope line; **"if it fits" beside it everywhere** (a second figure; a lighter band on the
+>    burn-up). One definition, used the same way in every place.
+> 2. **No weeks figure until 3 sprints are logged:** days of work only, with "how fast we get through it isn't measured
+>    yet (N of 3 sprints logged)"; from the third, the weeks come from measured velocity.
+> 3. **A numbers-only table in the sprint log** (sprint · planned days · done days · Ron's days used), filled at each
+>    release from the post-mortem; the readable table stays.
+> 4. **Velocity per day Ron USED**; done ÷ planned stays, for how good the size guesses are.
+> 5. **The published page (claude.ai, private to Ron's account) may show** planned days, done days and velocity per
+>    sprint — never the log's notes, goals or dates (a test keeps them out).
+
+
 > **Added before its check-in (Ron, 2026-12-24 — "Yes to the change to #156"):** two **burn-up charts** replace the
 > open-vs-done comparison, which mixed two sets (the open launch tasks against ALL tasks done — the 12-22 move then
 > looked like falling behind): (1) **pre-launch** — Current sprint + Before launch + if it fits: a scope line (everything
