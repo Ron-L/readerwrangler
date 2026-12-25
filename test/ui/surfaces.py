@@ -687,5 +687,7 @@ LATER = {
     "{BOOK_STORE_TEXT.goneTitle(bookStoreGone)}": "another tab resetting the app (test_reset.py's set-up) — next sprint",
     "Sync data check failed": "an Import whose cloud copy fails its check — next sprint",
     "New folder is hidden": "a folder made while filters hide it — next sprint",
+    "Restore your data": ("only after the broken-start screen's Save, reset and restore… reopens the app (#018, sprint "
+                          "16; test_emergency.py's set-up) — next sprint"),
 }
 BY_NAME = {s.name: s for s in CATALOGUE}

@@ -136,7 +136,7 @@ const SPREADSHEET = Object.freeze({ description: 'Spreadsheet (CSV)', accept: { 
 // the click's permission is spent on it), then build() (an object → its JSON, or text, written as it is), then written — so
 // "saved" means written. Without a file window (or when the browser refuses it), a download. type: BACKUP_FILE (the
 // default) | SPREADSHEET. Resolves to { state: 'saved', name, size } | { state: 'cancelled' } | { state: 'failed', error };
-// the caller says it (and logs it, in its own area).
+// the caller says it (and logs it, in its own area). (A saved outcome says how: via 'picker' | 'download'.)
 async function saveFile({ name, build, type }) {
     const kind = type || BACKUP_FILE;
     let handle = null;
@@ -156,7 +156,7 @@ async function saveFile({ name, build, type }) {
             const writable = await handle.createWritable();
             await writable.write(blob);
             await writable.close();
-            return { state: 'saved', name: handle.name || name, size: blob.size };
+            return { state: 'saved', name: handle.name || name, size: blob.size, via: 'picker' };
         }
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -167,7 +167,7 @@ async function saveFile({ name, build, type }) {
         a.remove();
         const later = setTimeout(() => URL.revokeObjectURL(url), 60000);   // after the download has taken it
         if (later && later.unref) later.unref();   // (Node, the tests: the timer doesn't hold the process open)
-        return { state: 'saved', name, size: blob.size };
+        return { state: 'saved', name, size: blob.size, via: 'download' };
     } catch (error) {
         return { state: 'failed', error };
     }
@@ -254,8 +254,78 @@ function expectedMarkers({ storage } = {}) {
     /* eslint-enable no-undef */
 }
 
-const api = { SCHEMA_VERSION, VIEW_SETTINGS, BACKUP_FILE, SPREADSHEET, buildBackup, backupFileName, expectedMarkers, saveFile,
-    readStoredLibrary, readBooks,
+// --- the emergency save (#018 — plan-018.md; Ron's design at the sprint-16 check-in, 2026-12-25) ------------------------
+// THE save with no app: a real backup — the one writer's, from what storage holds, the key kept (it's this browser's own
+// file) — through the one picker-first save. One piece for the two places people reach when the app won't open: the
+// "Something went wrong" screen's [Save, reset and restore…] (readerwrangler.html: then erase, then reopen to restore it)
+// and the reset page's [Save my data to a file first] (reset.js). Draws the button, the key line when the file will hold
+// the Cloud Sync credentials (decided 2026-12-22, item 9 — only then, or it would be false) and the save's status line;
+// `after({ name, via })` runs once the file is saved (never after a cancel or a failure: then nothing is erased). Needs
+// uiHelpers.js, bookFields.js (and reportProblem.js for its Report button) — no React, no app code.
+const EMERGENCY_WORDS = Object.freeze({
+    saving: 'Saving your data…',
+    saved: (name, books) => `Saved: ${name}${books === null ? '' : ` (${Number(books).toLocaleString('en-US')} books)`}.`,
+    cancelled: 'Save cancelled — nothing was saved.',
+    failed: "Your data couldn't be saved to a file. Don't reset — your library is still in this browser, and a reset would "
+        + "erase it. Tell us, and we'll help:",
+    report: 'Report a problem…',
+    keyHeld: 'It holds your Cloud Sync credentials, so keep it to yourself.',
+});
+const hasLog = () => typeof rwLog !== 'undefined' && rwLog && typeof rwLog.log === 'function';   // eslint-disable-line no-undef
+function addEmergencySave(container, { label, from, appVersion, after, buttonStyle }) {
+    const el = (tag, css, text) => { const n = document.createElement(tag); if (css) n.style.cssText = css; if (text) n.textContent = text; return n; };
+    const wrap = el('div', 'margin:0 0 16px;');
+    wrap.id = 'rwEmergencySave';
+    const button = el('button', buttonStyle || 'padding:12px 24px; background:#dc2626; color:white; border:none; border-radius:8px; font-size:1em; font-weight:600; cursor:pointer;', label);
+    button.type = 'button';
+    wrap.append(button);
+    /* eslint-disable no-undef */
+    let keyHere = false;
+    try { keyHere = libraryKind() !== 'demo' && !!(readSaved(RELAY_KEY, null, 'object') || {}).channelId; } catch (e) { /* none */ }
+    /* eslint-enable no-undef */
+    if (keyHere) wrap.append(el('div', 'font-size:.85em;margin-top:8px;color:var(--text-muted,#64748b);', EMERGENCY_WORDS.keyHeld));
+    const status = el('div', 'font-size:.9em;margin-top:8px;min-height:1.3em;color:var(--text-secondary,#475569);');
+    status.setAttribute('role', 'status');
+    wrap.append(status);
+    const say = (text) => { status.textContent = text; };
+    button.addEventListener('click', async () => {
+        button.disabled = true;
+        let file = null;
+        const outcome = await saveFile({
+            name: backupFileName(new Date(), expectedMarkers()),
+            build: async () => {
+                say(EMERGENCY_WORDS.saving);
+                file = buildBackup(await readStoredLibrary(), { key: 'include', fetcherVersion: 'emergency', appVersion: appVersion || null });
+                return file;
+            },
+        });
+        button.disabled = false;
+        if (outcome.state === 'saved') {
+            const books = file && file.books && Array.isArray(file.books.items) ? file.books.items.length : null;
+            say(EMERGENCY_WORDS.saved(outcome.name, books));
+            if (hasLog()) rwLog.log('info', 'BACKUP', `The emergency save (${from}): ${outcome.name}`);   // eslint-disable-line no-undef
+            if (after) after({ name: outcome.name, via: outcome.via });
+        } else if (outcome.state === 'cancelled') {
+            say(EMERGENCY_WORDS.cancelled);
+        } else {
+            const error = outcome.error;
+            if (hasLog()) rwLog.log('error', 'BACKUP-10', `The emergency save failed (${from}): ${(error && error.message) || error}`);   // eslint-disable-line no-undef
+            say(EMERGENCY_WORDS.failed + ' ');
+            if (typeof RWReport !== 'undefined') {   // eslint-disable-line no-undef
+                const report = el('button', 'margin-left:6px;padding:4px 10px;border:1px solid currentColor;border-radius:6px;background:transparent;color:inherit;cursor:pointer;font-size:inherit;', EMERGENCY_WORDS.report);
+                report.type = 'button';
+                const opts = { where: from, build: appVersion || undefined, headerLines: [`The emergency save failed (${from})`] };
+                report.addEventListener('click', () => RWReport.showReportBox(opts, RWReport.copyDiagnostics(opts)));   // eslint-disable-line no-undef
+                status.append(report);
+            }
+        }
+    });
+    container.append(wrap);
+    return wrap;
+}
+
+const api = { SCHEMA_VERSION, VIEW_SETTINGS, BACKUP_FILE, SPREADSHEET, EMERGENCY_WORDS, buildBackup, backupFileName, expectedMarkers,
+    saveFile, readStoredLibrary, readBooks, addEmergencySave,
     DB_NAME, BOOKS_STORE };
 if (inNode) module.exports = api;
 else window.RWBackup = api;

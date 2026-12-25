@@ -29,7 +29,9 @@ TIP = "Before you reset, save a backup: File → Save Backup."
 # reset.html and its confirmation box in reset.js). No tip where the app didn't load: a backup can't be saved then.
 EXPECTED = {
     "readerwrangler.js": {KEPT: 1, BACK: 1, TIP: 1},
-    "readerwrangler.html": {KEPT: 2, BACK: 2, TIP: 0},   # the emergency screen (with its hint under the button) + its confirm
+    # the emergency screen: none since #018 (Ron's design, 2026-12-25) — its one button saves first and restores after,
+    # so it says what it does in three steps, and it has no Reset of its own
+    "readerwrangler.html": {KEPT: 0, BACK: 0, TIP: 0},
     "reset.html": {KEPT: 1, BACK: 1, TIP: 1},
     "reset.js": {KEPT: 1, BACK: 1, TIP: 0},
 }

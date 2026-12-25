@@ -74,6 +74,11 @@ RETIRED_CLAIMS = [
     (r"it will finish in a moment", "a running Import can take minutes — say \"you'll see when it's done\" (7.35.0)"),
     # 2026-12-25 (#206 step C, plan-206.md): Save Backup is built from storage, never the screen — after a failed start it
     # saves the whole library (what can be read, marked if not), so "save a backup now" is safe advice again
+    # 2026-11-22 (outside review 3, item 4 — found then, filed 2026-12-25 with #018): the "Something went wrong" screen and
+    # the reset page named damaged data as the cause of a start that failed — a guess, rarely true (a download that
+    # didn't arrive, or the app's own error), and it steered people to a reset that erases everything
+    (r"damaged data", "a failed start is rarely the data — say what's known: it couldn't load, or it stopped with an "
+                      "error (#018, 7.38)"),
     # 2026-12-22 (the backup chain's check-in, decided item 8; #019 sprint 16): the held build's box said the app "isn't
     # saving any changes" while the folders couldn't be read — a book's own changes still save
     (r"isn't saving any changes", "only the folders, Book Lists and Searches pause — a book's own changes still save (#019)"),

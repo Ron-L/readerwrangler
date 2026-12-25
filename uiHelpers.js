@@ -181,6 +181,23 @@ const setAsideUnusableOrganization = ({ storage } = {}) => {
     }
 };
 
+// ===== "An emergency restore just happened" — THE flag (#018, Ron 2026-12-25, decided item 5) =====
+// The "Something went wrong" screen's [Save, reset and restore…] sets it — the time it erased this browser, before it
+// reopens the app to restore the file it saved. A normal start (one that loads a library with books) removes it. If the
+// app still can't start after restoring, the screen reads it and says the problem is probably in the data — trusting it
+// only for about a day, so a stale one can't mislabel a later failure. The Security page lists it.
+const EMERGENCY_RESTORE_KEY = "readerwrangler-emergency-restore";
+const EMERGENCY_RESTORE_TRUSTED_MS = 24 * 60 * 60 * 1000;
+const emergencyRestore = Object.freeze({
+    mark: () => { try { localStorage.setItem(EMERGENCY_RESTORE_KEY, JSON.stringify(Date.now())); } catch (e) { /* refused: no flag */ } },
+    // the time it was set, while it's trusted (about a day); else null
+    at: () => {
+        const t = readSaved(EMERGENCY_RESTORE_KEY, null, 'number');
+        return t !== null && Date.now() - t >= 0 && Date.now() - t < EMERGENCY_RESTORE_TRUSTED_MS ? t : null;
+    },
+    clear: () => { try { localStorage.removeItem(EMERGENCY_RESTORE_KEY); } catch (e) { /* refused */ } },
+});
+
 // ===== Amazon =====
 // 7.35.0 (TODO 20261021-1401a, Ron 2026-10-21) - the app's own tracking ID, so ReaderWrangler's clicks and sales are
 // counted apart from Ron's articles (which keep his older tag).
@@ -424,6 +441,7 @@ if (typeof module !== 'undefined' && module.exports) {
         calculateFreshness, calendarDaysBetween, daysAgoWords, readSaved, SAVED_KINDS,
         LIBRARY_KIND_KEY, libraryKind, isDemoLibrary, saveLibraryKind,
         STORAGE_KEY, ORG_SET_ASIDE_KEY, FOLDERS_KEY, BOOKLISTS_KEY, readSavedOrganization, setAsideUnusableOrganization,
+        EMERGENCY_RESTORE_KEY, emergencyRestore,
         datePresetRange, datePresetLabel, datePresetOptions, datePresetEarlierYears, bookAcquiredYear,
         seriesPositionText, seriesNumber, compareSeriesPositions, bookOrderTiebreak,
     };
