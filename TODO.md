@@ -204,6 +204,7 @@
   - [📥 Backlog](#backlog)
     - [The TODO page's commit message remembers its changes across a restart](#the-todo-pages-commit-message-remembers-its-changes-across-a-restart)
     - [The release command lists a task's merged IDs too](#the-release-command-lists-a-tasks-merged-ids-too)
+    - [Retire the dark themes' background special cases: every background a named colour](#retire-the-dark-themes-background-special-cases-every-background-a-named-colour)
 
 <!-- /TOC -->
 
@@ -6756,3 +6757,12 @@ program runs — close the window before committing, and those changes show only
 _Why it matters:_ `py tools/todo_editor.py --release` prints the `done <id>` line for the release commit, but missed an
 ID a finished task carried from a merge (7.37.0: #141 held the old "launch forecast" task's ID; added by hand). Commit
 check 11 would refuse the commit — print every ID that leaves, merged ones included, with a test.
+
+### Retire the dark themes' background special cases: every background a named colour
+<!-- id 20261225-1140 -->
+
+_Why it matters:_ Ron decided "name the colours, don't add override rules" (2026-10-16). Sprint 16 names the text
+colours and removes their override rules, and points the background rules at names — but the background special cases
+stay, about 500 places on screens where one grey serves several purposes (split out of #138/#063 at the sprint-16
+check-in, Ron, 2026-12-25: "Agreed"). Removing them makes each background say what it is. Plan:
+docs/design/plans/sprint-16/plan-138-063.md, question 4.

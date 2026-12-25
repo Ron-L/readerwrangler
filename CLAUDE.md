@@ -77,8 +77,8 @@ The rules — word for word that page's "The rules" (`test/test_how_we_work.py` 
    word.
 5. Every investigation gets a time limit before it starts; at the limit, write down what's known and check in.
 6. Words about the future say what's planned, never when.
-7. Before a sprint, its candidates are planned read-only and every question goes to Ron in one check-in; the sprint is
-   then filled from the planned sizes, and built.
+7. Before a sprint, its candidates are planned read-only; Ron answers each one's questions in turn, in TODO order, until
+   the sprint is full; the sprint is then built.
 
 ---
 
