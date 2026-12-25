@@ -140,7 +140,7 @@
          catch an error in anything after it -->
     <!-- 7.28.0 - the module moved into logkit/ ("Logging as its own module"); RW's settings for it load just before it -->
     <script src="logkit-settings.js?v=7.31.0"></script>
-    <script src="logkit/logger.js?v=7.31.0"></script>
+    <script src="logkit/logger.js?v=7.38.0-alpha.23"></script>
     <!-- 7.29.0 - THE "report a problem" helper (window.RWReport): copy the diagnostics, then Email us / Report on GitHub.
          Plain script, right after the logger, so the "Something went wrong" screen below can use it when the app didn't
          load; the app's Help → Report a problem… uses it too -->
@@ -153,7 +153,7 @@
     <!-- v7.17.0 - The ONE book-field table (merge classes + wire mapping) + serialize/deserialize; node-unit-tested; loads before bookMerge/storage -->
     <script src="bookFields.js?v=7.19.0"></script>
     <!-- 7.37.0 - The one backup writer (TODO #043): reads storage, never the screen; stand-alone (needs uiHelpers.js + bookFields.js above); node-unit-tested -->
-    <script src="backupWriter.js?v=7.37.0"></script>
+    <script src="backupWriter.js?v=7.38.0-alpha.23"></script>
     <!-- v7.17.0 - Book-merge implementation (reads the table above); node-unit-tested; loads before storage.js -->
     <script src="bookMerge.js?v=7.31.1"></script>
     <script src="storage.js?v=7.37.0"></script>
@@ -162,7 +162,7 @@
     <!-- v6.3.0 - Data integrity checks -->
     <script src="integrity.js?v=7.31.0"></script>
     <!-- 7.26.0 - What Restore needs from a backup file, checked all at once (pure; node-unit-tested) -->
-    <script src="backupCheck.js?v=7.37.0"></script>
+    <script src="backupCheck.js?v=7.38.0-alpha.23"></script>
     <!-- v6.13.0-alpha.1 - Pure Auto-Organize engine (shared by the wizard + the right-click; node-unit-tested) -->
     <script src="organizeEngine.js?v=7.30.0"></script>
     <!-- 7.28.1 - The one table: what each gesture does in each place — its first rows, the Delete key (pure; node-unit-tested;

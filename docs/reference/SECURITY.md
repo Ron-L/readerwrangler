@@ -182,7 +182,12 @@ The organizational backup file (`readerwrangler-backup-*.json`) contains:
 
 - Complete book library (titles, authors, descriptions, reviews, ratings, prices, tags)
 - Folder structure and book assignments
-- Relay credentials (`channelId` + `passphrase`) in plaintext
+- Relay credentials (`channelId` + `passphrase`) in plaintext — since 7.38.0 the file's **last** section (the one
+  writer, `backupWriter.js`)
+
+Its name says what kind of file it is: `readerwrangler-backup-<date> <time>.json`, `… (incomplete).json` (a part couldn't
+be read — it says which), `… (demo).json` (the Demo Library: no credentials). Restore never trusts the name; it reads the
+file.
 
 **The backup file should be treated as sensitive.** It is the only file a user saves locally that contains relay credentials.
 
@@ -190,7 +195,8 @@ The published Demo Library (`readerwrangler-demo-library.json`) is a backup file
 refuses any) and one marker at its top, `"demo": true` (7.36.0): restored, it is kept out of the cloud library — see
 "Whether this browser's library is the Demo Library" in Section 1. A backup saved while the Demo Library is loaded is a
 demo file the same way: `"demo": true` at its top, and **no credentials**, even when this browser has a Cloud Sync Key
-(7.36.0; Restore never takes a key from a demo file either).
+(7.36.0; Restore never takes a key from a demo file either) — since 7.38.0 its key section says so, `"relay": {"leftOut":
+true}`, and its name ends `(demo).json`.
 
 ### Recommendations for users
 

@@ -168,7 +168,7 @@ if (window._appMountTimer) {clearTimeout(window._appMountTimer);window._appMount
 // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
 // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
 var POSITION_HINT = 'e.g., 3 or 2.5';
-var ORGANIZER_VERSION = "7.38.0-alpha.22"; // Build version for this file
+var ORGANIZER_VERSION = "7.38.0-alpha.23"; // Build version for this file
 // 7.37.0 (TODO #043 step 4) - THE version stamp of what the app sends to the cloud library's Fetched Copy (a Restore's
 // reset run, a permanent delete's letter) — its own, never a backup file's (relay-client.js composeCanonical: the same)
 var FETCHED_COPY_VERSION = '2.3';
@@ -1969,6 +1969,11 @@ function ReaderWrangler() {
   // 7.35.0 - what's running, for the "still running" refusals of Import (IMPORT-01) and Restore (BACKUP-01)
   var runningOpName = () => dataOpInProgressRef.current === 'restore' ? 'A restore' : 'An Import';
   var orgLoadedRef = useRef(false); // v7.7.0-alpha.1 (F1) - Gate for ALL organization persistence: opens only when the load path completed
+  // #206 (sprint 16, plan-206.md step C) - how the start ended, for drawing: 'starting' → 'loaded' | 'failed' (set once,
+  // in the start's success and failure paths). Save Backup is greyed out only when the start LOADED an empty library:
+  // after a start that failed it is offered — storage may still hold the whole library (the writer reads storage, not
+  // the screen), and BOOT-01's box says to use it. ONE answer for every Save Backup button (nothingToBackUp).
+  var [startOutcome, setStartOutcome] = useState('starting');
   var deviceStateBootBaselineRef = useRef(false); // v7.7.0-alpha.3 - Set at load end, consumed by the device-state effect's first unguarded run: the boot render is a baseline, not a change (each boot was pushing a full identical gen on first blur)
   var blobSaveFailWarnedRef = useRef(false); // v7.7.0-alpha.1 - One loud toast per session on organization save failure
 
@@ -5279,18 +5284,19 @@ function ReaderWrangler() {
         // until the load path completed. A failed boot writes nothing, ever.
         orgLoadedRef.current = true;
         deviceStateBootBaselineRef.current = true; // v7.7.0-alpha.3 - the load's own setState wave is not a change
+        setStartOutcome('loaded');
 
         // Loading complete - set syncStatus to indicate we're done loading
         // Actual status display now comes from libraryStatus/collectionsStatus
         setSyncStatus('none');
       } catch (error) {
-        // 7.26.0 - shown to EVERY user (the critical box), with its own advice: the usual "save a backup
-        // now" would be harmful here — a start that failed after the books appeared has no folders on
-        // screen, and a backup made from the screen would restore as a library with none
+        // 7.26.0 - shown to EVERY user (the critical box), with its own advice. #206 (sprint 16, step C):
+        // "save a backup now" is safe again — Save Backup reads storage, never the screen, so after a start
+        // that failed it saves the whole library (what can't be read is marked, and its receipt says so)
+        setStartOutcome('failed');
         rwLog.log('critical', 'BOOT-01', "Your library couldn't be loaded.", { error: String(error && error.message || error), stack: error && error.stack },
-        { advice: "Don't save a backup now — your library isn't fully loaded, so a backup would be missing your folders. " +
-          'Reload the page to try again. If this keeps happening, press Copy details and send it to us through ' +
-          'Feedback at the bottom of the window.' });
+        { advice: 'Save a backup now — File → Save Backup… — then reload the page. If this keeps happening, press ' +
+          'Copy details and send it to us through Feedback at the bottom of the window.' });
         setSyncStatus('none');
       }
     };
@@ -5420,7 +5426,7 @@ function ReaderWrangler() {
       deviceStatePushingRef.current = true;
       deviceStatePendingRef.current = false; // optimistic: a change mid-push re-sets this true
       try {
-        var payload = await buildDeviceStatePayload();
+        var payload = await cloudCopy(); // (refused when incomplete: logged below, tried again)
         await window.RWRelay.putDeviceState(JSON.stringify(payload));
         await relayOp('pushOk');
       } catch (err) {
@@ -6727,242 +6733,56 @@ function ReaderWrangler() {
 
   };
 
-  // v6.0.0 Phase 2 - Build device-state payload (shared with exportBackup and device-state push)
-  // Returns the same backup-format object but without relay credentials (mobile already has them from QR pairing)
-  var buildDeviceStatePayload = async () => {
-    var allBooks = await loadBooksFromIndexedDB();
+  // (#206 step E - the cloud library's Complete Copy had its own builder here, buildDeviceStatePayload, built from the
+  // screen; it already differed from Save Backup's file. Both are built by the one writer now: cloudCopy, below.)
 
-    // v7.16.0 (one-table v7.17.0) - ONE packer (bookFields.js `packBook`) replaces this device-state copy of the
-    // book serializer. See docs/design/SERIALIZATION.md.
-    var bookItems = allBooks.map(packBook);
-
-    var collectionItems = allBooks.
-    filter((book) => book.collections || book.readStatus).
-    map((book) => ({
-      asin: book.asin,
-      readStatus: book.readStatus || 'UNKNOWN',
-      collections: book.collections || []
-    }));
-
-    var hasRealCollections = collectionsStatus.loadStatus !== 'empty' && collectionsStatus.loadDate;
-    var payload = {
-      schemaVersion: "2.4",
-      isBackup: true,
-      books: {
-        fetchDate: libraryStatus.loadDate || new Date().toISOString(),
-        fetcherVersion: "device-state",
-        totalBooks: bookItems.length,
-        items: bookItems
-      },
-      organization: {
-        // v7.6.0-alpha.6 - Source-stamp (MULTI-INSTANCE.md §3): the savedAt of the state this
-        // payload serializes — NOT the send time (a wall-clock stamp would be newer than the
-        // blob it was built from and mobile's guest guard would misfire). Same clock lineage
-        // as the blob, so the guard's comparison is exact.
-        savedAt: readSaved(STORAGE_KEY, {}, 'object').savedAt || Date.now(),
-        blankImageBooks: Array.from(blankImageBooks),
-        // v6.12.0 - Deny-list serialization: spread the whole object so a newly-added field
-        // persists automatically. The old allow-list silently dropped sortIndex (bug #3).
-        // Folder/bookList objects carry only persistent fields (counts and drag state live
-        // elsewhere), so there is nothing transient to strip — just normalize bookIds.
-        folders: folders.map((folder) => ({ ...folder, bookIds: folder.bookIds || [] })),
-        bookLists: bookLists.map((bl) => ({ ...bl, bookIds: bl.bookIds || [] })), // v6.12.0 - Curated Book Lists (mobile consumes in Phase 8)
-        explorerSettings: {
-          folderSortSettings,
-          folderListSort, // v7.6.0-alpha.13 - folder-tree sort mode: mobile's order mirror needs it
-          explorerView,
-          explorerCoverCols,
-          leftPaneWidth,
-          visibleColumns,
-          columnWidths: (() => {
-            var defaultWidths = {
-              title: 200, author: 150, series: 150, seriesNum: 50, rating: 96,
-              myRating: 100, dateAdded: 112, price: 80, priceGoal: 80, delta: 80, amazon: 70
-            };
-            return Object.fromEntries(
-              Object.keys(defaultWidths).map((key) => [
-              key,
-              columnWidths[key] ?? defaultWidths[key]]
-              )
-            );
-          })()
-        },
-        exportDate: new Date().toISOString(),
-        tagRegistry,
-        savedSearches,
-        hiddenInstances: Array.from(hiddenInstances),
-        appVersion: ORGANIZER_VERSION
-      }
-    };
-
-    if (hasRealCollections) {
-      payload.collections = {
-        fetchDate: collectionsStatus.loadDate,
-        fetcherVersion: "device-state",
-        totalBooksScanned: collectionItems.length,
-        booksWithCollections: collectionItems.filter((b) => b.collections.length > 0).length,
-        items: collectionItems
-      };
-    }
-
-    return payload;
+  // THE Complete Copy sent to the cloud library (#206, sprint 16 — plan-206.md step E; BACKUP-MARKERS.md §2): built by
+  // the one writer from what storage holds — the same code as Save Backup's file, with what only the cloud copy needs
+  // (forCloud: the organization's own savedAt — the phone's guard — never a key, never the demo; complete only: a
+  // build with a part that couldn't be read is REFUSED, an Error with writerRefused, and its caller logs it as a
+  // failed send that is tried again). `applied`: what a Restore has just applied, put over the stored organization
+  // part by part (storage holds it only once the organization's save has run), with its own fresh time.
+  var cloudCopy = async (applied = null) => {
+    var stored = await RWBackup.readStoredLibrary();
+    var s = applied && stored.organization ?
+    { ...stored, organization: { ...stored.organization, ...applied.organization }, organizationSavedAt: applied.savedAt } :
+    stored;
+    return RWBackup.buildBackup(s, { forCloud: true, appVersion: ORGANIZER_VERSION });
   };
 
-  // Schema v2.0: Export unified file with organization
+  // greyed out only when the start loaded an empty library (startOutcome, above) — every Save Backup button reads this
+  var nothingToBackUp = startOutcome === 'loaded' && books.length === 0;
   var exportBackup = async () => {
-    // 7.26.0 - Never save a backup of a library that didn't finish loading: its folders and lists may not be on
-    // screen (a start that failed after the books appeared), and the file would restore as a library with
-    // none (BOOT-01; TODO "One backup writer…" item 5 would build it from storage instead)
-    if (!orgLoadedRef.current) {
-      rwLog.log('warning', 'BACKUP-08', "Save Backup refused: the library hasn't finished loading");
-      showInfoDialog('BACKUP', 'Save Backup', "Your library isn't loaded, so there's nothing safe to save yet. Reload the page.");
-      return;
-    }
-    // v7.6.2-alpha.2 - Backup receipts (Ron-ratified): Save Backup was silent — real seconds
-    // of serialization with nothing on screen, then only Chrome's subtle downloads bubble.
-    // Progress while it works; a rich toast (count, size, filename) as the receipt — NOT a
-    // modal (restore's modal is earned, the world changed; backup is fire-and-continue).
-    // v7.6.2-alpha.4 - Picker FIRST via showSaveFilePicker where available (Ron: the toast
-    // fired before Chrome's ask-where picker — and a cancelled picker would make "saved" a
-    // lie). The picker needs the click's user-activation (serialization would burn it), we
-    // learn the REAL filename, completion means the write actually happened, and cancel gets
-    // an honest toast. Browsers without the API fall back to the anchor download.
-    var now = new Date();
-    var dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}.${String(now.getMinutes()).padStart(2, '0')}`;
-    var suggestedName = `readerwrangler-backup-${dateStr}.json`;
-    var fileHandle = null;
-    if (window.showSaveFilePicker) {
-      try {
-        fileHandle = await window.showSaveFilePicker({
-          suggestedName,
-          types: [{ description: 'ReaderWrangler backup', accept: { 'application/json': ['.json'] } }]
-        });
-      } catch (e) {
-        if (e && e.name === 'AbortError') {rwLog.log('info', 'BACKUP', 'Backup cancelled — nothing saved', null, { toast: true });return;}
-        fileHandle = null; // picker unavailable/refused → anchor fallback below
+    var progress = null;
+    var file = null;
+    var outcome = await RWBackup.saveFile({
+      name: RWBackup.backupFileName(new Date(), RWBackup.expectedMarkers()),
+      build: async () => {
+        progress = showProgressDialog('BACKUP', 'Saving Backup', 'Preparing your backup…');
+        file = RWBackup.buildBackup(await RWBackup.readStoredLibrary(), { appVersion: ORGANIZER_VERSION });
+        return file;
       }
-    }
-    var progress = showProgressDialog('BACKUP', 'Saving Backup', 'Preparing your backup…');
-    try {
-      var allBooks = await loadBooksFromIndexedDB();
-
-      // Convert app book format back to fetcher format for books.items
-      // v4.18.0.a - Export uses onWishlist + ownershipType (new format)
-      // v4.18.0.d - Export includes price data, genres, targetPrice (user metadata)
-      // v7.16.0 (one-table v7.17.0) - ONE packer (bookFields.js `packBook`). This was a DRIFTED duplicate that
-      // omitted 8 fields → Save/Restore silently lost them (trash state, collection tags, etc.);
-      // see docs/design/SERIALIZATION.md.
-      var bookItems = allBooks.map(packBook);
-
-      // Build collections.items from books that have collection data
-      var collectionItems = allBooks.
-      filter((book) => book.collections || book.readStatus).
-      map((book) => ({
-        asin: book.asin,
-        readStatus: book.readStatus || 'UNKNOWN',
-        collections: book.collections || []
-      }));
-
-      // v4.0.0.b: Build v2.x backup format with isBackup flag
-      // v4.15.1.b: Only include collections section if we have real collections data
-      var hasRealCollections = collectionsStatus.loadStatus !== 'empty' && collectionsStatus.loadDate;
-      var exportData = {
-        schemaVersion: "2.4",
-        isBackup: true,
-        books: {
-          fetchDate: libraryStatus.loadDate || new Date().toISOString(),
-          fetcherVersion: "app-export",
-          totalBooks: bookItems.length,
-          items: bookItems
-        },
-        organization: {
-          blankImageBooks: Array.from(blankImageBooks),
-          // v5.0.0-alpha.99 - Include folder organization for Explorer view
-          // v6.12.0 - Deny-list serialization (see the other backup builder above): spread whole.
-          folders: folders.map((folder) => ({ ...folder, bookIds: folder.bookIds || [] })),
-          // v5.0.0-alpha.101 - Include Explorer view settings
-          explorerSettings: {
-            // v5.0.2 - viewMode removed (always Explorer mode)
-            folderSortSettings,
-            explorerView,
-            explorerCoverCols,
-            leftPaneWidth,
-            visibleColumns, // v5.0.0-alpha.109
-            // v5.0.3-alpha.1 - Sanitize column widths before export
-            columnWidths: (() => {
-              var defaultWidths = {
-                title: 200, author: 150, series: 150, seriesNum: 50, rating: 96,
-                myRating: 100, dateAdded: 112, price: 80, priceGoal: 80, delta: 80, amazon: 70
-              };
-              return Object.fromEntries(
-                Object.keys(defaultWidths).map((key) => [
-                key,
-                columnWidths[key] ?? defaultWidths[key]]
-                )
-              );
-            })()
-          },
-          exportDate: new Date().toISOString(),
-          tagRegistry, // v5.0.0-alpha.175 - Tag registry
-          savedSearches, // v6.10.0-alpha.16 - Saved searches (live filters)
-          bookLists: bookLists.map((bl) => ({ ...bl, bookIds: bl.bookIds || [] })), // v6.12.0 - Curated Book Lists (deny-list spread)
-          hiddenInstances: Array.from(hiddenInstances), // v4.16.0.z
-          theme: themePreference, // v7.4.0 - Presentation cluster: applied only on empty-system restores
-          appVersion: ORGANIZER_VERSION
-        }
-      };
-
-      // v6.0.0 - Include relay credentials in backup
-      var relayData = readSaved(RELAY_KEY, null, 'object');
-      if (relayData && relayData.channelId) {
-        exportData.relay = relayData;
-      }
-
-      // v4.15.1.b: Only add collections section if we have real data (fix 0-A bug)
-      if (hasRealCollections) {
-        exportData.collections = {
-          fetchDate: collectionsStatus.loadDate,
-          fetcherVersion: "app-export",
-          totalBooksScanned: collectionItems.length,
-          booksWithCollections: collectionItems.filter((b) => b.collections.length > 0).length,
-          items: collectionItems
-        };
-      }
-
-      // 7.36.0-alpha.4 (Q-063; Ron, 2026-12-10) - saved while the Demo Library is loaded, the backup is a demo
-      // file: "demo": true at its top and no Cloud Sync Key — so restored anywhere, it's the demo again
-      // (backupCheck.js withBackupMarkers, beside the reading)
-      var fileData = withBackupMarkers(exportData, { demo: isDemoLibrary() });
-      var blob = new Blob([JSON.stringify(fileData, null, 2)], { type: 'application/json' });
-      var savedName;
-      if (fileHandle) {
-        // v7.6.2-alpha.4 - Real write to the user's chosen destination: completion here
-        // means the file genuinely exists where they put it.
-        var writable = await fileHandle.createWritable();
-        await writable.write(blob);
-        await writable.close();
-        savedName = fileHandle.name;
-      } else {
-        // Fallback (no File System Access API): classic anchor download
-        var url = URL.createObjectURL(blob);
-        var a = document.createElement('a');
-        a.href = url;
-        a.download = suggestedName;
-        a.click();
-        URL.revokeObjectURL(url);
-        savedName = suggestedName;
-      }
-      rwLog.log('info', 'BACKUP', `Backup saved: ${allBooks.length} books, ${(blob.size / 1048576).toFixed(1)} MB`);
-      trackEvent('file-exported'); // v7.21.0 - labeled prod-/dev- (readerwrangler.html)
-      progress.close();
-      // v7.6.2-alpha.2 - The receipt: filename + count + size = the confidence that was missing
-      rwLog.log('info', 'BACKUP', `Backup saved — ${allBooks.length.toLocaleString()} books, ${(blob.size / 1048576).toFixed(1)} MB → ${savedName}`, null, { toast: true });
-    } catch (error) {
-      progress.close();
+    });
+    if (progress) progress.close();
+    if (outcome.state === 'cancelled') {
+      rwLog.log('info', 'BACKUP', 'Backup cancelled — nothing saved', null, { toast: true });
+    } else if (outcome.state === 'failed') {
+      var error = outcome.error;
       rwLog.log('error', 'BACKUP-05', `Save Backup failed: ${error && error.message || error}`, { stack: error && error.stack });
       // 7.29.0 - "Export" was the retired word for backups (GLOSSARY.md); worded as Save as Spreadsheet's box below
       showInfoDialog('BACKUP', 'Backup Error', 'Failed to save the backup.');
+    } else {
+      trackEvent('file-exported'); // v7.21.0 - labeled prod-/dev- (readerwrangler.html)
+      var incomplete = savedIncompleteText(file);
+      if (incomplete) {
+        rwLog.log('warning', 'BACKUP-09', `${incomplete} → ${outcome.name}`, null, { toast: true });
+      } else {
+        // v7.6.2-alpha.2 - The receipt: filename + count + size = the confidence that was missing
+        var count = file.books.items.length;
+        rwLog.log('info', 'BACKUP', `Backup saved — ${count.toLocaleString()} books, ${(outcome.size / 1048576).toFixed(1)} MB → ${outcome.name}`, null, { toast: true });
+      }
     }
+    return outcome.state;
   };
 
   // v7.10.0 - Save Spreadsheet (CSV): the library flattened for Excel — asked for by email
@@ -6970,73 +6790,58 @@ function ReaderWrangler() {
   // by book id. Excel-safe: UTF-8 BOM, CRLF, RFC-4180 quoting; multi-value cells joined
   // with "; " (folder/list names can contain commas). Same picker-first save flow as
   // backups (the 7.6.2 lesson: picker before work, completion means the file exists).
+  // #206 step F (Law 22) - on the one picker-first save (backupWriter.js saveFile, its spreadsheet type): this kept its
+  // own copy of the file window and the download. Its content and words are as they were.
   var exportSpreadsheet = async () => {
     var now = new Date();
     var dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-    var suggestedName = `readerwrangler-library-${dateStr}.csv`;
-    var fileHandle = null;
-    if (window.showSaveFilePicker) {
-      try {
-        fileHandle = await window.showSaveFilePicker({
-          suggestedName,
-          types: [{ description: 'Spreadsheet (CSV)', accept: { 'text/csv': ['.csv'] } }]
+    var progress = null;
+    var count = 0;
+    var outcome = await RWBackup.saveFile({
+      name: `readerwrangler-library-${dateStr}.csv`,
+      type: RWBackup.SPREADSHEET,
+      build: async () => {
+        progress = showProgressDialog('BACKUP', 'Saving Spreadsheet', 'Preparing your spreadsheet…');
+        var allBooks = (await loadBooksFromIndexedDB()).filter((b) => !b.isDeleted);
+        // Reverse joins: book id → folder paths / Book List names
+        var folderById = new Map(folders.map((f) => [f.id, f]));
+        var VIRTUAL = new Set(['__all__', '__library__', '__views__', '__booklists__', '__trash__', '__search__']);
+        var folderPath = (f) => {var parts = [];var cur = f,guard = 0;while (cur && guard++ < 50) {parts.unshift(cur.name);cur = cur.parentId ? folderById.get(cur.parentId) : null;}return parts.join(' / ');};
+        var foldersOf = new Map();
+        folders.forEach((f) => {
+          if (VIRTUAL.has(f.id)) return;
+          var path = f.id === '__inbox__' ? 'Inbox' : folderPath(f);
+          (f.bookIds || []).forEach((id) => {if (!foldersOf.has(id)) foldersOf.set(id, []);foldersOf.get(id).push(path);});
         });
-      } catch (e) {
-        if (e && e.name === 'AbortError') {rwLog.log('info', 'BACKUP', 'Spreadsheet cancelled — nothing saved', null, { toast: true });return;}
-        fileHandle = null; // picker unavailable/refused → anchor fallback below
+        var listsOf = new Map();
+        bookLists.forEach((bl) => (bl.bookIds || []).forEach((id) => {if (!listsOf.has(id)) listsOf.set(id, []);listsOf.get(id).push(bl.name);}));
+        var esc = (v) => {var s = v == null ? '' : String(v);return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;};
+        var header = ['ASIN', 'Title', 'Author', 'Series', 'Series #', 'Ownership', 'Format', 'Tags', 'Folders', 'Book Lists', 'My Rating', 'Amazon Rating', 'Current Price', 'List Price', 'Price Goal', 'Date Added', 'Note'];
+        var rows = allBooks.map((b) => [
+        b.asin, b.title || '', b.author || '', b.series || '', b.seriesPosition ?? '',
+        getOwnershipLabel(b), b.binding || '',
+        (b.tags || []).join('; '),
+        (foldersOf.get(b.id) || []).join('; '),
+        (listsOf.get(b.id) || []).join('; '),
+        b.myRating || '', b.rating ?? '',
+        b.currentPrice ?? '', b.listPrice ?? '', b.priceTrigger ?? b.targetPrice ?? '',
+        b.dateAdded || '', b.userNote || ''].
+        map(esc).join(','));
+        var csv = '\ufeff' + header.map(esc).join(',') + '\r\n' + rows.join('\r\n') + '\r\n'; // \ufeff = the BOM; Excel needs it to read UTF-8
+        count = allBooks.length;
+        return csv;
       }
-    }
-    var progress = showProgressDialog('BACKUP', 'Saving Spreadsheet', 'Preparing your spreadsheet…');
-    try {
-      var allBooks = (await loadBooksFromIndexedDB()).filter((b) => !b.isDeleted);
-      // Reverse joins: book id → folder paths / Book List names
-      var folderById = new Map(folders.map((f) => [f.id, f]));
-      var VIRTUAL = new Set(['__all__', '__library__', '__views__', '__booklists__', '__trash__', '__search__']);
-      var folderPath = (f) => {var parts = [];var cur = f,guard = 0;while (cur && guard++ < 50) {parts.unshift(cur.name);cur = cur.parentId ? folderById.get(cur.parentId) : null;}return parts.join(' / ');};
-      var foldersOf = new Map();
-      folders.forEach((f) => {
-        if (VIRTUAL.has(f.id)) return;
-        var path = f.id === '__inbox__' ? 'Inbox' : folderPath(f);
-        (f.bookIds || []).forEach((id) => {if (!foldersOf.has(id)) foldersOf.set(id, []);foldersOf.get(id).push(path);});
-      });
-      var listsOf = new Map();
-      bookLists.forEach((bl) => (bl.bookIds || []).forEach((id) => {if (!listsOf.has(id)) listsOf.set(id, []);listsOf.get(id).push(bl.name);}));
-      var esc = (v) => {var s = v == null ? '' : String(v);return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;};
-      var header = ['ASIN', 'Title', 'Author', 'Series', 'Series #', 'Ownership', 'Format', 'Tags', 'Folders', 'Book Lists', 'My Rating', 'Amazon Rating', 'Current Price', 'List Price', 'Price Goal', 'Date Added', 'Note'];
-      var rows = allBooks.map((b) => [
-      b.asin, b.title || '', b.author || '', b.series || '', b.seriesPosition ?? '',
-      getOwnershipLabel(b), b.binding || '',
-      (b.tags || []).join('; '),
-      (foldersOf.get(b.id) || []).join('; '),
-      (listsOf.get(b.id) || []).join('; '),
-      b.myRating || '', b.rating ?? '',
-      b.currentPrice ?? '', b.listPrice ?? '', b.priceTrigger ?? b.targetPrice ?? '',
-      b.dateAdded || '', b.userNote || ''].
-      map(esc).join(','));
-      var csv = '\ufeff' + header.map(esc).join(',') + '\r\n' + rows.join('\r\n') + '\r\n'; // \ufeff = the BOM; Excel needs it to read UTF-8
-      var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-      var savedName;
-      if (fileHandle) {
-        var writable = await fileHandle.createWritable();
-        await writable.write(blob);
-        await writable.close();
-        savedName = fileHandle.name;
-      } else {
-        var url = URL.createObjectURL(blob);
-        var a = document.createElement('a');
-        a.href = url;
-        a.download = suggestedName;
-        a.click();
-        URL.revokeObjectURL(url);
-        savedName = suggestedName;
-      }
-      trackEvent('spreadsheet-saved'); // v7.21.0 - labeled prod-/dev- (readerwrangler.html)
-      progress.close();
-      rwLog.log('info', 'BACKUP', `Spreadsheet saved — ${allBooks.length.toLocaleString()} books, ${(blob.size / 1048576).toFixed(1)} MB → ${savedName}`, null, { toast: true });
-    } catch (error) {
-      progress.close();
+    });
+    if (progress) progress.close();
+    if (outcome.state === 'cancelled') {
+      rwLog.log('info', 'BACKUP', 'Spreadsheet cancelled — nothing saved', null, { toast: true });
+    } else if (outcome.state === 'failed') {
+      var error = outcome.error;
       rwLog.log('error', 'BACKUP-06', `Save as Spreadsheet failed: ${error && error.message || error}`, { stack: error && error.stack });
       showInfoDialog('BACKUP', 'Spreadsheet Error', 'Failed to save the spreadsheet.');
+    } else {
+      trackEvent('spreadsheet-saved'); // v7.21.0 - labeled prod-/dev- (readerwrangler.html)
+      rwLog.log('info', 'BACKUP', `Spreadsheet saved — ${count.toLocaleString()} books, ${(outcome.size / 1048576).toFixed(1)} MB → ${outcome.name}`, null, { toast: true });
     }
   };
 
@@ -7440,8 +7245,8 @@ function ReaderWrangler() {
 
     if (orgToRestore) {
       // v7.6.0-alpha.19 - The APPLIED org values, captured for the relay push below: mid-restore
-      // the component closure still holds pre-restore state, so buildDeviceStatePayload's org
-      // fields must be overridden with what was actually restored.
+      // the component closure still holds pre-restore state (and storage the organization from before, until
+      // its save runs), so the cloud copy's org fields must be overridden with what was actually restored.
       var pushOrgOverride = {};
       // v6.12.0 - Restore these only if the source carries them; absent → preserve current
       // (prevents a relay import / pre-field backup from wiping tags or the blank-image cache)
@@ -7603,8 +7408,8 @@ function ReaderWrangler() {
       // v6.0.0 - Upload restored library to relay so fetchers/mobile find it
       // v7.6.0-alpha.19 - Now AFTER the org restore, carrying the applied (integrity-checked)
       // org + a FRESH stamp — phones accept it immediately instead of guard-skipping a
-      // stale-stamped pre-restore payload. Presentation fields stay the CURRENT ones from
-      // buildDeviceStatePayload (rollbacks keep your eyes — the 7.4.0 cluster rule).
+      // stale-stamped pre-restore payload. Presentation fields stay the CURRENT ones — the saved view
+      // settings (rollbacks keep your eyes — the 7.4.0 cluster rule).
       if (isBackupRestore) {
         // (7.37.0 - what the library now holds: the backup's sections, or the ones kept here)
         rwLog.log('info', 'BACKUP', `Backup restored: ${mergedBooks.length} books, ${(pushOrgOverride.folders || folders).length} folders, ${(pushOrgOverride.bookLists || bookLists).length} Book Lists, ${(pushOrgOverride.savedSearches || savedSearches).length} Searches${keepBooksHere ? ' (the books here kept — the backup has none)' : ''}`);
@@ -7617,10 +7422,12 @@ function ReaderWrangler() {
       // item 4: no "Set up cloud sync…" for the demo) — the strip under the menus shows the way on
       var demoLoaded = isBackupRestore && isDemoLibrary();
       if (organizationFromFile !== null && !demoLoaded && window.RWRelay && window.RWRelay.isConfigured()) {
+        var cloudSent = false;
         try {
           phase('Preparing cloud sync…');
-          var payload = await buildDeviceStatePayload();
-          payload.organization = { ...payload.organization, ...pushOrgOverride, savedAt: Date.now() };
+          // #206 step E - the one writer: what storage holds, with what this Restore APPLIED put over its
+          // organization and a fresh time (the phone takes it at once — MULTI-INSTANCE.md §3)
+          var payload = await cloudCopy({ organization: pushOrgOverride, savedAt: Date.now() });
           await window.RWRelay.putDeviceState(JSON.stringify(payload), (p, detail) => phase(detail));
           rwLog.log('info', 'SYNC', `Sent the restored organization to the relay (${mergedBooks.length} books)`);
           // v7.6.2-alpha.3 - Echo suppression: without this, the post-restore setState wave
@@ -7634,11 +7441,23 @@ function ReaderWrangler() {
           // as pushNow's success path does (else the next blur flushes an identical ~17MB
           // echo generation — seen live 2026-09-02, gen minted 10:59:59).
           deviceStatePendingRef.current = false;
+          // #206 (found by CLOUDCOPY-002) - and the start's "first wave is no change" flag, still set when
+          // this Restore landed in an empty library (the push skips an empty one before reading it): left
+          // set, it swallowed the person's FIRST change after the Restore — never sent until a second
+          deviceStateBootBaselineRef.current = false;
           await relayOp('pushOk');
+          cloudSent = true;
         } catch (err) {
           rwLog.log('warning', 'SYNC-08', `A backup restored here, but sending your organization to the relay failed: ${err && err.message}`);
+          // #206 (Ron, 2026-12-24, decided item 2) - tried again as an ordinary change is: at the next
+          // change, or when the tab is left (the push's own flush reads this)
+          deviceStatePendingRef.current = true;
+          await relayOp('pushFail', { status: err && err.status });
         }
-        showInfoDialog('BACKUP', 'Backup Restored', `${receiptHead ? `${receiptHead} and synced to the cloud.` : 'Restored and synced to the cloud.'}${receiptMore}`);
+        // ...and the receipt says which: "synced" only when it was (it said so after a failed send too)
+        var head = cloudSent ? receiptHead ? `${receiptHead} and synced to the cloud.` : 'Restored and synced to the cloud.' :
+        `${receiptHead ? `${receiptHead}.` : 'Restored.'} Sending ${receiptHead ? 'them' : 'it'} to the cloud didn't work — it's tried again at your next change, or when you leave this tab.`;
+        showInfoDialog('BACKUP', 'Backup Restored', `${head}${receiptMore}`);
       } else if (demoLoaded) {
         showInfoDialog('BACKUP', 'Backup Restored', `${receiptHead ? `${receiptHead}.` : ''}${receiptHead ? receiptMore : receiptMore.trim()}`);
       } else if (organizationFromFile !== null) {
@@ -10120,8 +9939,8 @@ function ReaderWrangler() {
     React.createElement(MenuDivider, null), /*#__PURE__*/
     React.createElement(MenuBarItem, { onClick: menuAction(restoreBackup) }, "\uD83D\uDCC2 Restore Backup\u2026"), /*#__PURE__*/
 
-    React.createElement(MenuBarItem, { onClick: menuAction(exportBackup), disabled: books.length === 0,
-      title: books.length === 0 ? NO_BOOKS_TO_BACK_UP : undefined }, "\uD83D\uDCBE Save Backup\u2026"), /*#__PURE__*/
+    React.createElement(MenuBarItem, { onClick: menuAction(exportBackup), disabled: nothingToBackUp,
+      title: nothingToBackUp ? NO_BOOKS_TO_BACK_UP : undefined }, "\uD83D\uDCBE Save Backup\u2026"), /*#__PURE__*/
 
     React.createElement(MenuBarItem, { onClick: menuAction(exportSpreadsheet), disabled: books.length === 0,
       title: books.length === 0 ? 'Your library is empty — there are no books to put in a spreadsheet' :
@@ -12466,8 +12285,8 @@ function ReaderWrangler() {
 
     React.createElement("div", { className: "bg-yellow-50 border border-yellow-300 rounded p-3 text-sm flex items-center justify-between gap-3" }, /*#__PURE__*/
     React.createElement("p", { className: "font-semibold text-gray-800" }, "\uD83D\uDCA1 Before you reset, save a backup: File \u2192 Save Backup."), /*#__PURE__*/
-    React.createElement("button", { type: "button", onClick: () => exportBackup(), disabled: books.length === 0,
-      title: books.length === 0 ? NO_BOOKS_TO_BACK_UP : undefined,
+    React.createElement("button", { type: "button", onClick: () => exportBackup(), disabled: nothingToBackUp,
+      title: nothingToBackUp ? NO_BOOKS_TO_BACK_UP : undefined,
       className: "flex-shrink-0 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium disabled:opacity-50 disabled:cursor-not-allowed" }, "Save Backup\u2026"
 
     )
@@ -13017,7 +12836,10 @@ function ReaderWrangler() {
         changesLost && /*#__PURE__*/React.createElement("p", { className: "text-xs text-gray-500 mt-3" }, W.keepACopy)
         ), /*#__PURE__*/
         React.createElement("div", { className: "p-4 border-t border-gray-200 flex justify-end gap-2" }, /*#__PURE__*/
-        React.createElement("button", { onClick: async () => {await exportBackup();rwLog.log('info', 'BACKUP', 'Current state backed up', null, { toast: true });},
+
+
+
+        React.createElement("button", { onClick: () => exportBackup(),
           className: "px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-lg font-medium transition-colors" }, "Back up current first\u2026"
 
         ), /*#__PURE__*/

@@ -14,7 +14,7 @@ const { test: t, done } = require('./harness');
 const { unpackBook, packBook } = require('../bookFields.js');
 const { backupMarkers } = require('../backupCheck.js');
 const frozenCheck = require('./fixtures/backupCheck-7.36.js');   // v7.36.0:backupCheck.js, as every version 7.26–7.36 reads
-const { buildBackup, saveFile, VIEW_SETTINGS, SCHEMA_VERSION } = require('../backupWriter.js');
+const { buildBackup, saveFile, backupFileName, VIEW_SETTINGS, SCHEMA_VERSION, SPREADSHEET } = require('../backupWriter.js');
 
 const ROOT = path.join(__dirname, '..');
 const FIXTURE = JSON.parse(fs.readFileSync(path.join(ROOT, 'test/fixtures/small-fixture.json'), 'utf8'));
@@ -218,7 +218,7 @@ t('BWRITE-008', 'saveFile: the file window first, then the file is built and wri
     savePage({ picker: async ({ suggestedName }) => { order.push('picker:' + suggestedName);
         return { name: 'chosen.json', createWritable: async () => ({ write: async (b) => chunks.push(await b.text()), close: async () => order.push('closed') }) }; } });
     const r = await saveFile({ name: 'readerwrangler-backup-x.json', build: async () => { order.push('built'); return { a: 1 }; } });
-    assert.deepStrictEqual(r, { state: 'saved', name: 'chosen.json' });
+    assert.deepStrictEqual(r, { state: 'saved', name: 'chosen.json', size: 12 }, 'saved names the file, and its size');
     assert.deepStrictEqual(order, ['picker:readerwrangler-backup-x.json', 'built', 'closed']);
     assert.deepStrictEqual(JSON.parse(chunks.join('')), { a: 1 });
 });
@@ -234,12 +234,12 @@ t('BWRITE-009', 'saveFile: a closed file window is "cancelled" and nothing is bu
     assert.match(String(failed.error && failed.error.message), /disk full/);
     const downloads = [];
     savePage({ download: (a) => downloads.push(a.download) });
-    assert.deepStrictEqual(await saveFile({ name: 'y.json', build: () => ({ b: 2 }) }), { state: 'saved', name: 'y.json' });
+    assert.deepStrictEqual(await saveFile({ name: 'y.json', build: () => ({ b: 2 }) }), { state: 'saved', name: 'y.json', size: 12 });
     assert.deepStrictEqual(downloads, ['y.json']);
     // a file window the browser refuses (not allowed here) falls back to the download too
     downloads.length = 0;
     savePage({ picker: async () => { throw Object.assign(new Error('no'), { name: 'SecurityError' }); }, download: (a) => downloads.push(a.download) });
-    assert.deepStrictEqual(await saveFile({ name: 'z.json', build: () => ({}) }), { state: 'saved', name: 'z.json' });
+    assert.deepStrictEqual(await saveFile({ name: 'z.json', build: () => ({}) }), { state: 'saved', name: 'z.json', size: 2 });
     assert.deepStrictEqual(downloads, ['z.json']);
 });
 
@@ -257,6 +257,41 @@ t('BWRITE-011', 'since build step 4 this Restore reads every file the writer mak
     const g = backupOrganization(asFile(build({ organization: null, organizationProblem: 'x' })));
     assert.deepStrictEqual(['folders', 'bookLists', 'savedSearches', 'tagRegistry', 'blankImageBooks'].filter(k => k in g), []);
     assert.deepStrictEqual(backupProblems(asFile(build({ books: null, booksProblem: 'x' }))), []);
+});
+
+// #206 step A (plan-206.md; BACKUP-MARKERS.md §5, §10.9) - THE name of a backup file: what it is, said in its name — read
+// from the file's own markers (backupMarkers), never asked for separately. Restore never trusts a name (it reads the file).
+t('BWRITE-012', 'the file name says what the file is: … (incomplete).json, … (demo).json, both → … (demo, incomplete).json', () => {
+    const at = new Date(2026, 11, 24, 14, 5);   // local time, as the name shows it
+    const nameOf = (over, choices) => backupFileName(at, backupMarkers(asFile(build(over, choices))));
+    assert.strictEqual(nameOf(), 'readerwrangler-backup-2026-12-24 14.05.json');
+    assert.strictEqual(nameOf({ organization: null, organizationProblem: 'x' }), 'readerwrangler-backup-2026-12-24 14.05 (incomplete).json');
+    assert.strictEqual(nameOf({ books: null, booksProblem: 'x' }), 'readerwrangler-backup-2026-12-24 14.05 (incomplete).json');
+    assert.strictEqual(nameOf({ demo: true }), 'readerwrangler-backup-2026-12-24 14.05 (demo).json');
+    assert.strictEqual(nameOf({ demo: true, view: null, viewProblem: 'x' }), 'readerwrangler-backup-2026-12-24 14.05 (demo, incomplete).json');
+    assert.strictEqual(nameOf({}, { key: 'leaveOut' }), 'readerwrangler-backup-2026-12-24 14.05.json', 'a shareable file is still a backup');
+    assert.strictEqual(backupFileName(new Date(2027, 0, 3, 9, 7), { demo: false, complete: true }), 'readerwrangler-backup-2027-01-03 09.07.json');
+    assert.strictEqual(backupFileName(at), 'readerwrangler-backup-2026-12-24 14.05.json', 'no markers → a complete backup');
+});
+
+t('BWRITE-013', 'saveFile saves any kind of file: a spreadsheet type offers .csv in the file window and writes text/csv', async () => {
+    let offered = null;
+    const blobs = [];
+    savePage({ picker: async (opts) => { offered = opts;
+        return { name: 'lib.csv', createWritable: async () => ({ write: async (b) => blobs.push(b), close: async () => {} }) }; } });
+    const r = await saveFile({ name: 'readerwrangler-library-2026-12-24.csv', build: () => '﻿ASIN,Title\r\n', type: SPREADSHEET });
+    assert.deepStrictEqual(r, { state: 'saved', name: 'lib.csv', size: 15 });
+    assert.deepStrictEqual(offered.types, [{ description: 'Spreadsheet (CSV)', accept: { 'text/csv': ['.csv'] } }]);
+    assert.strictEqual(blobs[0].type, 'text/csv;charset=utf-8');
+    const bytes = Buffer.from(await blobs[0].arrayBuffer());
+    assert.deepStrictEqual([...bytes.subarray(0, 3)], [0xef, 0xbb, 0xbf], 'its BOM kept (Excel needs it)');
+    assert.strictEqual(bytes.subarray(3).toString('utf8'), 'ASIN,Title\r\n', 'text is written as it is');
+    // the default is still a backup
+    savePage({ picker: async (opts) => { offered = opts;
+        return { name: 'b.json', createWritable: async () => ({ write: async (b) => blobs.push(b), close: async () => {} }) }; } });
+    await saveFile({ name: 'b.json', build: () => ({ a: 1 }) });
+    assert.deepStrictEqual(offered.types, [{ description: 'ReaderWrangler backup', accept: { 'application/json': ['.json'] } }]);
+    assert.strictEqual(blobs[blobs.length - 1].type, 'application/json');
 });
 
 t('BWRITE-010', "the writer reads ReaderWrangler's database by storage.js's own names", () => {

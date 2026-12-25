@@ -156,7 +156,7 @@ function createLogger(opts = {}) {
         const entry = { time: now(), level, code, area: code.split('-')[0], text: scrub(asText(text), secrets, opts), count: 1 };
         if (data != null) entry.data = scrubData(data, secrets, opts);
         if (isTest) entry.test = true;
-        // a message's own advice for the critical box, in place of the usual words (BOOT-01: "don't save a backup now")
+        // a message's own advice for the critical box, in place of the usual words (BOOT-01's: what to do after a failed start)
         if (toastOptions && typeof toastOptions.advice === 'string') entry.advice = toastOptions.advice;
         if (recorded(level)) {   // the console prints exactly what is recorded (its own level filter does the rest)
             try {

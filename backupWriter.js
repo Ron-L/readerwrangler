@@ -7,8 +7,10 @@
 // the emergency save after them (#018, step 7). A stand-alone script: no React, no app code, so it still runs on the
 // "Something went wrong" screen and the reset page. Its pieces, each with one job:
 //   buildBackup(stored, choices) — PURE: one file from what storage holds (no screen, no browser)
-//   saveFile({ name, build })    — the one picker-first save: the file window first, then the slow work, then written
+//   backupFileName(now, markers) — THE name of a backup file: … (incomplete).json, … (demo).json
+//   saveFile({ name, build, type }) — the one picker-first save: the file window first, then the slow work, then written
 //   readStoredLibrary()          — what storage holds, read-only: the book records, the organization, the settings
+//   expectedMarkers()            — what a backup saved now will be, as far as can be told at once (for its name)
 // The page loads it after uiHelpers.js and bookFields.js (readerwrangler.html).
 //
 // The file it writes (decided, Ron 2026-12-10): "schemaVersion": "3.0" — a first number every version since 7.26 refuses
@@ -111,17 +113,36 @@ function buildBackup(stored, choices) {
     return file;
 }
 
-// The one picker-first save (BACKUP-MARKERS.md finding 6; Law 22): the file window first where the browser has one
-// (window.showSaveFilePicker — called in the click, before the slow work, so the click's permission is spent on it),
-// then build() (an object → its JSON, or text), then written — so "saved" means written. Without a file window (or when
-// the browser refuses it), a download. Resolves to { state: 'saved', name } | { state: 'cancelled' } | { state: 'failed',
-// error }; the caller says it (and logs it, in its own area).
-async function saveFile({ name, build, description }) {
+// THE name of a backup file (#206 step A — BACKUP-MARKERS.md §5, §10.9): readerwrangler-backup-2026-12-24 14.05.json, the
+// local date and time; a file that isn't a whole, ordinary backup says so in its name — "(incomplete)" (a section couldn't
+// be read), "(demo)" (the Demo Library), both "(demo, incomplete)". markers: backupCheck.js backupMarkers' answer for the
+// file ({ demo, complete }; none → a complete backup). Only a person reads the name: Restore never trusts it, it reads the
+// file (backupMarkers).
+function backupFileName(now, markers) {
+    const d = now || new Date();
+    const two = (n) => String(n).padStart(2, '0');
+    const m = markers || {};
+    const kinds = [m.demo === true && 'demo', m.complete === false && 'incomplete'].filter(Boolean);
+    return `readerwrangler-backup-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}.${two(d.getMinutes())}`
+        + (kinds.length ? ` (${kinds.join(', ')})` : '') + '.json';
+}
+
+// The kinds of file saveFile writes: what the file window offers, and the file's type. A backup by default.
+const BACKUP_FILE = Object.freeze({ description: 'ReaderWrangler backup', accept: { 'application/json': ['.json'] }, mime: 'application/json' });
+const SPREADSHEET = Object.freeze({ description: 'Spreadsheet (CSV)', accept: { 'text/csv': ['.csv'] }, mime: 'text/csv;charset=utf-8' });
+
+// The one picker-first save (BACKUP-MARKERS.md finding 6; Law 22 — Save Backup, Save as Spreadsheet and the emergency save):
+// the file window first where the browser has one (window.showSaveFilePicker — called in the click, before the slow work, so
+// the click's permission is spent on it), then build() (an object → its JSON, or text, written as it is), then written — so
+// "saved" means written. Without a file window (or when the browser refuses it), a download. type: BACKUP_FILE (the
+// default) | SPREADSHEET. Resolves to { state: 'saved', name, size } | { state: 'cancelled' } | { state: 'failed', error };
+// the caller says it (and logs it, in its own area).
+async function saveFile({ name, build, type }) {
+    const kind = type || BACKUP_FILE;
     let handle = null;
     if (typeof window.showSaveFilePicker === 'function') {
         try {
-            handle = await window.showSaveFilePicker({
-                suggestedName: name, types: [{ description: description || 'ReaderWrangler backup', accept: { 'application/json': ['.json'] } }] });
+            handle = await window.showSaveFilePicker({ suggestedName: name, types: [{ description: kind.description, accept: kind.accept }] });
         } catch (e) {
             if (e && e.name === 'AbortError') return { state: 'cancelled' };
             handle = null;   // the file window refused (not allowed here): a download instead
@@ -130,12 +151,12 @@ async function saveFile({ name, build, description }) {
     try {
         const content = await build();
         const text = typeof content === 'string' ? content : JSON.stringify(content, null, 2);
-        const blob = new Blob([text], { type: 'application/json' });
+        const blob = new Blob([text], { type: kind.mime });
         if (handle) {
             const writable = await handle.createWritable();
             await writable.write(blob);
             await writable.close();
-            return { state: 'saved', name: handle.name || name };
+            return { state: 'saved', name: handle.name || name, size: blob.size };
         }
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -146,7 +167,7 @@ async function saveFile({ name, build, description }) {
         a.remove();
         const later = setTimeout(() => URL.revokeObjectURL(url), 60000);   // after the download has taken it
         if (later && later.unref) later.unref();   // (Node, the tests: the timer doesn't hold the process open)
-        return { state: 'saved', name };
+        return { state: 'saved', name, size: blob.size };
     } catch (error) {
         return { state: 'failed', error };
     }
@@ -218,7 +239,24 @@ async function readStoredLibrary({ storage } = {}) {
     /* eslint-enable no-undef */
 }
 
-const api = { SCHEMA_VERSION, VIEW_SETTINGS, buildBackup, saveFile, readStoredLibrary, readBooks, DB_NAME, BOOKS_STORE };
+// What a backup saved now will be, as far as can be told AT ONCE (#206 step B) — for its name, which the file window needs
+// before the slow read: the demo (libraryKind), and whether the organization or the view settings can't be read (the same
+// readings readStoredLibrary makes; both synchronous, read-only). Whether the book store reads is known only once it is
+// read — so a file whose books turn out unreadable is named as complete by a file window; its receipt and the Restore
+// question still say it's incomplete (they read the file). Returns { demo, complete } for backupFileName.
+function expectedMarkers({ storage } = {}) {
+    const store = storage || window.localStorage;
+    /* eslint-disable no-undef */
+    let viewDamaged = false;
+    readSaved(EXPLORER_KEY, null, 'object', { storage: store, onDamaged: () => { viewDamaged = true; } });
+    const o = readSavedOrganization({ storage: store });
+    return { demo: libraryKind() === 'demo', complete: !o.problem && !viewDamaged };
+    /* eslint-enable no-undef */
+}
+
+const api = { SCHEMA_VERSION, VIEW_SETTINGS, BACKUP_FILE, SPREADSHEET, buildBackup, backupFileName, expectedMarkers, saveFile,
+    readStoredLibrary, readBooks,
+    DB_NAME, BOOKS_STORE };
 if (inNode) module.exports = api;
 else window.RWBackup = api;
 })();
