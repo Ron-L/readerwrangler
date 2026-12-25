@@ -549,14 +549,20 @@ Contains the full library snapshot pushed by desktop after each successful impor
 
 ### Backup Export with Relay Credentials
 
-When relay is configured, backup exports include a `relay` field at the top level:
+When relay is configured, backup exports include a `relay` field at the top level — since 7.38.0 (#206, the one
+writer `backupWriter.js buildBackup`, which also builds the cloud library's Complete Copy) **as the file's last section**,
+so instructions can say "it's at the end". Files say `"3.0"`; the organization carries all 12 view settings
+(`explorerSettings`) and no longer `hiddenInstances`. A section that couldn't be read is written in its own place as
+`{"missing": true, "why": "couldn't be read"}` (the file is then "incomplete"); the key left out on purpose (a demo file)
+is `"relay": {"leftOut": true}`. The Complete Copy adds `organization.savedAt` and never has a `relay` section.
 
 ```json
 {
-  "schemaVersion": "2.3",
+  "schemaVersion": "3.0",
   "isBackup": true,
   "books": { ... },
   "organization": { ... },
+  "collections": { ... },
   "relay": {
     "channelId": "a1b2c3d4-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
     "passphrase": "ABCDEFghijklmnopQRSTuvwxyz012345"

@@ -74,6 +74,20 @@ browser", "temporary copy", "relay", "never leaves your device" for the library)
 | **lock** (the key) | What the key password does — chosen over "scramble" (sounds undoable by anyone) and "encrypt" (that's what Cloud Sync does). | Decided 2026-11-04 |
 | **Save as Spreadsheet** | Your books as a spreadsheet file (CSV) — no key, no organization. | Decided (7.10) |
 
+### Save Backup's file and its receipt, and the cloud send after a Restore (7.38.0 — TODO #206 "One backup writer…")
+
+| Where | Words | Status |
+| --- | --- | --- |
+| The file's name | `readerwrangler-backup-<date> <hh.mm>.json` · `… (incomplete).json` · `… (demo).json` | Decided (BACKUP-MARKERS.md §5, §10.9) |
+| — both kinds (rare) | `… (demo, incomplete).json` | **Proposed** (Claude, 2026-12-25 — plan-206 logged it, not asked; Restore never reads the name) |
+| Save Backup's receipt, incomplete | _Saved an incomplete backup — your folders, Book Lists, Searches, tag list and list of blank covers couldn't be read, so they aren't in it. → readerwrangler-backup-… (incomplete).json_ — naming exactly the parts the file marks, with the Restore question's own nouns (_your books and collections…_, _your view settings…_, _your tag list couldn't be read, so it isn't in it._) | Approved draft (§5); "names exactly what's missing" decided by Ron, 2026-12-24 (plan-206 item 1). Words in `backupCheck.js` savedIncompleteText |
+| Save Backup's receipt, complete | _Backup saved — 3,295 books, 4.1 MB → name_ · _Backup cancelled — nothing saved_ | Today's |
+| [Back up current first…] | (no words of its own — Save Backup's receipt is the one message; _Current state backed up_ retired: it was said after a cancel or a failure too) | Decided (plan-206 item 7) |
+| BOOT-01's advice (the start failed) | _Save a backup now — File → Save Backup… — then reload the page. If this keeps happening, press Copy details and send it to us through Feedback at the bottom of the window._ | Approved draft (§7.5) + today's second sentence; _Don't save a backup now_ retired (test_retired_claims.py) |
+| Restore's receipt, the cloud send failed | _3,295 books restored. Sending them to the cloud didn't work — it's tried again at your next change, or when you leave this tab._ | Decided (Ron, 2026-12-24, plan-206 item 2) |
+| — the same, a backup with no books | _Restored. Sending it to the cloud didn't work — it's tried again at your next change, or when you leave this tab._ | **Proposed** (Claude, 2026-12-25 — the no-books form of the decided line) |
+| User Guide, sending a backup without the credentials (FAQ steps 2–3) | _2. Search for `"relay"`. Delete from the line `"relay": {` down to its closing `}` — and the comma after it, if there is one. 3. If there was no comma after it, delete the comma at the end of the line just above where `"relay"` was._ | Decided (2026-12-22, item 11) |
+
 ### Restore's question, its refusals and its receipt (7.37.0 — TODO #043 build step 4; the words live in `backupCheck.js` RESTORE_WORDS)
 
 _Every sentence that names the key says **Cloud Sync credentials** (as Restore's refusal already does) and goes on the

@@ -484,8 +484,8 @@ A: If you have a backup file, restore it. Otherwise, set up the relay again and 
 **Q: We asked for your backup file, but it won't restore. How do you send it without your relay credentials?**
 A: Your backup file holds your relay credentials, which open your cloud library — never send that part. Take them out of a copy first:
 1. Make a copy of the backup file, and open the copy in a plain text editor (Notepad on Windows).
-2. Search for `"relay"`. Delete from the line `"relay": {` down to the matching `},` a few lines below it. The lines in between hold `"channelId"` and `"passphrase"`.
-3. If the next thing after the part you deleted is a closing `}`, also delete the comma at the end of the line just above where `"relay"` was.
+2. Search for `"relay"`. Delete from the line `"relay": {` down to its closing `}` — and the comma after it, if there is one. The lines in between hold `"channelId"` and `"passphrase"`.
+3. If there was no comma after it, delete the comma at the end of the line just above where `"relay"` was.
 4. Save the copy, and send that one.
 
 If you're not sure, tell us. We'll walk you through it.
