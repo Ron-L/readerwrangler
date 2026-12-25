@@ -206,6 +206,7 @@
     - [The release command lists a task's merged IDs too](#the-release-command-lists-a-tasks-merged-ids-too)
     - [Retire the dark themes' background special cases: every background a named colour](#retire-the-dark-themes-background-special-cases-every-background-a-named-colour)
     - [A colour-blind view: a switch in the address that shows the app as a colour-blind person sees it](#a-colour-blind-view-a-switch-in-the-address-that-shows-the-app-as-a-colour-blind-person-sees-it)
+    - [After a quick reload, a Restore's own books are offered as "Your books from Amazon are ready"](#after-a-quick-reload-a-restores-own-books-are-offered-as-your-books-from-amazon-are-ready)
 
 <!-- /TOC -->
 
@@ -6797,3 +6798,12 @@ common kinds (red-green, blue-yellow, and full colour blindness) lets anyone che
 still read. **Ron's condition:** "it should be done as a switch we can control via a query parm in the URL" — e.g.
 `?simulate=red-green`, off by default, nothing stored. A browser can recolour the whole page with a colour filter, so
 it is small; the readability test could later take the same filters.
+
+### After a quick reload, a Restore's own books are offered as "Your books from Amazon are ready"
+<!-- id 20261225-1445 -->
+
+_Why it matters:_ If someone reloads within a moment of a Restore with Cloud Sync set up, the Restore's send to the cloud
+isn't finished, and the next start offers those very books under the title "Your books from Amazon are ready".
+Importing them does no harm — it is the designed way an interrupted send gets finished — but "from Amazon" is the wrong
+wording for that case. Found by sprint 16's chain builder while fixing the UNREAD-010 test (2026-12-25); older than
+that sprint. The words are Ron's to decide (GLOSSARY first).
