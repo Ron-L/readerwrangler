@@ -24,6 +24,13 @@ from harness import check, done, test   # noqa: E402
 from rw import FIXTURE, LIMIT_MS, App   # noqa: E402
 
 CRITICAL = "#rw-log-critical"
+STRIP = "[data-org-held]"
+STRIP_WORDS = ("Your saved folders couldn't be read, so changes to your folders, Book Lists and Searches aren't being saved. "
+               "Changes to your books — tags, notes, ratings — still are.")
+PICKER = """() => { window._saved = [];
+    window.showSaveFilePicker = async (opts) => ({ name: opts.suggestedName, createWritable: async () => { const parts = [];
+        return { write: async (b) => { parts.push(b); }, close: async () => {
+            window._saved.push({ name: opts.suggestedName, text: await new Blob(parts).text() }); } }; } }); }"""
 SAVED = "() => localStorage.getItem('readerwrangler-state')"
 ASIDE = "() => localStorage.getItem('readerwrangler-state-set-aside')"
 # the saved organization holds the fixture's folders (a Restore's save has landed)
@@ -113,6 +120,38 @@ with App() as app:
                          "lastSyncTime": 1700000000000, "savedAt": 1700000000000})
         held_start(app, v4, "the version 4 page's shape")
         close_critical(app)
+    def the_strip_and_an_incomplete_backup():
+        # (held since UNREAD-001's second start) the strip says so where the eye already is, with its two ways out
+        strip = page.locator(STRIP)
+        check(strip.count() == 1, "no strip while saving is held")
+        if not strip.count():
+            return
+        check(STRIP_WORDS in strip.inner_text(), f"the strip's words: {strip.inner_text()!r}")
+        buttons = [(b.inner_text().strip(), b.get_attribute("title")) for b in strip.locator("button").all()]
+        check(buttons == [("Report a problem…", "Copies the diagnostics, then lets you email us or report it on GitHub"),
+                          ("Restore Backup…", "Your latest backup brings your folders back, and saving starts again")],
+              f"the strip's buttons and hints: {buttons}")
+        # never lock out a backup (Ron, Q-059): Save Backup saves an incomplete one, and says what's missing
+        app.expect("BACKUP-09")
+        page.evaluate(PICKER)
+        n0 = len(app.console)
+        app.menu("File", "Save Backup").click()
+        line = app.wait_console(r"^warning · BACKUP-09 · ", LIMIT_MS // 1000, since=n0)
+        saved = page.evaluate("() => window._saved")
+        check(len(saved) == 1, f"{len(saved)} files saved")
+        f = json.loads(saved[0]["text"])
+        check(saved[0]["name"].endswith(" (incomplete).json"), f"the file's name: {saved[0]['name']!r}")
+        marked = {"missing": True, "why": "couldn't be read"}
+        for part in ("folders", "bookLists", "savedSearches", "tagRegistry", "blankImageBooks"):
+            check(f["organization"].get(part) == marked, f"the file's {part} aren't marked missing: {f['organization'].get(part)!r}"[:160])
+        check(len(f["books"]["items"]) == 23, "the file's books aren't whole")
+        check(f["organization"].get("unreadableText") == damaged, "the file doesn't carry the text that couldn't be read")
+        check("Saved an incomplete backup — your folders, Book Lists, Searches, tag list and list of blank covers couldn't "
+              "be read, so they aren't in it. → " in line, f"the receipt: {line!r}")
+        check(page.evaluate(SAVED) == damaged, "saving the backup saved over the original")
+    test("UNREAD-005", "while held: the strip, its two buttons and their hints; Save Backup saves an incomplete backup that "
+         "says what's missing, carrying the text that couldn't be read", the_strip_and_an_incomplete_backup)
+
     test("UNREAD-002", "a readable saved organization of another shape (the old version 4 page's — no folder list) is "
          "kept aside and held the same way, with the box", other_shape_kept)
 

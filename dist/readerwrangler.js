@@ -159,7 +159,7 @@ if (window._appMountTimer) {clearTimeout(window._appMountTimer);window._appMount
 // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
 // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
 var POSITION_HINT = 'e.g., 3 or 2.5';
-var ORGANIZER_VERSION = "7.38.0-alpha.8"; // Build version for this file
+var ORGANIZER_VERSION = "7.38.0-alpha.9"; // Build version for this file
 // 7.37.0 (TODO #043 step 4) - THE version stamp of what the app sends to the cloud library's Fetched Copy (a Restore's
 // reset run, a permanent delete's letter) — its own, never a backup file's (relay-client.js composeCanonical: the same)
 var FETCHED_COPY_VERSION = '2.3';
@@ -10092,6 +10092,22 @@ function ReaderWrangler() {
     )
 
     )
+    )
+    ),
+
+
+
+
+
+
+    orgSaveShown === 'held' && /*#__PURE__*/
+    React.createElement("div", { "data-org-held": true, role: "alert", className: "rw-held-strip" }, /*#__PURE__*/
+    React.createElement("span", null, "\u26A0\uFE0F ", /*#__PURE__*/React.createElement("strong", null, "Your saved folders couldn't be read, so changes to your folders, Book Lists and Searches aren't being saved."), " Changes to your books \u2014 tags, notes, ratings \u2014 still are."), /*#__PURE__*/
+    React.createElement("div", { style: { display: 'flex', gap: '8px' } }, /*#__PURE__*/
+    React.createElement("button", { onClick: () => copyForReport('the "folders couldn\'t be read" strip'), className: "rw-held-later",
+      title: "Copies the diagnostics, then lets you email us or report it on GitHub" }, REPORT_A_PROBLEM), /*#__PURE__*/
+    React.createElement("button", { onClick: restoreBackup, className: "rw-held-main",
+      title: "Your latest backup brings your folders back, and saving starts again" }, "Restore Backup\u2026")
     )
     ),
 

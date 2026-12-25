@@ -159,7 +159,7 @@
         // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
         // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
         const POSITION_HINT = 'e.g., 3 or 2.5';
-        const ORGANIZER_VERSION = "7.38.0-alpha.8";  // Build version for this file
+        const ORGANIZER_VERSION = "7.38.0-alpha.9";  // Build version for this file
         // 7.37.0 (TODO #043 step 4) - THE version stamp of what the app sends to the cloud library's Fetched Copy (a Restore's
         // reset run, a permanent delete's letter) — its own, never a backup file's (relay-client.js composeCanonical: the same)
         const FETCHED_COPY_VERSION = '2.3';
@@ -10095,6 +10095,22 @@
                         ))}
                     </div>
 
+                    {/* #019 (sprint 16; built in sprint 13, re-applied) - saving is held: the saved folders couldn't be read, and
+                        changes to them aren't kept. Said where the eye already is for as long as it's true (Law 16), with the two
+                        ways out as buttons (Law 20) — the way out first, the main action last (DIALOG-DISMISSAL-AUDIT.md "Button
+                        order"). Nothing to hide: it goes when a Restore (with the folders) or Reset App reopens saving. Words:
+                        the approved draft (BACKUP-MARKERS.md §10.7); the hints as built, kept (Ron, 2026-12-24/25). */}
+                    {orgSaveShown === 'held' && (
+                        <div data-org-held role="alert" className="rw-held-strip">
+                            <span>⚠️ <strong>Your saved folders couldn't be read, so changes to your folders, Book Lists and Searches aren't being saved.</strong> Changes to your books — tags, notes, ratings — still are.</span>
+                            <div style={{ display: 'flex', gap: '8px' }}>
+                                <button onClick={() => copyForReport('the "folders couldn\'t be read" strip')} className="rw-held-later"
+                                    title="Copies the diagnostics, then lets you email us or report it on GitHub">{REPORT_A_PROBLEM}</button>
+                                <button onClick={restoreBackup} className="rw-held-main"
+                                    title="Your latest backup brings your folders back, and saving starts again">Restore Backup…</button>
+                            </div>
+                        </div>
+                    )}
                     {/* 7.36.0 (TODO #140 "The demo knows it's the demo"; Ron's words, 2026-12-06) - the way out, on screen for
                         as long as the Demo Library is loaded (across reloads: the mark is saved — uiHelpers.js libraryKind). One
                         button; its window says what it does, the way out first (DIALOG-DISMISSAL-AUDIT.md "Button order"). */}
