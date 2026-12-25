@@ -287,16 +287,27 @@ with App(relay=True) as app:
         # #019 Found 3: with Cloud Sync set up, a Restore out of the paused state could log a STORE-13 warning (its cloud send
         # read the saved time before the save landed). Now the send is given its time (#206), and what the Restore applied
         # goes to the cloud even though storage still held the unreadable organization a moment before.
+        n0 = len(app.console)
         app.restore(FIXTURE)
         page.wait_for_function(FOLDERS_SAVED, timeout=LIMIT_MS)
+        # (2026-12-25, flaky 2 runs in 3 at the merge review) a Restore sends its books to the cloud in the background — a
+        # "reset" batch, then the generation that absorbs it (readerwrangler.js sendRestoreToRelay). Reloading before that
+        # commit leaves the batch unabsorbed in the mailbox, and the next start offers it — "Your books from Amazon are
+        # ready", a window over the strip (the designed way an interrupted send is finished: the next Import). Wait for the
+        # send's own last line, as test_restore_cloud.py does, before the start.
+        check("Restore pushed to relay" in app.wait_console(r"Restore pushed to relay|relay push failed", LIMIT_MS // 1000,
+                                                            since=n0), "the first Restore's cloud send failed")
         good = page.evaluate(SAVED)
         start_with(app, good[: len(good) * 9 // 10])
         critical_text(app, "STORE-01")
         close_critical(app)
+        check(page.get_by_text("Your books from Amazon are ready", exact=True).count() == 0,
+              "the start offered waiting books (the test's setup is out of step with the cloud)")
         n0 = len(app.console)
         text = app.restore(FIXTURE, via=page.locator(STRIP).get_by_role("button", name="Restore Backup…"))
         check("23 books restored and synced to the cloud." in text and "Saving is back on." in text, f"the receipt: {text!r}")
         check(not since(app, n0, r"STORE-13|SYNC-08"), f"a warning: {since(app, n0, r'STORE-13|SYNC-08')}")
+        app.wait_console(r"Restore pushed to relay|relay push failed", LIMIT_MS // 1000, since=n0)   # (nothing left in flight)
     test("UNREAD-010", "with Cloud Sync set up, a Restore out of the paused state is sent to the cloud — no STORE-13, no "
          "failed send — and saving is back on", restore_with_cloud_sync)
 
