@@ -168,7 +168,7 @@ var TRI_RIGHT = String.fromCharCode(0x25B6, 0xFE0E);
 // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
 // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
 var POSITION_HINT = 'e.g., 3 or 2.5';
-var ORGANIZER_VERSION = "7.38.0-alpha.56"; // Build version for this file
+var ORGANIZER_VERSION = "7.38.0-alpha.57"; // Build version for this file
 // 7.37.0 (TODO #043 step 4) - THE version stamp of what the app sends to the cloud library's Fetched Copy (a Restore's
 // reset run, a permanent delete's letter) — its own, never a backup file's (relay-client.js composeCanonical: the same)
 var FETCHED_COPY_VERSION = '2.3';
@@ -2011,7 +2011,8 @@ function ReaderWrangler() {
   // after a start that failed it is offered — storage may still hold the whole library (the writer reads storage, not
   // the screen), and BOOT-01's box says to use it. ONE answer for every Save Backup button (nothingToBackUp).
   var [startOutcome, setStartOutcome] = useState('starting');
-  // #019 (Ron, 2026-12-27) - "Your folders couldn't be loaded": null | { parts } (what couldn't be read, in words)
+  // #019 (Ron, 2026-12-27) - "Your folders couldn't be loaded": null | { parts, withBooks } (what couldn't be read, in
+  // words; whether books are here — saving paused — or not)
   var [foldersNotLoaded, setFoldersNotLoaded] = useState(null);
   // #019 (Ron, 2026-12-27) - the too-full case's question before a Restore replaces folders for good: null | the
   // Restore question's own answer, held until [Restore anyway]
@@ -5179,7 +5180,7 @@ function ReaderWrangler() {
         // MIGRATION source (pre-blob installs); its writers are gone; the key itself stays
         // in place one release as an inert rollback net.
         // 7.29.1 - through the one reader (uiHelpers.js readSaved). The organization is DATA, not a
-        // setting: damaged (unreadable, or not an object), it stays a critical box (STORE-01), never a
+        // setting: damaged (unreadable, or not an object), it is said (STORE-01 / STORE-14's window), never a
         // quiet default.
         // 7.37.0 (TODO #043, build step 3) - through THE reading (uiHelpers.js readSavedOrganization), shared
         // with the backup writer, so a backup holds what the start shows. The old-format stores (pre-blob
@@ -5364,20 +5365,19 @@ function ReaderWrangler() {
         // for the file it saved — the file window needs one more click (a browser opens one only from a click)
         if (loadedBooks.length > 0) emergencyRestore.clear();else
         if (emergencyRestore.at() !== null) setRestoreSavedAsk({ name: savedFileToRestore() });
+        // (Ron, 2026-12-27, plan-019 decided items 6 and 9) ONE window for both cases, in his words (uiHelpers.js
+        // foldersNotLoadedText): with books saving is paused (STORE-01 — was the critical box); without, the copy
+        // was kept aside and saving goes on (STORE-14). Logged as warnings: the window is what the person sees.
         if (holdSaving) {
-          // decided at the 2026-12-22 check-in (item 8) and 2026-12-24/25 (item 3: a button, not directions)
-          rwLog.log('critical', 'STORE-01', "Your saved folders, Book Lists and Searches couldn't be read, so changes to them aren't being saved for now.",
-          { problem: savedOrg.problem, keptAside: orgAside.keptAside, books: loadedBooks.length },
-          { advice: "A backup saved now will be incomplete: it says what couldn't be read. If you have a complete " +
-            'backup, restore it: File → Restore Backup…. No backup? Tell us. ' +
-            "What couldn't be read is kept in this browser.", report: REPORT_A_PROBLEM });
-        } else if (savedOrg.problem) {
-          // (Ron, 2026-12-27) its own window, in his words: what couldn't be read, named exactly; where the books
-          // are; that the copy is kept; and the two ways on as buttons — the code shown for support
           var parts = unreadableOrganizationWords(savedOrg);
-          rwLog.log('warning', 'STORE-14', `The saved ${parts} couldn't be read — a copy was kept aside, and the start went on with an empty Inbox`,
+          rwLog.log('warning', 'STORE-01', `The saved ${parts} couldn't be read — saving them is paused, so the copy that couldn't be read isn't replaced`,
+          { problem: savedOrg.problem, keptAside: orgAside.keptAside, books: loadedBooks.length });
+          setFoldersNotLoaded({ parts, withBooks: true });
+        } else if (savedOrg.problem) {
+          var _parts = unreadableOrganizationWords(savedOrg);
+          rwLog.log('warning', 'STORE-14', `The saved ${_parts} couldn't be read — a copy was kept aside, and the start went on with an empty Inbox`,
           { problem: savedOrg.problem, books: loadedBooks.length });
-          setFoldersNotLoaded({ parts });
+          setFoldersNotLoaded({ parts: _parts, withBooks: false });
         }
 
         // Loading complete - set syncStatus to indicate we're done loading
@@ -10200,22 +10200,24 @@ function ReaderWrangler() {
 
 
 
-    foldersNotLoaded && /*#__PURE__*/
-    React.createElement(Dialog, { onClose: () => setFoldersNotLoaded(null), title: "Your folders couldn't be loaded", maxWidthClassName: "max-w-md" }, /*#__PURE__*/
-    React.createElement("div", { "data-dialog-body": true, className: "p-4 text-sm text-gray-700 space-y-3" }, /*#__PURE__*/
-    React.createElement("p", null, "ReaderWrangler couldn't read your saved ", foldersNotLoaded.parts, " in this browser, so for now all your books are in the Inbox. Your books themselves aren't affected."), /*#__PURE__*/
-    React.createElement("p", null, "The copy it couldn't read is kept in this browser, not deleted. If you report the problem, we may ask you for it."), /*#__PURE__*/
-    React.createElement("p", null, "If you have a backup, restore it. If this keeps happening, tell us."), /*#__PURE__*/
-    React.createElement("p", { className: "text-xs text-gray-500" }, "(code STORE-14)")
-    ), /*#__PURE__*/
-    React.createElement("div", { className: "flex justify-end gap-2 p-4 border-t border-gray-200" }, /*#__PURE__*/
-    React.createElement("button", { onClick: () => {setFoldersNotLoaded(null);restoreBackup();},
-      className: "px-4 py-2 text-sm text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-100" }, "Restore Backup\u2026"), /*#__PURE__*/
-    React.createElement("button", { onClick: () => {setFoldersNotLoaded(null);copyForReport('the "folders couldn\'t be loaded" window');},
-      className: "px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium" }, REPORT_A_PROBLEM)
-    )
-    ),
 
+    foldersNotLoaded && (() => {
+      var w = foldersNotLoadedText(foldersNotLoaded);
+      return (/*#__PURE__*/
+        React.createElement(Dialog, { onClose: () => setFoldersNotLoaded(null), title: "Your folders couldn't be loaded", maxWidthClassName: "max-w-md" }, /*#__PURE__*/
+        React.createElement("div", { "data-dialog-body": true, className: "p-4 text-sm text-gray-700 space-y-3" },
+        w.paragraphs.map((t, i) => /*#__PURE__*/React.createElement("p", { key: i }, t)), /*#__PURE__*/
+        React.createElement("p", { className: "text-xs text-gray-500" }, "(code ", w.code, ")")
+        ), /*#__PURE__*/
+        React.createElement("div", { className: "flex justify-end gap-2 p-4 border-t border-gray-200" }, /*#__PURE__*/
+        React.createElement("button", { onClick: () => {setFoldersNotLoaded(null);restoreBackup();},
+          className: "px-4 py-2 text-sm text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-100" }, "Restore Backup\u2026"), /*#__PURE__*/
+        React.createElement("button", { onClick: () => {setFoldersNotLoaded(null);copyForReport('the "folders couldn\'t be loaded" window');},
+          className: "px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium" }, REPORT_A_PROBLEM)
+        )
+        ));
+
+    })(),
 
 
     restoreForGood && /*#__PURE__*/

@@ -144,6 +144,22 @@ t('ORGREAD-011', 'a copy that a store drops silently is not "kept": keptAside is
     assert.strictEqual(r.keptAside, false, 'nothing was kept');
 });
 
+// (Ron, 2026-12-27, plan-019 decided item 9) ONE window for both cases, its words from ONE function: with books (saving
+// pauses, STORE-01) and without (the copy kept aside, saving goes on, STORE-14)
+t('ORGREAD-012', "the folders window's words come from one function: with books, and without — exactly", () => {
+    const { foldersNotLoadedText } = require('../uiHelpers.js');
+    const w = foldersNotLoadedText({ parts: 'folders and Book Lists', withBooks: true });
+    assert.deepStrictEqual(w, { code: 'STORE-01', paragraphs: [
+        "ReaderWrangler couldn't read your saved folders and Book Lists in this browser, so for now all your books are in the Inbox. Your books themselves aren't affected.",
+        "Until this is fixed, ReaderWrangler won't save changes to your folders, so the copy it couldn't read isn't replaced. That copy is kept in this browser, not deleted. If you report the problem, we may ask you for it.",
+        'If you have a backup, restore it. If this keeps happening, tell us.'] });
+    const o = foldersNotLoadedText({ parts: 'folders', withBooks: false });
+    assert.deepStrictEqual(o, { code: 'STORE-14', paragraphs: [
+        "ReaderWrangler couldn't read your saved folders in this browser.",
+        "The copy it couldn't read is kept in this browser, not deleted. If you report the problem, we may ask you for it.",
+        'If you have a backup, restore it. If this keeps happening, tell us.'] });
+});
+
 t('ORGREAD-010', "when the copy can't be written (storage full) it says so — keptAside false — and the original is untouched", () => {
     reset();
     saved[STORAGE_KEY] = '{"organization": {"fold';
