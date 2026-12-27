@@ -791,6 +791,9 @@
         /* v7.9.0 - "You are here": current page stays in the nav, bold-muted and non-clickable (a lurching nav disorients; gray-disabled would read as unavailable) */
         .nav-current { font-size: 0.85em; font-weight: 700; color: #64748b; cursor: default; }
         [data-theme="dark"] .nav-current, [data-theme="hc-dark"] .nav-current { color: #94a3b8; }
+        /* 7.38.0 (TODO #138, Ron 2026-12-27: what shows a state must be seen, 3:1) - "you are here": a bar under it */
+        .nav-current { border-bottom: 2px solid #2563eb; padding-bottom: 1px; }
+        [data-theme="dark"] .nav-current, [data-theme="hc-dark"] .nav-current { border-bottom-color: #60a5fa; }
         /* 7.38.0 (TODO #138 phase 2, sprint 16: the site pages measured in all four themes, fixed inside the page's own
            rules — the shared site colour file stays with #064). The fine print: pale grey in Light (2.45), dim in Dark
            (3.75). */

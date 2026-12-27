@@ -168,7 +168,7 @@
         // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
         // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
         const POSITION_HINT = 'e.g., 3 or 2.5';
-        const ORGANIZER_VERSION = "7.38.0-alpha.29";  // Build version for this file
+        const ORGANIZER_VERSION = "7.38.0-alpha.30";  // Build version for this file
         // 7.37.0 (TODO #043 step 4) - THE version stamp of what the app sends to the cloud library's Fetched Copy (a Restore's
         // reset run, a permanent delete's letter) — its own, never a backup file's (relay-client.js composeCanonical: the same)
         const FETCHED_COPY_VERSION = '2.3';
@@ -10384,7 +10384,8 @@
                                     padding: '0 10px',
                                     fontSize: '13px',
                                     border: '1px solid',
-                                    borderColor: readStatusFilter ? 'var(--border-accent)' : 'var(--border-strong)',
+                                    // 7.38.0 (Ron, 2026-12-27: a state must be seen, 3:1) - an active filter's border is the mark
+                                    borderColor: readStatusFilter ? 'var(--border-mark)' : 'var(--border-strong)',
                                     borderRadius: '4px',
                                     background: readStatusFilter ? 'var(--bg-selected)' : 'var(--bg-surface)',
                                     color: readStatusFilter ? 'var(--text-accent-strong)' : 'var(--text-secondary)',
@@ -10475,7 +10476,7 @@
                                     padding: '0 10px',
                                     fontSize: '13px',
                                     border: '1px solid',
-                                    borderColor: tagFilter.length > 0 ? 'var(--border-accent)' : 'var(--border-strong)',
+                                    borderColor: tagFilter.length > 0 ? 'var(--border-mark)' : 'var(--border-strong)',
                                     borderRadius: '4px',
                                     background: tagFilter.length > 0 ? 'var(--bg-selected)' : 'var(--bg-surface)',
                                     color: tagFilter.length > 0 ? 'var(--text-accent-strong)' : 'var(--text-secondary)',
@@ -10615,7 +10616,7 @@
                                     padding: '0 10px',
                                     fontSize: '13px',
                                     border: '1px solid',
-                                    borderColor: ownershipFilter ? 'var(--border-accent)' : 'var(--border-strong)',
+                                    borderColor: ownershipFilter ? 'var(--border-mark)' : 'var(--border-strong)',
                                     borderRadius: '4px',
                                     background: ownershipFilter ? 'var(--bg-selected)' : 'var(--bg-surface)',
                                     color: ownershipFilter ? 'var(--text-accent-strong)' : 'var(--text-secondary)',
@@ -16683,7 +16684,7 @@
                                                         padding: '0 10px',
                                                         fontSize: '13px',
                                                         border: '1px solid',
-                                                        borderColor: explorerGroupOn ? 'var(--border-accent)' : 'var(--border-strong)',
+                                                        borderColor: explorerGroupOn ? 'var(--border-mark)' : 'var(--border-strong)',
                                                         borderRadius: '4px',
                                                         background: explorerGroupOn ? 'var(--bg-selected)' : 'var(--bg-surface)',
                                                         color: explorerGroupOn ? 'var(--text-accent-strong)' : 'var(--text-secondary)',

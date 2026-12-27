@@ -1019,8 +1019,9 @@ class App:
     # 7.38.0 (TODO #138, Ron's second look, 2026-12-27: hovers "hard to notice", the selected folder in the dark themes
     # "not near as noticeable", the Relay chips' outline unseen) - THE state measure: can a person SEE that an item is
     # pointed at, chosen, or set apart as a chip? WCAG 1.4.11 asks 3:1 for what identifies a component's state, against
-    # what's next to it. Each indicator the item has — its fill, a bar down its side (border-left 2px+), an outline, an
-    # inset ring (box-shadow) — against the colour of the box it sits in; the strongest one counts.
+    # what's next to it. Each indicator the item has — its fill, a bar down its side (border-left 2px+) or under it
+    # (border-bottom 2px+), a border all round, an outline, an inset ring (box-shadow) — against the colour of the box it
+    # sits in; the strongest one counts.
     # STATES_JS(root) finds what to measure inside root: the chosen items (.rw-selected, aria-selected / -pressed /
     # -current) and the chips (a small rounded box with a border all round and words in it, not a button or a field).
     STATE_JS = r"""(el) => {
@@ -1048,6 +1049,7 @@ class App:
         const fill = over(parse(cs.backgroundColor), beside);
         const found = [['fill', fill]];
         if ((parseFloat(cs.borderLeftWidth) || 0) >= 2) found.push(['bar', over(parse(cs.borderLeftColor), fill)]);
+        if ((parseFloat(cs.borderBottomWidth) || 0) >= 2) found.push(['underline', over(parse(cs.borderBottomColor), fill)]);
         if (['Top', 'Right', 'Bottom', 'Left'].every(s => (parseFloat(cs['border' + s + 'Width']) || 0) >= 1))
             found.push(['border', over(parse(cs.borderTopColor), fill)]);
         if (cs.outlineStyle !== 'none' && (parseFloat(cs.outlineWidth) || 0) >= 1) found.push(['outline', over(parse(cs.outlineColor), beside)]);
