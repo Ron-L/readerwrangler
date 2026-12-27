@@ -385,6 +385,28 @@ with App() as app:
     test("UNREAD-017", "the switch holds by itself: even with no books in the store, its start writes nothing",
          switch_holds_by_itself)
 
+with App() as app:
+    page = app.page
+    app.expect("STORE-01")   # caused on purpose
+    OLD = "() => [localStorage.getItem('readerwrangler-folders'), localStorage.getItem('readerwrangler-booklists')]"
+
+    def old_lists_stay_when_unreadable():
+        # (the review of ea913d4) the old-format items go only after a CLEAN read: when the saved organization can't be
+        # read, the old list may be the only older copy left — so a start that holds saving leaves them in place
+        app.restore(FIXTURE)
+        page.wait_for_function(FOLDERS_SAVED, timeout=LIMIT_MS)
+        page.evaluate("""() => {
+            localStorage.setItem('readerwrangler-folders', JSON.stringify([{ id: 'f-old', name: 'Old folders', bookIds: [] }]));
+            localStorage.setItem('readerwrangler-booklists', JSON.stringify([{ id: 'bl-old', name: 'An old list', bookIds: [] }])); }""")
+        old = page.evaluate(OLD)
+        good = page.evaluate(SAVED)
+        start_with(app, good[: len(good) * 9 // 10])
+        critical_text(app, "STORE-01")
+        close_critical(app)
+        check(page.evaluate(OLD) == old, f"a start with an unreadable organization removed the old lists: {page.evaluate(OLD)}")
+    test("UNREAD-018", "a start whose saved organization can't be read leaves the old-format lists in place (only a clean "
+         "read removes them)", old_lists_stay_when_unreadable)
+
 with App(before_load=lambda ctx: ctx.add_init_script("""(() => { const set = Storage.prototype.setItem;
         Storage.prototype.setItem = function (k, v) {
             if (k === 'readerwrangler-state-set-aside') throw new DOMException('the browser is full (screen test)', 'QuotaExceededError');
@@ -464,6 +486,23 @@ with App(relay=True) as app:
         app.wait_console(r"Restore pushed to relay|relay push failed", LIMIT_MS // 1000, since=n0)   # (nothing left in flight)
     test("UNREAD-010", "with Cloud Sync set up, a Restore out of the paused state is sent to the cloud — no STORE-13, no "
          "failed send — and saving is back on", restore_with_cloud_sync)
+
+    def the_phone_ignores_the_old_folders():
+        # (decided item 7, the phone too) the phone's cached folders are the saved organization's, or none — never the
+        # old-format folders item
+        ctx = app.browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+        try:
+            p = ctx.new_page()
+            p.goto(f"http://localhost:{app.port}/readerwrangler.html", timeout=APP_TIMEOUT_MS)
+            p.wait_for_function("() => typeof readCachedFolders === 'function'", timeout=APP_TIMEOUT_MS)
+            got = p.evaluate("""() => { localStorage.removeItem('readerwrangler-state');
+                localStorage.setItem('readerwrangler-folders', JSON.stringify([{ id: 'f-old', name: 'Old folders', bookIds: [] }]));
+                return readCachedFolders(); }""")
+            check(got == [], f"the phone read the old-format folders: {got}")
+        finally:
+            ctx.close()
+    test("UNREAD-019", "the phone never reads the old-format folders item (its cached folders, or none)",
+         the_phone_ignores_the_old_folders)
 
     def the_phone_keeps_it_aside():
         # the phone saves the cloud's copy over this browser's organization (mobile.js restoreOrganization) — an unusable one

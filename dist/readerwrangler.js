@@ -168,7 +168,7 @@ var TRI_RIGHT = String.fromCharCode(0x25B6, 0xFE0E);
 // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
 // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
 var POSITION_HINT = 'e.g., 3 or 2.5';
-var ORGANIZER_VERSION = "7.38.0-alpha.52"; // Build version for this file
+var ORGANIZER_VERSION = "7.38.0-alpha.53"; // Build version for this file
 // 7.37.0 (TODO #043 step 4) - THE version stamp of what the app sends to the cloud library's Fetched Copy (a Restore's
 // reset run, a permanent delete's letter) — its own, never a backup file's (relay-client.js composeCanonical: the same)
 var FETCHED_COPY_VERSION = '2.3';
@@ -5351,8 +5351,10 @@ function ReaderWrangler() {
         // (under the switch: 'held' — the original, untouched, is its own copy; never the too-full state)
         moveOrgSave(!holdSaving ? 'loaded' : orgAside.keptAside || testingUnreadable ? 'unusable' : 'unusableNoCopy');
         // (Ron, 2026-12-27) the old-format folder and Book List items (pre-2026) — nothing reads them now: a
-        // normal start removes them (never under the test switch: it writes nothing). The resets clear them too.
-        if (!testingUnreadable) {
+        // normal start removes them — only after a CLEAN read (when the saved organization can't be read, the
+        // old list may be the only older copy left), and never under the test switch (it writes nothing).
+        // The resets clear them too.
+        if (!testingUnreadable && !savedOrg.problem && !holdSaving) {
           try {localStorage.removeItem(FOLDERS_KEY);localStorage.removeItem(BOOKLISTS_KEY);} catch (e) {/* refused: left */}
         }
         deviceStateBootBaselineRef.current = !holdSaving; // v7.7.0-alpha.3 - the load's own setState wave is not a change
