@@ -463,6 +463,8 @@
                         ? "ReaderWrangler loaded, but stopped with an error while starting. Reload the page to try again — that's often enough to fix it."
                         : "Part of the ReaderWrangler app didn't arrive from the internet, so it couldn't start. Check your internet "
                           + "connection, then reload the page. Your library in this browser is safe — it wasn't touched.") + '</div>' +
+                    // (Ron, 2026-12-27, plan-018 item 10) for when reloading keeps failing — still no Reset on this screen
+                    (broke ? '' : '<div style="' + muted + '">If reloading doesn\'t help, the website part of the app comes from may be down — try again later.</div>') +
                     (restoredAgain
                         ? '<div id="emergencyTellUs" style="margin-bottom:20px;"></div>'
                         : '<button id="emergencyReloadBtn" style="padding:10px 22px; background:#2563eb; color:white; border:none; border-radius:8px; font-size:1em; font-weight:600; cursor:pointer; margin-bottom:20px;">Reload the page</button>') +
@@ -512,7 +514,9 @@
             }
             if (phone || !window.RWBackup) return;   // the phone can't restore a file (and without the writer nothing can be saved)
             // The one button: the save (the one writer — a real backup), then, only once it's saved, the erase, then the app
-            // reopened to restore it. A download (no file window) is given a moment to be taken before the page goes.
+            // reopened to restore it. (Ron, 2026-12-27, plan-018 item 9: no timer) With the file window the file is written
+            // before the save says "saved", so the erase goes on; a download gives the page no signal when it's finished, so
+            // nothing is erased until the person has checked it arrived and presses [Erase and restore].
             RWBackup.addEmergencySave(document.getElementById('emergencySave'), {
                 label: 'Save, reset and restore…', from: 'the "Something went wrong" screen', appVersion: APP_VERSION,
                 after: function(saved) {
@@ -539,7 +543,20 @@
                             req.onblocked = blocked;
                         }
                     };
-                    if (saved.via === 'download') setTimeout(erase, 2000); else erase();
+                    if (saved.via !== 'download') { erase(); return; }
+                    var wrap = document.getElementById('rwEmergencySave');
+                    var ask = document.createElement('div');
+                    ask.setAttribute('data-erase-after-download', '');
+                    ask.style.cssText = 'font-size:.9em;margin-top:10px;';
+                    ask.appendChild(document.createTextNode("Your backup is downloading. Check that it's in your Downloads folder, then press "));
+                    var go = document.createElement('button');
+                    go.type = 'button';
+                    go.textContent = 'Erase and restore';
+                    go.style.cssText = 'padding:6px 14px; background:#dc2626; color:white; border:none; border-radius:6px; font-weight:600; cursor:pointer;';
+                    go.addEventListener('click', function() { go.disabled = true; erase(); });
+                    ask.appendChild(go);
+                    ask.appendChild(document.createTextNode('.'));
+                    if (wrap) wrap.appendChild(ask);
                 }
             });
         }, window._appTimeout || 15000);

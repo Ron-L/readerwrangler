@@ -40,6 +40,8 @@ COULDNT_TEXT = ("Part of the ReaderWrangler app didn't arrive from the internet,
 BROKE_TEXT = ("ReaderWrangler loaded, but stopped with an error while starting. Reload the page to try again — that's often "
               "enough to fix it.")
 RELOAD = "Reload the page"
+MAY_BE_DOWN = "If reloading doesn't help, the website part of the app comes from may be down — try again later."
+DOWNLOADING = "Your backup is downloading. Check that it's in your Downloads folder, then press"
 SRR = "Save, reset and restore…"
 NAME = r"readerwrangler-backup-\d{4}-\d\d-\d\d \d\d\.\d\d"
 FLAG = "readerwrangler-emergency-restore"
@@ -158,6 +160,7 @@ with App() as app:
     def broke_words():
         text = screen.inner_text()
         check(BROKE_TEXT in text, f"the broken app's screen doesn't say the decided words: {text[:300]!r}")
+        check(MAY_BE_DOWN not in text, "the broken app's screen says the website may be down (that's the couldn't-load one)")
         check(button(RELOAD).count() == 1, f"no {RELOAD!r} button")
         check("damaged" not in text.lower() and "reset the app to fix" not in text,
               f"the screen still names damaged data as the cause, or a reset as the fix: {text[:300]!r}")
@@ -200,6 +203,45 @@ with App() as app:
     page.close()
 
     # --- [Save, reset and restore…], the whole way: a real backup, the erase, the reopen, the restore ------------------
+    def download_waits_for_the_person():
+        # (Ron, 2026-12-27: "I've been burnt too many times using timers") — without a file window the backup goes as a
+        # download, and a browser never says when a download has finished: nothing is erased until the person presses
+        # [Erase and restore]
+        ctx2 = app.browser.new_context(accept_downloads=True)
+        try:
+            ctx2.route(lambda u: "goatcounter" in u or "gc.zgo.at" in u, lambda r: r.fulfill(status=204, body=""))
+            main = app.page
+            p0 = ctx2.new_page()
+            p0.goto(f"http://localhost:{app.port}/readerwrangler.html")
+            p0.wait_for_selector("#splash", state="detached", timeout=LIMIT_MS)
+            app.page = p0
+            app.restore(FIXTURE)
+            app.page = main
+            p0.close()
+            p, _ = app.open_broken_app(ctx=ctx2)
+            p.evaluate("() => { window.showSaveFilePicker = undefined; }")
+            p.unroute_all(behavior="ignoreErrors")   # the reopened app loads for real
+            p.clock.resume()
+            state = "() => localStorage.getItem('readerwrangler-state')"
+            before = p.evaluate(state)
+            with p.expect_download(timeout=LIMIT_MS) as dl:
+                p.get_by_role("button", name=SRR, exact=True).click()
+            check(re.fullmatch(NAME + r"\.json", dl.value.suggested_filename), f"the download's name: {dl.value.suggested_filename!r}")
+            p.get_by_text(DOWNLOADING, exact=False).wait_for(timeout=LIMIT_MS)
+            p.wait_for_timeout(3000)   # timed on purpose: proving NOTHING is erased by a timer (the old wait was 2 s)
+            check(p.evaluate(state) == before, "the download path erased before the person confirmed")
+            check(p.url.endswith("/readerwrangler.html"), f"the page moved on without the person: {p.url}")
+            with p.expect_navigation(timeout=LIMIT_MS):
+                p.get_by_role("button", name="Erase and restore", exact=True).click()
+            p.wait_for_selector("#splash", state="detached", timeout=LIMIT_MS)
+            p.get_by_role("dialog").filter(has_text="Now restore the file you just saved").wait_for(timeout=LIMIT_MS)
+            check(p.evaluate("() => window.books.length") == 0, "[Erase and restore] didn't erase the books")
+        finally:
+            app.page = main
+            ctx2.close()
+    test("EMERG-021", "a download (no file window) erases nothing until [Erase and restore] is pressed — then it erases and "
+         "reopens asking for the file (Ron, 2026-12-27: no timer)", download_waits_for_the_person)
+
     def save_reset_restore():
         ctx2 = app.browser.new_context()
         try:
@@ -332,6 +374,8 @@ with App() as app:
         try:
             text = p.locator("#splash").inner_text()
             check(COULDNT_TEXT in text, f"the screen doesn't say the decided words: {text[:300]!r}")
+            check(MAY_BE_DOWN in text and text.index(MAY_BE_DOWN) > text.index(COULDNT_TEXT),
+                  f"no 'may be down' sentence after the screen's words (Ron, 2026-12-27): {text[:400]!r}")
             for name in ("Reset App", "Save, reset and restore…"):
                 check(p.get_by_role("button", name=name, exact=True).count() == 0, f"the screen offers {name!r}")
             check("Something went wrong" not in text and "damaged" not in text.lower(), f"it blames the app or the data: {text[:300]!r}")
