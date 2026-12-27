@@ -3746,6 +3746,11 @@ columns" — and "undoubtedly, when triaged in grooming, a post-release placemen
    (asking permission again each visit); Firefox and Safari can't, as far as known — there, "pick several files" and the
    same table.
 
+**Ron, 2026-12-27:** he asked for exactly this — "a view of backups that show the status of each" — weighing a name
+suffix (decided: "(incomplete)" goes in the name), a File Explorer extension (rejected: an installable, OS-specific piece)
+and the file window (we can't customise it). This task is the way: Chrome reads a folder he points it at, once, and shows
+each file's kind from its own markers.
+
 ### A support file for us: everything this browser holds, the Cloud Sync Key searched out, private details hidden
 <!-- id 20261210-1415 -->
 <!-- review #147 | group=Recovery & data safety | test=d | kind=Feature | size=M | reason=Ron: the database file can wait. -->
