@@ -10,7 +10,7 @@
 //   backupFileName(now, markers) — THE name of a backup file: … (incomplete).json, … (demo).json
 //   saveFile({ name, build, type }) — the one picker-first save: the file window first, then the slow work, then written
 //   readStoredLibrary()          — what storage holds, read-only: the book records, the organization, the settings
-//   expectedMarkers()            — what a backup saved now will be, as far as can be told at once (for its name)
+//   readBackup(choices)          — the backup as it will be saved, and its name: read and built BEFORE the file window
 // The page loads it after uiHelpers.js and bookFields.js (readerwrangler.html).
 //
 // The file it writes (decided, Ron 2026-12-10): "schemaVersion": "3.0" — a first number every version since 7.26 refuses
@@ -239,19 +239,25 @@ async function readStoredLibrary({ storage } = {}) {
     /* eslint-enable no-undef */
 }
 
-// What a backup saved now will be, as far as can be told AT ONCE (#206 step B) — for its name, which the file window needs
-// before the slow read: the demo (libraryKind), and whether the organization or the view settings can't be read (the same
-// readings readStoredLibrary makes; both synchronous, read-only). Whether the book store reads is known only once it is
-// read — so a file whose books turn out unreadable is named as complete by a file window; its receipt and the Restore
-// question still say it's incomplete (they read the file). Returns { demo, complete } for backupFileName.
-function expectedMarkers({ storage } = {}) {
-    const store = storage || window.localStorage;
-    /* eslint-disable no-undef */
-    let viewDamaged = false;
-    readSaved(EXPLORER_KEY, null, 'object', { storage: store, onDamaged: () => { viewDamaged = true; } });
-    const o = readSavedOrganization({ storage });
-    return { demo: libraryKind() === 'demo', complete: !o.problem && !viewDamaged };
-    /* eslint-enable no-undef */
+// What a built file is, for its name: { demo, complete } — read from the file itself, as Restore reads it (backupCheck.js
+// backupMarkers, which the reset page doesn't load): "demo": true at its top; a section written as missing, in its place.
+const isMarker = (v) => !!v && typeof v === 'object' && v.missing === true;
+function writtenMarkers(file) {
+    const f = file || {};
+    const o = f.organization && typeof f.organization === 'object' ? f.organization : {};
+    const parts = [f.books, f.collections, o.folders, o.bookLists, o.savedSearches, o.tagRegistry, o.blankImageBooks, o.explorerSettings];
+    return { demo: f.demo === true, complete: !parts.some(isMarker) };
+}
+
+// THE backup as it will be saved, and its name (Ron, 2026-12-27): read from storage and built BEFORE the file window opens, so
+// the name it suggests is always right — "… (incomplete).json" also when it's the book store that can't be read (until then
+// the name was guessed before the read, and an unreadable book store wasn't known yet). Measured 2026-12-27 in hidden
+// Chrome: ~0.3 s for 3,000 books of a real book's size (the median of 7) — well inside the few seconds a browser lets a
+// click open a file window or start a download (Chrome: 5 s); BOOT-004 and SAVEBK-007 check that it still does both.
+// choices: buildBackup's. Resolves to { file, name }; throws only what buildBackup throws.
+async function readBackup(choices) {
+    const file = buildBackup(await readStoredLibrary(), choices);
+    return { file, name: backupFileName(new Date(), writtenMarkers(file)) };
 }
 
 // --- the emergency save (#018 — plan-018.md; Ron's design at the sprint-16 check-in, 2026-12-25) ------------------------
@@ -290,15 +296,13 @@ function addEmergencySave(container, { label, from, appVersion, after, buttonSty
     const say = (text) => { status.textContent = text; };
     button.addEventListener('click', async () => {
         button.disabled = true;
-        let file = null;
-        const outcome = await saveFile({
-            name: backupFileName(new Date(), expectedMarkers()),
-            build: async () => {
-                say(EMERGENCY_WORDS.saving);
-                file = buildBackup(await readStoredLibrary(), { key: 'include', fetcherVersion: 'emergency', appVersion: appVersion || null });
-                return file;
-            },
-        });
+        say(EMERGENCY_WORDS.saving);
+        let ready = null;
+        try {   // read first, so the name is right (readBackup) — then the file window
+            ready = await readBackup({ key: 'include', fetcherVersion: 'emergency', appVersion: appVersion || null });
+        } catch (error) { ready = { error }; }
+        const file = ready.file || null;
+        const outcome = ready.error ? { state: 'failed', error: ready.error } : await saveFile({ name: ready.name, build: () => file });
         button.disabled = false;
         if (outcome.state === 'saved') {
             const books = file && file.books && Array.isArray(file.books.items) ? file.books.items.length : null;
@@ -324,7 +328,7 @@ function addEmergencySave(container, { label, from, appVersion, after, buttonSty
     return wrap;
 }
 
-const api = { SCHEMA_VERSION, VIEW_SETTINGS, BACKUP_FILE, SPREADSHEET, EMERGENCY_WORDS, buildBackup, backupFileName, expectedMarkers,
+const api = { SCHEMA_VERSION, VIEW_SETTINGS, BACKUP_FILE, SPREADSHEET, EMERGENCY_WORDS, buildBackup, backupFileName, writtenMarkers, readBackup,
     saveFile, readStoredLibrary, readBooks, addEmergencySave,
     DB_NAME, BOOKS_STORE };
 if (inNode) module.exports = api;
