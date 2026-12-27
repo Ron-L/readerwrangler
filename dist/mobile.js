@@ -1,6 +1,6 @@
 // mobile.js — ReaderWrangler Mobile Viewer
 // MOBILE_VERSION tracks mobile-specific iterations
-var MOBILE_VERSION = '1.16.0-alpha.43'; // suffix mirrors ORGANIZER_VERSION's -alpha.N in any alpha commit touching this file (Ron, 2026-08-30: invisible changes + no build marker = guaranteed mystery)
+var MOBILE_VERSION = '1.16.0-alpha.54'; // suffix mirrors ORGANIZER_VERSION's -alpha.N in any alpha commit touching this file (Ron, 2026-08-30: invisible changes + no build marker = guaranteed mystery)
 rwLog.log('info', 'BOOT', `Phone app ${MOBILE_VERSION} running (page ${APP_VERSION})`);
 
 // 1.12.3 (TODO 20261201-1205) - how long the phone waits for the cloud before saying so (a test may shorten it), and
@@ -123,7 +123,7 @@ function restoreOrganization(org, bookIds, sourceStamp, sourceGen) {
   setAsideUnusableOrganization();
 
   // v1.8.0-alpha.1 (F1 consolidation) - The blob below is the SINGLE folder store; the
-  // legacy FOLDERS_KEY write is gone (readCachedFolders() falls back to it read-only
+  // legacy FOLDERS_KEY write is gone (and since 7.38.0 readCachedFolders() no longer falls back to it
   // for caches written before this release).
   localStorage.setItem(STORAGE_KEY, JSON.stringify({
     organization: {
@@ -151,8 +151,8 @@ function restoreOrganization(org, bookIds, sourceStamp, sourceGen) {
   return folders;
 }
 
-// v1.8.0-alpha.1 (F1 consolidation) - Single read path for the cached folder tree:
-// blob first, legacy FOLDERS_KEY only as a migration fallback for pre-1.8 caches.
+// v1.8.0-alpha.1 (F1 consolidation) - Single read path for the cached folder tree. (7.38.0 — Ron, 2026-12-27, decided item
+// 7: the saved organization's folders, or none; the old-format FOLDERS_KEY fallback for pre-1.8 caches is gone.)
 // 7.29.1 (TODO 20261109-0912) - the phone's settings note (sort, view, shelves, deals, hidden): ONE reader and ONE
 // writer. It was read at the top of the main screen on every redraw with no guard — damaged, it blanked the phone app —
 // and merged-and-saved by three hand-written copies (Law 22). A damaged note reads as no settings (the defaults, one
@@ -160,11 +160,10 @@ function restoreOrganization(org, bookIds, sourceStamp, sourceGen) {
 var readPhonePrefs = () => readSaved(MOBILE_PREFS_KEY, {}, 'object');
 var savePhonePrefs = (updates) => localStorage.setItem(MOBILE_PREFS_KEY, JSON.stringify({ ...readPhonePrefs(), ...updates }));
 
-// 7.29.1 - both reads through the one reader (uiHelpers.js readSaved)
+// 7.29.1 - through the one reader (uiHelpers.js readSaved)
 function readCachedFolders() {
   var org = readSaved(STORAGE_KEY, {}, 'object').organization || {};
-  if (Array.isArray(org.folders) && org.folders.length > 0) return org.folders;
-  return readSaved(FOLDERS_KEY, [], 'array');
+  return Array.isArray(org.folders) ? org.folders : [];
 }
 
 // --- SVG Icons (inline, no external deps) ---

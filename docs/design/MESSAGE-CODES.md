@@ -69,7 +69,7 @@ _Written by `py tools/message_codes.py` from every `rwLog.log(…)` call in the 
 | STORE-11 | error | A "reset in another tab" listener failed: … | storage.js |
 | STORE-12 | error | The emergency reset failed: … | reset.js |
 | STORE-13 | warning | The saved "…" couldn't be read (…) — the default is used | uiHelpers.js |
-| STORE-14 | critical | Your saved folders, Book Lists and Searches couldn't be read. A copy is kept in this browser, and ReaderWrangler started …. | readerwrangler.js |
+| STORE-14 | warning | The saved … couldn't be read — a copy was kept aside, and the start went on with an empty Inbox | readerwrangler.js |
 | STORE-15 | warning | Couldn't remember that this library is … — the browser refused: … | uiHelpers.js |
 | SYNC-01 | warning | A permanent delete worked here, but telling the relay failed — if the book comes back after a fetch, delete it again | readerwrangler.js |
 | SYNC-02 | warning | Couldn't check the relay for news: … | readerwrangler.js |

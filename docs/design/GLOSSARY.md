@@ -96,11 +96,10 @@ browser", "temporary copy", "relay", "never leaves your device" for the library)
 | — its buttons, on hover | _Copies the diagnostics, then lets you email us or report it on GitHub_ · _Your latest backup brings your folders back, and saving starts again_ | As built in sprint 13; kept (Ron, 2026-12-24/25, plan-019 item 2) |
 | The box (STORE-01), saving paused — its line | _Your saved folders, Book Lists and Searches couldn't be read, so changes to them aren't being saved for now._ | Decided (2026-12-22, item 8) |
 | — its advice | _A backup saved now will be incomplete: it says what couldn't be read. If you have a complete backup, restore it: File → Restore Backup…. No backup? Tell us. What couldn't be read is kept in this browser._ **[Report a problem…]** | Decided (item 8), with "Tell us: Help → Report a problem…." made a button (plan-019 item 3: a button, not directions) — **"No backup? Tell us." is Claude's reading of the two decisions together** (Proposed, 2026-12-25) |
-| The box (STORE-14), a copy kept and the start went on | _Your saved folders, Book Lists and Searches couldn't be read. A copy is kept in this browser, and ReaderWrangler started from an older list of your folders._ / _…started with an empty Inbox._ | As built in sprint 13; kept (plan-019 item 2) |
-| — its advice | _If you have a backup, restore it: File → Restore Backup…. If this keeps happening, tell us._ **[Report a problem…]** | Decided (plan-019 items 2–3) |
+| The window (STORE-14), a copy kept and the start went on | title **Your folders couldn't be loaded** · _ReaderWrangler couldn't read your saved folders and Book Lists in this browser, so for now all your books are in the Inbox. Your books themselves aren't affected._ / _The copy it couldn't read is kept in this browser, not deleted. If you report the problem, we may ask you for it._ / _If you have a backup, restore it. If this keeps happening, tell us._ **[Restore Backup…] [Report a problem…]** and its code shown, _(code STORE-14)_. It names exactly the parts that couldn't be read: _folders_, _folders and Book Lists_, _folders, Book Lists and Searches_ | Decided (Ron, 2026-12-27) — replaces the sprint-13 box and its "started from an older list of your folders" (the old-format fallback is gone) |
 | Restore's receipt, saving paused before | _Saving is back on._ | Approved draft (BACKUP-MARKERS.md §4, §8.4) |
 | — the backup has no folders | _Saving is still paused — this backup doesn't have your folders either._ | Decided (Ron, 2026-12-24, plan-019 item 1) |
-| — the copy couldn't be kept aside (storage full) | _Saving is still paused — the folders that couldn't be read are the only copy of them, and this browser had no room to keep another._ | **Proposed** (Claude, 2026-12-25 — the rare case plan-019 step 4 names; only Reset App leaves it) |
+| — the copy couldn't be kept aside (storage full): asked before a Restore that brings folders | _ReaderWrangler couldn't read the folders it had saved in this browser, and there was no room left in this browser to keep a copy of them. Restoring this backup replaces those old folders with the backup's, for good — they can't be recovered afterwards._ **[Cancel] [Restore anyway]** | Decided (Ron, 2026-12-27) — replaces "Saving is still paused — the folders that couldn't be read are the only copy…"; **the window's title "Restore Backup" Proposed** (Claude, 2026-12-27) |
 | Save Backup while paused | the incomplete receipt and `… (incomplete).json` (above) | From #206 |
 | Retired | _…isn't saving any changes_ (the held build's title: a book's own changes still save) | test_retired_claims.py |
 
@@ -153,6 +152,7 @@ credentials" when that section is damaged._
 
 | Term | Meaning | Status |
 | --- | --- | --- |
+| **saved in this browser** | The plain phrase for what ReaderWrangler keeps in the browser's own storage — never "browser DB", "IndexedDB" or "localStorage" (words users never see). | Decided (Ron, 2026-12-27) |
 | **All Books** | A **view** of every book, not a folder ("shortcut" / "Linked Copies" retired). | Decided (User Guide review, 2026-10-23) |
 | **Folders · Book Lists · Searches** | Where you organize: folders hold books; Book Lists are hand-picked lists; Searches are saved filters. | Decided (6.12) |
 | **Inbox · Trash** | Landmarks: new books arrive in the Inbox; deleted books wait in the Trash. | Decided |

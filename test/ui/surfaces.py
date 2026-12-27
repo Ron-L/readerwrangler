@@ -708,5 +708,9 @@ LATER = {
     "New folder is hidden": "a folder made while filters hide it — next sprint",
     "Restore your data": ("only after the broken-start screen's Save, reset and restore… reopens the app (#018, sprint "
                           "16; test_emergency.py's set-up) — next sprint"),
+    "Your folders couldn't be loaded": ("a start whose saved folders can't be read, with no books in the browser (#019, "
+                                        "Ron 2026-12-27; test_unreadable_org.py UNREAD-003's set-up) — next sprint"),
+    "Restore Backup": ("a Restore with folders while the unreadable folders couldn't be kept aside — a full browser (#019, "
+                       "Ron 2026-12-27; test_unreadable_org.py UNREAD-013's set-up) — next sprint"),
 }
 BY_NAME = {s.name: s for s in CATALOGUE}

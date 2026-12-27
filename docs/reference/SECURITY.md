@@ -23,7 +23,7 @@ This document covers: what data exists, where it lives, how it's protected, and 
 | Data | Storage | Notes |
 |------|---------|-------|
 | Book library (titles, metadata, covers, descriptions, reviews) | IndexedDB (`readerwrangler-books`) | Can be thousands of books, too large for localStorage |
-| Folder structure, book-to-folder assignments | localStorage (`readerwrangler-folders`) | Organization state |
+| Folder structure, book-to-folder assignments | localStorage (`readerwrangler-state`) | Organization state (the old `readerwrangler-folders` / `readerwrangler-booklists` items, from before 2026, are removed at the next start — 7.38.0) |
 | Tags, tag registry, pinned tag folders | localStorage | User-created taxonomy |
 | Filter state, search history, theme preference | localStorage | UI preferences |
 | Column widths, sort settings, explorer state | localStorage | Layout preferences |

@@ -122,26 +122,19 @@ with App() as app:
 with App() as app:
     page = app.page
 
-    # 7.29.1 (TODO "One safe way to read saved settings…", 20261109-0912): the old-format folders and Book Lists notes
-    # (read once on a pre-2026 install, when the saved organization has no folders) had no guard at all — damaged, they
-    # stopped the whole library from loading (BOOT-01). Now through the one reader: none + one warning each.
-    def damaged_old_format_notes():
-        page.evaluate("""() => { localStorage.removeItem('readerwrangler-state');            // as on a pre-2026 install
-            localStorage.setItem('readerwrangler-folders', '[{"id": "f1", "name": "Sci');
+    # (Ron, 2026-12-27) the old-format folders and Book Lists notes (pre-2026 installs) are no longer read at all — not
+    # even damaged ones: no warning for them, and the library loads (7.29.1 had them read once, through the one reader)
+    def old_format_notes_ignored():
+        page.evaluate("""() => { localStorage.setItem('readerwrangler-folders', '[{"id": "f1", "name": "Sci');
             localStorage.setItem('readerwrangler-booklists', '{"not": "a list"}'); }""")
         n0 = len(app.console)
         app.reload()
-        # this start's load has finished (its folders set, or BOOT-01 shown) — every warning it logs comes before (before:
-        # a loop until its "fresh start" line, which comes before the books are read — a BOOT-01 could still follow)
         app.wait_loaded()
-        check(not since(app, n0, r"BOOT-01"), "a damaged old-format note stopped the library from loading (BOOT-01)")
-        for note in ("readerwrangler-folders", "readerwrangler-booklists"):
-            check(len(since(app, n0, rf'^warning · STORE-13 · The saved "{note}" couldn.t be read')) == 1,
-                  f"not one STORE-13 warning naming {note}")
+        check(not since(app, n0, r"BOOT-01"), "an old-format note stopped the library from loading (BOOT-01)")
+        check(not since(app, n0, r'readerwrangler-(folders|booklists)'), "an old-format note was still read")
         check(page.locator(CRITICAL).count() == 0, "a critical box appeared")
         page.evaluate("() => { localStorage.removeItem('readerwrangler-folders'); localStorage.removeItem('readerwrangler-booklists'); }")
-    test("BOOT-006", "damaged old-format folders / Book Lists notes no longer stop the library from loading — one warning "
-         "each (STORE-13)", damaged_old_format_notes)
+    test("BOOT-006", "the old-format folders / Book Lists notes are no longer read — not even damaged ones", old_format_notes_ignored)
 
     def store_wont_open():
         app.expect("BOOT-01")   # caused on purpose

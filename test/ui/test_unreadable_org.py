@@ -39,6 +39,12 @@ ASIDE = "() => localStorage.getItem('readerwrangler-state-set-aside')"
 # the saved organization holds the fixture's folders (a Restore's save has landed)
 FOLDERS_SAVED = """() => { try { const f = JSON.parse(localStorage.getItem('readerwrangler-state')).organization.folders;
     return f.some(x => x.id === 'f-scifi'); } catch (e) { return false; } }"""
+NOT_LOADED = "Your folders couldn't be loaded"
+NOT_LOADED_TEXT = ("The copy it couldn't read is kept in this browser, not deleted. If you report the problem, we may ask you "
+                   "for it.", "If you have a backup, restore it. If this keeps happening, tell us.")
+FOR_GOOD = ("ReaderWrangler couldn't read the folders it had saved in this browser, and there was no room left in this browser "
+            "to keep a copy of them. Restoring this backup replaces those old folders with the backup's, for good — they "
+            "can't be recovered afterwards.")
 HELD_TITLE = "Your saved folders, Book Lists and Searches couldn't be read, so changes to them aren't being saved for now."
 HELD_ADVICE = ("A backup saved now will be incomplete: it says what couldn't be read. If you have a complete backup, restore "
                "it: File → Restore Backup…. No backup? Tell us. What couldn't be read is kept in this browser.")
@@ -67,6 +73,27 @@ def critical_text(app, code):
 def close_critical(app):
     if app.page.locator(CRITICAL).count():
         app.click_reachable(app.page.locator(CRITICAL).get_by_text("OK", exact=True))
+
+
+def not_loaded_window(app):
+    """The "Your folders couldn't be loaded" window (STORE-14; Ron, 2026-12-27): its title, its words, its two buttons,
+    and its code."""
+    box = app.page.get_by_role("dialog").filter(has_text=NOT_LOADED)
+    box.wait_for(timeout=LIMIT_MS)
+    text = box.inner_text()
+    for words in NOT_LOADED_TEXT:
+        check(words in text, f"the window doesn't say {words!r}: {text!r}")
+    check("STORE-14" in text, f"the window doesn't show its code: {text!r}")
+    names = [b.inner_text().strip() for b in box.locator("button").all() if b.inner_text().strip() not in ("×", "✕", "")]
+    check(names == ["Restore Backup…", "Report a problem…"], f"the window's buttons: {names}")
+    check(app.page.locator(CRITICAL).count() == 0, "a critical box too")
+    return box
+
+
+def close_not_loaded(app):
+    box = app.page.get_by_role("dialog").filter(has_text=NOT_LOADED)
+    app.page.keyboard.press("Escape")
+    box.wait_for(state="detached", timeout=LIMIT_MS)
 
 
 def held_start(app, text, what):
@@ -190,7 +217,6 @@ with App() as app:
 
 with App() as app:
     page = app.page
-    app.expect("STORE-14")   # caused on purpose
 
     def no_books_kept_and_open():
         # no books in this browser: nothing on screen to lose, so saving stays open — but the text is still kept aside
@@ -200,22 +226,31 @@ with App() as app:
         damaged = page.evaluate(SAVED)[:200]
         app.empty_book_store()
         start_with(app, damaged)
-        box = critical_text(app, "STORE-14")
+        box = not_loaded_window(app)
         check(page.evaluate(ASIDE) == damaged, "the original text wasn't kept aside before the start saved")
         app.until(lambda: page.evaluate(SAVED) != damaged)
         saved = page.evaluate(SAVED)
         check(saved != damaged and json.loads(saved)["organization"]["folders"][0]["id"] == "__inbox__",
               f"saving stayed closed with no books: {saved[:120]!r}")
-        check("A copy is kept in this browser, and ReaderWrangler started with an empty Inbox." in box, f"the box: {box!r}")
-        check("If you have a backup, restore it: File → Restore Backup…. If this keeps happening, tell us." in box
-              and "Help → Report a problem" not in box, f"the box's advice: {box!r}")
-        check(page.locator(CRITICAL).get_by_role("button", name="Report a problem…", exact=True).count() == 1,
-              "the box has no [Report a problem…] button")
+        text = box.inner_text()
+        check("ReaderWrangler couldn't read your saved folders, Book Lists and Searches in this browser, so for now all your "
+              "books are in the Inbox. Your books themselves aren't affected." in text, f"the window: {text!r}")
+        close_not_loaded(app)
     test("UNREAD-003", "with no books in the browser, a saved organization that can't be read is kept aside, and the start "
-         "goes on with an empty Inbox (saving open), the box saying so with its [Report a problem…]", no_books_kept_and_open)
+         "goes on with an empty Inbox (saving open) — the window 'Your folders couldn't be loaded' in Ron's words (2026-12-27)",
+         no_books_kept_and_open)
+
+    def names_exactly_what():
+        # readable, but no folder list — its Book Lists and Searches are there: the window names only the folders
+        app.empty_book_store()
+        start_with(app, json.dumps({"organization": {"bookLists": [], "savedSearches": [], "tagRegistry": {}},
+                                    "lastSyncTime": 1, "savedAt": 1}))
+        text = not_loaded_window(app).inner_text()
+        check("ReaderWrangler couldn't read your saved folders in this browser, so for now" in text, f"the window: {text!r}")
+        close_not_loaded(app)
+    test("UNREAD-012", "the window names exactly the parts that couldn't be read — here, only the folders", names_exactly_what)
 
     def leaving_the_demo_keeps_it():
-        close_critical(app)
         aside = page.evaluate(ASIDE)
         check(aside, "the test needs a kept-aside copy (UNREAD-003's)")
         app.restore(DEMO)
@@ -279,6 +314,147 @@ with App() as app:
          "be read, nothing touched; the next normal start is the real library; ignored outside contributor mode",
          test_switch_touches_nothing)
 
+with App() as app:
+    page = app.page
+    app.expect("STORE-01")   # caused on purpose, by the test switch
+    OLD = "() => [localStorage.getItem('readerwrangler-folders'), localStorage.getItem('readerwrangler-booklists')]"
+
+    # 2026-12-27 (a real loss — Ron's own browser, alpha.28): with the switch on, the stand-in read the saved organization
+    # cut short and pretended its copy aside; the old-format folder list (his September 1 folders, still in the browser)
+    # stood in as "a folder list found", so saving opened — and the September list was saved over the real organization.
+    # Ron's exact state: a saved organization, an older, DIFFERENT old-format folder list and Book List list, books here.
+    def switch_writes_nothing():
+        app.restore(FIXTURE)
+        page.wait_for_function(FOLDERS_SAVED, timeout=LIMIT_MS)
+        page.evaluate("""() => {
+            localStorage.setItem('readerwrangler-folders', JSON.stringify([
+                { id: '__inbox__', name: 'Inbox', bookIds: [], parentId: null },
+                { id: 'f-september', name: 'September folders', bookIds: [], parentId: null }]));
+            localStorage.setItem('readerwrangler-booklists', JSON.stringify([{ id: 'bl-old', name: 'An old list', bookIds: [] }])); }""")
+        good, old = page.evaluate(SAVED), page.evaluate(OLD)
+        page.goto(f"http://localhost:{app.port}/readerwrangler.html?contributor=on&test_unreadable_folders=on")
+        app.wait_loaded()
+        app.caught_up()
+        page.wait_for_timeout(2500)   # timed on purpose: proving NOTHING is written — past any save the start sets off
+        check(page.evaluate(SAVED) == good, "the switch's start wrote the saved organization (the September loss)")
+        check(page.evaluate(OLD) == old, "the switch's start changed the old-format items")
+        check(page.evaluate(ASIDE) is None, "the switch's start wrote a set-aside copy")
+        check(page.locator(STRIP).count() == 1, "the switch's start didn't pause saving (no strip)")
+        close_critical(app)
+        # a change while the switch holds: still nothing written
+        book = page.evaluate("() => window.books.find(b => !b.isDeleted).id")
+        page.evaluate("(id) => window._rwTestLeaveInNoFolder([id])", book)
+        app.caught_up()
+        page.wait_for_timeout(1000)   # timed on purpose: proving nothing is written
+        check(page.evaluate(SAVED) == good, "a change under the switch wrote the saved organization")
+    test("UNREAD-014", "Ron's state (a saved organization, older old-format lists, books): with the switch on, the start "
+         "and a change after it write nothing — the saved organization byte for byte as it was", switch_writes_nothing)
+
+    def restore_is_the_exception():
+        # the switch's one documented way to write: an explicit Restore Backup (it reopens saving and saves)
+        text = app.restore(FIXTURE, via=page.locator(STRIP).get_by_role("button", name="Restore Backup…"))
+        check("Saving is back on." in text, f"the receipt: {text!r}")
+        app.until(lambda: page.evaluate("() => JSON.parse(localStorage.getItem('readerwrangler-state')).savedAt") > 0
+                  and page.locator(STRIP).count() == 0)
+        check(page.locator(STRIP).count() == 0, "the strip stayed after Restore Backup")
+    test("UNREAD-015", "under the switch, Restore Backup is the one thing that writes the saved organization (it reopens "
+         "saving)", restore_is_the_exception)
+
+    def old_lists_go_at_a_normal_start():
+        # (Ron, 2026-12-27) nothing reads the old-format items any more: a normal start removes them
+        check(page.evaluate(OLD) != [None, None], "the test needs the old-format items still here (UNREAD-014's)")
+        app.reload()
+        app.wait_loaded()
+        app.caught_up()
+        check(page.evaluate(OLD) == [None, None], f"a normal start left the old-format items: {page.evaluate(OLD)}")
+    test("UNREAD-016", "a normal start removes the old-format folder and Book List items (nothing reads them now)",
+         old_lists_go_at_a_normal_start)
+
+    def switch_holds_by_itself():
+        # the switch's promise must hold on its own, not by luck of the reading: with NO books in the store the start used
+        # to go on with saving open (a copy "kept" that the stand-in had only pretended) and save its empty Inbox over the
+        # real organization. Now the switch holds, and the pretended copy isn't counted as kept.
+        good = page.evaluate(SAVED)
+        app.empty_book_store()
+        page.goto(f"http://localhost:{app.port}/readerwrangler.html?contributor=on&test_unreadable_folders=on")
+        app.wait_loaded()
+        app.caught_up()
+        page.wait_for_timeout(2500)   # timed on purpose: proving NOTHING is written
+        check(page.evaluate(SAVED) == good, "with no books, the switch's start saved over the organization")
+        check(page.evaluate(ASIDE) is None, "the switch's start wrote a set-aside copy")
+    test("UNREAD-017", "the switch holds by itself: even with no books in the store, its start writes nothing",
+         switch_holds_by_itself)
+
+with App() as app:
+    page = app.page
+    app.expect("STORE-01")   # caused on purpose
+    OLD = "() => [localStorage.getItem('readerwrangler-folders'), localStorage.getItem('readerwrangler-booklists')]"
+
+    def old_lists_stay_when_unreadable():
+        # (the review of ea913d4) the old-format items go only after a CLEAN read: when the saved organization can't be
+        # read, the old list may be the only older copy left — so a start that holds saving leaves them in place
+        app.restore(FIXTURE)
+        page.wait_for_function(FOLDERS_SAVED, timeout=LIMIT_MS)
+        page.evaluate("""() => {
+            localStorage.setItem('readerwrangler-folders', JSON.stringify([{ id: 'f-old', name: 'Old folders', bookIds: [] }]));
+            localStorage.setItem('readerwrangler-booklists', JSON.stringify([{ id: 'bl-old', name: 'An old list', bookIds: [] }])); }""")
+        old = page.evaluate(OLD)
+        good = page.evaluate(SAVED)
+        start_with(app, good[: len(good) * 9 // 10])
+        critical_text(app, "STORE-01")
+        close_critical(app)
+        check(page.evaluate(OLD) == old, f"a start with an unreadable organization removed the old lists: {page.evaluate(OLD)}")
+    test("UNREAD-018", "a start whose saved organization can't be read leaves the old-format lists in place (only a clean "
+         "read removes them)", old_lists_stay_when_unreadable)
+
+with App(before_load=lambda ctx: ctx.add_init_script("""(() => { const set = Storage.prototype.setItem;
+        Storage.prototype.setItem = function (k, v) {
+            if (k === 'readerwrangler-state-set-aside') throw new DOMException('the browser is full (screen test)', 'QuotaExceededError');
+            return set.call(this, k, v); }; })()""")) as app:
+    page = app.page
+    app.expect("STORE-01")   # caused on purpose
+
+    def too_full_asks_first():
+        # the browser refuses the copy aside (full): the original is the only copy. A Restore that brings folders may
+        # replace it — after saying so, and only on [Restore anyway] (Ron, 2026-12-27)
+        app.restore(FIXTURE)
+        page.wait_for_function(FOLDERS_SAVED, timeout=LIMIT_MS)
+        good = page.evaluate(SAVED)
+        damaged = good[: len(good) * 9 // 10]
+        start_with(app, damaged)
+        critical_text(app, "STORE-01")
+        close_critical(app)
+        check(page.evaluate(ASIDE) is None, "the test's full browser kept a copy after all")
+        strip_restore = page.locator(STRIP).get_by_role("button", name="Restore Backup…")
+
+        def ask():
+            with page.expect_file_chooser() as fc:
+                strip_restore.click()
+            fc.value.set_files(FIXTURE)
+            page.get_by_role("button", name="Restore", exact=True).click()   # the Restore question
+            box = page.get_by_role("dialog").filter(has_text="no room left in this browser")
+            box.wait_for(timeout=LIMIT_MS)
+            return box
+        box = ask()
+        check(FOR_GOOD in box.inner_text(), f"the ask: {box.inner_text()!r}")
+        names = [b.inner_text().strip() for b in box.locator("button").all() if b.inner_text().strip() not in ("×", "✕", "")]
+        check(names == ["Cancel", "Restore anyway"], f"its buttons: {names}")
+        box.get_by_role("button", name="Cancel", exact=True).click()
+        box.wait_for(state="detached", timeout=LIMIT_MS)
+        app.caught_up()
+        check(page.evaluate(SAVED) == damaged and page.locator(STRIP).count() == 1, "Cancel restored something")
+        box = ask()
+        box.get_by_role("button", name="Restore anyway", exact=True).click()
+        page.get_by_text("Backup Restored", exact=True).wait_for(timeout=LIMIT_MS)
+        receipt = page.get_by_text("Backup Restored", exact=True).locator("xpath=ancestor::*[.//button][1]")
+        text = receipt.inner_text()
+        check("Saving is back on." in text and "only copy" not in text, f"the receipt: {text!r}")
+        receipt.get_by_role("button", name="OK").click()
+        app.until(lambda: page.evaluate(FOLDERS_SAVED))
+        check(page.evaluate(FOLDERS_SAVED) and page.locator(STRIP).count() == 0, "the folders weren't saved, or the strip stayed")
+    test("UNREAD-013", "no room to keep a copy: a Restore with folders asks first — [Cancel] changes nothing; [Restore anyway] "
+         "replaces them for good and saving is back on", too_full_asks_first)
+
 with App(relay=True) as app:
     page = app.page
     app.expect("STORE-01")   # caused on purpose
@@ -310,6 +486,23 @@ with App(relay=True) as app:
         app.wait_console(r"Restore pushed to relay|relay push failed", LIMIT_MS // 1000, since=n0)   # (nothing left in flight)
     test("UNREAD-010", "with Cloud Sync set up, a Restore out of the paused state is sent to the cloud — no STORE-13, no "
          "failed send — and saving is back on", restore_with_cloud_sync)
+
+    def the_phone_ignores_the_old_folders():
+        # (decided item 7, the phone too) the phone's cached folders are the saved organization's, or none — never the
+        # old-format folders item
+        ctx = app.browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+        try:
+            p = ctx.new_page()
+            p.goto(f"http://localhost:{app.port}/readerwrangler.html", timeout=APP_TIMEOUT_MS)
+            p.wait_for_function("() => typeof readCachedFolders === 'function'", timeout=APP_TIMEOUT_MS)
+            got = p.evaluate("""() => { localStorage.removeItem('readerwrangler-state');
+                localStorage.setItem('readerwrangler-folders', JSON.stringify([{ id: 'f-old', name: 'Old folders', bookIds: [] }]));
+                return readCachedFolders(); }""")
+            check(got == [], f"the phone read the old-format folders: {got}")
+        finally:
+            ctx.close()
+    test("UNREAD-019", "the phone never reads the old-format folders item (its cached folders, or none)",
+         the_phone_ignores_the_old_folders)
 
     def the_phone_keeps_it_aside():
         # the phone saves the cloud's copy over this browser's organization (mobile.js restoreOrganization) — an unusable one

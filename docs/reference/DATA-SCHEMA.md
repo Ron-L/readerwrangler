@@ -266,10 +266,12 @@ All persisted UI settings and organization state. Defined in `uiHelpers.js`.
 
 | Key | Value Type | Description |
 |-----|-----------|-------------|
-| `readerwrangler-state` | JSON object | Organization state: folders, blankImageBooks, hiddenInstances, tagRegistry, dataSource, lastSyncTime |
+| `readerwrangler-state` | JSON object | Organization state: folders, Book Lists (`bookLists`), Searches (`savedSearches`), blankImageBooks, hiddenInstances, tagRegistry, dataSource, lastSyncTime, savedAt |
+| `readerwrangler-state-set-aside` | string | A saved organization that couldn't be used, kept aside byte for byte before anything is saved over it (7.38.0, #019); never read by the app; erased by every reset |
 | `readerwrangler-settings` | JSON object | App settings (legacy, minimal usage) |
 | `readerwrangler-explorer` | JSON object | Explorer view settings: selectedFolderId, explorerView, explorerSort, explorerCoverCols (px width), leftPaneWidth, folderSortSettings, visibleColumns, columnWidths, columnOrder, explorerGroupOn |
-| `readerwrangler-folders` | JSON object | Folder tree structure (v5.0.0) |
+| `readerwrangler-folders` | JSON array | The folder tree before 2026 (v5.0.0; replaced by `readerwrangler-state`). Nothing reads it since 7.38.0: a start after a clean read removes it; the resets clear it |
+| `readerwrangler-booklists` | JSON array | The Book Lists before 2026 (v6.12.0; replaced by `readerwrangler-state`). Nothing reads it since 7.38.0: a start after a clean read removes it; Reset App clears it |
 | `readerwrangler-filters` | JSON object | Active filter state |
 | `readerwrangler-wizard` | JSON object | Wizard settings (v5.1.0) |
 | `readerwrangler-search-history` | JSON array | Recent search terms (v5.4.9) |
