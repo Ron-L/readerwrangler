@@ -314,6 +314,77 @@ with App() as app:
          "be read, nothing touched; the next normal start is the real library; ignored outside contributor mode",
          test_switch_touches_nothing)
 
+with App() as app:
+    page = app.page
+    app.expect("STORE-01")   # caused on purpose, by the test switch
+    OLD = "() => [localStorage.getItem('readerwrangler-folders'), localStorage.getItem('readerwrangler-booklists')]"
+
+    # 2026-12-27 (a real loss — Ron's own browser, alpha.28): with the switch on, the stand-in read the saved organization
+    # cut short and pretended its copy aside; the old-format folder list (his September 1 folders, still in the browser)
+    # stood in as "a folder list found", so saving opened — and the September list was saved over the real organization.
+    # Ron's exact state: a saved organization, an older, DIFFERENT old-format folder list and Book List list, books here.
+    def switch_writes_nothing():
+        app.restore(FIXTURE)
+        page.wait_for_function(FOLDERS_SAVED, timeout=LIMIT_MS)
+        page.evaluate("""() => {
+            localStorage.setItem('readerwrangler-folders', JSON.stringify([
+                { id: '__inbox__', name: 'Inbox', bookIds: [], parentId: null },
+                { id: 'f-september', name: 'September folders', bookIds: [], parentId: null }]));
+            localStorage.setItem('readerwrangler-booklists', JSON.stringify([{ id: 'bl-old', name: 'An old list', bookIds: [] }])); }""")
+        good, old = page.evaluate(SAVED), page.evaluate(OLD)
+        page.goto(f"http://localhost:{app.port}/readerwrangler.html?contributor=on&test_unreadable_folders=on")
+        app.wait_loaded()
+        app.caught_up()
+        page.wait_for_timeout(2500)   # timed on purpose: proving NOTHING is written — past any save the start sets off
+        check(page.evaluate(SAVED) == good, "the switch's start wrote the saved organization (the September loss)")
+        check(page.evaluate(OLD) == old, "the switch's start changed the old-format items")
+        check(page.evaluate(ASIDE) is None, "the switch's start wrote a set-aside copy")
+        check(page.locator(STRIP).count() == 1, "the switch's start didn't pause saving (no strip)")
+        close_critical(app)
+        # a change while the switch holds: still nothing written
+        book = page.evaluate("() => window.books.find(b => !b.isDeleted).id")
+        page.evaluate("(id) => window._rwTestLeaveInNoFolder([id])", book)
+        app.caught_up()
+        page.wait_for_timeout(1000)   # timed on purpose: proving nothing is written
+        check(page.evaluate(SAVED) == good, "a change under the switch wrote the saved organization")
+    test("UNREAD-014", "Ron's state (a saved organization, older old-format lists, books): with the switch on, the start "
+         "and a change after it write nothing — the saved organization byte for byte as it was", switch_writes_nothing)
+
+    def restore_is_the_exception():
+        # the switch's one documented way to write: an explicit Restore Backup (it reopens saving and saves)
+        text = app.restore(FIXTURE, via=page.locator(STRIP).get_by_role("button", name="Restore Backup…"))
+        check("Saving is back on." in text, f"the receipt: {text!r}")
+        app.until(lambda: page.evaluate("() => JSON.parse(localStorage.getItem('readerwrangler-state')).savedAt") > 0
+                  and page.locator(STRIP).count() == 0)
+        check(page.locator(STRIP).count() == 0, "the strip stayed after Restore Backup")
+    test("UNREAD-015", "under the switch, Restore Backup is the one thing that writes the saved organization (it reopens "
+         "saving)", restore_is_the_exception)
+
+    def old_lists_go_at_a_normal_start():
+        # (Ron, 2026-12-27) nothing reads the old-format items any more: a normal start removes them
+        check(page.evaluate(OLD) != [None, None], "the test needs the old-format items still here (UNREAD-014's)")
+        app.reload()
+        app.wait_loaded()
+        app.caught_up()
+        check(page.evaluate(OLD) == [None, None], f"a normal start left the old-format items: {page.evaluate(OLD)}")
+    test("UNREAD-016", "a normal start removes the old-format folder and Book List items (nothing reads them now)",
+         old_lists_go_at_a_normal_start)
+
+    def switch_holds_by_itself():
+        # the switch's promise must hold on its own, not by luck of the reading: with NO books in the store the start used
+        # to go on with saving open (a copy "kept" that the stand-in had only pretended) and save its empty Inbox over the
+        # real organization. Now the switch holds, and the pretended copy isn't counted as kept.
+        good = page.evaluate(SAVED)
+        app.empty_book_store()
+        page.goto(f"http://localhost:{app.port}/readerwrangler.html?contributor=on&test_unreadable_folders=on")
+        app.wait_loaded()
+        app.caught_up()
+        page.wait_for_timeout(2500)   # timed on purpose: proving NOTHING is written
+        check(page.evaluate(SAVED) == good, "with no books, the switch's start saved over the organization")
+        check(page.evaluate(ASIDE) is None, "the switch's start wrote a set-aside copy")
+    test("UNREAD-017", "the switch holds by itself: even with no books in the store, its start writes nothing",
+         switch_holds_by_itself)
+
 with App(before_load=lambda ctx: ctx.add_init_script("""(() => { const set = Storage.prototype.setItem;
         Storage.prototype.setItem = function (k, v) {
             if (k === 'readerwrangler-state-set-aside') throw new DOMException('the browser is full (screen test)', 'QuotaExceededError');

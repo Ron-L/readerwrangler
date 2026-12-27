@@ -158,6 +158,7 @@ const organizationStore = () => {
                 const v = localStorage.getItem(k);
                 return k === STORAGE_KEY && v !== null && v === atStart ? v.slice(0, Math.floor(v.length * 0.9)) : v;
             },
+            // (the copy aside is never written — and is never reported as kept: setAsideUnusableOrganization reads it back)
             setItem: (k, v) => { if (k !== ORG_SET_ASIDE_KEY) localStorage.setItem(k, v); },
             removeItem: (k) => localStorage.removeItem(k),
         };
@@ -176,9 +177,11 @@ const setAsideUnusableOrganization = ({ storage } = {}) => {
     const store = storage || organizationStore();
     const { problem, text } = readSavedOrganization({ storage: store });
     if (!problem || text == null) return { problem, keptAside: false };
+    // "kept" means it reads back (2026-12-27, the September loss: the test switch's stand-in dropped the copy silently and
+    // this answered true — so the start thought a copy was safe, and opened saving)
     try {
         store.setItem(ORG_SET_ASIDE_KEY, text);
-        return { problem, keptAside: true };
+        return { problem, keptAside: store.getItem(ORG_SET_ASIDE_KEY) === text };
     } catch (e) {
         return { problem, keptAside: false };   // refused (storage full)
     }

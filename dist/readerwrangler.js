@@ -168,7 +168,7 @@ var TRI_RIGHT = String.fromCharCode(0x25B6, 0xFE0E);
 // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
 // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
 var POSITION_HINT = 'e.g., 3 or 2.5';
-var ORGANIZER_VERSION = "7.38.0-alpha.51"; // Build version for this file
+var ORGANIZER_VERSION = "7.38.0-alpha.52"; // Build version for this file
 // 7.37.0 (TODO #043 step 4) - THE version stamp of what the app sends to the cloud library's Fetched Copy (a Restore's
 // reset run, a permanent delete's letter) — its own, never a backup file's (relay-client.js composeCanonical: the same)
 var FETCHED_COPY_VERSION = '2.3';
@@ -5244,7 +5244,12 @@ function ReaderWrangler() {
         // #019 (decided item 2) - saving stays closed when the saved organization couldn't be used while books
         // exist and no folder list was found — the screen's one Inbox would be saved over every folder. Closed
         // too when its copy couldn't be kept aside (storage full): then the original, left in place, is the only copy.
-        var holdSaving = !!savedOrg.problem && (!orgAside.keptAside || loadedBooks.length > 0 && !foundFolderList);
+        // ...and the contributor's test switch HOLDS, whatever it read: its promise is that nothing is written
+        // (2026-12-27, the September loss — it opened saving and an old folder list was saved over the real
+        // one). Decided here, the one place the start decides; only an explicit Restore Backup reopens saving.
+        var testingUnreadable = typeof isTestSwitchOn === 'function' && isTestSwitchOn('test_unreadable_folders');
+        var holdSaving = testingUnreadable ||
+        !!savedOrg.problem && (!orgAside.keptAside || loadedBooks.length > 0 && !foundFolderList);
         if (loadedBooks.length > 0) {
           loadedBooks = await mergeCollectionsIntoBooks(loadedBooks);
 
@@ -5343,7 +5348,13 @@ function ReaderWrangler() {
         // until the load path completed. A failed boot writes nothing, ever.
         // #019 - ...and opens only when the saved organization was usable, or nothing would be lost (holdSaving,
         // above): otherwise it is held, and the person is told what to do (the strip stays while it's true)
-        moveOrgSave(!holdSaving ? 'loaded' : orgAside.keptAside ? 'unusable' : 'unusableNoCopy');
+        // (under the switch: 'held' — the original, untouched, is its own copy; never the too-full state)
+        moveOrgSave(!holdSaving ? 'loaded' : orgAside.keptAside || testingUnreadable ? 'unusable' : 'unusableNoCopy');
+        // (Ron, 2026-12-27) the old-format folder and Book List items (pre-2026) — nothing reads them now: a
+        // normal start removes them (never under the test switch: it writes nothing). The resets clear them too.
+        if (!testingUnreadable) {
+          try {localStorage.removeItem(FOLDERS_KEY);localStorage.removeItem(BOOKLISTS_KEY);} catch (e) {/* refused: left */}
+        }
         deviceStateBootBaselineRef.current = !holdSaving; // v7.7.0-alpha.3 - the load's own setState wave is not a change
         setStartOutcome('loaded');
         // #018 (Ron, 2026-12-25) - after the "Something went wrong" screen's [Save, reset and restore…]: a

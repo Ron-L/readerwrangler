@@ -133,6 +133,17 @@ t('ORGREAD-009', "an organization that can't be used — cut short, or another s
     assert.deepStrictEqual(writes, []);
 });
 
+// 2026-12-27 (the September loss): the test switch's stand-in dropped the copy silently, and this said keptAside: true — so
+// the start thought a copy was safe. "Kept" now means it reads back.
+t('ORGREAD-011', 'a copy that a store drops silently is not "kept": keptAside is true only when the copy reads back', () => {
+    reset();
+    const text = '{"organization": {"fold';
+    const dropping = { getItem: (k) => (k === STORAGE_KEY ? text : null), setItem: () => {}, removeItem: () => {} };
+    const r = setAsideUnusableOrganization({ storage: dropping });
+    assert.ok(r.problem);
+    assert.strictEqual(r.keptAside, false, 'nothing was kept');
+});
+
 t('ORGREAD-010', "when the copy can't be written (storage full) it says so — keptAside false — and the original is untouched", () => {
     reset();
     saved[STORAGE_KEY] = '{"organization": {"fold';
