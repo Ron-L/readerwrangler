@@ -26,9 +26,11 @@ CRITICAL = "#rw-log-critical"
 LIMIT_MS = APP_TIMEOUT_MS   # every wait here is for a condition, under the driver's own generous limit (TESTING.md §3)
 SAVED_ORG = "() => localStorage.getItem('readerwrangler-state')"
 # the save's file window is the computer's own: a stand-in keeps what's written to it (as test_reset_save_backup.py)
-PICKER = """() => { window._saved = [];
-    window.showSaveFilePicker = async (opts) => ({ name: opts.suggestedName, createWritable: async () => { const parts = [];
-        return { write: async (b) => { parts.push(b); }, close: async () => { window._saved.push(await new Blob(parts).text()); } }; } }); }"""
+PICKER = """() => { window._saved = []; window._picked = [];
+    window.showSaveFilePicker = async (opts) => { window._picked.push({ name: opts.suggestedName,
+            active: navigator.userActivation ? navigator.userActivation.isActive : null });
+        return { name: opts.suggestedName, createWritable: async () => { const parts = [];
+        return { write: async (b) => { parts.push(b); }, close: async () => { window._saved.push(await new Blob(parts).text()); } }; } }; }; }"""
 
 
 def since(app, n0, pattern):
@@ -173,6 +175,11 @@ with App() as app:
               "the backup's folders aren't the saved ones")
         check(saved["books"] == {"missing": True, "why": "couldn't be read"}, f"the books aren't marked missing: {saved['books']!r}"[:200])
         check("couldn't be read, so they aren't in it." in line, f"the receipt: {line!r}")
+        # (Ron, 2026-12-27) the books unreadable: the NAME says so too — the library is read before the file window opens
+        # (~0.3 s for 3,000 books), and the file window still opens inside the click's permission
+        picked = page.evaluate("() => window._picked[0]")
+        check(picked["name"].endswith(" (incomplete).json"), f"the suggested name doesn't say incomplete: {picked['name']!r}")
+        check(picked["active"] is not False, "the file window opened after the click's permission ran out")
     test("BOOT-004", "a book store that won't open shows every user the critical box (BOOT-01), and changes nothing saved — "
          "and Save Backup is offered, saving what can be read, marked incomplete (#206)", store_wont_open)
 

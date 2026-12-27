@@ -14,7 +14,7 @@ const { test: t, done } = require('./harness');
 const { unpackBook, packBook } = require('../bookFields.js');
 const { backupMarkers } = require('../backupCheck.js');
 const frozenCheck = require('./fixtures/backupCheck-7.36.js');   // v7.36.0:backupCheck.js, as every version 7.26–7.36 reads
-const { buildBackup, saveFile, backupFileName, VIEW_SETTINGS, SCHEMA_VERSION, SPREADSHEET } = require('../backupWriter.js');
+const { buildBackup, saveFile, backupFileName, writtenMarkers, VIEW_SETTINGS, SCHEMA_VERSION, SPREADSHEET } = require('../backupWriter.js');
 
 const ROOT = path.join(__dirname, '..');
 const FIXTURE = JSON.parse(fs.readFileSync(path.join(ROOT, 'test/fixtures/small-fixture.json'), 'utf8'));
@@ -261,6 +261,20 @@ t('BWRITE-011', 'since build step 4 this Restore reads every file the writer mak
 
 // #206 step A (plan-206.md; BACKUP-MARKERS.md §5, §10.9) - THE name of a backup file: what it is, said in its name — read
 // from the file's own markers (backupMarkers), never asked for separately. Restore never trusts a name (it reads the file).
+// (Ron, 2026-12-27) the name comes from the built file itself, read before the file window — writtenMarkers is the
+// writer's own reading of what it wrote (the reset page has no backupCheck.js); it must say what Restore's reading says
+t('BWRITE-014', "the writer's own reading of a built file (for its name) agrees with Restore's: demo, and complete or not", () => {
+    for (const [over, choices] of [[{}, {}], [{ demo: true }, {}], [{ books: null, booksProblem: 'x' }, {}],
+        [{ organization: null, organizationProblem: 'x' }, {}], [{ view: null, viewProblem: 'x' }, {}],
+        [{ demo: true, books: null, booksProblem: 'x' }, {}], [{}, { key: 'leaveOut' }]]) {
+        const f = asFile(build(over, choices));
+        const m = backupMarkers(f);
+        assert.deepStrictEqual(writtenMarkers(f), { demo: m.demo, complete: m.complete }, JSON.stringify(over));
+    }
+    assert.strictEqual(backupFileName(new Date(2026, 11, 27, 9, 5), writtenMarkers(asFile(build({ books: null, booksProblem: 'x' })))),
+        'readerwrangler-backup-2026-12-27 09.05 (incomplete).json', 'a book store that can\'t be read names the file incomplete');
+});
+
 t('BWRITE-012', 'the file name says what the file is: … (incomplete).json, … (demo).json, both → … (demo, incomplete).json', () => {
     const at = new Date(2026, 11, 24, 14, 5);   // local time, as the name shows it
     const nameOf = (over, choices) => backupFileName(at, backupMarkers(asFile(build(over, choices))));

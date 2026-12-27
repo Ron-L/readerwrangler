@@ -168,7 +168,7 @@
         // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
         // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
         const POSITION_HINT = 'e.g., 3 or 2.5';
-        const ORGANIZER_VERSION = "7.38.0-alpha.28";  // Build version for this file
+        const ORGANIZER_VERSION = "7.38.0-alpha.41";  // Build version for this file
         // 7.37.0 (TODO #043 step 4) - THE version stamp of what the app sends to the cloud library's Fetched Copy (a Restore's
         // reset run, a permanent delete's letter) — its own, never a backup file's (relay-client.js composeCanonical: the same)
         const FETCHED_COPY_VERSION = '2.3';
@@ -6837,12 +6837,16 @@
             const nothingToBackUp = startOutcome === 'loaded' && books.length === 0;
             const exportBackup = async () => {
                 let progress = null;
-                let file = null;
-                const outcome = await RWBackup.saveFile({
-                    name: RWBackup.backupFileName(new Date(), RWBackup.expectedMarkers()),
-                    build: async () => {
+                // (Ron, 2026-12-27) read and built BEFORE the file window, so its name is always right — "… (incomplete).json"
+                // when the book store can't be read too (backupWriter.js readBackup: ~0.3 s for 3,000 books, inside the
+                // click's permission to open the file window)
+                let ready = null;
+                try { ready = await RWBackup.readBackup({ appVersion: ORGANIZER_VERSION }); } catch (error) { ready = { error }; }
+                const file = ready.file || null;
+                const outcome = ready.error ? { state: 'failed', error: ready.error } : await RWBackup.saveFile({
+                    name: ready.name,
+                    build: () => {
                         progress = showProgressDialog('BACKUP', 'Saving Backup', 'Preparing your backup…');
-                        file = RWBackup.buildBackup(await RWBackup.readStoredLibrary(), { appVersion: ORGANIZER_VERSION });
                         return file;
                     },
                 });

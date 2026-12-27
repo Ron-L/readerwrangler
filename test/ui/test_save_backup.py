@@ -165,4 +165,28 @@ with App() as app:
          lambda: check(not [x for x in app.unexpected_console() if "BACKUP-09" not in x and "STORE-13" not in x],
                        [x for x in app.unexpected_console() if "BACKUP-09" not in x and "STORE-13" not in x]))
 
+def download_names_it_too():
+    # (Ron, 2026-12-27) no file window (Firefox, Safari): the download is named from what was read too, and starts inside
+    # the click's permission. The book store refused here, so the name says incomplete.
+    with App() as app2:
+        p = app2.page
+        app2.restore(FIXTURE)
+        app2.expect("BACKUP-09")
+        p.evaluate("""() => { window.showSaveFilePicker = undefined; window._downloads = [];
+            const click = HTMLAnchorElement.prototype.click;
+            HTMLAnchorElement.prototype.click = function () {
+                if (this.download) window._downloads.push({ name: this.download,
+                    active: navigator.userActivation ? navigator.userActivation.isActive : null });
+                return click.call(this); };
+            indexedDB.open = () => { throw new Error('the book store refused to open (screen test)'); }; }""")
+        with p.expect_download(timeout=LIMIT_S * 1000):
+            app2.menu("File", "Save Backup").click()
+        d = p.evaluate("() => window._downloads[0]")
+        check(re.fullmatch(NAME + r" \(incomplete\)\.json", d["name"]), f"the download's name: {d['name']!r}")
+        check(d["active"] is not False, "the download started after the click's permission ran out")
+
+
+test("SAVEBK-007", "with no file window, the download is named from what was read — a book store that can't be read "
+     "makes it '… (incomplete).json' — and starts inside the click's permission", download_names_it_too)
+
 done()
