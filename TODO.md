@@ -207,6 +207,8 @@
     - [Retire the dark themes' background special cases: every background a named colour](#retire-the-dark-themes-background-special-cases-every-background-a-named-colour)
     - [A colour-blind view: a switch in the address that shows the app as a colour-blind person sees it](#a-colour-blind-view-a-switch-in-the-address-that-shows-the-app-as-a-colour-blind-person-sees-it)
     - [After a quick reload, a Restore's own books are offered as "Your books from Amazon are ready"](#after-a-quick-reload-a-restores-own-books-are-offered-as-your-books-from-amazon-are-ready)
+    - [One corner rounding, defined in one place, used by every menu, window and popup](#one-corner-rounding-defined-in-one-place-used-by-every-menu-window-and-popup)
+    - [Filters with nothing to choose are greyed out, with the reason](#filters-with-nothing-to-choose-are-greyed-out-with-the-reason)
 
 <!-- /TOC -->
 
@@ -6817,3 +6819,21 @@ isn't finished, and the next start offers those very books under the title "Your
 Importing them does no harm — it is the designed way an interrupted send gets finished — but "from Amazon" is the wrong
 wording for that case. Found by sprint 16's chain builder while fixing the UNREAD-010 test (2026-12-25); older than
 that sprint. The words are Ron's to decide (GLOSSARY first).
+
+### One corner rounding, defined in one place, used by every menu, window and popup
+<!-- id 20261227-1755 -->
+
+_Why it matters:_ Ron, reviewing sprint 16's colours (2026-12-27, the third look, #39): the menus' new lift "just looks
+fancier — can we round the corners?" Today each surface sets its own corners (scattered per-element settings), so some
+would end up round and some square. **Ron's method:** one named setting that every corner uses; first set it LARGE, so a
+walk through every surface shows at a glance which still have square corners; fix each one; then tune it down to a small,
+subtle amount. A selected row with the bar down its left side looks best rounded on the right only.
+
+### Filters with nothing to choose are greyed out, with the reason
+<!-- id 20261227-1756 -->
+
+_Why it matters:_ Ron, reviewing sprint 16's colours (2026-12-27, #41): in a library with no collections, the
+Collections filter offers only "(Not in collection)" — useless. Law 16, disable with a why: the filters built from the
+books — **Collections, Series and Tags** — are greyed out when there's nothing to choose, each with its reason, e.g.
+_"No collections yet — they come from Amazon when you import your collections."_ (the words are Ron's to settle at
+grooming; GLOSSARY first). The fixed-choice filters (Read Status, Ownership, the ratings, Date Added) never are.
