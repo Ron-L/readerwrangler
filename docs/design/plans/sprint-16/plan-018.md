@@ -35,6 +35,19 @@
 > 7. **When the save can't run on the reset page** (a script didn't download): the button stays visible, greyed out,
 >    with the reason under it — _"Saving a file isn't available on this page right now — reload it to try again."_
 >    (Law 16).
+>
+> **Decided at the after-build check-in (Ron, 2026-12-27):**
+> 8. **The phone gets no Save, reset and restore** on its screen ("agreed"); **the "Restore your data" window's words as
+>    built** ("agreed").
+> 9. **No timer before erasing.** With the browser's file window (Chrome, Edge on a computer) the erase already waits for
+>    the file to be written. Without one (Firefox, Safari, or the window refused) the file goes as a download, and a
+>    browser gives the page no signal when a download finishes — so the 2-second wait goes, and the person confirms:
+>    _"Your backup is downloading. Check that it's in your Downloads folder, then press **[Erase and restore]**."_ Nothing
+>    is erased until they press it. (Ron: "I've been burnt too many times using timers and hoping for the best." — "yes")
+> 10. **The "couldn't load" screen keeps no Reset** (it would erase a library that's fine, and the app still wouldn't
+>     start) and gains one sentence for when reloading keeps failing: _"If reloading doesn't help, the website part of the
+>     app comes from may be down — try again later."_ ("agreed"). The lasting fix is the outside-code-libraries task,
+>     item 6 (every script from our own site); it also covers the unpinned `react@18` address.
 
 
 _Read-only plan, written 2026-12-24 against `main` at 92e5509. Sources: TODO.md #018 (Decided 1–3, Found 1–6),
