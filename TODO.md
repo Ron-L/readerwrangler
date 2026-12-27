@@ -2393,6 +2393,11 @@ list of saved settings — so an Emergency Reset can leave things a Reset App cl
 (Law 4: four answers to one question = one missing list). Found 2026-11-06 while fixing F3 (all four now share ONE
 delete of the book store, storage.js `deleteBookStore` — 7.25.1).
 
+**Found again 2026-12-27 (#019's guard, sprint 16):** the old Book Lists item (`readerwrangler-booklists`) is cleared
+only by Tools → Reset App; the "Something went wrong" erase list (readerwrangler.html), the reset page (reset.js) and the
+phone's list (mobile.js) clear only the old folders item. Harmless now (sprint 16: a normal start removes both old items
+after a clean read, and nothing reads them), but it's the same four-lists class this task makes one.
+
 **What each clears today** (besides the book store; checked 2026-11-06)
 
 | Saved setting | Tools → Reset App | "Erase and Reset" (app won't load) | Emergency Reset page | Phone's Reset |
