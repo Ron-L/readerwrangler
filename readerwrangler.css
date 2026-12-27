@@ -57,7 +57,7 @@
     /* 7.30.0 - a warning toast: amber (ONE-TABLE.md §6 item 6) */
     --toast-warning-bg: #fef3c7;
     --toast-warning-text: #92400e;
-    --toast-warning-border: #f59e0b;
+    --toast-warning-border: #b45309;   /* 7.38.0 - was #f59e0b: 2.15 against the page — the note's edge unseen */
 
     /* Borders */
     --border-default: #e2e8f0;
@@ -71,9 +71,16 @@
        in Dark a folder's menu "not very noticeable … menu over menu slightly busy") - THE edge of every window, old-style
        box, menu and popup: 3:1 against whatever is beside it (WCAG 1.4.11; test_readable.py measures every one) */
     --border-overlay: #6b7a8f;
-    /* the hover behind a destructive item (Delete…): the stronger grey it had before the hovers went quieter (Ron:
-       "Original is slightly better") */
-    --bg-hover-strong: #f3f4f6;
+    /* 7.38.0 (Ron's second look, 2026-12-27: the quieter hovers "hard to notice", the selected folder in the dark themes
+       "not near as noticeable"; WCAG 1.4.11 — what shows a state, 3:1 against what's next to it; test_readable.py
+       measures every one). The item pointed at in a menu: the highlight, words in the colour that reads on it — a
+       destructive one (Delete…) in red. A chosen item and a chip: a mark (a bar down a chosen row's side, a chip's
+       outline). */
+    --bg-highlight: #2563eb;
+    --text-on-highlight: #ffffff;
+    --bg-highlight-danger: #b91c1c;
+    --text-on-highlight-danger: #ffffff;
+    --border-mark: #2563eb;
     /* 7.38.0 (TODO #138 phase 2 item 4, Law 22) - the shades Tailwind's background and border classes take in the other
        three themes ("Tailwind's colour classes, at names", below the High Contrast Dark theme). Light keeps Tailwind's
        own colours (no rules), so these Light values are Tailwind's, for completeness. */
@@ -171,7 +178,11 @@
     --border-info: #1e3a5f;
     --border-success: #22c55e;
     --border-overlay: #8a99ae;
-    --bg-hover-strong: #334155;
+    --bg-highlight: #60a5fa;
+    --text-on-highlight: #0f172a;
+    --bg-highlight-danger: #fca5a5;
+    --text-on-highlight-danger: #0f172a;
+    --border-mark: #60a5fa;
     /* 7.38.0 - Tailwind's background and border shades, named (the colours the old per-class rules copied by hand) */
     --bg-strong: #475569; --bg-stronger: #64748b; --bg-strongest: #94a3b8;
     --bg-info-strong: #1e3a5f; --bg-info-stronger: #1e40af; --bg-danger-strong: #4a2020; --bg-danger-stronger: #6b2020;
@@ -301,7 +312,11 @@
     --border-info: #0044cc;
     --border-success: #008030;
     --border-overlay: #444444;
-    --bg-hover-strong: #d6d6d6;
+    --bg-highlight: #0044cc;
+    --text-on-highlight: #ffffff;
+    --bg-highlight-danger: #a30000;
+    --text-on-highlight-danger: #ffffff;
+    --border-mark: #0044cc;
     /* 7.38.0 - Tailwind's background and border shades, named: Tailwind's own where this theme had no rule; its
        filled buttons and grey borders as before */
     --bg-strong: #d1d5db; --bg-stronger: #9ca3af; --bg-strongest: #9ca3af;
@@ -390,7 +405,11 @@
     --border-info: #003366;
     --border-success: #44dd66;
     --border-overlay: #bbbbbb;
-    --bg-hover-strong: #222222;
+    --bg-highlight: #4da6ff;
+    --text-on-highlight: #000000;
+    --bg-highlight-danger: #ff8080;
+    --text-on-highlight-danger: #000000;
+    --border-mark: #66bbff;
     /* 7.38.0 - Tailwind's background and border shades, named (the colours the old per-class rules copied by hand) */
     --bg-strong: #333333; --bg-stronger: #555555; --bg-strongest: #888888;
     --bg-info-strong: #002255; --bg-info-stronger: #003377; --bg-danger-strong: #4a0000; --bg-danger-stronger: #660000;
@@ -503,10 +522,12 @@
 :is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) .bg-blue-700 { background-color: var(--bg-accent-hover) !important; }
 :is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) .bg-red-600 { background-color: var(--bg-danger-solid) !important; }
 :is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) :is(.bg-green-500, .bg-green-600) { background-color: var(--bg-success-solid) !important; }
+/* indigo-600: Auto-Organize's chosen "By Author / By Series" (and its filled buttons) — the highlight, so the choice shows
+   against its light-indigo strip, which the dark themes paint dark (Dark: 1.83, Ron 2026-12-27's comb) */
+:is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) .bg-indigo-600 { background-color: var(--bg-highlight) !important; }
+:is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) .bg-indigo-600.text-white { color: var(--text-on-highlight) !important; }
 /* hover backgrounds */
 :is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) :is(.hover\:bg-gray-50, .hover\:bg-gray-100):hover { background-color: var(--bg-hover) !important; }
-/* a destructive item (red words: Delete…) keeps the stronger hover it had (Ron, 2026-12-25) */
-:is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) :is(.hover\:bg-gray-50, .hover\:bg-gray-100):is(.text-red-500, .text-red-600, .text-red-700):hover { background-color: var(--bg-hover-strong) !important; }
 :is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) .hover\:bg-gray-200:hover { background-color: var(--bg-strong) !important; }
 :is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) .hover\:bg-gray-300:hover { background-color: var(--bg-stronger) !important; }
 :is([data-theme="dark"], [data-theme="hc-light"], [data-theme="hc-dark"]) .hover\:bg-gray-400:hover { background-color: var(--bg-strongest) !important; }
@@ -947,6 +968,34 @@ tr.rw-cut-pending {
     border: 1px solid var(--border-overlay) !important;
 }
 
+/* 7.38.0 (Ron's second look, 2026-12-27: menu items pointed at "hard to notice" — the quieter hovers, Q-057, went too
+   quiet) - THE item pointed at in a menu, every theme: the highlight (3:1 against the menu, WCAG 1.4.11), its words and
+   shortcut keys in the colour that reads on it; a destructive item (red words) in the red highlight. A greyed-out item
+   shows nothing. test_readable.py (READ-020–023) points at every item of every menu and measures it. */
+[role="menu"] :is([role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], button):hover:not(:disabled):not([aria-disabled="true"]):not(.cursor-not-allowed) {
+    background: var(--bg-highlight) !important;
+    color: var(--text-on-highlight) !important;
+}
+[role="menu"] :is([role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], button):is(.text-red-500, .text-red-600, .text-red-700, .rw-menu-item--danger):hover:not(:disabled):not([aria-disabled="true"]):not(.cursor-not-allowed) {
+    background: var(--bg-highlight-danger) !important;
+    color: var(--text-on-highlight-danger) !important;
+}
+/* a sub-menu inside an item keeps the theme's words while its item is highlighted */
+[role="menu"] [role="menu"] { color: var(--text-primary); }
+/* its words (two levels in: the icon, the label, the shortcut keys) — never into a sub-menu the item holds open */
+[role="menu"] :is([role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], button):hover:not(:disabled):not([aria-disabled="true"]):not(.cursor-not-allowed) > :not([role="menu"]),
+[role="menu"] :is([role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], button):hover:not(:disabled):not([aria-disabled="true"]):not(.cursor-not-allowed) > :not([role="menu"]) > :not([role="menu"]) {
+    color: inherit !important;
+}
+
+/* 7.38.0 (Ron, 2026-12-27: the selected folder in the dark themes "not near as noticeable as it is in Light") - THE chosen
+   item (.rw-selected: the folder, Book List or Search open in the left pane; the books and folders chosen in the list; the
+   place you are in a Move to menu) carries a mark 3:1 against what's around it: a bar down its side; a chosen row of the
+   list, an outline (a table row draws no inset shadow). Its fill stays as it was. A row that's also cut keeps the cut's
+   marching ants. */
+.rw-selected { box-shadow: inset 3px 0 0 var(--border-mark) !important; }
+tr.rw-selected { box-shadow: none !important; }
+tr.rw-selected:not(.rw-cut-pending) { outline: 2px solid var(--border-mark); outline-offset: -2px; }
 /* 7.35.0 - a field's hint (placeholder), every theme: the theme's muted text colour (was Tailwind's fixed grey, 2.54:1 on
    white, in Light and High-contrast light; Dark's own #64748b, 3.07). Above Tailwind's "input::placeholder" by weight. */
 :root ::placeholder { color: var(--text-muted); }

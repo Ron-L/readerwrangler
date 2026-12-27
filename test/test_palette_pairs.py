@@ -16,6 +16,8 @@
 #   PAIR-003  the measure itself: known pairs give their known ratios (white on black 21, the old Light grey 2.56)
 #   PAIR-004  the edge every window, box and menu wears (--border-overlay) 3:1 against every background beside it (Ron,
 #             2026-12-25: in High-contrast dark the windows' outline couldn't be told from the background)
+#   PAIR-005  the menu item pointed at (its highlight; a destructive one's) and a chosen item's mark 3:1 against the boxes
+#             they sit in (Ron, 2026-12-27: hovers "hard to notice", the dark themes' selected folder unclear)
 import os
 import re
 import sys
@@ -36,10 +38,13 @@ OTHER_PAIRS = [("--text-on-accent", "--bg-accent"), ("--text-on-accent", "--bg-a
                ("--text-primary", "--bg-info"), ("--text-primary", "--bg-success"), ("--text-primary", "--bg-danger"),
                ("--text-primary", "--bg-muted"), ("--text-primary", "--bg-chrome"),
                ("--text-muted", "--bg-muted"), ("--text-muted", "--bg-chrome"), ("--text-muted", "--bg-info"),
-               ("--text-danger", "--bg-hover-strong"), ("--text-muted", "--bg-hover-strong")]
-EDGE_NEED = 3       # WCAG 1.4.11: a window's, box's, menu's edge against what's beside it
+               ("--text-on-highlight", "--bg-highlight"), ("--text-on-highlight-danger", "--bg-highlight-danger")]
+EDGE_NEED = 3       # WCAG 1.4.11: a window's, box's, menu's edge — and what shows a state — against what's beside it
 EDGE_BESIDE = ["--bg-page", "--bg-surface", "--bg-surface-alt", "--bg-elevated", "--bg-hover", "--bg-selected",
                "--bg-muted", "--bg-chrome"]
+# (Ron, 2026-12-27) the menu item pointed at and the chosen mark, against the boxes they sit in
+STATE_MARKS = ["--bg-highlight", "--bg-highlight-danger", "--border-mark"]
+STATE_BESIDE = ["--bg-surface", "--bg-surface-alt", "--bg-elevated", "--bg-page"]
 # (--bg-app, the app's own background, is a gradient in Light — text over it is measured on screen, by eye where it shows)
 
 
@@ -118,6 +123,14 @@ def edges_seen():
           + "\n".join("  " + b for b in bad))
 test("PAIR-004", "the edge every window, box and menu wears (--border-overlay) is 3:1 against every background it can sit "
      "on, in every theme (WCAG 1.4.11)", edges_seen)
+
+
+def states_seen():
+    bad = failing([(m, b) for m in STATE_MARKS for b in STATE_BESIDE], need=EDGE_NEED)
+    check(not bad, f"{len(bad)} place(s) where a menu item pointed at, or a chosen item's mark, wouldn't stand out:\n"
+          + "\n".join("  " + b for b in bad))
+test("PAIR-005", "the highlight of a menu item pointed at (and a destructive one's) and the chosen mark are 3:1 against "
+     "the boxes they sit in, in every theme (WCAG 1.4.11; Ron, 2026-12-27: hovers \"hard to notice\")", states_seen)
 
 
 def the_measure():

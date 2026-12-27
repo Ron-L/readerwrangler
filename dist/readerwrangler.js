@@ -168,7 +168,7 @@ var TRI_RIGHT = String.fromCharCode(0x25B6, 0xFE0E);
 // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
 // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
 var POSITION_HINT = 'e.g., 3 or 2.5';
-var ORGANIZER_VERSION = "7.38.0-alpha.41"; // Build version for this file
+var ORGANIZER_VERSION = "7.38.0-alpha.42"; // Build version for this file
 // 7.37.0 (TODO #043 step 4) - THE version stamp of what the app sends to the cloud library's Fetched Copy (a Restore's
 // reset run, a permanent delete's letter) — its own, never a backup file's (relay-client.js composeCanonical: the same)
 var FETCHED_COPY_VERSION = '2.3';
@@ -9915,7 +9915,11 @@ function ReaderWrangler() {
     React.createElement("style", null, `
                         .clipboard-toast {
                             position: fixed;
-                            background: var(--bg-hover);
+                            /* 7.38.0 (Ron, 2026-12-27: notes looked "like a field", not floating above; the error note had
+                               lost its edge in Dark when the hover grey went quieter) - the raised surface, with the edge
+                               every window and popup wears (3:1 against the page; test_readable.py measures it) */
+                            background: var(--bg-elevated);
+                            border: 1px solid var(--border-overlay);
                             color: var(--text-primary);
                             padding: 12px 24px;
                             border-radius: 8px;
@@ -10384,7 +10388,8 @@ function ReaderWrangler() {
         padding: '0 10px',
         fontSize: '13px',
         border: '1px solid',
-        borderColor: readStatusFilter ? 'var(--border-accent)' : 'var(--border-strong)',
+        // 7.38.0 (Ron, 2026-12-27: a state must be seen, 3:1) - an active filter's border is the mark
+        borderColor: readStatusFilter ? 'var(--border-mark)' : 'var(--border-strong)',
         borderRadius: '4px',
         background: readStatusFilter ? 'var(--bg-selected)' : 'var(--bg-surface)',
         color: readStatusFilter ? 'var(--text-accent-strong)' : 'var(--text-secondary)',
@@ -10475,7 +10480,7 @@ function ReaderWrangler() {
         padding: '0 10px',
         fontSize: '13px',
         border: '1px solid',
-        borderColor: tagFilter.length > 0 ? 'var(--border-accent)' : 'var(--border-strong)',
+        borderColor: tagFilter.length > 0 ? 'var(--border-mark)' : 'var(--border-strong)',
         borderRadius: '4px',
         background: tagFilter.length > 0 ? 'var(--bg-selected)' : 'var(--bg-surface)',
         color: tagFilter.length > 0 ? 'var(--text-accent-strong)' : 'var(--text-secondary)',
@@ -10615,7 +10620,7 @@ function ReaderWrangler() {
         padding: '0 10px',
         fontSize: '13px',
         border: '1px solid',
-        borderColor: ownershipFilter ? 'var(--border-accent)' : 'var(--border-strong)',
+        borderColor: ownershipFilter ? 'var(--border-mark)' : 'var(--border-strong)',
         borderRadius: '4px',
         background: ownershipFilter ? 'var(--bg-selected)' : 'var(--bg-surface)',
         color: ownershipFilter ? 'var(--text-accent-strong)' : 'var(--text-secondary)',
@@ -12351,13 +12356,13 @@ function ReaderWrangler() {
     React.createElement("span", { style: { color: 'var(--text-muted)', margin: '0 4px' } }, "\u2192"), /*#__PURE__*/
     React.createElement("span", { style: { color: 'var(--text-primary)' } }, "Bookmarklet"), /*#__PURE__*/
     React.createElement("span", { style: { color: 'var(--text-muted)', margin: '0 4px' } }, "\u2192"), /*#__PURE__*/
-    React.createElement("span", { style: { padding: '2px 6px', background: 'var(--bg-info, #eff6ff)', border: '1px solid var(--border-info, #93c5fd)', borderRadius: '4px', color: 'var(--text-primary)' } }, "Relay"), /*#__PURE__*/
+    React.createElement("span", { style: { padding: '2px 6px', background: 'var(--bg-info, #eff6ff)', border: '1px solid var(--border-mark)', borderRadius: '4px', color: 'var(--text-primary)' } }, "Relay"), /*#__PURE__*/
     React.createElement("span", { style: { color: 'var(--text-muted)', margin: '0 4px' } }, "\u2192"), /*#__PURE__*/
     React.createElement("span", { style: { color: 'var(--text-primary)' } }, "App"), /*#__PURE__*/
     React.createElement("span", { style: { color: 'var(--text-muted)', margin: '0 6px' } }, "+"), /*#__PURE__*/
     React.createElement("span", { style: { color: 'var(--text-muted)' } }, "organize"), /*#__PURE__*/
     React.createElement("span", { style: { color: 'var(--text-muted)', margin: '0 4px' } }, "\u2192"), /*#__PURE__*/
-    React.createElement("span", { style: { padding: '2px 6px', background: 'var(--bg-info, #eff6ff)', border: '1px solid var(--border-info, #93c5fd)', borderRadius: '4px', color: 'var(--text-primary)' } }, "Relay"), /*#__PURE__*/
+    React.createElement("span", { style: { padding: '2px 6px', background: 'var(--bg-info, #eff6ff)', border: '1px solid var(--border-mark)', borderRadius: '4px', color: 'var(--text-primary)' } }, "Relay"), /*#__PURE__*/
     React.createElement("span", { style: { color: 'var(--text-muted)', margin: '0 4px' } }, "\u2192"), /*#__PURE__*/
     React.createElement("span", { style: { color: 'var(--text-primary)' } }, "Phone")
     )
@@ -15209,7 +15214,7 @@ function ReaderWrangler() {
     React.createElement("div", { className: "p-2" }, /*#__PURE__*/
 
     React.createElement("div", {
-      className: `w-full flex items-center gap-2 px-2 py-1.5 rounded cursor-pointer ${selectedFolderId === '__all__' ? 'bg-blue-100 text-blue-800' : 'hover:bg-gray-100'}`,
+      className: `w-full flex items-center gap-2 px-2 py-1.5 rounded cursor-pointer ${selectedFolderId === '__all__' ? 'bg-blue-100 text-blue-800 rw-selected' : 'hover:bg-gray-100'}`,
       onClick: () => navigateToFolder('__all__'),
       onContextMenu: (e) => {
         e.preventDefault();
@@ -15271,7 +15276,7 @@ function ReaderWrangler() {
           React.createElement("div", {
             key: viewFolderId,
             "data-folder-id": viewFolderId,
-            className: `w-full flex items-center gap-2 px-2 py-1.5 rounded cursor-pointer group ${isActiveSearch ? 'bg-blue-100 text-blue-800' : 'hover:bg-gray-100'}`,
+            className: `w-full flex items-center gap-2 px-2 py-1.5 rounded cursor-pointer group ${isActiveSearch ? 'bg-blue-100 text-blue-800 rw-selected' : 'hover:bg-gray-100'}`,
             style: sidebarFolderDragTarget?.type === 'reorder' && sidebarFolderDragTarget?.folderId === viewFolderId ?
             sidebarFolderDragTarget.position === 'before' ?
             { borderTop: '3px solid var(--border-focus)' } :
@@ -15452,7 +15457,7 @@ function ReaderWrangler() {
         return (/*#__PURE__*/
           React.createElement("div", {
             key: blFolderId,
-            className: `w-full flex items-center gap-2 px-2 py-1.5 rounded cursor-pointer group ${selectedFolderId === blFolderId ? 'bg-blue-100 text-blue-800' : 'hover:bg-gray-100'}`,
+            className: `w-full flex items-center gap-2 px-2 py-1.5 rounded cursor-pointer group ${selectedFolderId === blFolderId ? 'bg-blue-100 text-blue-800 rw-selected' : 'hover:bg-gray-100'}`,
             onClick: () => {if (editingBookListId !== bl.id) navigateToFolder(blFolderId);},
             onDoubleClick: () => {setEditingBookListId(bl.id);setEditingBookListName(bl.name);},
             onContextMenu: (e) => {e.preventDefault();setFolderContextMenu({ folderId: blFolderId, x: e.clientX, y: e.clientY, source: 'left' });},
@@ -15697,7 +15702,7 @@ function ReaderWrangler() {
     ), /*#__PURE__*/
 
     React.createElement("div", {
-      className: `w-full flex items-center gap-2 pl-4 pr-2 py-1.5 rounded cursor-pointer ${selectedFolderId === '__inbox__' ? 'bg-blue-100 text-blue-800' : 'hover:bg-gray-100'}`,
+      className: `w-full flex items-center gap-2 pl-4 pr-2 py-1.5 rounded cursor-pointer ${selectedFolderId === '__inbox__' ? 'bg-blue-100 text-blue-800 rw-selected' : 'hover:bg-gray-100'}`,
       onClick: () => navigateToFolder('__inbox__'),
       onContextMenu: (e) => {
         e.preventDefault();
@@ -15785,7 +15790,7 @@ function ReaderWrangler() {
           React.createElement(React.Fragment, { key: folder.id }, /*#__PURE__*/
           React.createElement("div", {
             "data-folder-id": folder.id,
-            className: `w-full flex items-center gap-1 pr-2 py-1.5 rounded cursor-pointer group relative ${selectedFolderId === folder.id ? 'bg-blue-100 text-blue-800' : 'hover:bg-gray-100'} ${sidebarFolderDragTarget?.type === 'reparent' && sidebarFolderDragTarget?.folderId === folder.id ? 'ring-2 ring-blue-400 bg-blue-50' : ''}`,
+            className: `w-full flex items-center gap-1 pr-2 py-1.5 rounded cursor-pointer group relative ${selectedFolderId === folder.id ? 'bg-blue-100 text-blue-800 rw-selected' : 'hover:bg-gray-100'} ${sidebarFolderDragTarget?.type === 'reparent' && sidebarFolderDragTarget?.folderId === folder.id ? 'ring-2 ring-blue-400 bg-blue-50' : ''}`,
             style: {
               paddingLeft: `${16 + depth * 16}px`,
               // v5.0.0-alpha.86 - Visual feedback for folder reorder
@@ -16212,7 +16217,7 @@ function ReaderWrangler() {
     React.createElement("div", null, /*#__PURE__*/
     React.createElement("div", {
       className: `w-full flex items-center gap-2 px-2 py-1.5 rounded cursor-pointer ${
-      selectedFolderId === '__trash__' ? 'bg-blue-100 text-blue-800' : 'hover:bg-gray-100'} ${
+      selectedFolderId === '__trash__' ? 'bg-blue-100 text-blue-800 rw-selected' : 'hover:bg-gray-100'} ${
       trashCount === 0 ? 'text-gray-400' : ''}`,
       onClick: () => navigateToFolder('__trash__'),
       title: "Deleted books that are still recoverable. Right-click to empty the trash and remove them permanently.",
@@ -16683,7 +16688,7 @@ function ReaderWrangler() {
         padding: '0 10px',
         fontSize: '13px',
         border: '1px solid',
-        borderColor: explorerGroupOn ? 'var(--border-accent)' : 'var(--border-strong)',
+        borderColor: explorerGroupOn ? 'var(--border-mark)' : 'var(--border-strong)',
         borderRadius: '4px',
         background: explorerGroupOn ? 'var(--bg-selected)' : 'var(--bg-surface)',
         color: explorerGroupOn ? 'var(--text-accent-strong)' : 'var(--text-secondary)',
@@ -17132,7 +17137,7 @@ function ReaderWrangler() {
             var row = /*#__PURE__*/
             React.createElement("tr", {
               key: `folder-${folder.id}`,
-              className: `group cursor-pointer border-b border-gray-100 ${isSelected(folder.id) ? 'bg-blue-50' : 'hover:bg-gray-100'}`,
+              className: `group cursor-pointer border-b border-gray-100 ${isSelected(folder.id) ? 'bg-blue-50 rw-selected' : 'hover:bg-gray-100'}`,
               title: folder.description || undefined,
               style: (() => {
                 // v5.0.0-alpha.73 - Phase C: Visual feedback (blue=valid, red=invalid)
@@ -17503,7 +17508,7 @@ function ReaderWrangler() {
             return (/*#__PURE__*/
               React.createElement("tr", {
                 key: book.id,
-                className: `group cursor-pointer border-b border-gray-100 ${isSelected(book.id) ? 'bg-blue-50' : 'hover:bg-gray-100'}${clipboard?.type === 'cut' && clipboard?.bookIds?.includes(book.id) ? ' rw-cut-pending' : ''}`,
+                className: `group cursor-pointer border-b border-gray-100 ${isSelected(book.id) ? 'bg-blue-50 rw-selected' : 'hover:bg-gray-100'}${clipboard?.type === 'cut' && clipboard?.bookIds?.includes(book.id) ? ' rw-cut-pending' : ''}`,
                 style: (() => {
                   var styles = {};
                   // v5.0.6 - Hidden book visual feedback (check both current and legacy formats)
@@ -18521,7 +18526,7 @@ function ReaderWrangler() {
             React.createElement("tr", { key: tagId,
               onDragOver: tagSortColumn === 'manual' ? (e) => e.preventDefault() : undefined,
               onDrop: tagSortColumn === 'manual' ? (e) => {e.preventDefault();reorderTags(tagDragId, tagId);setTagDragId(null);} : undefined,
-              className: `border-b border-gray-100 cursor-pointer ${isSelected ? 'bg-blue-50' : 'hover:bg-gray-50'}`,
+              className: `border-b border-gray-100 cursor-pointer ${isSelected ? 'bg-blue-50 rw-selected' : 'hover:bg-gray-50'}`,
               onClick: (e) => handleRowClick(tagId, e) }, /*#__PURE__*/
             React.createElement("td", { className: "py-1.5 w-6", onClick: (e) => e.stopPropagation() }, /*#__PURE__*/
             React.createElement("input", { type: "checkbox", checked: isSelected,
@@ -19537,7 +19542,7 @@ function ReaderWrangler() {
             var why = menuRefusal(contextSubmenu === 'copy-to' ? 'copy' : 'move', f.id);
             return (/*#__PURE__*/
               React.createElement("div", { key: f.id, role: "menuitem", "aria-disabled": why ? 'true' : undefined, title: why || undefined,
-                className: `px-4 py-2 flex items-center gap-2 ${why ? 'text-gray-400 cursor-not-allowed' : 'hover:bg-gray-100 cursor-pointer'} ${isCurrentFolder ? 'bg-blue-50' : ''}`,
+                className: `px-4 py-2 flex items-center gap-2 ${why ? 'text-gray-400 cursor-not-allowed' : 'hover:bg-gray-100 cursor-pointer'} ${isCurrentFolder ? 'bg-blue-50 rw-selected' : ''}`,
                 onClick: (e) => {e.stopPropagation();if (why) return;if (contextSubmenu === 'move-to') handleMoveToFolder(f.id);else if (contextSubmenu === 'copy-to') handleCopyToFolder(f.id);} }, /*#__PURE__*/
               React.createElement("span", null, isCurrentFolder ? '✓' : '📁'), /*#__PURE__*/
               React.createElement("span", { className: "flex-1" }, f.name, parent ? /*#__PURE__*/React.createElement("span", { className: "text-gray-400 text-xs" }, " \xB7 in ", parent.name) : null)
@@ -19559,7 +19564,7 @@ function ReaderWrangler() {
           return (/*#__PURE__*/
             React.createElement(React.Fragment, { key: f.id }, /*#__PURE__*/
             React.createElement("div", {
-              className: `px-4 py-2 flex items-center gap-2 ${why ? 'text-gray-400' : 'hover:bg-gray-100 cursor-pointer'} ${isCurrentFolder ? 'bg-blue-50' : ''}`,
+              className: `px-4 py-2 flex items-center gap-2 ${why ? 'text-gray-400' : 'hover:bg-gray-100 cursor-pointer'} ${isCurrentFolder ? 'bg-blue-50 rw-selected' : ''}`,
               title: why || undefined,
               style: { paddingLeft: `${8 + depth * 16}px` } }, /*#__PURE__*/
 

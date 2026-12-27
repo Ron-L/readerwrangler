@@ -32,6 +32,9 @@
         [data-theme="dark"] .text-blue-600, [data-theme="hc-dark"] .text-blue-600 { color: #60a5fa !important; }
         [data-theme="dark"] .shadow-md, [data-theme="hc-dark"] .shadow-md { box-shadow: 0 4px 6px rgba(0,0,0,0.4) !important; }
         [data-theme="hc-dark"] .bg-white { border: 1px solid #94a3b8 !important; }
+        /* 7.38.0 (TODO #138, Ron 2026-12-27: what shows a state must be seen, 3:1) - "you are here" in the nav: a bar under it */
+        [aria-current="page"] { border-bottom: 2px solid #2563eb; padding-bottom: 1px; }
+        [data-theme="dark"] [aria-current="page"], [data-theme="hc-dark"] [aria-current="page"] { border-bottom-color: #60a5fa; }
         .theme-select { margin-left: 12px; padding: 3px 8px; font-size: 0.85em; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; color: #475569; cursor: pointer; }
         [data-theme="dark"] .theme-select, [data-theme="hc-dark"] .theme-select { background: #1e293b; color: #cbd5e1; border-color: #475569; }
     </style>
