@@ -99,23 +99,51 @@ with App() as app:
         app.reload()
         app.wait_loaded()
 
+    # Ron reviews the screenshots by eye (2026-12-27): a red oval, with room inside it, round the thing measured — the same
+    # in the before and the after picture. Drawn over the page just for the picture, then taken away.
+    OVAL_JS = """(el) => {
+        const r = el.getBoundingClientRect();
+        const w = r.width * 1.42 + 28, h = r.height * 1.42 + 28;
+        const o = document.createElement('div');
+        o.id = 'rw-test-oval';
+        Object.assign(o.style, { position: 'fixed', left: (r.left + r.width / 2 - w / 2) + 'px',
+            top: (r.top + r.height / 2 - h / 2) + 'px', width: w + 'px', height: h + 'px', border: '3px solid #e00000',
+            borderRadius: '50%', pointerEvents: 'none', zIndex: 2147483647, boxSizing: 'border-box' });
+        document.body.appendChild(o);
+    }"""
+
+    def oval_on(target):
+        target.evaluate(OVAL_JS)
+
+    def oval_off(pg):
+        pg.evaluate("() => document.getElementById('rw-test-oval')?.remove()")
+
     def shoot(s, theme, where):
         if not SHOTS_DIR:
             return
         os.makedirs(SHOTS_DIR, exist_ok=True)
         name = f"{slug(s.name)}-{theme}" + (f"-{SHOTS_SUFFIX}" if SHOTS_SUFFIX else "") + ".png"
-        where.page.screenshot(path=os.path.join(SHOTS_DIR, name))
+        # the thing of interest: the surface itself; on the main screen, the folder chosen; a site page has none
+        target = (where.page.locator(".rw-selected, [data-left-pane] [data-folder-id='f-saga']").first
+                  if s.kind == "screen" else None if s.kind == "page" else where)
+        try:
+            if target is not None:
+                oval_on(target)
+            where.page.screenshot(path=os.path.join(SHOTS_DIR, name))
+        finally:
+            oval_off(where.page)
 
     def every_surface_readable(group, theme, theme_name):
         set_theme(theme)
         problems = []
         for s in [s for s in surfaces.CATALOGUE if s.group == group]:
-            ed = None
+            ed, sts = None, []
             try:
                 m = surfaces.open_surface(app, ctx, s)
                 rs = app.readings(m)
-                shoot(s, theme, m)
                 ed = app.edge(m) if s.edge else None
+                sts = app.states(m)
+                shoot(s, theme, m)      # after measuring: the picture's oval is drawn over the page
                 for lb in page.evaluate("() => [...document.querySelectorAll('[role=menu]')].map(m => "
                                         "m.getAttribute('aria-label'))"):
                     if lb not in KNOWN_LABELS:
@@ -149,6 +177,17 @@ with App() as app:
                 problems.append(f"{s.name}: {len(bad)} of {len(rs)} hard to read, worst {say(w)}")
             if ed and ed["ratio"] < EDGE_NEED:
                 problems.append(f"{s.name}: its edge can't be seen — {edge_words}, needs {EDGE_NEED}")
+            marked = sum(1 for st in sts if st["kind"] == "chosen")
+            if marked < s.chosen:
+                problems.append(f"{s.name}: {s.chosen} item(s) chosen, but {marked} carry the chosen mark (.rw-selected) — "
+                                "what's chosen must be told apart from the rest")
+            for st in sts:
+                said = (f"{st['kind']} \"{st['text']}\" {st['ratio']:.2f} ({st['what']} {st['ind']} beside {st['beside']}) "
+                        f"[{st['where']}]")
+                table.append(f"{theme_name:<20} {s.name:<60} STATE {said}")
+                if st["ratio"] < EDGE_NEED:
+                    problems.append(f"{s.name}: a {'chosen item' if st['kind'] == 'chosen' else 'chip'} that can't be "
+                                    f"told apart — {said}, needs {EDGE_NEED}")
         table.extend(f"{theme_name:<20} PROBLEM {p}" for p in problems)     # the whole list (a failure shows its first few)
         check(not problems, f"{len(problems)} surface(s) in {theme_name}:\n" + "\n".join(problems))
 
@@ -165,21 +204,33 @@ with App() as app:
             try:
                 m = surfaces.open_surface(app, ctx, s)
                 items = m.locator(ITEMS)
-                worst_one = None
+                worst_one, faintest = None, None
                 for k in range(items.count()):
                     it = items.nth(k)
                     if not it.is_visible() or it.is_disabled() or it.get_attribute("aria-disabled") == "true":
                         continue
                     if it.get_attribute("aria-haspopup") in ("true", "menu"):
                         continue
+                    if "cursor-not-allowed" in (it.get_attribute("class") or ""):
+                        continue        # greyed out: pointing at it shows nothing, on purpose
                     it.hover()
                     rs = [r for r in app.readings(it) if not r["exempt"] and not r["unmeasurable"]]
                     for r in rs:
                         if r["ratio"] < r["need"] and (worst_one is None or r["ratio"] < worst_one["ratio"]):
                             worst_one = r
+                    # Ron, 2026-12-27: "hard to notice" — the item pointed at must stand out: 3:1 (WCAG 1.4.11)
+                    st = app.state(it)
+                    if st and (faintest is None or st["ratio"] < faintest["ratio"]):
+                        faintest = {**st, "text": (it.inner_text() or "").strip().split("\n")[0][:30]}
                 if worst_one:
                     problems.append(f"{s.name}: pointed at, worst {say(worst_one)}")
                     table.append(f"{theme_name:<20} {s.name + ' (each item pointed at)':<60} worst {say(worst_one)}")
+                if faintest:
+                    said = (f"\"{faintest['text']}\" {faintest['ratio']:.2f} ({faintest['what']} {faintest['ind']} beside "
+                            f"{faintest['beside']})")
+                    table.append(f"{theme_name:<20} {s.name + ' (each item pointed at)':<60} HOVER faintest {said}")
+                    if faintest["ratio"] < EDGE_NEED:
+                        problems.append(f"{s.name}: an item pointed at hardly shows it — {said}, needs {EDGE_NEED}")
             except Exception as e:      # noqa: BLE001
                 problems.append(f"{s.name}: couldn't point at its items — {str(e).splitlines()[0][:200]}")
             close_all(problems, theme)

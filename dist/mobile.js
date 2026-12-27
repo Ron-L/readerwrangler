@@ -1,6 +1,6 @@
 // mobile.js — ReaderWrangler Mobile Viewer
 // MOBILE_VERSION tracks mobile-specific iterations
-var MOBILE_VERSION = '1.16.0-alpha.28'; // suffix mirrors ORGANIZER_VERSION's -alpha.N in any alpha commit touching this file (Ron, 2026-08-30: invisible changes + no build marker = guaranteed mystery)
+var MOBILE_VERSION = '1.16.0-alpha.43'; // suffix mirrors ORGANIZER_VERSION's -alpha.N in any alpha commit touching this file (Ron, 2026-08-30: invisible changes + no build marker = guaranteed mystery)
 rwLog.log('info', 'BOOT', `Phone app ${MOBILE_VERSION} running (page ${APP_VERSION})`);
 
 // 1.12.3 (TODO 20261201-1205) - how long the phone waits for the cloud before saying so (a test may shorten it), and
@@ -2697,11 +2697,16 @@ function MobileApp() {
     clearTimeout(timer);
     if (first === 'timeout') {
       unreachable(`no answer in ${Math.round(CLOUD_CHECK_LIMIT_MS / 1000)} s (Check the cloud tries again)`);
+      // A library this check saves is shown even when a newer check owns the note: the newer one may then find the
+      // same age and keep it, showing nothing — saved, but an empty screen until a reload (PHONESTART-003, 2026-12-27)
       pull.then((late) => {
-        if (late === 'saved' && run === cloudRunRef.current) showSaved().then(() => setCloudNote(null));
+        if (late === 'saved') showSaved().then(() => {if (run === cloudRunRef.current) setCloudNote(null);});
       });
     }
-    if (run !== cloudRunRef.current) return first; // a newer check (Check the cloud) owns the note now
+    if (run !== cloudRunRef.current) {// a newer check (Check the cloud) owns the note now
+      if (first === 'saved' && showWhenDone) await showSaved(); // …but what this one saved still shows (as above)
+      return first;
+    }
     cloudCheckingRef.current = false;
     if (first === 'timeout' || first === 'failed') {setCloudNote('unreachable');return first;}
     if (first === 'saved' && showWhenDone) {await showSaved();setNewerAvailable(null);}

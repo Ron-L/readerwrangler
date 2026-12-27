@@ -144,17 +144,19 @@ def site_pages(names):
 
 # ── the catalogue ─────────────────────────────────────────────────────────────────────────────────────────────────────
 GROUPS = {"menu": "menus", "submenu": "menus", "window": "windows", "box": "windows", "popup": "popups",
-          "note": "popups", "page": "pages"}
+          "note": "popups", "page": "pages", "screen": "windows"}
 
 
 class Surface:
-    def __init__(self, name, kind, label, open=None, via=None, again=False, written=None, after=None):
+    def __init__(self, name, kind, label, open=None, via=None, again=False, written=None, after=None, chosen=0):
         self.name, self.kind, self.label, self.open_fn, self.via = name, kind, label, open, via
         self.again = again      # the same menu as another entry, in another state (not a second place in the code)
         self.written = written or label     # the label as the CODE writes it, when that's an expression ({config.title})
         self.after = after      # after(app, ctx): what closes it when Esc can't (a running box; a site page's tab)
+        self.chosen = chosen    # how many chosen items it shows (each must be marked so it can be seen — rw.App.states)
         self.group = GROUPS[kind]           # test_readable.py's processes: one per theme and group
-        self.edge = kind not in ("note", "page")    # a box drawn over the page: its edge must be seen (WCAG 1.4.11)
+        # a box drawn over the page — a toast too (Ron, 2026-12-27: notes looked "like a field") — must show its edge
+        self.edge = kind not in ("page", "screen")
 
 
 def _menu(app, label):
@@ -256,6 +258,16 @@ def _preview_cover(app, ctx):
 
 
 # ── phase 2 (sprint 16): windows, old-style boxes, popups, notes, site pages ─────────────────────────────────────────────
+def _main_screen(app, ctx):
+    """The main screen as you work in it: a folder chosen in the left pane (The Test Saga), a book chosen in the list
+    (Ron, 2026-12-27: the selected folder "not near as noticeable" in the dark themes as in Light)."""
+    ctx.go("f-saga")
+    app.page.locator("tbody tr").first.click()
+    app.page.mouse.move(700, 860)       # off every row: no hover in the reading
+    app.caught_up()
+    return app.page.locator("body")
+
+
 def _window(app, label):
     """The open window named `label` (its aria-label — <Dialog> writes it)."""
     w = app.page.locator(f'[role="dialog"][aria-label="{label}"]').last
@@ -603,6 +615,9 @@ CATALOGUE = [
             _button_menu('button[title^="Click to change sort"]', "Sort", _in_folder("f-saga"))),
     Surface("the book window's Share ▾", "menu", "Share options",
             _button_menu('button[title="Share this book"]', "Share options", _book_window_share)),
+
+    # ── the main screen: what's chosen must be seen (its states — the strips and the rest are next sprint, with #139) ──
+    Surface("the main screen (a folder and a book chosen)", "screen", "main screen", _main_screen, chosen=2),
 
     # ── phase 2 (sprint 16) — windows (<Dialog>), each the way a person opens it ──
     Surface("File ▸ Data Status", "window", "Data Status", _from_menu_bar("File", "Data Status", "Data Status")),

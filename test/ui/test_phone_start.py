@@ -117,10 +117,24 @@ with App(relay=True) as app:
         new_phone.page.get_by_text(CHECKING).wait_for(timeout=LIMIT_MS)
         new_phone.page.get_by_text(UNREACHABLE, exact=True).wait_for(timeout=LIMIT_FOR_TEST_MS + LIMIT_MS)
         check(new_phone.page.get_by_role("button", name="Check the cloud").is_visible(), "no Check the cloud beside the message")
-        new_phone.relay_up()
+        # The race that failed three times under load (2026-12-27), made certain: Check the cloud is pressed while the
+        # first check is still waiting, and the FIRST check's answer lands first. It saves the library while the newer
+        # check owns the note, and the newer one then finds the same age and keeps it, so neither showed the
+        # library: saved, but an empty screen until a reload. Whichever check saves, the library must show.
         n0 = len(new_phone.log)
+        first_checks = len(new_phone.held)
         new_phone.page.get_by_role("button", name="Check the cloud").click()
+        for _ in range(LIMIT_MS // 250):
+            if len(new_phone.held) > first_checks:
+                break
+            new_phone.page.wait_for_timeout(250)
+        check(len(new_phone.held) > first_checks, "Check the cloud sent nothing to the cloud")
+        newer = new_phone.held[first_checks:]
+        del new_phone.held[first_checks:]
+        new_phone.relay_up()                        # the first check's waiting requests go through, and any new ones
         new_phone.wait_log(r"Saved the relay's copy on this phone", since=n0)
+        for route in newer:                         # only now does the newer check hear back
+            route.continue_()
         new_phone.wait_log(r"Phone app loaded: [1-9]\d* books", since=n0)
     test("PHONESTART-003", "a phone with nothing saved waits for the cloud with the note and the time limit; "
          "Check the cloud then brings the library in", nothing_saved_waits_with_limit)
