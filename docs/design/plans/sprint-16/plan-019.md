@@ -26,6 +26,17 @@
 >    of #095 is done.
 > 8. **"saved in this browser"** is the plain phrase (GLOSSARY).
 >
+> 9. **One window for both cases** (Ron, 2026-12-27, "Agreed" — after the fallback went, item 6's window covered only a
+>    browser with no books, and the usual case still showed the older STORE-01 box). The window of item 6, in both:
+>    - **With books** (saving pauses — code STORE-01): _ReaderWrangler couldn't read your saved folders and Book Lists in
+>      this browser, so for now all your books are in the Inbox. Your books themselves aren't affected._ / _Until this is
+>      fixed, ReaderWrangler won't save changes to your folders, so the copy it couldn't read isn't replaced. That copy is
+>      kept in this browser, not deleted. If you report the problem, we may ask you for it._ / _If you have a backup,
+>      restore it. If this keeps happening, tell us._ **[Restore Backup…] [Report a problem…]** · _(code STORE-01)_
+>    - **Without books** (the copy kept aside first, saving goes on — code STORE-14): the same, without the Inbox sentence
+>      and without "won't save changes…".
+>    - **Dropped:** "A backup saved now will be incomplete…" — the backup's own name now says "(incomplete)" (#206).
+>
 > **Found the same day — a real loss (2026-12-27 21:04, Ron's browser, alpha.28):** the test switch's start saved Ron's
 > September 1 folders (the old-format list, still in the browser) over his real organization: the stand-in pretended to
 > keep the copy aside (so the hold stayed off), and the fallback found a folder list, so saving opened. Restored from the
