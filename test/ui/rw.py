@@ -1016,6 +1016,80 @@ class App:
         side has room beside it on the screen."""
         return root.evaluate(f"(root) => ({self.EDGE_JS})(root)")
 
+    # 7.38.0 (TODO #138, Ron's second look, 2026-12-27: hovers "hard to notice", the selected folder in the dark themes
+    # "not near as noticeable", the Relay chips' outline unseen) - THE state measure: can a person SEE that an item is
+    # pointed at, chosen, or set apart as a chip? WCAG 1.4.11 asks 3:1 for what identifies a component's state, against
+    # what's next to it. Each indicator the item has — its fill, a bar down its side (border-left 2px+), an outline, an
+    # inset ring (box-shadow) — against the colour of the box it sits in; the strongest one counts.
+    # STATES_JS(root) finds what to measure inside root: the chosen items (.rw-selected, aria-selected / -pressed /
+    # -current) and the chips (a small rounded box with a border all round and words in it, not a button or a field).
+    STATE_JS = r"""(el) => {
+        const parse = (s) => {
+            const m = /rgba?\(([^)]+)\)/.exec(s || '');
+            if (!m) return { r: 0, g: 0, b: 0, a: 0 };
+            const p = m[1].split(/[\s,\/]+/).filter(Boolean).map(Number);
+            return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 };
+        };
+        const over = (top, bot) => {
+            const a = top.a + bot.a * (1 - top.a);
+            if (a === 0) return { r: 0, g: 0, b: 0, a: 0 };
+            const mix = k => (top[k] * top.a + bot[k] * bot.a * (1 - top.a)) / a;
+            return { r: mix('r'), g: mix('g'), b: mix('b'), a };
+        };
+        const lin = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+        const lum = c => 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b);
+        const ratio = (x, y) => { const a = lum(x), b = lum(y); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
+        const hex = c => '#' + [c.r, c.g, c.b].map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+        const WHITE = { r: 255, g: 255, b: 255, a: 1 };
+        let beside = { r: 0, g: 0, b: 0, a: 0 };
+        for (let e = el.parentElement; e; e = e.parentElement) beside = over(beside, parse(getComputedStyle(e).backgroundColor));
+        beside = over(beside, WHITE);
+        const cs = getComputedStyle(el);
+        const fill = over(parse(cs.backgroundColor), beside);
+        const found = [['fill', fill]];
+        if ((parseFloat(cs.borderLeftWidth) || 0) >= 2) found.push(['bar', over(parse(cs.borderLeftColor), fill)]);
+        if (['Top', 'Right', 'Bottom', 'Left'].every(s => (parseFloat(cs['border' + s + 'Width']) || 0) >= 1))
+            found.push(['border', over(parse(cs.borderTopColor), fill)]);
+        if (cs.outlineStyle !== 'none' && (parseFloat(cs.outlineWidth) || 0) >= 1) found.push(['outline', over(parse(cs.outlineColor), beside)]);
+        for (const m of (cs.boxShadow || '').matchAll(/(rgba?\([^)]*\))[^,]*inset|inset[^,]*?(rgba?\([^)]*\))/g))
+            found.push(['ring', over(parse(m[1] || m[2]), fill)]);
+        let best = null;
+        for (const [what, c] of found) {
+            const q = ratio(c, beside);
+            if (!best || q > best.ratio) best = { ratio: Math.round(q * 100) / 100, what, ind: hex(c), beside: hex(beside) };
+        }
+        return best;
+    }"""
+    STATES_JS = r"""(root) => {
+        const shown = e => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e);
+                             return r.width > 0 && r.height > 0 && cs.visibility === 'visible' && cs.display !== 'none'; };
+        const words = e => (e.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+        const out = [];
+        const chosen = '.rw-selected, [aria-selected="true"], [aria-pressed="true"], [aria-current]:not([aria-current="false"])';
+        for (const e of root.querySelectorAll(chosen)) if (shown(e)) out.push({ kind: 'chosen', el: e });
+        for (const e of root.querySelectorAll('span, div')) {
+            if (!shown(e) || e.closest('button, a, input, select, textarea, [role="menuitem"]')) continue;
+            const cs = getComputedStyle(e), r = e.getBoundingClientRect();
+            const ringed = ['Top', 'Right', 'Bottom', 'Left'].every(s => (parseFloat(cs['border' + s + 'Width']) || 0) >= 1
+                                                                   && cs['border' + s + 'Style'] !== 'none');
+            if (!ringed || r.height > 32 || r.width > 260 || (parseFloat(cs.borderTopLeftRadius) || 0) < 3) continue;
+            if (![...e.childNodes].some(n => n.nodeType === 3 && n.nodeValue.trim())) continue;
+            out.push({ kind: 'chip', el: e });
+        }
+        return out.map(o => ({ kind: o.kind, text: words(o.el),
+                               where: o.el.tagName.toLowerCase() + '.' + String(o.el.className).trim().split(/\s+/).slice(0, 3).join('.'),
+                               ...(%STATE%)(o.el) }));
+    }"""
+
+    def state(self, el):
+        """How visible `el`'s state is (STATE_JS): {ratio, what (fill / bar / border / outline / ring), ind, beside}."""
+        return el.evaluate(f"(el) => ({self.STATE_JS})(el)")
+
+    def states(self, root):
+        """Every chosen item and chip inside `root`, each with its state reading: [{kind, text, where, ratio, what, ind,
+        beside}]."""
+        return root.evaluate("(root) => (" + self.STATES_JS.replace("%STATE%", self.STATE_JS) + ")(root)")
+
     def left_count(self, label):
         """The (N) the left pane shows beside an entry, e.g. left_count("Inbox") → 2."""
         row = self.page.get_by_text(label, exact=True).first.locator("xpath=ancestor::*[contains(., '(')][1]")
