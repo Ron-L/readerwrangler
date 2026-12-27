@@ -40,14 +40,16 @@ ASIDE = "() => localStorage.getItem('readerwrangler-state-set-aside')"
 FOLDERS_SAVED = """() => { try { const f = JSON.parse(localStorage.getItem('readerwrangler-state')).organization.folders;
     return f.some(x => x.id === 'f-scifi'); } catch (e) { return false; } }"""
 NOT_LOADED = "Your folders couldn't be loaded"
+# (Ron, 2026-12-27, plan-019 decided item 9) ONE window for both cases — the words of each, exactly
 NOT_LOADED_TEXT = ("The copy it couldn't read is kept in this browser, not deleted. If you report the problem, we may ask you "
                    "for it.", "If you have a backup, restore it. If this keeps happening, tell us.")
+WITH_BOOKS_TEXT = ("so for now all your books are in the Inbox. Your books themselves aren't affected.",
+                   "Until this is fixed, ReaderWrangler won't save changes to your folders, so the copy it couldn't read isn't "
+                   "replaced. That copy is kept in this browser, not deleted. If you report the problem, we may ask you for it.",
+                   "If you have a backup, restore it. If this keeps happening, tell us.")
 FOR_GOOD = ("ReaderWrangler couldn't read the folders it had saved in this browser, and there was no room left in this browser "
             "to keep a copy of them. Restoring this backup replaces those old folders with the backup's, for good — they "
             "can't be recovered afterwards.")
-HELD_TITLE = "Your saved folders, Book Lists and Searches couldn't be read, so changes to them aren't being saved for now."
-HELD_ADVICE = ("A backup saved now will be incomplete: it says what couldn't be read. If you have a complete backup, restore "
-               "it: File → Restore Backup…. No backup? Tell us. What couldn't be read is kept in this browser.")
 
 
 def since(app, n0, pattern):
@@ -66,24 +68,41 @@ def start_with(app, text):
 
 
 def critical_text(app, code):
+    """The "Your folders couldn't be loaded" window for STORE-01 (books here, saving paused) — since 2026-12-27 a window,
+    not the critical box (plan-019 decided item 9); its text."""
+    if code == "STORE-01":
+        return not_loaded_window(app, "STORE-01").inner_text()
+    return old_critical_text(app, code)
+
+
+def old_critical_text(app, code):
     app.page.locator(CRITICAL).get_by_text(f"code {code}", exact=False).wait_for(timeout=LIMIT_MS)
     return app.page.locator(CRITICAL).inner_text()
 
 
 def close_critical(app):
+    close_not_loaded(app)
+    old_close_critical(app)
+
+
+def old_close_critical(app):
     if app.page.locator(CRITICAL).count():
         app.click_reachable(app.page.locator(CRITICAL).get_by_text("OK", exact=True))
 
 
-def not_loaded_window(app):
-    """The "Your folders couldn't be loaded" window (STORE-14; Ron, 2026-12-27): its title, its words, its two buttons,
-    and its code."""
+def not_loaded_window(app, code="STORE-14"):
+    """The "Your folders couldn't be loaded" window (Ron, 2026-12-27): its title, its words for the case — STORE-01, books
+    here and saving paused; STORE-14, no books and saving goes on — its two buttons, and its code."""
     box = app.page.get_by_role("dialog").filter(has_text=NOT_LOADED)
     box.wait_for(timeout=LIMIT_MS)
     text = box.inner_text()
-    for words in NOT_LOADED_TEXT:
+    for words in (WITH_BOOKS_TEXT if code == "STORE-01" else NOT_LOADED_TEXT):
         check(words in text, f"the window doesn't say {words!r}: {text!r}")
-    check("STORE-14" in text, f"the window doesn't show its code: {text!r}")
+    if code == "STORE-14":
+        for words in ("Inbox", "won't save changes"):
+            check(words not in text, f"the no-books window says {words!r}: {text!r}")
+    check("A backup saved now will be incomplete" not in text, "the old advice is still there")
+    check(f"(code {code})" in text, f"the window doesn't show its code {code}: {text!r}")
     names = [b.inner_text().strip() for b in box.locator("button").all() if b.inner_text().strip() not in ("×", "✕", "")]
     check(names == ["Restore Backup…", "Report a problem…"], f"the window's buttons: {names}")
     check(app.page.locator(CRITICAL).count() == 0, "a critical box too")
@@ -92,6 +111,8 @@ def not_loaded_window(app):
 
 def close_not_loaded(app):
     box = app.page.get_by_role("dialog").filter(has_text=NOT_LOADED)
+    if not box.count():
+        return
     app.page.keyboard.press("Escape")
     box.wait_for(state="detached", timeout=LIMIT_MS)
 
@@ -100,13 +121,10 @@ def held_start(app, text, what):
     """A start with `text` saved, books in the browser: the text kept, nothing saved over it, the person told."""
     page = app.page
     n0 = start_with(app, text)
-    box = critical_text(app, "STORE-01")
+    not_loaded_window(app, "STORE-01")   # (its words, buttons and code — and no critical box)
     check(page.evaluate(SAVED) == text, f"{what}: the start saved over the original")
     check(page.evaluate(ASIDE) == text, f"{what}: the original text wasn't kept aside, byte for byte")
-    check(HELD_TITLE in box, f"{what}: the box's title isn't the decided one: {box!r}")
-    check(HELD_ADVICE in box, f"{what}: the box's advice isn't the decided one: {box!r}")
-    check(page.locator(CRITICAL).get_by_role("button", name="Report a problem…", exact=True).count() == 1,
-          f"{what}: the box has no [Report a problem…] button")
+    check(page.locator(STRIP).count() == 1, f"{what}: no strip while saving is paused")
     check(not since(app, n0, r"INTEG-02|Library repair"), f"{what}: the start reported a library repair")
     return n0
 
@@ -121,11 +139,12 @@ with App() as app:
 
     def unreadable_kept():
         n0 = held_start(app, damaged, "cut short")
-        # the box's [Report a problem…] is the one report (Help → Report a problem…'s window, the diagnostics copied)
-        app.click_reachable(page.locator(CRITICAL).get_by_role("button", name="Report a problem…", exact=True))
+        # the window's [Report a problem…] is the one report (Help → Report a problem…'s window, the diagnostics copied)
+        app.click_reachable(page.get_by_role("dialog").filter(has_text=NOT_LOADED)
+                            .get_by_role("button", name="Report a problem…", exact=True))
         report = page.locator('[role="dialog"]', has=page.get_by_text("Report a problem", exact=True))
         report.wait_for(timeout=LIMIT_MS)
-        check(since(app, n0, r"the critical box"), "the report doesn't say it came from the critical box")
+        check(since(app, n0, r"folders couldn.t be loaded"), "the report doesn't say it came from the window")
         page.keyboard.press("Escape")
         report.wait_for(state="detached", timeout=LIMIT_MS)
         close_critical(app)
@@ -233,8 +252,8 @@ with App() as app:
         check(saved != damaged and json.loads(saved)["organization"]["folders"][0]["id"] == "__inbox__",
               f"saving stayed closed with no books: {saved[:120]!r}")
         text = box.inner_text()
-        check("ReaderWrangler couldn't read your saved folders, Book Lists and Searches in this browser, so for now all your "
-              "books are in the Inbox. Your books themselves aren't affected." in text, f"the window: {text!r}")
+        check("ReaderWrangler couldn't read your saved folders, Book Lists and Searches in this browser." in text,
+              f"the window: {text!r}")
         close_not_loaded(app)
     test("UNREAD-003", "with no books in the browser, a saved organization that can't be read is kept aside, and the start "
          "goes on with an empty Inbox (saving open) — the window 'Your folders couldn't be loaded' in Ron's words (2026-12-27)",
@@ -246,7 +265,7 @@ with App() as app:
         start_with(app, json.dumps({"organization": {"bookLists": [], "savedSearches": [], "tagRegistry": {}},
                                     "lastSyncTime": 1, "savedAt": 1}))
         text = not_loaded_window(app).inner_text()
-        check("ReaderWrangler couldn't read your saved folders in this browser, so for now" in text, f"the window: {text!r}")
+        check("ReaderWrangler couldn't read your saved folders in this browser." in text, f"the window: {text!r}")
         close_not_loaded(app)
     test("UNREAD-012", "the window names exactly the parts that couldn't be read — here, only the folders", names_exactly_what)
 
@@ -285,8 +304,7 @@ with App() as app:
         page.goto(f"http://localhost:{port}/readerwrangler.html?contributor=on&test_unreadable_folders=on")
         app.wait_loaded()
         app.caught_up()
-        box = critical_text(app, "STORE-01")
-        check(HELD_TITLE in box, f"the test switch didn't make the start behave as unreadable: {box!r}")
+        critical_text(app, "STORE-01")   # the window, for a paused start
         check("test_unreadable_folders" not in page.url, f"the switch stayed in the address bar: {page.url}")
         close_critical(app)
         book = page.evaluate("() => window.books.find(b => !b.isDeleted).id")

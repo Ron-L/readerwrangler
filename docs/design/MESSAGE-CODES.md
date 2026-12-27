@@ -56,7 +56,7 @@ _Written by `py tools/message_codes.py` from every `rwLog.log(…)` call in the 
 | PHONE-06 | critical | Your library couldn't be loaded on this phone after pairing. | mobile.js |
 | PREF-02 | warning | Your filters couldn't be saved (is the browser's storage full?) | readerwrangler.js |
 | PREF-04 | warning | Your Auto-Organize settings couldn't be saved (is the browser's storage full?) | readerwrangler.js |
-| STORE-01 | critical | Your saved folders, Book Lists and Searches couldn't be read, so changes to them aren't being saved for now. | readerwrangler.js |
+| STORE-01 | warning | The saved … couldn't be read — saving them is paused, so the copy that couldn't be read isn't replaced | readerwrangler.js |
 | STORE-02 | critical | Your library organization could not be saved — browser storage may be full. | readerwrangler.js |
 | STORE-03 | error | … failed: … | readerwrangler.js |
 | STORE-04 | warning | Could not read the saved organization while loading a library — the folders were left as they are | readerwrangler.js |

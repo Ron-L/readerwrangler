@@ -81,6 +81,9 @@ RETIRED_CLAIMS = [
     # didn't arrive, or the app's own error), and it steered people to a reset that erases everything
     (r"damaged data", "a failed start is rarely the data — say what's known: it couldn't load, or it stopped with an "
                       "error (#018, 7.38)"),
+    # 2026-12-27 (Ron, plan-019 decided item 9): the paused-saving box's advice went — the backup's own name says
+    # "(incomplete)" now, so the sentence only repeated it
+    (r"A backup saved now will be incomplete", "the backup's name says '(incomplete)' itself (#206) — the advice went (#019)"),
     # 2026-12-22 (the backup chain's check-in, decided item 8; #019 sprint 16): the held build's box said the app "isn't
     # saving any changes" while the folders couldn't be read — a book's own changes still save
     (r"isn't saving any changes", "only the folders, Book Lists and Searches pause — a book's own changes still save (#019)"),

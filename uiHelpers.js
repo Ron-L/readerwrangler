@@ -143,6 +143,24 @@ const unreadableOrganizationWords = (reading) => {
     return parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
 };
 
+// THE words of the "Your folders couldn't be loaded" window (Ron, 2026-12-27, plan-019 decided items 6 and 9) — ONE window,
+// ONE builder, for both cases: withBooks — saving is paused (code STORE-01): where the books are, and that the copy it
+// couldn't read isn't replaced; without books — the copy was kept aside and saving goes on (STORE-14): only what couldn't
+// be read. parts: unreadableOrganizationWords' answer. Returns { paragraphs, code } (the title, "Your folders couldn't be
+// loaded", is the same for both — written in the window itself, where the catalogue of windows finds it).
+const foldersNotLoadedText = ({ parts, withBooks }) => ({
+    code: withBooks ? 'STORE-01' : 'STORE-14',
+    paragraphs: withBooks ? [
+        `ReaderWrangler couldn't read your saved ${parts} in this browser, so for now all your books are in the Inbox. Your books themselves aren't affected.`,
+        "Until this is fixed, ReaderWrangler won't save changes to your folders, so the copy it couldn't read isn't replaced. That copy is kept in this browser, not deleted. If you report the problem, we may ask you for it.",
+        'If you have a backup, restore it. If this keeps happening, tell us.',
+    ] : [
+        `ReaderWrangler couldn't read your saved ${parts} in this browser.`,
+        "The copy it couldn't read is kept in this browser, not deleted. If you report the problem, we may ask you for it.",
+        'If you have a backup, restore it. If this keeps happening, tell us.',
+    ],
+});
+
 // Where the saved organization is read from: the browser's storage — or, for ONE start with the contributor's test switch
 // ?test_unreadable_folders=on (#019, Ron 2026-12-25, decided item 4; readerwrangler.html isTestSwitchOn), a stand-in over
 // it that reads the saved organization CUT SHORT, as if it couldn't be read, without touching it: nothing is written to it
@@ -447,7 +465,7 @@ if (typeof module !== 'undefined' && module.exports) {
         calculateFreshness, calendarDaysBetween, daysAgoWords, readSaved, SAVED_KINDS,
         LIBRARY_KIND_KEY, libraryKind, isDemoLibrary, saveLibraryKind,
         STORAGE_KEY, ORG_SET_ASIDE_KEY, FOLDERS_KEY, BOOKLISTS_KEY, readSavedOrganization, setAsideUnusableOrganization,
-        unreadableOrganizationWords,
+        unreadableOrganizationWords, foldersNotLoadedText,
         EMERGENCY_RESTORE_KEY, emergencyRestore,
         datePresetRange, datePresetLabel, datePresetOptions, datePresetEarlierYears, bookAcquiredYear,
         seriesPositionText, seriesNumber, compareSeriesPositions, bookOrderTiebreak,

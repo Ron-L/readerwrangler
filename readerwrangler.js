@@ -168,7 +168,7 @@
         // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
         // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
         const POSITION_HINT = 'e.g., 3 or 2.5';
-        const ORGANIZER_VERSION = "7.38.0-alpha.56";  // Build version for this file
+        const ORGANIZER_VERSION = "7.38.0-alpha.58";  // Build version for this file
         // 7.37.0 (TODO #043 step 4) - THE version stamp of what the app sends to the cloud library's Fetched Copy (a Restore's
         // reset run, a permanent delete's letter) — its own, never a backup file's (relay-client.js composeCanonical: the same)
         const FETCHED_COPY_VERSION = '2.3';
@@ -2011,7 +2011,8 @@
             // after a start that failed it is offered — storage may still hold the whole library (the writer reads storage, not
             // the screen), and BOOT-01's box says to use it. ONE answer for every Save Backup button (nothingToBackUp).
             const [startOutcome, setStartOutcome] = useState('starting');
-            // #019 (Ron, 2026-12-27) - "Your folders couldn't be loaded": null | { parts } (what couldn't be read, in words)
+            // #019 (Ron, 2026-12-27) - "Your folders couldn't be loaded": null | { parts, withBooks } (what couldn't be read, in
+            // words; whether books are here — saving paused — or not)
             const [foldersNotLoaded, setFoldersNotLoaded] = useState(null);
             // #019 (Ron, 2026-12-27) - the too-full case's question before a Restore replaces folders for good: null | the
             // Restore question's own answer, held until [Restore anyway]
@@ -5179,7 +5180,7 @@
                         // MIGRATION source (pre-blob installs); its writers are gone; the key itself stays
                         // in place one release as an inert rollback net.
                         // 7.29.1 - through the one reader (uiHelpers.js readSaved). The organization is DATA, not a
-                        // setting: damaged (unreadable, or not an object), it stays a critical box (STORE-01), never a
+                        // setting: damaged (unreadable, or not an object), it is said (STORE-01 / STORE-14's window), never a
                         // quiet default.
                         // 7.37.0 (TODO #043, build step 3) - through THE reading (uiHelpers.js readSavedOrganization), shared
                         // with the backup writer, so a backup holds what the start shows. The old-format stores (pre-blob
@@ -5364,20 +5365,19 @@
                         // for the file it saved — the file window needs one more click (a browser opens one only from a click)
                         if (loadedBooks.length > 0) emergencyRestore.clear();
                         else if (emergencyRestore.at() !== null) setRestoreSavedAsk({ name: savedFileToRestore() });
+                        // (Ron, 2026-12-27, plan-019 decided items 6 and 9) ONE window for both cases, in his words (uiHelpers.js
+                        // foldersNotLoadedText): with books saving is paused (STORE-01 — was the critical box); without, the copy
+                        // was kept aside and saving goes on (STORE-14). Logged as warnings: the window is what the person sees.
                         if (holdSaving) {
-                            // decided at the 2026-12-22 check-in (item 8) and 2026-12-24/25 (item 3: a button, not directions)
-                            rwLog.log('critical', 'STORE-01', "Your saved folders, Book Lists and Searches couldn't be read, so changes to them aren't being saved for now.",
-                                { problem: savedOrg.problem, keptAside: orgAside.keptAside, books: loadedBooks.length },
-                                { advice: "A backup saved now will be incomplete: it says what couldn't be read. If you have a complete "
-                                    + 'backup, restore it: File → Restore Backup…. No backup? Tell us. '
-                                    + "What couldn't be read is kept in this browser.", report: REPORT_A_PROBLEM });
+                            const parts = unreadableOrganizationWords(savedOrg);
+                            rwLog.log('warning', 'STORE-01', `The saved ${parts} couldn't be read — saving them is paused, so the copy that couldn't be read isn't replaced`,
+                                { problem: savedOrg.problem, keptAside: orgAside.keptAside, books: loadedBooks.length });
+                            setFoldersNotLoaded({ parts, withBooks: true });
                         } else if (savedOrg.problem) {
-                            // (Ron, 2026-12-27) its own window, in his words: what couldn't be read, named exactly; where the books
-                            // are; that the copy is kept; and the two ways on as buttons — the code shown for support
                             const parts = unreadableOrganizationWords(savedOrg);
                             rwLog.log('warning', 'STORE-14', `The saved ${parts} couldn't be read — a copy was kept aside, and the start went on with an empty Inbox`,
                                 { problem: savedOrg.problem, books: loadedBooks.length });
-                            setFoldersNotLoaded({ parts });
+                            setFoldersNotLoaded({ parts, withBooks: false });
                         }
 
                         // Loading complete - set syncStatus to indicate we're done loading
@@ -10198,15 +10198,16 @@
                             <button onClick={() => setLeavingDemo(true)} className="rw-demo-main">Start with my own books</button>
                         </div>
                     )}
-                    {/* #019 (Ron's words, 2026-12-27) - the saved folders couldn't be read, a copy was kept, the start went on
-                        (STORE-14): what, where the books are, the copy, and the two ways on — its code shown for support */}
-                    {foldersNotLoaded && (
+                    {/* #019 (Ron's words, 2026-12-27, plan-019 decided items 6 and 9) - the saved folders couldn't be read: ONE
+                        window for both cases (books here and saving paused, STORE-01; no books, STORE-14), its words from ONE
+                        builder (uiHelpers.js foldersNotLoadedText), the two ways on as buttons, its code shown for support */}
+                    {foldersNotLoaded && (() => {
+                        const w = foldersNotLoadedText(foldersNotLoaded);
+                        return (
                         <Dialog onClose={() => setFoldersNotLoaded(null)} title="Your folders couldn't be loaded" maxWidthClassName="max-w-md">
                             <div data-dialog-body className="p-4 text-sm text-gray-700 space-y-3">
-                                <p>ReaderWrangler couldn't read your saved {foldersNotLoaded.parts} in this browser, so for now all your books are in the Inbox. Your books themselves aren't affected.</p>
-                                <p>The copy it couldn't read is kept in this browser, not deleted. If you report the problem, we may ask you for it.</p>
-                                <p>If you have a backup, restore it. If this keeps happening, tell us.</p>
-                                <p className="text-xs text-gray-500">(code STORE-14)</p>
+                                {w.paragraphs.map((t, i) => <p key={i}>{t}</p>)}
+                                <p className="text-xs text-gray-500">(code {w.code})</p>
                             </div>
                             <div className="flex justify-end gap-2 p-4 border-t border-gray-200">
                                 <button onClick={() => { setFoldersNotLoaded(null); restoreBackup(); }}
@@ -10215,7 +10216,8 @@
                                     className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium">{REPORT_A_PROBLEM}</button>
                             </div>
                         </Dialog>
-                    )}
+                        );
+                    })()}
                     {/* #019 (Ron's words, 2026-12-27) - no room was left to keep the unreadable folders aside: a Restore that
                         brings folders replaces the only copy, for good — asked before it begins */}
                     {restoreForGood && (
