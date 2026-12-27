@@ -168,7 +168,7 @@
         // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
         // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
         const POSITION_HINT = 'e.g., 3 or 2.5';
-        const ORGANIZER_VERSION = "7.38.0-alpha.41";  // Build version for this file
+        const ORGANIZER_VERSION = "7.38.0-alpha.50";  // Build version for this file
         // 7.37.0 (TODO #043 step 4) - THE version stamp of what the app sends to the cloud library's Fetched Copy (a Restore's
         // reset run, a permanent delete's letter) — its own, never a backup file's (relay-client.js composeCanonical: the same)
         const FETCHED_COPY_VERSION = '2.3';
@@ -1983,7 +1983,9 @@
             //               reopens saving. (A backup can still be saved: it is built from storage and says it's incomplete —
             //               Ron, Q-059: never lock out a backup.)
             //   'heldOnlyCopy' — the same, but the browser refused to keep the copy aside (storage full): the original, left in
-            //               place, is the ONLY copy, so even a Restore doesn't reopen saving — only Reset App (which erases it)
+            //               place, is the ONLY copy. A Restore that brings folders asks first that they be replaced for good
+            //               (Ron, 2026-12-27): [Restore anyway] moves to 'held' (agreedToReplace — no copy needed now), and the
+            //               Restore then reopens saving as from 'held'; Reset App (which erases it) leaves it as before
             //   'stopped' — another tab reset or upgraded the book store: final, only a reload leaves it
             // orgSaveRef is what the saves read (at once, in the same moment as the load's last setState); orgSaveShown is
             // its copy for drawing (the strip) and for re-running the save when saving reopens. Moved ONLY by moveOrgSave.
@@ -1991,7 +1993,7 @@
                 loading: { loaded: 'open', unusable: 'held', unusableNoCopy: 'heldOnlyCopy', storeGone: 'stopped' },
                 open: { replaced: 'open', cleared: 'open', storeGone: 'stopped' },
                 held: { replaced: 'open', cleared: 'open', storeGone: 'stopped' },
-                heldOnlyCopy: { cleared: 'open', storeGone: 'stopped' },
+                heldOnlyCopy: { agreedToReplace: 'held', cleared: 'open', storeGone: 'stopped' },
                 stopped: {},
             };
             const orgSaveRef = useRef('loading');
@@ -2009,6 +2011,11 @@
             // after a start that failed it is offered — storage may still hold the whole library (the writer reads storage, not
             // the screen), and BOOT-01's box says to use it. ONE answer for every Save Backup button (nothingToBackUp).
             const [startOutcome, setStartOutcome] = useState('starting');
+            // #019 (Ron, 2026-12-27) - "Your folders couldn't be loaded": null | { parts } (what couldn't be read, in words)
+            const [foldersNotLoaded, setFoldersNotLoaded] = useState(null);
+            // #019 (Ron, 2026-12-27) - the too-full case's question before a Restore replaces folders for good: null | the
+            // Restore question's own answer, held until [Restore anyway]
+            const [restoreForGood, setRestoreForGood] = useState(null);
             // #018 - the start after an emergency reset asks for the file just saved: null | { name } (name null: not known)
             const [restoreSavedAsk, setRestoreSavedAsk] = useState(null);
             const deviceStateBootBaselineRef = useRef(false); // v7.7.0-alpha.3 - Set at load end, consumed by the device-state effect's first unguarded run: the boot render is a baseline, not a change (each boot was pushing a full identical gen on first blur)
@@ -5189,8 +5196,7 @@
                         const orgState = savedOrg.saved;
                         const org = savedOrg.org;
                         let loadedFolders = savedOrg.folders;
-                        const foundFolderList = loadedFolders.length > 0;   // the saved organization's, or the old format's
-                        if (savedOrg.foldersFromOldFormat) rwLog.log('info', 'BOOT', 'Folders moved from the old storage format (a one-time move)');
+                        const foundFolderList = loadedFolders.length > 0;   // (7.38.0 - the saved organization's only: no old format)
                         let loadedBookLists = savedOrg.bookLists;
 
                         // v6.0.0-alpha.53 - Ensure Inbox exists for fresh installs (memory only — the
@@ -5353,10 +5359,12 @@
                                     + 'backup, restore it: File → Restore Backup…. No backup? Tell us. '
                                     + "What couldn't be read is kept in this browser.", report: REPORT_A_PROBLEM });
                         } else if (savedOrg.problem) {
-                            rwLog.log('critical', 'STORE-14', `Your saved folders, Book Lists and Searches couldn't be read. A copy is kept in this browser, and ReaderWrangler started ${foundFolderList ? 'from an older list of your folders' : 'with an empty Inbox'}.`,
-                                { problem: savedOrg.problem, books: loadedBooks.length },
-                                { advice: 'If you have a backup, restore it: File → Restore Backup…. If this keeps happening, tell us.',
-                                  report: REPORT_A_PROBLEM });
+                            // (Ron, 2026-12-27) its own window, in his words: what couldn't be read, named exactly; where the books
+                            // are; that the copy is kept; and the two ways on as buttons — the code shown for support
+                            const parts = unreadableOrganizationWords(savedOrg);
+                            rwLog.log('warning', 'STORE-14', `The saved ${parts} couldn't be read — a copy was kept aside, and the start went on with an empty Inbox`,
+                                { problem: savedOrg.problem, books: loadedBooks.length });
+                            setFoldersNotLoaded({ parts });
                         }
 
                         // Loading complete - set syncStatus to indicate we're done loading
@@ -7501,15 +7509,12 @@
                     // #019 (sprint 16, plan-019.md step 4) - a Restore Backup is the way out of a held organization: when the
                     // backup brought the folders, they're applied above, so saving reopens — and saves them (the organization
                     // save runs on the move). One that doesn't bring them leaves saving paused, and says so (Ron, 2026-12-24,
-                    // decided item 1); so does one where the unreadable original is the only copy (heldOnlyCopy).
+                    // decided item 1). (The too-full case, heldOnlyCopy, was asked before the Restore began — restoreForGood.)
                     let savingLine = null;
                     if (isBackupRestore && isHeld(orgSaveRef.current)) {
-                        const before = orgSaveRef.current;
                         if (foldersFromBackup) moveOrgSave('replaced');
                         savingLine = orgSaveRef.current === 'open' ? 'Saving is back on.'
-                            : before === 'heldOnlyCopy' && foldersFromBackup
-                                ? "Saving is still paused — the folders that couldn't be read are the only copy of them, and this browser had no room to keep another."
-                                : "Saving is still paused — this backup doesn't have your folders either.";
+                            : !foldersFromBackup ? "Saving is still paused — this backup doesn't have your folders either." : null;
                     }
 
                     // v6.0.0 - Upload restored library to relay so fetchers/mobile find it
@@ -10175,6 +10180,40 @@
                             <span>You're looking at the Demo Library.</span>
                             <button onClick={() => setLeavingDemo(true)} className="rw-demo-main">Start with my own books</button>
                         </div>
+                    )}
+                    {/* #019 (Ron's words, 2026-12-27) - the saved folders couldn't be read, a copy was kept, the start went on
+                        (STORE-14): what, where the books are, the copy, and the two ways on — its code shown for support */}
+                    {foldersNotLoaded && (
+                        <Dialog onClose={() => setFoldersNotLoaded(null)} title="Your folders couldn't be loaded" maxWidthClassName="max-w-md">
+                            <div data-dialog-body className="p-4 text-sm text-gray-700 space-y-3">
+                                <p>ReaderWrangler couldn't read your saved {foldersNotLoaded.parts} in this browser, so for now all your books are in the Inbox. Your books themselves aren't affected.</p>
+                                <p>The copy it couldn't read is kept in this browser, not deleted. If you report the problem, we may ask you for it.</p>
+                                <p>If you have a backup, restore it. If this keeps happening, tell us.</p>
+                                <p className="text-xs text-gray-500">(code STORE-14)</p>
+                            </div>
+                            <div className="flex justify-end gap-2 p-4 border-t border-gray-200">
+                                <button onClick={() => { setFoldersNotLoaded(null); restoreBackup(); }}
+                                    className="px-4 py-2 text-sm text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-100">Restore Backup…</button>
+                                <button onClick={() => { setFoldersNotLoaded(null); copyForReport('the "folders couldn\'t be loaded" window'); }}
+                                    className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium">{REPORT_A_PROBLEM}</button>
+                            </div>
+                        </Dialog>
+                    )}
+                    {/* #019 (Ron's words, 2026-12-27) - no room was left to keep the unreadable folders aside: a Restore that
+                        brings folders replaces the only copy, for good — asked before it begins */}
+                    {restoreForGood && (
+                        <Dialog onClose={() => setRestoreForGood(null)} title="Restore Backup" maxWidthClassName="max-w-md">
+                            <p data-dialog-body className="p-4 text-sm text-gray-700">
+                                ReaderWrangler couldn't read the folders it had saved in this browser, and there was no room left in this browser to keep a copy of them. Restoring this backup replaces those old folders with the backup's, for good — they can't be recovered afterwards.
+                            </p>
+                            <div className="flex justify-end gap-2 p-4 border-t border-gray-200">
+                                <button autoFocus onClick={() => { rwLog.log('debug', 'BACKUP', 'Restore cancelled (the old folders are the only copy)'); setRestoreForGood(null); }}
+                                    className="px-4 py-2 text-sm text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-100">Cancel</button>
+                                <button onClick={() => { const rc = restoreForGood; setRestoreForGood(null); moveOrgSave('agreedToReplace');
+                                        performRestore(rc.text, rc.parsedData, { includePresentation: rc.includePresentation, preview: rc.preview }); }}
+                                    className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-medium">Restore anyway</button>
+                            </div>
+                        </Dialog>
                     )}
                     {/* #018 (Ron's words, 2026-12-25) - the third of [Save, reset and restore…]'s steps: the file it saved, asked
                         for by name; one click opens the file window (Restore Backup's own) */}
@@ -12986,6 +13025,8 @@
                                         Cancel
                                     </button>
                                     <button onClick={() => { const rc = restoreConfirm; setRestoreConfirm(null); setRestoreShowRemoved(false);
+                                            // #019 (Ron, 2026-12-27) - the old folders are the only copy: replacing them is for good, so ask
+                                            if (orgSaveRef.current === 'heldOnlyCopy' && rc.preview.foldersRestored) { setRestoreForGood(rc); return; }
                                             performRestore(rc.text, rc.parsedData, { includePresentation: rc.includePresentation, preview: rc.preview }); }}
                                         className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium transition-colors">
                                         Restore

@@ -102,18 +102,17 @@ const saveLibraryKind = (kind) => {
 // ===== The saved organization — THE reading =====
 // 7.37.0 (TODO #043 "One backup writer…", build step 3 — BACKUP-MARKERS-PLAN.md) - the start (readerwrangler.js loadData)
 // and the backup writer (backupWriter.js readStoredLibrary) read the saved organization here, so a backup holds what the
-// start would show: the one organization item (STORAGE_KEY, through the one reader), and where it has no folders — or no
-// Book Lists — the old-format items saved before it (FOLDERS_KEY, BOOKLISTS_KEY: pre-blob installs, read once). READS
-// ONLY: nothing is written and nothing logged — the caller says what it means (the start: STORE-01 for `damaged`).
-// (#019 "A saved organization that can't be read is kept aside…" adds the set-aside copy as its own function,
-// setAsideUnusableOrganization, below; this reading never writes.)
-// Returns { saved, org, folders, bookLists, foldersFromOldFormat, problem, damaged, text }:
+// start would show: the one organization item (STORAGE_KEY, through the one reader). READS ONLY: nothing is written and
+// nothing logged — the caller says what it means. (#019 - the set-aside copy is its own function, below.) 7.38.0 (Ron,
+// 2026-12-27: "there is no need for that check") - the old-format items (FOLDERS_KEY, BOOKLISTS_KEY — pre-2026 installs,
+// read once as a fallback) are no longer read: one user, long since moved over. Reset App's lists still clear leftovers.
+// Returns { saved, org, folders, bookLists, problem, damaged, text }:
 //   saved — the whole saved object when it reads as one (its lastSyncTime, savedAt…), else null
 //   org — its organization when that is an object (handed back even without folders: its other parts still count)
 //   folders, bookLists — the lists the start uses (each Book List with its list of books); [] when there are none
 //   damaged — the saved item doesn't read, or isn't an object (readSaved's problem), else null
-//   problem — damaged, or it reads but holds no organization / no folder list (and no old-format folders): then the
-//     organization can't be used, and `text` is the saved text as it is (a backup carries it to be mended by hand)
+//   problem — damaged, or it reads but holds no organization / no folder list: then the organization can't be used, and
+//     `text` is the saved text as it is (a backup carries it to be mended by hand)
 // Tests: test/savedOrganization.test.js (ORGREAD-).
 const readSavedOrganization = ({ storage } = {}) => {
     const store = storage || organizationStore();
@@ -121,15 +120,8 @@ const readSavedOrganization = ({ storage } = {}) => {
     const saved = readSaved(STORAGE_KEY, null, 'object', { storage: store, onDamaged: (p) => { damaged = p; } });
     const o = saved && saved.organization;
     const org = o && typeof o === 'object' && !Array.isArray(o) ? o : null;
-    let folders = org && Array.isArray(org.folders) && org.folders.length > 0 ? org.folders : [];
-    let foldersFromOldFormat = false;
-    if (folders.length === 0) {
-        folders = readSaved(FOLDERS_KEY, [], 'array', { storage: store });
-        foldersFromOldFormat = folders.length > 0;
-    }
-    const bookLists = org && Array.isArray(org.bookLists)
-        ? org.bookLists.map(bl => ({ ...bl, bookIds: bl.bookIds || [] }))
-        : readSaved(BOOKLISTS_KEY, [], 'array', { storage: store });
+    const folders = org && Array.isArray(org.folders) && org.folders.length > 0 ? org.folders : [];
+    const bookLists = org && Array.isArray(org.bookLists) ? org.bookLists.map(bl => ({ ...bl, bookIds: bl.bookIds || [] })) : [];
     let problem = damaged;
     if (!problem && saved) {
         if (!org) problem = 'no organization in it';
@@ -137,7 +129,18 @@ const readSavedOrganization = ({ storage } = {}) => {
     }
     let text = null;
     if (problem) { try { text = store.getItem(STORAGE_KEY); } catch (e) { /* refused: no text to carry */ } }
-    return { saved, org, folders, bookLists, foldersFromOldFormat, problem, damaged, text };
+    return { saved, org, folders, bookLists, problem, damaged, text };
+};
+
+// The parts of a saved organization that couldn't be read, named for a person (Ron, 2026-12-27: name exactly what couldn't
+// be read — "folders", "folders and Book Lists", "folders, Book Lists and Searches"): the folders always (that's what makes
+// it unusable); the Book Lists and Searches when they aren't there as lists. reading: readSavedOrganization's answer.
+const unreadableOrganizationWords = (reading) => {
+    const org = reading && reading.org;
+    const parts = ['folders'];
+    if (!org || !Array.isArray(org.bookLists)) parts.push('Book Lists');
+    if (!org || !Array.isArray(org.savedSearches)) parts.push('Searches');
+    return parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
 };
 
 // Where the saved organization is read from: the browser's storage — or, for ONE start with the contributor's test switch
@@ -441,6 +444,7 @@ if (typeof module !== 'undefined' && module.exports) {
         calculateFreshness, calendarDaysBetween, daysAgoWords, readSaved, SAVED_KINDS,
         LIBRARY_KIND_KEY, libraryKind, isDemoLibrary, saveLibraryKind,
         STORAGE_KEY, ORG_SET_ASIDE_KEY, FOLDERS_KEY, BOOKLISTS_KEY, readSavedOrganization, setAsideUnusableOrganization,
+        unreadableOrganizationWords,
         EMERGENCY_RESTORE_KEY, emergencyRestore,
         datePresetRange, datePresetLabel, datePresetOptions, datePresetEarlierYears, bookAcquiredYear,
         seriesPositionText, seriesNumber, compareSeriesPositions, bookOrderTiebreak,

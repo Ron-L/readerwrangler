@@ -39,6 +39,12 @@ ASIDE = "() => localStorage.getItem('readerwrangler-state-set-aside')"
 # the saved organization holds the fixture's folders (a Restore's save has landed)
 FOLDERS_SAVED = """() => { try { const f = JSON.parse(localStorage.getItem('readerwrangler-state')).organization.folders;
     return f.some(x => x.id === 'f-scifi'); } catch (e) { return false; } }"""
+NOT_LOADED = "Your folders couldn't be loaded"
+NOT_LOADED_TEXT = ("The copy it couldn't read is kept in this browser, not deleted. If you report the problem, we may ask you "
+                   "for it.", "If you have a backup, restore it. If this keeps happening, tell us.")
+FOR_GOOD = ("ReaderWrangler couldn't read the folders it had saved in this browser, and there was no room left in this browser "
+            "to keep a copy of them. Restoring this backup replaces those old folders with the backup's, for good — they "
+            "can't be recovered afterwards.")
 HELD_TITLE = "Your saved folders, Book Lists and Searches couldn't be read, so changes to them aren't being saved for now."
 HELD_ADVICE = ("A backup saved now will be incomplete: it says what couldn't be read. If you have a complete backup, restore "
                "it: File → Restore Backup…. No backup? Tell us. What couldn't be read is kept in this browser.")
@@ -67,6 +73,27 @@ def critical_text(app, code):
 def close_critical(app):
     if app.page.locator(CRITICAL).count():
         app.click_reachable(app.page.locator(CRITICAL).get_by_text("OK", exact=True))
+
+
+def not_loaded_window(app):
+    """The "Your folders couldn't be loaded" window (STORE-14; Ron, 2026-12-27): its title, its words, its two buttons,
+    and its code."""
+    box = app.page.get_by_role("dialog").filter(has_text=NOT_LOADED)
+    box.wait_for(timeout=LIMIT_MS)
+    text = box.inner_text()
+    for words in NOT_LOADED_TEXT:
+        check(words in text, f"the window doesn't say {words!r}: {text!r}")
+    check("STORE-14" in text, f"the window doesn't show its code: {text!r}")
+    names = [b.inner_text().strip() for b in box.locator("button").all() if b.inner_text().strip() not in ("×", "✕", "")]
+    check(names == ["Restore Backup…", "Report a problem…"], f"the window's buttons: {names}")
+    check(app.page.locator(CRITICAL).count() == 0, "a critical box too")
+    return box
+
+
+def close_not_loaded(app):
+    box = app.page.get_by_role("dialog").filter(has_text=NOT_LOADED)
+    app.page.keyboard.press("Escape")
+    box.wait_for(state="detached", timeout=LIMIT_MS)
 
 
 def held_start(app, text, what):
@@ -190,7 +217,6 @@ with App() as app:
 
 with App() as app:
     page = app.page
-    app.expect("STORE-14")   # caused on purpose
 
     def no_books_kept_and_open():
         # no books in this browser: nothing on screen to lose, so saving stays open — but the text is still kept aside
@@ -200,22 +226,31 @@ with App() as app:
         damaged = page.evaluate(SAVED)[:200]
         app.empty_book_store()
         start_with(app, damaged)
-        box = critical_text(app, "STORE-14")
+        box = not_loaded_window(app)
         check(page.evaluate(ASIDE) == damaged, "the original text wasn't kept aside before the start saved")
         app.until(lambda: page.evaluate(SAVED) != damaged)
         saved = page.evaluate(SAVED)
         check(saved != damaged and json.loads(saved)["organization"]["folders"][0]["id"] == "__inbox__",
               f"saving stayed closed with no books: {saved[:120]!r}")
-        check("A copy is kept in this browser, and ReaderWrangler started with an empty Inbox." in box, f"the box: {box!r}")
-        check("If you have a backup, restore it: File → Restore Backup…. If this keeps happening, tell us." in box
-              and "Help → Report a problem" not in box, f"the box's advice: {box!r}")
-        check(page.locator(CRITICAL).get_by_role("button", name="Report a problem…", exact=True).count() == 1,
-              "the box has no [Report a problem…] button")
+        text = box.inner_text()
+        check("ReaderWrangler couldn't read your saved folders, Book Lists and Searches in this browser, so for now all your "
+              "books are in the Inbox. Your books themselves aren't affected." in text, f"the window: {text!r}")
+        close_not_loaded(app)
     test("UNREAD-003", "with no books in the browser, a saved organization that can't be read is kept aside, and the start "
-         "goes on with an empty Inbox (saving open), the box saying so with its [Report a problem…]", no_books_kept_and_open)
+         "goes on with an empty Inbox (saving open) — the window 'Your folders couldn't be loaded' in Ron's words (2026-12-27)",
+         no_books_kept_and_open)
+
+    def names_exactly_what():
+        # readable, but no folder list — its Book Lists and Searches are there: the window names only the folders
+        app.empty_book_store()
+        start_with(app, json.dumps({"organization": {"bookLists": [], "savedSearches": [], "tagRegistry": {}},
+                                    "lastSyncTime": 1, "savedAt": 1}))
+        text = not_loaded_window(app).inner_text()
+        check("ReaderWrangler couldn't read your saved folders in this browser, so for now" in text, f"the window: {text!r}")
+        close_not_loaded(app)
+    test("UNREAD-012", "the window names exactly the parts that couldn't be read — here, only the folders", names_exactly_what)
 
     def leaving_the_demo_keeps_it():
-        close_critical(app)
         aside = page.evaluate(ASIDE)
         check(aside, "the test needs a kept-aside copy (UNREAD-003's)")
         app.restore(DEMO)
@@ -278,6 +313,54 @@ with App() as app:
     test("UNREAD-004", "the contributor's test switch ?test_unreadable_folders=on: one start held as if the folders couldn't "
          "be read, nothing touched; the next normal start is the real library; ignored outside contributor mode",
          test_switch_touches_nothing)
+
+with App(before_load=lambda ctx: ctx.add_init_script("""(() => { const set = Storage.prototype.setItem;
+        Storage.prototype.setItem = function (k, v) {
+            if (k === 'readerwrangler-state-set-aside') throw new DOMException('the browser is full (screen test)', 'QuotaExceededError');
+            return set.call(this, k, v); }; })()""")) as app:
+    page = app.page
+    app.expect("STORE-01")   # caused on purpose
+
+    def too_full_asks_first():
+        # the browser refuses the copy aside (full): the original is the only copy. A Restore that brings folders may
+        # replace it — after saying so, and only on [Restore anyway] (Ron, 2026-12-27)
+        app.restore(FIXTURE)
+        page.wait_for_function(FOLDERS_SAVED, timeout=LIMIT_MS)
+        good = page.evaluate(SAVED)
+        damaged = good[: len(good) * 9 // 10]
+        start_with(app, damaged)
+        critical_text(app, "STORE-01")
+        close_critical(app)
+        check(page.evaluate(ASIDE) is None, "the test's full browser kept a copy after all")
+        strip_restore = page.locator(STRIP).get_by_role("button", name="Restore Backup…")
+
+        def ask():
+            with page.expect_file_chooser() as fc:
+                strip_restore.click()
+            fc.value.set_files(FIXTURE)
+            page.get_by_role("button", name="Restore", exact=True).click()   # the Restore question
+            box = page.get_by_role("dialog").filter(has_text="no room left in this browser")
+            box.wait_for(timeout=LIMIT_MS)
+            return box
+        box = ask()
+        check(FOR_GOOD in box.inner_text(), f"the ask: {box.inner_text()!r}")
+        names = [b.inner_text().strip() for b in box.locator("button").all() if b.inner_text().strip() not in ("×", "✕", "")]
+        check(names == ["Cancel", "Restore anyway"], f"its buttons: {names}")
+        box.get_by_role("button", name="Cancel", exact=True).click()
+        box.wait_for(state="detached", timeout=LIMIT_MS)
+        app.caught_up()
+        check(page.evaluate(SAVED) == damaged and page.locator(STRIP).count() == 1, "Cancel restored something")
+        box = ask()
+        box.get_by_role("button", name="Restore anyway", exact=True).click()
+        page.get_by_text("Backup Restored", exact=True).wait_for(timeout=LIMIT_MS)
+        receipt = page.get_by_text("Backup Restored", exact=True).locator("xpath=ancestor::*[.//button][1]")
+        text = receipt.inner_text()
+        check("Saving is back on." in text and "only copy" not in text, f"the receipt: {text!r}")
+        receipt.get_by_role("button", name="OK").click()
+        app.until(lambda: page.evaluate(FOLDERS_SAVED))
+        check(page.evaluate(FOLDERS_SAVED) and page.locator(STRIP).count() == 0, "the folders weren't saved, or the strip stayed")
+    test("UNREAD-013", "no room to keep a copy: a Restore with folders asks first — [Cancel] changes nothing; [Restore anyway] "
+         "replaces them for good and saving is back on", too_full_asks_first)
 
 with App(relay=True) as app:
     page = app.page

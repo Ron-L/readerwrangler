@@ -40,7 +40,6 @@ t('ORGREAD-001', 'a usable organization comes back as it was — nothing written
     assert.deepStrictEqual(r.org, JSON.parse(GOOD).organization);
     assert.deepStrictEqual(r.folders, JSON.parse(GOOD).organization.folders);
     assert.deepStrictEqual(r.bookLists, [{ id: 'bl1', name: 'Read Next', bookIds: [] }], 'each Book List carries its list of books');
-    assert.strictEqual(r.foldersFromOldFormat, false);
     assert.deepStrictEqual(writes, [], 'nothing written');
     assert.deepStrictEqual(logged, [], 'nothing logged — the caller says what it means');
 });
@@ -76,25 +75,22 @@ t('ORGREAD-005', 'readable, but not an organization at all (a list; an object wi
     }
 });
 
-t('ORGREAD-007', 'the old-format items (saved before the one organization item) are read where the organization has none — as the start always did', () => {
+// (Ron, 2026-12-27: "there is no need for that check") - the old-format items (saved before the one organization item, the
+// "pre-blob installs") are no longer read: one user, long since moved over. An organization without folders is a problem,
+// whatever old items are left; Reset App's lists still clear any leftovers.
+t('ORGREAD-007', 'the old-format items are never read: an organization without folders is a problem, whatever old items are left', () => {
     reset();
     saved[FOLDERS_KEY] = JSON.stringify([{ id: 'f1', name: 'Old', bookIds: ['b1'] }]);
     saved[BOOKLISTS_KEY] = JSON.stringify([{ id: 'bl9', name: 'Old list', bookIds: ['b1'] }]);
     let r = readSavedOrganization();
-    assert.deepStrictEqual(r.folders, [{ id: 'f1', name: 'Old', bookIds: ['b1'] }]);
-    assert.deepStrictEqual(r.bookLists, [{ id: 'bl9', name: 'Old list', bookIds: ['b1'] }]);
-    assert.strictEqual(r.foldersFromOldFormat, true);
-    assert.strictEqual(r.problem, null, 'an old install is not a problem');
-    // an organization with its own folders and Book Lists wins over the old items
-    saved[STORAGE_KEY] = GOOD;
-    r = readSavedOrganization();
-    assert.deepStrictEqual(r.folders.map(f => f.id), ['__inbox__']);
-    assert.deepStrictEqual(r.bookLists.map(l => l.id), ['bl1']);
-    assert.strictEqual(r.foldersFromOldFormat, false);
-    // an organization without a folder list, but the old folders there: they are used, and it isn't a problem
+    assert.deepStrictEqual([r.folders, r.bookLists, r.problem], [[], [], null], 'nothing saved is no problem — and no old items');
+    assert.ok(!('foldersFromOldFormat' in r), 'no old-format answer any more');
     saved[STORAGE_KEY] = JSON.stringify({ organization: { tagRegistry: {} } });
     r = readSavedOrganization();
-    assert.deepStrictEqual([r.problem, r.foldersFromOldFormat, r.folders.length], [null, true, 1]);
+    assert.deepStrictEqual([r.problem, r.folders.length], ['no folder list in it', 0], 'old folders no longer stand in');
+    saved[STORAGE_KEY] = GOOD;
+    r = readSavedOrganization();
+    assert.deepStrictEqual([r.folders.map(f => f.id), r.bookLists.map(l => l.id)], [['__inbox__'], ['bl1']]);
     assert.deepStrictEqual(writes, []);
 });
 
