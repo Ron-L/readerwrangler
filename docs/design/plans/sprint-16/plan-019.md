@@ -9,6 +9,29 @@
 > 4. **A test switch for Ron's own run:** `?test_unreadable_folders=on` on a local server in contributor mode makes that
 >    one start behave as if the saved folders couldn't be read, WITHOUT touching them (the next normal start is the real
 >    library); ignored on a public address, like the other contributor switches; the screen tests use it too ("Yes").
+>
+> **Decided at the after-build check-in (Ron, 2026-12-27, several rounds — "Yes!"):**
+> 5. **No room to keep a copy:** a Restore that brings folders asks first — _"ReaderWrangler couldn't read the folders it
+>    had saved in this browser, and there was no room left in this browser to keep a copy of them. Restoring this backup
+>    replaces those old folders with the backup's, for good — they can't be recovered afterwards."_ **[Cancel] [Restore
+>    anyway]** (GLOSSARY; the window's title "Restore Backup" still Proposed).
+> 6. **The STORE-14 window, one case:** **Your folders couldn't be loaded** — _ReaderWrangler couldn't read your saved
+>    folders and Book Lists in this browser, so for now all your books are in the Inbox. Your books themselves aren't
+>    affected. The copy it couldn't read is kept in this browser, not deleted. If you report the problem, we may ask you
+>    for it. If you have a backup, restore it. If this keeps happening, tell us._ **[Restore Backup…] [Report a
+>    problem…]** · _(code STORE-14)_.
+> 7. **The old-format fallback goes** (reading the folders and Book Lists where versions before 7.7.0 kept them): there
+>    is effectively one user, whose browser moved long ago; a future change of where things are kept moves them at its
+>    first start, never as a fallback when something fails (Ron: "no need for that check and that wording"). That piece
+>    of #095 is done.
+> 8. **"saved in this browser"** is the plain phrase (GLOSSARY).
+>
+> **Found the same day — a real loss (2026-12-27 21:04, Ron's browser, alpha.28):** the test switch's start saved Ron's
+> September 1 folders (the old-format list, still in the browser) over his real organization: the stand-in pretended to
+> keep the copy aside (so the hold stayed off), and the fallback found a folder list, so saving opened. Restored from the
+> 12/24 backup the same afternoon (nothing lost: the books were identical). Guarded on the branch before it merges: a test
+> of exactly that state; the switch writes nothing by itself (and never claims a copy it didn't keep); the old-format
+> keys removed from the browser. The post-mortem names it as a bug no test caught.
 
 
 _Read-only plan, written 2026-12-24 against `main` at 92e5509. Sources: TODO.md #019 (Decided 1–3, Found 1–4),
