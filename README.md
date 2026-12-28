@@ -126,6 +126,7 @@ ReaderWrangler is made for **Amazon Kindle libraries**. Most ebook organizers wo
 <!-- SYNC: Keep "Recent Features" in sync with features.html -->
 ## Recent Features
 
+- **When something goes wrong, your library stays safe and you're told what to do (7.38)** — A backup that's missing something says so in its name, "… (incomplete).json", and says exactly what's missing. When your saved folders can't be read, ReaderWrangler keeps them instead of replacing them, and a window says what happened, with Restore Backup and Report a problem. When the app won't start, its screen says why — part of it didn't arrive from the internet, or it stopped with an error — and one button, Save, reset and restore…, saves your data to a file before anything is erased. The reset page can save your data first, too. And every theme is easier to read: darker grey text, windows in the theme's colours, and what's chosen or pointed at marked in all four.
 - **Cut, Copy, Paste and drag work the same way everywhere (7.30)** — On books, folders, or both at once, from the keyboard, the right-click menu or a drag. Every move and copy says what happened — where from, where to, and which books were already there — and Undo puts back exactly what changed. Copying a book out of the Trash restores it, a Cut that can't be a move is done as a copy, and both say so in amber: warnings now stand out. Plus one right-click Delete for books and folders selected together, and a "Book 0" now sorts first in its series.
 - **Report a problem, wherever you are (7.29)** — Help → Report a problem… copies your diagnostics and lets you email us or open a report on GitHub; Help → Known problems lists the ones already reported. If ReaderWrangler can't open, the "Something went wrong" screen and the reset page offer the same, right there. And Reset App now has a Save Backup… button right in its box.
 - **Opens in a second (7.27)** — ReaderWrangler no longer prepares its code in your browser on every visit: the app appears in about half a second, and a 3,000-book library is on screen in about two.
@@ -150,18 +151,18 @@ See [CHANGELOG.md](CHANGELOG.md) for complete version history.
 <!-- SYNC: Keep "Coming Soon" / "Future Features" in sync with features.html -->
 ## Coming Soon!
 
-- **Move any window aside** — Drag any window out of the way to see what's behind it
-- **Is this book in my library?** — Search by a book's ASIN, and search everywhere without leaving the folder you're in
-- **Fetch & import reports that tell the whole story** — "3 wishlist books now owned, 1 became a sample," in the dialog and the toast history
-- **Find your list faster** — Pinning and sorting for Book Lists and Searches, just like folders
+- **Restore from your cloud library** — Bring your books and your folders back from the cloud on a new computer, not only from a backup file
+- **Your tabs and computers in step** — Come back to a tab or a computer that's behind and it catches up on its own, instead of overwriting newer changes
 - **A calmer book editor** — In edit mode, nothing changes until you press Save — and one undo reverses the whole save
+- **Your browser asked to keep your library** — ReaderWrangler asks the browser not to clear its data to free space, and says whether it agreed
+- **One Cloud Sync Key** — The Channel ID and passphrase become one Cloud Sync Key, and making a new key retires the old one
+- **Know when a new version is out** — A tab left open says so, and what's new in it
 
 ## Future Features
 
 *Ideas we like — no timeline promised.*
 
 - **Book recommendations** — Books like this one, from your own library and ones you don't have yet
-- **Series manager** — Clean up inconsistent series names and merge duplicates
 - **Keyboard accessibility** — Full keyboard navigation for every feature
 
 Have a feature request? [Let us know on GitHub!](https://github.com/Ron-L/ReaderWrangler/issues)

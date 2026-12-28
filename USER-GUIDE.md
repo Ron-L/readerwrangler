@@ -220,7 +220,8 @@ In cover grid view, books display visual indicators:
 
 ### Save and Restore Backups
 
-- **File > Save Backup**: Downloads a complete snapshot of your library and organization as a file. Includes books, folders, tags, settings, and relay credentials.
+- **File > Save Backup**: Saves a complete snapshot of your library and organization as a file. Includes books, folders, tags, settings, and relay credentials. It works at any moment, even while your library is still loading.
+- **"… (incomplete).json"**: If part of your library couldn't be read when you saved, the file's name says "(incomplete)", and the message after saving says exactly what's missing. Everything else is in it. Keep your last complete backup too.
 - **File > Restore Backup**: Puts your library back as the backup has it. When a backup is damaged or doesn't have part of your library — an older one made before Book Lists, say — Restore keeps what you have for that part instead of refusing the whole file, and before it changes anything it shows you what it will replace, keep and add.
 
 Keep backups in cloud storage (Google Drive, Dropbox, OneDrive) for safekeeping. Backups include your relay credentials, so they double as disaster recovery.
@@ -367,10 +368,24 @@ Click the **▲** button next to "My Library" to collapse all folders at once. T
 - The book may be in Trash — check the Trash Bin at the bottom of the folder tree
 - If you just imported, the book is in the Inbox
 
-**App won't load or shows a blank screen**
-- Go to `readerwrangler.com/reset.html` to clear all data and start fresh
-- If you have a backup, restore it after resetting
-- If you have relay credentials, set up the relay again and import
+**"ReaderWrangler couldn't load"**
+- Part of the app didn't arrive from the internet. Your library is safe — it wasn't touched.
+- Check your internet connection, then press **Reload the page**. If reloading doesn't help, the website part of the app comes from may be down — try again later.
+- Don't reset: your library is fine.
+
+**"Something went wrong"**
+- The app loaded but stopped with an error while starting. Press **Reload the page** — that's often enough to fix it.
+- If you see the screen again, press **Report this problem** first, so we can fix it. Then press **Save, reset and restore…**. It saves your books, folders and settings to a backup file, erases everything ReaderWrangler keeps in this browser, then reopens ReaderWrangler and asks you to restore the file you just saved. If the save doesn't work, nothing is erased.
+- If the file goes to your Downloads folder, check that it's there, then press **Erase and restore**. Nothing is erased until you do.
+
+**"Your folders couldn't be loaded"**
+- ReaderWrangler couldn't read the folders and Book Lists saved in this browser. Your books themselves aren't affected; if you have books, for now they're all in the Inbox.
+- ReaderWrangler doesn't replace the folders it couldn't read. While your books wait in the Inbox, it doesn't save changes to your folders, Book Lists and Searches; changes to your books (tags, notes, ratings) still save.
+- If you have a backup, press **Restore Backup…**: it brings your folders back, and saving starts again. If this keeps happening, press **Report a problem…** — we may ask you for the copy it kept.
+
+**App won't open at all**
+- Go to `readerwrangler.com/reset.html`. Press **Save my data to a file first**, then reset to start over.
+- Restore your backup after resetting. If you have relay credentials, you can also set up the relay again and import.
 
 ### Browser Compatibility
 
@@ -444,7 +459,7 @@ Safari is stricter: it deletes a site's data after 7 days of using Safari withou
 A: Restore your backup file: **File > Restore Backup**. With Cloud Sync set up, **File > Import from Relay** brings your books back; your folders, Book Lists and tags come back from a backup file. (Bringing your organization back from your cloud library is planned.)
 
 **Q: How do I clear ReaderWrangler out of this browser?**
-A: **Tools > Reset App.** It removes your books, your folders, Book Lists and tags, and your filters from this browser. Your saved backup files aren't touched, and neither is your cloud library. Save a backup first if you may want it back. If the app won't open at all, the **Emergency Reset** page (its link is at the foot of readerwrangler.com) clears your library from this browser so the app can start fresh.
+A: **Tools > Reset App.** It removes your books, your folders, Book Lists and tags, and your filters from this browser. Your saved backup files aren't touched, and neither is your cloud library. Save a backup first if you may want it back. If the app won't open at all, the **Emergency Reset** page (its link is at the foot of readerwrangler.com) clears your library from this browser so the app can start fresh — press **Save my data to a file first** before you reset.
 
 A site can't give back "keep my data for good" once a browser has agreed to it; clearing the data is how you take it out.
 
