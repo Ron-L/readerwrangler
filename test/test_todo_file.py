@@ -219,10 +219,11 @@ def report_reads_the_new_sections():
              "## 📥 Backlog": "backlog", "## 🔝 Up next": "up_next", "## 🚀 Before public launch": "before_launch"}
     for title, key in names.items():
         check(br.section_of(title) == key, f"{title!r} → {key} (got {br.section_of(title)})")
-    check(set(br.LAUNCH_SCOPE) == {"sprint", "up_next", "before_launch", "if_it_fits"},
-          f"the launch = the sprint, Before launch and if it fits (and the old Up next): {br.LAUNCH_SCOPE}")
+    check(set(br.LAUNCH) == {"sprint", "up_next", "before_launch"} and set(br.LAUNCH_WITH_FITS) == set(br.LAUNCH) | {"if_it_fits"},
+          f"the launch = the sprint and Before launch (and the old Up next); if it fits beside it: {br.LAUNCH_WITH_FITS}")
     keys = [k for k, _ in br.SECTIONS]
-    check(all(k in keys for k in br.LAUNCH_SCOPE) and "unknown" not in keys, f"every section has its row: {keys}")
+    check(all(k in keys for k in br.LAUNCH_WITH_FITS if k != "up_next") and "unknown" not in keys,
+          f"every section has its row (Up next is only history): {keys}")
     counts = {t["section"] for t in br.parse(fixture())}
     check(counts == {"sprint", "before_launch", "someday"}, f"the fixture's tasks, by section: {counts}")
 test("TODOFILE-007", "the backlog report reads the new section names as the launch", report_reads_the_new_sections)
