@@ -210,6 +210,7 @@
     - [One corner rounding, defined in one place, used by every menu, window and popup](#one-corner-rounding-defined-in-one-place-used-by-every-menu-window-and-popup)
     - [Filters with nothing to choose are greyed out, with the reason](#filters-with-nothing-to-choose-are-greyed-out-with-the-reason)
     - [The filters are applied in two copies that disagree](#the-filters-are-applied-in-two-copies-that-disagree)
+    - [The changelog and reset pages ignore the chosen theme](#the-changelog-and-reset-pages-ignore-the-chosen-theme)
 
 <!-- /TOC -->
 
@@ -6848,3 +6849,12 @@ single-collection filter compares a collection's NAME in one (`c.name === …`) 
 (`collections.includes(…)`, which can never match). Nothing sets that old filter any more (only an old saved filter
 setting can bring it back), so no one sees it today — but two copies of the same rules is how they drift (Law 4). One
 filtering function used by both, and the leftover single-collection filter retired with its saved setting.
+
+### The changelog and reset pages ignore the chosen theme
+<!-- id 20261227-1830 -->
+
+_Why it matters:_ Found preparing Ron's round-4 pictures (2026-12-27): the home, Features, Security and Tutorials pages
+take the theme chosen in the app (they read it at load), but `changelog.html` and `reset.html` don't — someone using
+Dark gets a bright white page there. The reset page is where people land when the app won't open, often at a bad
+moment. The readability test's dark cells for those two pages therefore measure the light page. Give both the same
+theme start as the other site pages, with their colours named (the sprint-16 way).
