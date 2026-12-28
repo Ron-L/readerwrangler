@@ -209,6 +209,7 @@
     - [After a quick reload, a Restore's own books are offered as "Your books from Amazon are ready"](#after-a-quick-reload-a-restores-own-books-are-offered-as-your-books-from-amazon-are-ready)
     - [One corner rounding, defined in one place, used by every menu, window and popup](#one-corner-rounding-defined-in-one-place-used-by-every-menu-window-and-popup)
     - [Filters with nothing to choose are greyed out, with the reason](#filters-with-nothing-to-choose-are-greyed-out-with-the-reason)
+    - [The filters are applied in two copies that disagree](#the-filters-are-applied-in-two-copies-that-disagree)
 
 <!-- /TOC -->
 
@@ -6837,3 +6838,13 @@ Collections filter offers only "(Not in collection)" — useless. Law 16, disabl
 books — **Collections, Series and Tags** — are greyed out when there's nothing to choose, each with its reason, e.g.
 _"No collections yet — they come from Amazon when you import your collections."_ (the words are Ron's to settle at
 grooming; GLOSSARY first). The fixed-choice filters (Read Status, Ownership, the ratings, Date Added) never are.
+
+### The filters are applied in two copies that disagree
+<!-- id 20261227-1825 -->
+
+_Why it matters:_ Found by sprint 16's colour builder (2026-12-27): the right pane filters its books in its own copy of
+the filtering rules (readerwrangler.js ≈10796–10812), beside the main one (≈3073), and they already differ — the old
+single-collection filter compares a collection's NAME in one (`c.name === …`) and the whole collection in the other
+(`collections.includes(…)`, which can never match). Nothing sets that old filter any more (only an old saved filter
+setting can bring it back), so no one sees it today — but two copies of the same rules is how they drift (Law 4). One
+filtering function used by both, and the leftover single-collection filter retired with its saved setting.
