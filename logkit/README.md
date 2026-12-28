@@ -54,7 +54,7 @@ chosen: `/* page-global: myLog */`.
 ## Logging a message
 
 ```js
-myLog.log(level, code, text, data, { test, toast, hint, advice, banner })
+myLog.log(level, code, text, data, { test, toast, hint, advice, report, banner })
 ```
 
 - **level** — `debug`, `info`, `warning`, `error` or `critical`, written at the call.
@@ -63,7 +63,8 @@ myLog.log(level, code, text, data, { test, toast, hint, advice, banner })
 - **data** — optional details, shown under "details ▸" and in a copied report.
 - **options** — `test: true` marks a message a test planted (shown as `IMPORT-12-!TEST!`); `toast` shows the text to the
   person through the host's toast routine (`setToaster`); `hint` keeps such a toast out of the host's history; `advice`
-  replaces the critical box's usual advice for this message; `banner: 'always'` raises the banner for this **error**
+  replaces the critical box's usual advice for this message (and `report`, with it, adds the page's report button —
+  `setReportButton` — to that box, under those words); `banner: 'always'` raises the banner for this **error**
   whatever the switch says — for something every person must see (it does nothing for other levels).
 
 What happens to a message: it is cleaned (IDs shortened, secrets removed); written to the console method of its level;

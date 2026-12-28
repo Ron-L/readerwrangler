@@ -22,13 +22,18 @@ This document covers: what data exists, where it lives, how it's protected, and 
 
 | Data | Storage | Notes |
 |------|---------|-------|
-| Book library (titles, metadata, covers, descriptions, reviews) | IndexedDB (`readerwrangler-books`) | Can be thousands of books, too large for localStorage |
-| Folder structure, book-to-folder assignments | localStorage (`readerwrangler-folders`) | Organization state |
+| Book library (titles, metadata, covers, descriptions, reviews) | IndexedDB (database `ReaderWranglerDB`, its `books` store) | Can be thousands of books, too large for localStorage |
+| Folder structure, book-to-folder assignments | localStorage (`readerwrangler-state`) | Organization state (the old `readerwrangler-folders` / `readerwrangler-booklists` items, from before 2026, are removed at the next start that reads the saved organization cleanly — kept while it can't be read, when the old item may be the only older copy — 7.38.0; Reset App clears both, the reset page, the phone's reset and Save, reset and restore… clear the old folders item) |
 | Tags, tag registry, pinned tag folders | localStorage | User-created taxonomy |
 | Filter state, search history, theme preference | localStorage | UI preferences |
 | Column widths, sort settings, explorer state | localStorage | Layout preferences |
 | Integrity check results | localStorage (`readerwrangler-integrity`) | Auto-repair audit log |
+| The diagnostics record — what the app did and what went wrong, the last ~500 lines — and its two switches | localStorage (`readerwrangler-log`; `readerwrangler-log-banner`, `readerwrangler-log-detail`; the old `readerwrangler-log-level` is read once and removed) | Lines may name books and folders; Channel IDs are shortened and the passphrase is taken out before anything is kept. Leaves the browser only when the person copies it (Copy diagnostics, Report a problem…) |
+| Cloud Sync: the key's last known status, and a short random code for this browser | localStorage (`readerwrangler-relay-status` — `ok` / `revoked`; `readerwrangler-relay-device`) | The code is sent with each copy this browser sends to the sync server, so the server can tell a person's browsers apart; the bookmarklet keeps its own on amazon.com (Section 7). The key itself: Section 3 |
+| Small notes and choices: how fresh the library and collections are, Auto-Organize's choices, the full or compact view chosen, contributor mode, the referral tag left off, all folders shown, how many books an Import last said it kept, the old cover copies cleared once, the build a save self-test last passed, the steps counted once (Section 7); on a phone its own settings, where you were, its folded sections and the install hint dismissed | localStorage (`readerwrangler-status`, `readerwrangler-wizard`, `readerwrangler-view`, `readerwrangler-contributor`, `readerwrangler-remove-affiliate-tag`, `readerwrangler-show-all-folders`, `readerwrangler-kept-said`, `readerwrangler-desktop-covers-cleared`, `rw-serialization-selftest`, `readerwrangler-counted-<step>`; `readerwrangler-mobile-prefs`, `readerwrangler-mobile-nav`, `rw_mobile_folders_collapsed`, `rw_mobile_shelves_collapsed`, `rw_mobile_drawer_collapsed`, `readerwrangler-mobile-a2hs-dismissed`); one tab note in sessionStorage (`rw-integrity-telemetry-sent`) | No book data except the phone's place and folded sections (the folders or lists it was showing). Never leave the browser. The old `readerwrangler-desktopMode` (and the tab's `readerwrangler-sessionMode`) are read once and removed; the old `readerwrangler-enriched-cache` and `readerwrangler-settings` are no longer written (the resets clear them) |
 | The upload of waiting books last asked about, and the one last hidden (their times only) | localStorage (`readerwrangler-waiting-asked`, `readerwrangler-waiting-hidden`) | 7.34.0 — the "Your books from Amazon are ready" window asks once per upload; the strip's Hide lasts for that upload |
+| A saved organization that couldn't be used, kept aside as it was (its text, byte for byte) | localStorage (`readerwrangler-state-set-aside`) | 7.38.0 (#019) — written only when the saved folders, Book Lists and Searches couldn't be read, before anything is saved over them, so they can still be mended; never read by the app. Never leaves the browser except inside an incomplete backup the person saves (`organization.unreadableText`); erased by every reset (not by leaving the Demo Library) |
+| Whether an emergency restore just happened, as the time it was done — removed at the next normal start | localStorage (`readerwrangler-emergency-restore`) | 7.38.0 (#018) — set by the "Something went wrong" screen's Save, reset and restore… after it saved the backup and erased this browser; a start that still fails within about a day says the problem is probably in the data. Never leaves the browser |
 | Whether this browser's library is the Demo Library (the word `"demo"`, or nothing) | localStorage (`readerwrangler-library-kind`) | 7.36.0 — set by restoring the Demo Library file (it carries `"demo": true` at its top); while set, nothing of the library is sent to the cloud library and no Import mixes with it. Never leaves the browser; cleared by any other library arriving and by every reset |
 
 This data leaves the browser only through the **encrypted relay** — Cloud Sync's server (see Section 2) — AES-256-GCM encrypted before it leaves; the server stores what it cannot read and keeps it as the user's cloud library (not a temporary pass-through). The app loads static files from GitHub Pages and runs entirely in the browser, with the relay as the sole network dependency for data transfer.
@@ -144,7 +149,7 @@ Credentials exist in these places:
 
 | Location | Format | Notes |
 |----------|--------|-------|
-| `localStorage` (`readerwrangler-relay`) | `{ channelId, passphrase }` JSON | Primary storage. Cleared on credential revocation or app reset. |
+| `localStorage` (`readerwrangler-relay`) | `{ channelId, passphrase }` JSON | Primary storage. Cleared on credential revocation and by the phone's Reset App or Unpair; the computer's Reset App, the reset page and Save, reset and restore… keep it (so Cloud Sync goes on after a reset). |
 | Bookmarklet code | Baked in as string literals (`window._RW_RELAY_CHANNEL`, `window._RW_RELAY_PASSPHRASE`) | Lives in the browser's bookmarks bar. Updated when credentials change. |
 | Backup file (`.json`) | `relay: { channelId, passphrase }` field in organizational backup | **Plaintext in the JSON file.** Treat backup files as sensitive. |
 
@@ -182,15 +187,24 @@ The organizational backup file (`readerwrangler-backup-*.json`) contains:
 
 - Complete book library (titles, authors, descriptions, reviews, ratings, prices, tags)
 - Folder structure and book assignments
-- Relay credentials (`channelId` + `passphrase`) in plaintext
+- Relay credentials (`channelId` + `passphrase`) in plaintext — since 7.38.0 the file's **last** section (the one
+  writer, `backupWriter.js`)
 
-**The backup file should be treated as sensitive.** It is the only file a user saves locally that contains relay credentials.
+Its name says what kind of file it is: `readerwrangler-backup-<date> <time>.json`, `… (incomplete).json` (a part couldn't
+be read — it says which), `… (demo).json` (the Demo Library: no credentials). Restore never trusts the name; it reads the
+file.
+
+**The backup file should be treated as sensitive.** It is the only kind of file a user saves locally that contains relay
+credentials — whether saved with File → Save Backup or, when the app won't open, by the "Something went wrong" screen's
+Save, reset and restore… or the reset page's Save my data to a file first (7.38.0, #018: the same backup, built by the
+same writer; it says so under the button when it will hold them).
 
 The published Demo Library (`readerwrangler-demo-library.json`) is a backup file too, with no credentials (a commit check
 refuses any) and one marker at its top, `"demo": true` (7.36.0): restored, it is kept out of the cloud library — see
 "Whether this browser's library is the Demo Library" in Section 1. A backup saved while the Demo Library is loaded is a
 demo file the same way: `"demo": true` at its top, and **no credentials**, even when this browser has a Cloud Sync Key
-(7.36.0; Restore never takes a key from a demo file either).
+(7.36.0; Restore never takes a key from a demo file either) — since 7.38.0 its key section says so, `"relay": {"leftOut":
+true}`, and its name ends `(demo).json`.
 
 ### Recommendations for users
 

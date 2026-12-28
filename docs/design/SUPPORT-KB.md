@@ -8,7 +8,8 @@ and page implies a question; (2) **real usage** — the working-session transcri
 **any support-shaped answer lands here (facts/fixes) or in WORKFLOW-PATTERNS.md (usage
 patterns) in the same breath as answering.** The Release Checklist backstops it._
 
-_**Up to date as of 2026-12-24 (through release 7.37.0)** — 7.37.0 combed for "Restore", "backup", "beta": §15 item 5
+_**Up to date as of 2026-12-28 (through release 7.38.0)** — 7.38.0 combed for "backup", "incomplete", "Restore", "couldn't load", "Something went wrong", "Save, reset and restore", "reset page", "Emergency Reset", "folders couldn't be read", STORE-01, STORE-14, "saved in this browser", "theme", "Check the cloud", "pair", "re-pair": §15 items 2 (a backup carries the view settings; Restore uses them only with no books — it said they weren't in a backup) and 7 (Save Backup works at any moment — the "isn't loaded" refusal is gone) rewritten, item 9's reset page updated, item 10 added (a backup named "(incomplete)"); §19: the report answer (no Reset App on the "Something went wrong" screen), the problem box's "don't save a backup" (retired) and the slow-load row corrected; rows added for the "couldn't load" and "Something went wrong" screens, the still-can't-start and couldn't-save lines, the "Your folders couldn't be loaded" window (STORE-01/STORE-14), a Restore whose cloud send failed, and the themes; §17: the phone's Check the cloud fix. Nothing quoted "re-pair" or the phone's reset message. WORKFLOW-PATTERNS.md combed for the same: nothing to change.
+7.37.0 (2026-12-24) combed for "Restore", "backup", "beta": §15 item 5
 (Restore keeps what a backup doesn't have, and shows its table first) and the credentials passage in §2 rewritten;
 all sections human-reviewed (§1–21) except 7.31.2's one
 added passage (§2, "Regenerating doesn't shut out the old key"), 7.31.4's one §19 row (a slow start when opened as
@@ -859,8 +860,10 @@ it off there, or with the bar's **Turn off this banner**, and it stays off.
    which lives inside the browser. Restore returns you to the backup's state, guarded so nothing of
    yours is quietly lost or changed — current Book Lists/Searches, and your sync credentials (item 3
    below).
-2. **Presentation settings** (cover/list view, columns, theme) are deliberately NOT part of a
-   backup — restoring your books shouldn't restyle your screen.
+2. **View settings** (cover or list view, columns, sorting, the panels' widths) are in a backup, but Restore uses
+   them only in a browser with no books yet (moving to a new computer); everywhere else it keeps the ones here —
+   restoring your books shouldn't restyle your screen. The theme isn't in a backup made since 7.38.0 (older backups
+   carry it; Restore treats it the same way).
 3. **Restoring keeps your current sync credentials by default.** A backup does carry the sync
    channel it was made with, but a restore won't silently switch you to it: if the backup's
    channel differs from the one you're using, ReaderWrangler asks — **Keep current** (recommended;
@@ -878,8 +881,11 @@ it off there, or with the bar's **Turn off this banner**, and it stays off.
 6. **"This backup can't be restored: …" (7.26.0)** names everything wrong with the file at once — e.g. "it's missing
    its list of books, and its folders aren't readable" — and **nothing was changed**. Choose a backup made with
    File → Save Backup. (A backup the app saved is never refused; a hand-edited one can be.)
-7. **"Your library isn't loaded, so there's nothing safe to save yet" (7.26.0)** — Save Backup waits until your
-   library has finished loading: a backup made before then would be missing your folders. Reload the page.
+7. **Save Backup works at any moment (7.38.0).** It reads what's saved in this browser, never what's on the screen, so
+   a backup made while the library is still loading — or after a start that failed — is whole. (From 7.26.0 to 7.37.0
+   it refused to save until the library had loaded: "Your library isn't loaded, so there's nothing safe to save yet".)
+   Save Backup and the copy kept in your cloud library are made by the same writer since 7.38.0, so they hold the same
+   things.
 8. **Can the browser delete my library? (checked 2026-12-07 against MDN and web.dev)** Yes, rarely: a browser keeps a
    site's data "best effort" — when the disk runs low, or all sites together pass what it will use, it clears the
    least recently used sites first, all of each at once, most likely while ReaderWrangler is closed; nothing can warn
@@ -891,10 +897,19 @@ it off there, or with the bar's **Turn off this banner**, and it stays off.
    brings the books back, and the organization only from a backup file until "Restore from Cloud Sync" is built.
 9. **Clearing ReaderWrangler out of a browser: Tools → Reset App** — removes the books, folders, Book Lists, tags and
    filters from this browser; backup files and the cloud library aren't touched; the Cloud Sync key stays (checked
-   2026-12-07). If the app won't open: the Emergency Reset page (the home page's footer). **Away a long time?** Keep a
+   2026-12-07). If the app won't open: first see what its own screen says (§19, "ReaderWrangler couldn't load" and
+   "Something went wrong"); the reset page (the home page's footer) erases without the app — since 7.38.0 its **Save my
+   data to a file first** button saves a backup before you reset. **Away a long time?** Keep a
    backup file somewhere safe: books sent from Amazon wait 90 days to be imported, and a cloud library nobody uses for
    a year will be deleted (planned) — a backup file is the one copy only the person controls. (User Guide FAQ, "Your
    Library in This Browser", 2026-12-07.)
+10. **"My backup is named '… (incomplete).json'" (7.38.0)** — when you saved it, part of your library couldn't be read
+   in this browser, so that part isn't in the file. The message after saving names exactly what's missing: "Saved an
+   incomplete backup — your folders, Book Lists and Searches couldn't be read, so they aren't in it." Everything else
+   is in it. Keep your last complete backup too. Restoring an incomplete backup says so first ("It's an incomplete
+   backup…") and keeps the parts it doesn't have as you have them. Most often it means your saved folders couldn't be
+   read (§19, "Your folders couldn't be loaded"); if a complete backup is restored, the next backup is complete again.
+   A backup of the Demo Library is named "… (demo).json".
 
 ## 16. Price goals
 
@@ -976,7 +991,9 @@ saved on it at once and checks the cloud in the background — that's the first 
 answer within 20 seconds (no signal, or a download the phone paused), it says "Couldn't reach the cloud — showing the
 copy saved on this phone." with **Check the cloud** to try again; a phone with nothing saved yet says "Couldn't reach the
 cloud." Before 7.31.5 the phone waited for the whole download first and could sit on a spinner for minutes, or for good
-(Ron's phone, 2026-12-01) — close it and open it again on an older version; update to fix it.
+(Ron's phone, 2026-12-01) — close it and open it again on an older version; update to fix it. Before 7.38.0, on a phone
+with nothing saved yet, **Check the cloud** could save the library on the phone and still show the empty screen until
+the page was reloaded; now it shows the library.
 
 **How do I filter on mobile?** You don't — you *pre-filter on desktop into Book Lists* and
 read the lists on the phone ("Book Lists as mobile filters", WORKFLOW-PATTERNS). Sorting
@@ -1020,8 +1037,9 @@ row — the menus are where the power hides.
 (your mail program, addressed to contact@readerwrangler.com, the subject already filled in) or **Report on GitHub** (a
 new report — it needs a free GitHub account); paste the diagnostics into your message. If the copy is refused, it says
 so and offers **Try again**. **Help → Known problems** lists what's already been reported. **If ReaderWrangler won't
-open at all**, the "Something went wrong" screen — and the reset page — have **Copy diagnostics** and **Report this
-problem** right there, above Reset App: report it before you reset.
+open at all**, its own screen — "ReaderWrangler couldn't load" or "Something went wrong" — and the reset page have
+**Copy diagnostics** and **Report this problem** right there: report it before you reset. (Since 7.38.0 the "Something
+went wrong" screen has no Reset App of its own — see the rows below.)
 
 **Something went wrong — how do I tell you exactly what?** (7.26.0) **Help → Diagnostics…** (or **Full log…** at the
 bottom of the 🕐 list) shows ReaderWrangler's record of what it did and what went wrong — the last ~500 lines, kept in
@@ -1046,7 +1064,7 @@ record and in the copy) and has no **Turn off this banner**.
 | A line or red bar marked TEST: "A test message from Diagnostics — not a real problem" (UI-07-!TEST!) (7.28.0) | Someone pressed **Send a test message** in Help → Diagnostics — to check the record works. Nothing went wrong | Nothing to fix; **Dismiss** the bar. Lines marked TEST can be hidden with the **test entries** box at the top of Diagnostics |
 | A red bar at the top of the page with a code ("error · MOVE-03 · …") (7.26.0) | **Show a banner when something goes wrong** is on (Help → Diagnostics, or contributor mode since 7.31.0), and something failed | Press **Report this problem**, or **Copy** it (since 7.31.0 that copies your whole diagnostics) and send it to us; **Turn off this banner** if you don't want them |
 | A red bar: "'Dune' was in no folder — it's in the Inbox now. (That shouldn't happen; it's in the log.)" — or "3 books were in no folder — they're in the Inbox now…" (7.31.0) | Every book lives in a folder (the Inbox catches the rest). Something just done left a book in none; ReaderWrangler caught it at once — it checks every time it saves — and put the book in the **Inbox**, so nothing is lost. It notes what was done just before, which is how we find the cause. Shown to everyone, whatever the Diagnostics switch says | Already fixed — the book is in the Inbox; file it where it belongs. Press **Report this problem** on the bar (or **Copy**) and send it to us, so we can find the cause; then **Dismiss** |
-| A box: "ReaderWrangler hit a problem that may affect your library" (7.26.0) | Something that may put your data at risk — a save failed, the library couldn't be read; shown to everyone | Do what the box says (usually: save a backup, then reload; when the library didn't load: *don't* save a backup — reload). **Copy details** (since 7.31.0 your whole diagnostics, the problem at the top) and send them to us |
+| A box: "ReaderWrangler hit a problem that may affect your library" (7.26.0) | Something that may put your data at risk — a save failed, the library couldn't be read; shown to everyone | Do what the box says (usually: save a backup, then reload — since 7.38.0 that's safe even when the library didn't load: Save Backup reads what's saved in this browser, not the screen; before 7.38.0 the box said "Don't save a backup now" then). **Copy details** (since 7.31.0 your whole diagnostics, the problem at the top) and send them to us |
 | Deleted book reappeared after a fetch | It's owned/sampled — Amazon still lists it; revive-on-sighting is by design | Hide it (owned), or delete the sample at Amazon first (truth path) |
 | New purchase missing after import | Import raced the fetch — give the Relay ~1 min to catch up, or it was an *upgrade* of a tracked book (didn't count as "new", stayed in its folder) | Re-import and check the **Inbox** (where new purchases land); an upgrade of a tracked book stays in its folder — find it via All Books sorted by Date Added |
 | Found a book (via search or All Books) but don't know where it's filed | Column and cover views don't show a book's folder/list membership | **Hover its cover** — the "Found in" folders and "On Book Lists" are clickable; click one to jump there |
@@ -1055,10 +1073,17 @@ record and in the copy) and has no **Turn off this banner**.
 | Same book twice, one wishlist one owned | Publisher re-issued under a new ASIN | Delete the stale wishlist copy |
 | Series mixes Sample and Wishlist states | Historical accretion (sampled before adopting the wishlist habit) | Override to Wishlist, or the truth path; then keep one habit |
 | App shows an old version after update | Browser cache | Hard refresh (Ctrl+Shift+R); verify in Help → About |
+| Hard to read in a theme — faint grey text, black titles on navy in Dark, can't see which folder, menu item or filter is chosen (before 7.38.0) | Some colours didn't follow the chosen theme | 7.38.0 darkened the grey text, gave windows the theme's colours, put a visible edge on notes, and marks what's chosen or pointed at in all four themes: reload to get it (Help → About shows the version). Still hard to read somewhere? **Help → Report a problem…** and say where |
 | "Open in Gmail (web)" shows ERR_TOO_MANY_REDIRECTS | A browser boundary: navigating to Gmail from another site withholds some Google auth cookies, so Gmail loops trying to re-auth (can't be fixed from a link) | Best on Windows: use **Share… → Gmail** (the OS share sheet's Gmail tile opens cleanly). Or, in the looping tab, click the address bar and press **Enter** — a top-level navigation composes cleanly. Or use **Open in email app** / **Copy to clipboard**. |
 | "… couldn't be copied — the browser refused the clipboard" (a toast), or "Couldn't copy" on a Copy button (UI-06) (7.29.1) | The browser said no to the clipboard: a permission turned off for the site, or a page opened on an insecure address (a home-network address, not https) has no clipboard at all. Nothing was copied — every Copy button says so instead of "copied" | Press Copy again; check the site's clipboard permission (the icon left of the address); open the app at its https address. Help → Diagnostics shows the browser's reason under the UI-06 line |
 | Share "email a friend" doesn't open my mail app | No default mail app / mailto handler set (or it points at the browser) | Set your default mail app: Windows Settings → Apps → Default apps → MAILTO → choose your client (e.g. Outlook); then "Open in email app" opens it prefilled |
-| Loading takes more than a few seconds | Since 7.27.0 the app opens in about a second — a long wait means something went wrong | Reload (Ctrl+Shift+R); if it happens again, open Help → Diagnostics and press Copy diagnostics for us |
+| Loading takes more than a few seconds | Since 7.27.0 the app opens in about a second — a long wait means something went wrong. After 15 seconds the start screen gives way to one of the two screens below | Reload (Ctrl+Shift+R); if it happens again, open Help → Diagnostics and press Copy diagnostics for us |
+| A screen: "ReaderWrangler couldn't load" — "Part of the ReaderWrangler app didn't arrive from the internet, so it couldn't start…" (7.38.0) | A file the app needs didn't download (a dropped connection, a blocker, or the site the app's parts come from being down). Nothing went wrong with the library: it wasn't touched — so this screen offers no reset | Check the internet connection and press **Reload the page**. "If reloading doesn't help, the website part of the app comes from may be down — try again later." Still stuck: **Report this problem** on the screen. A browser extension that blocks scripts can cause it too — allow readerwrangler.com and the sites its parts come from (unpkg.com, cdnjs.cloudflare.com) |
+| A screen: "Something went wrong" — "ReaderWrangler loaded, but stopped with an error while starting…" (7.38.0) | The app arrived but an error stopped it while it started. A reload is often enough | Press **Reload the page**. If the screen comes back, report it first (**Report this problem**), then use **Save, reset and restore…**: it (1) saves your books, folders and settings to a backup file — you choose where; (2) erases everything ReaderWrangler keeps in this browser; (3) reopens ReaderWrangler and asks you to restore the file you just saved (**Restore your data** → **Restore it**). If the save doesn't work, nothing is erased. When the browser downloads the file instead of asking where, it says "Your backup is downloading. Check that it's in your Downloads folder, then press **Erase and restore**" — nothing is erased until you press it. Not on a phone: the phone's screen has Reload and the report buttons only (a phone can't restore a file) |
+| "ReaderWrangler still can't start after restoring, so the problem is probably in your data. Tell us, and we'll help" (7.38.0) | Save, reset and restore… ran, the file was restored, and the app still stops — so the saved library itself is the likely cause (the screen knows a restore happened within about a day) | Press **Report a problem…** and send it; keep the backup file — we may ask for it. Don't reset again: the file is your library |
+| "Your data couldn't be saved to a file. Don't reset — your library is still in this browser, and a reset would erase it." (7.38.0, the "Something went wrong" screen or the reset page) | The save before the reset failed, so nothing was erased | Don't reset. Press **Report a problem…** and tell us — we'll help get the library out |
+| A window: "Your folders couldn't be loaded" — with books: "…so for now all your books are in the Inbox…" (code STORE-01); without books: "ReaderWrangler couldn't read your saved folders and Book Lists in this browser." (STORE-14) (7.38.0) | The folders, Book Lists or Searches saved in this browser couldn't be read when the app started (the window names which). ReaderWrangler doesn't replace them: the copy it couldn't read is kept in this browser, not deleted. With books, it stops saving changes to your folders, Book Lists and Searches until it's put right, and a strip says so — changes to your books (tags, notes, ratings) still save; the books themselves aren't affected | **Restore Backup…** (your latest backup brings your folders back, and "Saving is back on"); a backup with no folders leaves saving paused ("Saving is still paused — this backup doesn't have your folders either"). No backup, or it keeps happening: **Report a problem…** — we may ask for the kept copy. A backup saved meanwhile is named "… (incomplete).json" (§15 item 10). Before 7.38.0 the app could replace the folders it couldn't read at its next save |
+| Restore's message: "3,295 books restored. Sending them to the cloud didn't work — it's tried again at your next change, or when you leave this tab." (7.38.0) | The restore itself worked; only the send to your cloud library failed (no connection, or the sync server didn't answer). Before 7.38.0 it said "restored and synced to the cloud" even then | Nothing to do: your next change, or leaving the tab, tries again |
 | "Sync data check failed / checksum mismatch" | A Relay write was interrupted (rare since v7's sealed-packet sync) | Follow the dialog: full fetch rebuilds, then import — local data is intact |
 | Slow first "Checking pending additions" | First fetch after new relay data does extra accounting | Let it run; later fetches are quick |
 | "ReaderWrangler was reset in another tab. This tab's contents are out of date." (7.25.1) | Reset App ran in another tab of the same browser; this tab still shows the library from before, and stopped saving so it can't bring that library back | Press **Reload** |

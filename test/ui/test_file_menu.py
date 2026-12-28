@@ -59,6 +59,31 @@ with App() as app:
         page.keyboard.press("Escape")
     test("FILEMENU-003", "with books, both are offered, and Save Spreadsheet keeps its description", with_books)
 
+    # #206 step F (plan-206.md; #018's found item 2, Law 22): Save as Spreadsheet saves through the one picker-first save
+    # (backupWriter.js saveFile) — its content and words unchanged. The file window is the computer's own: a stand-in.
+    def spreadsheet_on_the_one_save():
+        page.evaluate("""() => { window._saved = [];
+            window.showSaveFilePicker = async (opts) => ({ name: opts.suggestedName, createWritable: async () => { const parts = [];
+                return { write: async (b) => { parts.push(b); }, close: async () => { const blob = new Blob(parts);
+                    window._saved.push({ name: opts.suggestedName, types: opts.types, type: parts[0] && parts[0].type,
+                                         bytes: [...new Uint8Array(await blob.arrayBuffer())].slice(0, 3),
+                                         text: await blob.text() }); } }; } }); }""")
+        n0 = len(app.console)
+        item("Save Spreadsheet (CSV)…").click()
+        app.wait_console(r"^info · BACKUP · Spreadsheet saved — ", LIMIT_MS // 1000, since=n0)
+        f = page.evaluate("() => window._saved[0]")
+        check(re.fullmatch(r"readerwrangler-library-\d{4}-\d\d-\d\d\.csv", f["name"]), f"the file's name: {f['name']!r}")
+        check(f["types"] == [{"description": "Spreadsheet (CSV)", "accept": {"text/csv": [".csv"]}}],
+              f"the file window doesn't offer a spreadsheet: {f['types']}")
+        check(f["type"] == "text/csv;charset=utf-8", f"the file's type: {f['type']!r}")
+        check(f["bytes"] == [0xEF, 0xBB, 0xBF], "no BOM at the start (Excel needs it to read UTF-8)")
+        lines = f["text"].lstrip("﻿").split("\r\n")
+        check(lines[0].startswith("ASIN,Title,Author,Series"), f"the header row: {lines[0][:60]!r}")
+        kept = page.evaluate("() => window.books.filter(b => !b.isDeleted).length")   # (the Trash isn't in it, as before)
+        check(len([x for x in lines[1:] if x]) == kept, f"{len([x for x in lines[1:] if x])} book rows, should be {kept}")
+    test("FILEMENU-005", "Save as Spreadsheet saves a CSV through the one save: .csv offered, its BOM, its header and a "
+         "row per book", spreadsheet_on_the_one_save)
+
     test("FILEMENU-004", "no unexpected console messages",
          lambda: check(not app.unexpected_console(), app.unexpected_console()))
 

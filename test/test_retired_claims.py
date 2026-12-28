@@ -49,6 +49,8 @@ RETIRED_CLAIMS = [
     # 2026-12-24 (7.37.0, Q-070 — Ron approved the new sentence): Restore keeps what a backup doesn't have (best effort)
     (r"puts? back exactly the backup", "Restore keeps your parts a backup doesn't have, and shows what it will "
                                       "replace, keep and add (7.37)"),
+    # 2026-12-25 (Ron: Chrome's model read "re-pair your phone" as "Repair") — say "pair … again"; "repair" meaning fix is fine
+    (r"re-pair", "say 'pair … again' — 're-pair' reads as 'repair' (GLOSSARY, 2026-12-25)"),
     (r"won't let you sort", "Amazon's Your Books page sorts by author, title or date bought — say 'sortable only by…' "
                             "(Ron, 2026-12-06, outside review 4 question 16)"),
     (r"File menu turns red", "it never did — books waiting ask in a window, and the ball beside File turns blue (Ron, "
@@ -72,6 +74,24 @@ RETIRED_CLAIMS = [
     # 2026-12-09 (Ron): the "already running" refusal promised the end "in a moment" — an Import past its 30 seconds can
     # run for minutes (its hard stop is at 3)
     (r"it will finish in a moment", "a running Import can take minutes — say \"you'll see when it's done\" (7.35.0)"),
+    # 2026-12-25 (#206 step C, plan-206.md): Save Backup is built from storage, never the screen — after a failed start it
+    # saves the whole library (what can be read, marked if not), so "save a backup now" is safe advice again
+    # 2026-11-22 (outside review 3, item 4 — found then, filed 2026-12-25 with #018): the "Something went wrong" screen and
+    # the reset page named damaged data as the cause of a start that failed — a guess, rarely true (a download that
+    # didn't arrive, or the app's own error), and it steered people to a reset that erases everything
+    (r"damaged data", "a failed start is rarely the data — say what's known: it couldn't load, or it stopped with an "
+                      "error (#018, 7.38)"),
+    # 2026-12-27 (Ron, plan-019 decided item 9): the paused-saving box's advice went — the backup's own name says
+    # "(incomplete)" now, so the sentence only repeated it
+    (r"A backup saved now will be incomplete", "the backup's name says '(incomplete)' itself (#206) — the advice went (#019)"),
+    # 2026-12-22 (the backup chain's check-in, decided item 8; #019 sprint 16): the held build's box said the app "isn't
+    # saving any changes" while the folders couldn't be read — a book's own changes still save
+    (r"isn't saving any changes", "only the folders, Book Lists and Searches pause — a book's own changes still save (#019)"),
+    # 2026-12-24 (#206, Ron's decided item 2): a Restore whose send to the cloud failed said "…restored and synced to the
+    # cloud." — false only THEN (the same sentence is true after a send that worked), so no pattern here can hold it: the
+    # screen test does — test/ui/test_cloud_copy.py CLOUDCOPY-004 (a failed send's receipt never says "synced").
+    (r"Don't save a backup now", "Save Backup reads storage, not the screen — a backup after a failed start is whole "
+                                 "(#206, 7.38)"),
 ]
 
 

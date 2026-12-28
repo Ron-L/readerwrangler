@@ -78,7 +78,7 @@ with App() as app:
         # Save Backup would follow it
         r = page.evaluate("""async () => {
             const before = (await RWBackup.readStoredLibrary()).organization.folders.map(f => [f.id, !!f.collapsed]);
-            const arrow = [...document.querySelectorAll('span.cursor-pointer.w-4')].find(s => /^[▼▶]$/.test(s.textContent.trim()));
+            const arrow = [...document.querySelectorAll('span.cursor-pointer.w-4')].find(s => /^[▼▶]\\uFE0E?$/.test(s.textContent.trim()));   // 7.38.0: ▶ carries the text-style marker
             if (!arrow) return { none: true };
             arrow.click();
             const after = (await RWBackup.readStoredLibrary()).organization.folders.map(f => [f.id, !!f.collapsed]);

@@ -7,8 +7,10 @@
 // the emergency save after them (#018, step 7). A stand-alone script: no React, no app code, so it still runs on the
 // "Something went wrong" screen and the reset page. Its pieces, each with one job:
 //   buildBackup(stored, choices) — PURE: one file from what storage holds (no screen, no browser)
-//   saveFile({ name, build })    — the one picker-first save: the file window first, then the slow work, then written
+//   backupFileName(now, markers) — THE name of a backup file: … (incomplete).json, … (demo).json
+//   saveFile({ name, build, type }) — the one picker-first save: the file window first, then the slow work, then written
 //   readStoredLibrary()          — what storage holds, read-only: the book records, the organization, the settings
+//   readBackup(choices)          — the backup as it will be saved, and its name: read and built BEFORE the file window
 // The page loads it after uiHelpers.js and bookFields.js (readerwrangler.html).
 //
 // The file it writes (decided, Ron 2026-12-10): "schemaVersion": "3.0" — a first number every version since 7.26 refuses
@@ -111,17 +113,36 @@ function buildBackup(stored, choices) {
     return file;
 }
 
-// The one picker-first save (BACKUP-MARKERS.md finding 6; Law 22): the file window first where the browser has one
-// (window.showSaveFilePicker — called in the click, before the slow work, so the click's permission is spent on it),
-// then build() (an object → its JSON, or text), then written — so "saved" means written. Without a file window (or when
-// the browser refuses it), a download. Resolves to { state: 'saved', name } | { state: 'cancelled' } | { state: 'failed',
-// error }; the caller says it (and logs it, in its own area).
-async function saveFile({ name, build, description }) {
+// THE name of a backup file (#206 step A — BACKUP-MARKERS.md §5, §10.9): readerwrangler-backup-2026-12-24 14.05.json, the
+// local date and time; a file that isn't a whole, ordinary backup says so in its name — "(incomplete)" (a section couldn't
+// be read), "(demo)" (the Demo Library), both "(demo, incomplete)". markers: backupCheck.js backupMarkers' answer for the
+// file ({ demo, complete }; none → a complete backup). Only a person reads the name: Restore never trusts it, it reads the
+// file (backupMarkers).
+function backupFileName(now, markers) {
+    const d = now || new Date();
+    const two = (n) => String(n).padStart(2, '0');
+    const m = markers || {};
+    const kinds = [m.demo === true && 'demo', m.complete === false && 'incomplete'].filter(Boolean);
+    return `readerwrangler-backup-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}.${two(d.getMinutes())}`
+        + (kinds.length ? ` (${kinds.join(', ')})` : '') + '.json';
+}
+
+// The kinds of file saveFile writes: what the file window offers, and the file's type. A backup by default.
+const BACKUP_FILE = Object.freeze({ description: 'ReaderWrangler backup', accept: { 'application/json': ['.json'] }, mime: 'application/json' });
+const SPREADSHEET = Object.freeze({ description: 'Spreadsheet (CSV)', accept: { 'text/csv': ['.csv'] }, mime: 'text/csv;charset=utf-8' });
+
+// The one picker-first save (BACKUP-MARKERS.md finding 6; Law 22 — Save Backup, Save as Spreadsheet and the emergency save):
+// the file window first where the browser has one (window.showSaveFilePicker — called in the click, before the slow work, so
+// the click's permission is spent on it), then build() (an object → its JSON, or text, written as it is), then written — so
+// "saved" means written. Without a file window (or when the browser refuses it), a download. type: BACKUP_FILE (the
+// default) | SPREADSHEET. Resolves to { state: 'saved', name, size } | { state: 'cancelled' } | { state: 'failed', error };
+// the caller says it (and logs it, in its own area). (A saved outcome says how: via 'picker' | 'download'.)
+async function saveFile({ name, build, type }) {
+    const kind = type || BACKUP_FILE;
     let handle = null;
     if (typeof window.showSaveFilePicker === 'function') {
         try {
-            handle = await window.showSaveFilePicker({
-                suggestedName: name, types: [{ description: description || 'ReaderWrangler backup', accept: { 'application/json': ['.json'] } }] });
+            handle = await window.showSaveFilePicker({ suggestedName: name, types: [{ description: kind.description, accept: kind.accept }] });
         } catch (e) {
             if (e && e.name === 'AbortError') return { state: 'cancelled' };
             handle = null;   // the file window refused (not allowed here): a download instead
@@ -130,12 +151,12 @@ async function saveFile({ name, build, description }) {
     try {
         const content = await build();
         const text = typeof content === 'string' ? content : JSON.stringify(content, null, 2);
-        const blob = new Blob([text], { type: 'application/json' });
+        const blob = new Blob([text], { type: kind.mime });
         if (handle) {
             const writable = await handle.createWritable();
             await writable.write(blob);
             await writable.close();
-            return { state: 'saved', name: handle.name || name };
+            return { state: 'saved', name: handle.name || name, size: blob.size, via: 'picker' };
         }
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -146,7 +167,7 @@ async function saveFile({ name, build, description }) {
         a.remove();
         const later = setTimeout(() => URL.revokeObjectURL(url), 60000);   // after the download has taken it
         if (later && later.unref) later.unref();   // (Node, the tests: the timer doesn't hold the process open)
-        return { state: 'saved', name };
+        return { state: 'saved', name, size: blob.size, via: 'download' };
     } catch (error) {
         return { state: 'failed', error };
     }
@@ -195,7 +216,7 @@ async function readStoredLibrary({ storage } = {}) {
     let booksProblem = null;
     try { books = (await readBooks()).map(normalizeBook); }            // eslint-disable-line no-undef
     catch (e) { booksProblem = String((e && e.message) || e); }
-    const o = readSavedOrganization({ storage: store });                 // eslint-disable-line no-undef
+    const o = readSavedOrganization({ storage });   // (none given: THE organization's own store — #019's test switch)  // eslint-disable-line no-undef
     const org = o.org || {};
     let viewProblem = null;
     /* eslint-disable no-undef */
@@ -218,7 +239,98 @@ async function readStoredLibrary({ storage } = {}) {
     /* eslint-enable no-undef */
 }
 
-const api = { SCHEMA_VERSION, VIEW_SETTINGS, buildBackup, saveFile, readStoredLibrary, readBooks, DB_NAME, BOOKS_STORE };
+// What a built file is, for its name: { demo, complete } — read from the file itself, as Restore reads it (backupCheck.js
+// backupMarkers, which the reset page doesn't load): "demo": true at its top; a section written as missing, in its place.
+const isMarker = (v) => !!v && typeof v === 'object' && v.missing === true;
+function writtenMarkers(file) {
+    const f = file || {};
+    const o = f.organization && typeof f.organization === 'object' ? f.organization : {};
+    const parts = [f.books, f.collections, o.folders, o.bookLists, o.savedSearches, o.tagRegistry, o.blankImageBooks, o.explorerSettings];
+    return { demo: f.demo === true, complete: !parts.some(isMarker) };
+}
+
+// THE backup as it will be saved, and its name (Ron, 2026-12-27): read from storage and built BEFORE the file window opens, so
+// the name it suggests is always right — "… (incomplete).json" also when it's the book store that can't be read (until then
+// the name was guessed before the read, and an unreadable book store wasn't known yet). Measured 2026-12-27 in hidden
+// Chrome: ~0.3 s for 3,000 books of a real book's size (the median of 7) — well inside the few seconds a browser lets a
+// click open a file window or start a download (Chrome: 5 s); BOOT-004 and SAVEBK-007 check that it still does both.
+// choices: buildBackup's. Resolves to { file, name }; throws only what buildBackup throws.
+async function readBackup(choices) {
+    const file = buildBackup(await readStoredLibrary(), choices);
+    return { file, name: backupFileName(new Date(), writtenMarkers(file)) };
+}
+
+// --- the emergency save (#018 — plan-018.md; Ron's design at the sprint-16 check-in, 2026-12-25) ------------------------
+// THE save with no app: a real backup — the one writer's, from what storage holds, the key kept (it's this browser's own
+// file) — through the one picker-first save. One piece for the two places people reach when the app won't open: the
+// "Something went wrong" screen's [Save, reset and restore…] (readerwrangler.html: then erase, then reopen to restore it)
+// and the reset page's [Save my data to a file first] (reset.js). Draws the button, the key line when the file will hold
+// the Cloud Sync credentials (decided 2026-12-22, item 9 — only then, or it would be false) and the save's status line;
+// `after({ name, via })` runs once the file is saved (never after a cancel or a failure: then nothing is erased). Needs
+// uiHelpers.js, bookFields.js (and reportProblem.js for its Report button) — no React, no app code.
+const EMERGENCY_WORDS = Object.freeze({
+    saving: 'Saving your data…',
+    saved: (name, books) => `Saved: ${name}${books === null ? '' : ` (${Number(books).toLocaleString('en-US')} books)`}.`,
+    cancelled: 'Save cancelled — nothing was saved.',
+    failed: "Your data couldn't be saved to a file. Don't reset — your library is still in this browser, and a reset would "
+        + "erase it. Tell us, and we'll help:",
+    report: 'Report a problem…',
+    keyHeld: 'It holds your Cloud Sync credentials, so keep it to yourself.',
+});
+const hasLog = () => typeof rwLog !== 'undefined' && rwLog && typeof rwLog.log === 'function';   // eslint-disable-line no-undef
+function addEmergencySave(container, { label, from, appVersion, after, buttonStyle }) {
+    const el = (tag, css, text) => { const n = document.createElement(tag); if (css) n.style.cssText = css; if (text) n.textContent = text; return n; };
+    const wrap = el('div', 'margin:0 0 16px;');
+    wrap.id = 'rwEmergencySave';
+    const button = el('button', buttonStyle || 'padding:12px 24px; background:#dc2626; color:white; border:none; border-radius:8px; font-size:1em; font-weight:600; cursor:pointer;', label);
+    button.type = 'button';
+    wrap.append(button);
+    /* eslint-disable no-undef */
+    let keyHere = false;
+    try { keyHere = libraryKind() !== 'demo' && !!(readSaved(RELAY_KEY, null, 'object') || {}).channelId; } catch (e) { /* none */ }
+    /* eslint-enable no-undef */
+    if (keyHere) wrap.append(el('div', 'font-size:.85em;margin-top:8px;color:var(--text-muted,#64748b);', EMERGENCY_WORDS.keyHeld));
+    const status = el('div', 'font-size:.9em;margin-top:8px;min-height:1.3em;color:var(--text-secondary,#475569);');
+    status.setAttribute('role', 'status');
+    wrap.append(status);
+    const say = (text) => { status.textContent = text; };
+    button.addEventListener('click', async () => {
+        button.disabled = true;
+        say(EMERGENCY_WORDS.saving);
+        let ready = null;
+        try {   // read first, so the name is right (readBackup) — then the file window
+            ready = await readBackup({ key: 'include', fetcherVersion: 'emergency', appVersion: appVersion || null });
+        } catch (error) { ready = { error }; }
+        const file = ready.file || null;
+        const outcome = ready.error ? { state: 'failed', error: ready.error } : await saveFile({ name: ready.name, build: () => file });
+        button.disabled = false;
+        if (outcome.state === 'saved') {
+            const books = file && file.books && Array.isArray(file.books.items) ? file.books.items.length : null;
+            say(EMERGENCY_WORDS.saved(outcome.name, books));
+            if (hasLog()) rwLog.log('info', 'BACKUP', `The emergency save (${from}): ${outcome.name}`);   // eslint-disable-line no-undef
+            if (after) after({ name: outcome.name, via: outcome.via });
+        } else if (outcome.state === 'cancelled') {
+            say(EMERGENCY_WORDS.cancelled);
+        } else {
+            const error = outcome.error;
+            if (hasLog()) rwLog.log('error', 'BACKUP-10', `The emergency save failed (${from}): ${(error && error.message) || error}`);   // eslint-disable-line no-undef
+            say(EMERGENCY_WORDS.failed + ' ');
+            if (typeof RWReport !== 'undefined') {   // eslint-disable-line no-undef
+                const report = el('button', 'margin-left:6px;padding:4px 10px;border:1px solid currentColor;border-radius:6px;background:transparent;color:inherit;cursor:pointer;font-size:inherit;', EMERGENCY_WORDS.report);
+                report.type = 'button';
+                const opts = { where: from, build: appVersion || undefined, headerLines: [`The emergency save failed (${from})`] };
+                report.addEventListener('click', () => RWReport.showReportBox(opts, RWReport.copyDiagnostics(opts)));   // eslint-disable-line no-undef
+                status.append(report);
+            }
+        }
+    });
+    container.append(wrap);
+    return wrap;
+}
+
+const api = { SCHEMA_VERSION, VIEW_SETTINGS, BACKUP_FILE, SPREADSHEET, EMERGENCY_WORDS, buildBackup, backupFileName, writtenMarkers, readBackup,
+    saveFile, readStoredLibrary, readBooks, addEmergencySave,
+    DB_NAME, BOOKS_STORE };
 if (inNode) module.exports = api;
 else window.RWBackup = api;
 })();

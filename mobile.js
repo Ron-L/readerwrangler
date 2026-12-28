@@ -1,6 +1,6 @@
 // mobile.js — ReaderWrangler Mobile Viewer
 // MOBILE_VERSION tracks mobile-specific iterations
-const MOBILE_VERSION = '1.15.0'; // suffix mirrors ORGANIZER_VERSION's -alpha.N in any alpha commit touching this file (Ron, 2026-08-30: invisible changes + no build marker = guaranteed mystery)
+const MOBILE_VERSION = '1.16.0'; // suffix mirrors ORGANIZER_VERSION's -alpha.N in any alpha commit touching this file (Ron, 2026-08-30: invisible changes + no build marker = guaranteed mystery)
 rwLog.log('info', 'BOOT', `Phone app ${MOBILE_VERSION} running (page ${APP_VERSION})`);
 
 // 1.12.3 (TODO 20261201-1205) - how long the phone waits for the cloud before saying so (a test may shorten it), and
@@ -49,8 +49,8 @@ const SERVER_ENV = (() => {
 // answerable, not deduced.
 const RELAY_IS_DEV = !!window._RW_RELAY_WORKER_URL && window._RW_RELAY_WORKER_URL.includes('-dev');
 
-// Clear emergency reset timer — app code loaded successfully
-if (window._appMountTimer) { clearTimeout(window._appMountTimer); window._appMountTimer = null; }
+// (7.35.0 - the start-up screen's timer is stopped at the END of this file, once the view has drawn itself — as the full
+// view does: here, at the top, it was stopped before anything below could fail)
 
 const { useState, useEffect, useCallback, useMemo, useRef } = React;
 
@@ -61,6 +61,9 @@ const PHONE_LOAD_ADVICE = "Close the app and open it again to try again. Your li
 const MOBILE_PREFS_KEY = 'readerwrangler-mobile-prefs';
 const NAV_STACK_KEY = 'readerwrangler-mobile-nav';
 const SHELF_LIMIT = 20;
+// 7.38.0 (TODO #138 phase 2 item 6) - the right-pointing arrow with the text-style marker (U+FE0E): Windows drew a bare
+// one as a blue emoji box (the computer's copy: readerwrangler.js TRI_RIGHT)
+const TRI_RIGHT = String.fromCharCode(0x25B6, 0xFE0E);
 
 // Inject mobile-only styles (hidden scrollbar for shelf containers, folder tile theme colors)
 if (!document.getElementById('mobile-styles')) {
@@ -69,10 +72,12 @@ if (!document.getElementById('mobile-styles')) {
     style.textContent = [
         '.shelf-scroll::-webkit-scrollbar { display: none }',
         'body { overflow: auto !important; }',
-        ':root { --folder-tile-bg: #fffbeb; --folder-tile-border: #fde68a; --cover-border: none; --label-bar-bg: #fffbeb; --label-bar-border: #fde68a; }',
-        '[data-theme="dark"] { --folder-tile-bg: #422006; --folder-tile-border: #5c4a2a; --cover-border: 1px solid rgba(255,255,255,0.1); --label-bar-bg: #422006; --label-bar-border: #92400e; }',
-        '[data-theme="hc-light"] { --folder-tile-bg: #fffbeb; --folder-tile-border: #d97706; --cover-border: none; }',
-        '[data-theme="hc-dark"] { --folder-tile-bg: #451a03; --folder-tile-border: #b45309; --cover-border: 1px solid rgba(255,255,255,0.15); }'
+        // 7.38.0 (TODO #063) - every name in all four themes (test_theme_names.py): the label bar was Light and Dark only
+        // (High-contrast dark showed a light-cream bar), and the bottom bar's --bg-card was defined nowhere
+        ':root { --folder-tile-bg: #fffbeb; --folder-tile-border: #fde68a; --cover-border: none; --label-bar-bg: #fffbeb; --label-bar-border: #fde68a; --bg-card: #f0f7ff; }',
+        '[data-theme="dark"] { --folder-tile-bg: #422006; --folder-tile-border: #5c4a2a; --cover-border: 1px solid rgba(255,255,255,0.1); --label-bar-bg: #422006; --label-bar-border: #92400e; --bg-card: #172554; }',
+        '[data-theme="hc-light"] { --folder-tile-bg: #fffbeb; --folder-tile-border: #d97706; --cover-border: none; --label-bar-bg: #fffbeb; --label-bar-border: #d97706; --bg-card: #eef4ff; }',
+        '[data-theme="hc-dark"] { --folder-tile-bg: #451a03; --folder-tile-border: #b45309; --cover-border: 1px solid rgba(255,255,255,0.15); --label-bar-bg: #451a03; --label-bar-border: #b45309; --bg-card: #001133; }'
     ].join('\n');
     document.head.appendChild(style);
 }
@@ -112,8 +117,13 @@ function restoreOrganization(org, bookIds, sourceStamp, sourceGen) {
         bookIds: (bl.bookIds || []).filter(id => validIds.has(id))
     }));
 
+    // #019 (sprint 16, plan-019.md step 5) - before the cloud's copy is saved over this browser's organization, one that
+    // can't be used (unreadable, or another shape) is kept aside, byte for byte — as the full view's start does
+    // (uiHelpers.js setAsideUnusableOrganization). The cloud's copy is a whole organization, so it is saved.
+    setAsideUnusableOrganization();
+
     // v1.8.0-alpha.1 (F1 consolidation) - The blob below is the SINGLE folder store; the
-    // legacy FOLDERS_KEY write is gone (readCachedFolders() falls back to it read-only
+    // legacy FOLDERS_KEY write is gone (and since 7.38.0 readCachedFolders() no longer falls back to it
     // for caches written before this release).
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
         organization: {
@@ -141,8 +151,8 @@ function restoreOrganization(org, bookIds, sourceStamp, sourceGen) {
     return folders;
 }
 
-// v1.8.0-alpha.1 (F1 consolidation) - Single read path for the cached folder tree:
-// blob first, legacy FOLDERS_KEY only as a migration fallback for pre-1.8 caches.
+// v1.8.0-alpha.1 (F1 consolidation) - Single read path for the cached folder tree. (7.38.0 — Ron, 2026-12-27, decided item
+// 7: the saved organization's folders, or none; the old-format FOLDERS_KEY fallback for pre-1.8 caches is gone.)
 // 7.29.1 (TODO 20261109-0912) - the phone's settings note (sort, view, shelves, deals, hidden): ONE reader and ONE
 // writer. It was read at the top of the main screen on every redraw with no guard — damaged, it blanked the phone app —
 // and merged-and-saved by three hand-written copies (Law 22). A damaged note reads as no settings (the defaults, one
@@ -150,11 +160,10 @@ function restoreOrganization(org, bookIds, sourceStamp, sourceGen) {
 const readPhonePrefs = () => readSaved(MOBILE_PREFS_KEY, {}, 'object');
 const savePhonePrefs = (updates) => localStorage.setItem(MOBILE_PREFS_KEY, JSON.stringify({ ...readPhonePrefs(), ...updates }));
 
-// 7.29.1 - both reads through the one reader (uiHelpers.js readSaved)
+// 7.29.1 - through the one reader (uiHelpers.js readSaved)
 function readCachedFolders() {
     const org = readSaved(STORAGE_KEY, {}, 'object').organization || {};
-    if (Array.isArray(org.folders) && org.folders.length > 0) return org.folders;
-    return readSaved(FOLDERS_KEY, [], 'array');
+    return Array.isArray(org.folders) ? org.folders : [];
 }
 
 // --- SVG Icons (inline, no external deps) ---
@@ -726,7 +735,7 @@ function FolderDrawer({ folders, books, pinnedTagFolders, tagRegistry, bookLists
             borderTop: '1px solid var(--border-default, #e2e8f0)', marginTop: '4px',
             display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', touchAction: 'manipulation'
         }} role="button" aria-expanded={!collapsed[sectionKey]} aria-label={`${collapsed[sectionKey] ? 'Expand' : 'Collapse'} ${label}`}>
-            <span style={{ fontSize: '13px', width: '14px', color: 'var(--text-secondary, #475569)' }}>{collapsed[sectionKey] ? '▶' : '▼'}</span>
+            <span style={{ fontSize: '13px', width: '14px', color: 'var(--text-secondary, #475569)' }}>{collapsed[sectionKey] ? TRI_RIGHT : '▼'}</span>
             <span>{label}</span>
             {extra && <span style={{ marginLeft: 'auto' }} onClick={(e) => e.stopPropagation()}>{extra}</span>}
         </div>
@@ -1082,7 +1091,7 @@ function AppMenu({ themePreference, viewMode, showDealsOnly, showHidden, onApply
                 {/* Help & About */}
                 <div className="py-3 px-4 text-xs" style={{ color: 'var(--text-muted, #64748b)' }}>
                     <p className="font-semibold mb-1" style={{ color: 'var(--text-primary, #1e293b)' }}>Help &amp; About</p>
-                    <p><a href="changelog.html" style={{ color: 'var(--text-link, #2563eb)', textDecoration: 'none' }}>App v{APP_VERSION}</a></p>
+                    <p><a href="changelog.html" style={{ color: 'var(--text-accent)', textDecoration: 'none' }}>App v{APP_VERSION}</a></p>
                     <p>Mobile v{MOBILE_VERSION}</p>
                     <p>Server: {SERVER_ENV.label}</p>
                     {RELAY_IS_DEV && <p>Relay: Dev relay worker + storage</p>}
@@ -1831,7 +1840,7 @@ function Dashboard({ books, folders, pinnedTagFolders, tagRegistry, bookLists, s
                         textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-secondary, #475569)',
                         display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer'
                     }} role="button" aria-expanded={!isCollapsed}>
-                        <span style={{ fontSize: '11px', width: '10px' }}>{isCollapsed ? '▶' : '▼'}</span>
+                        <span style={{ fontSize: '11px', width: '10px' }}>{isCollapsed ? TRI_RIGHT : '▼'}</span>
                         <span style={{ fontSize: '15px' }}>{SECTION_ICON[group.section]}</span>
                         <span>{label}</span>
                         {/* v1.7.2-alpha.1 - ⊟/⊞: collapse/expand every shelf in this section (names-only browsing) */}
@@ -1981,7 +1990,7 @@ function FolderView({ folderId, books, folders, pinnedTagFolders, tagRegistry, b
                             <button onClick={onToggleHidden} title={title}
                                 style={{
                                     background: 'none', border: 'none', padding: 0, cursor: 'pointer',
-                                    color: 'var(--text-link, #2563eb)', fontSize: 'inherit',
+                                    color: 'var(--text-accent)', fontSize: 'inherit',
                                     touchAction: 'manipulation', textDecoration: 'underline dotted'
                                 }}>{text}</button>
                         );
@@ -2687,11 +2696,16 @@ function MobileApp() {
         clearTimeout(timer);
         if (first === 'timeout') {
             unreachable(`no answer in ${Math.round(CLOUD_CHECK_LIMIT_MS / 1000)} s (Check the cloud tries again)`);
+            // A library this check saves is shown even when a newer check owns the note: the newer one may then find the
+            // same age and keep it, showing nothing — saved, but an empty screen until a reload (PHONESTART-003, 2026-12-27)
             pull.then(late => {
-                if (late === 'saved' && run === cloudRunRef.current) showSaved().then(() => setCloudNote(null));
+                if (late === 'saved') showSaved().then(() => { if (run === cloudRunRef.current) setCloudNote(null); });
             });
         }
-        if (run !== cloudRunRef.current) return first;      // a newer check (Check the cloud) owns the note now
+        if (run !== cloudRunRef.current) {                  // a newer check (Check the cloud) owns the note now
+            if (first === 'saved' && showWhenDone) await showSaved();   // …but what this one saved still shows (as above)
+            return first;
+        }
         cloudCheckingRef.current = false;
         if (first === 'timeout' || first === 'failed') { setCloudNote('unreachable'); return first; }
         if (first === 'saved' && showWhenDone) { await showSaved(); setNewerAvailable(null); }
@@ -2918,8 +2932,9 @@ function MobileApp() {
     };
     // Reset App: clear all data and return to pairing screen
     const handleReset = () => {
-        if (!confirm('This will clear all ReaderWrangler data from this device, including your pairing credentials.\n\nYou will need to re-pair with your desktop (scan QR code or enter credentials manually) to restore your library.\n\nTip: Use Save Credentials in the Sync section before resetting.\n\nContinue?')) return;
-        clearAndReload([...PHONE_LIBRARY_KEYS, 'readerwrangler-mobile-prefs', 'readerwrangler-theme', 'readerwrangler-relay']);
+        if (!confirm('This will clear all ReaderWrangler data from this device, including your pairing credentials.\n\nYou will need to pair with your computer again (scan QR code or enter credentials manually) to restore your library.\n\nTip: Use Save Credentials in the Sync section before resetting.\n\nContinue?')) return;
+        // (#019 - and the kept-aside copy of an organization that couldn't be used: a reset erases it; clearing the demo doesn't)
+        clearAndReload([...PHONE_LIBRARY_KEYS, ORG_SET_ASIDE_KEY, 'readerwrangler-mobile-prefs', 'readerwrangler-theme', 'readerwrangler-relay']);
     };
     // 7.36.0 (TODO #140; Ron, 2026-12-06) - ⋮ → Clear the Demo Library: for someone who looked around and doesn't go on
     const handleClearDemo = () => {
@@ -3134,7 +3149,7 @@ function MobileApp() {
                                 fontSize: '1em', fontWeight: 600, cursor: (!pairChannel.trim() || !pairPassphrase.trim()) ? 'default' : 'pointer'
                             }}>Pair using these credentials</button>
                             <div style={{ textAlign: 'center', color: 'var(--text-muted, #64748b)', fontSize: '0.78em', lineHeight: 1.4, marginTop: '10px' }}>
-                                Save your credentials on your phone so you can re-pair without your computer if you ever need to reset the app.
+                                Save your credentials on your phone so you can pair it again without your computer if you ever need to reset the app.
                             </div>
                         </div>
 
@@ -3386,7 +3401,7 @@ function MobileApp() {
             {showA2HS && (
                 <div style={{
                     position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 8000,
-                    background: 'var(--bg-card, #f0f7ff)', borderTop: '1px solid var(--border-color, #e2e8f0)',
+                    background: 'var(--bg-card, #f0f7ff)', borderTop: '1px solid var(--border-default)',
                     padding: '12px 16px', display: 'flex', alignItems: 'center', gap: '12px',
                     boxShadow: '0 -2px 8px rgba(0,0,0,0.1)'
                 }}>
@@ -3412,3 +3427,6 @@ function MobileApp() {
 }
 
 ReactDOM.render(<MobileApp />, document.getElementById('root'));
+// 7.35.0 (TODO 20261125-1431) - drawn: stop the "couldn't load / Something went wrong" timer (readerwrangler.html) — only
+// now, so an error above or in the first drawing leaves it running and the screen says so
+if (window._appMountTimer) { clearTimeout(window._appMountTimer); window._appMountTimer = null; }

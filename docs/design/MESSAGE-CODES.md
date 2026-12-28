@@ -2,7 +2,7 @@
 
 _Written by `py tools/message_codes.py` from every `rwLog.log(…)` call in the code (docs/design/LOGGING.md §6). The commit check refuses a commit whose copy is out of date. Support: find the code a user reports; the level says how serious it is._
 
-90 numbered codes. (170 general lines — info and debug, coded by their area alone — not listed.)
+92 numbered codes. (170 general lines — info and debug, coded by their area alone — not listed.)
 
 | Code | Level | Message | File |
 |---|---|---|---|
@@ -13,7 +13,8 @@ _Written by `py tools/message_codes.py` from every `rwLog.log(…)` call in the 
 | BACKUP-05 | error | Save Backup failed: … | readerwrangler.js |
 | BACKUP-06 | error | Save as Spreadsheet failed: … | readerwrangler.js |
 | BACKUP-07 | warning | That file can't be restored: … | readerwrangler.js |
-| BACKUP-08 | warning | Save Backup refused: the library hasn't finished loading | readerwrangler.js |
+| BACKUP-09 | warning | … → … | readerwrangler.js |
+| BACKUP-10 | error | The emergency save failed (…): … | backupWriter.js |
 | BACKUP-12 | warning | Refused a backup: it has no books, and neither has this browser — nothing was changed | readerwrangler.js |
 | BOOT-01 | critical | Your library couldn't be loaded. | readerwrangler.js |
 | BOOT-03 | warning | A saved view setting had the wrong shape — the defaults are used for the rest | readerwrangler.js |
@@ -55,7 +56,7 @@ _Written by `py tools/message_codes.py` from every `rwLog.log(…)` call in the 
 | PHONE-06 | critical | Your library couldn't be loaded on this phone after pairing. | mobile.js |
 | PREF-02 | warning | Your filters couldn't be saved (is the browser's storage full?) | readerwrangler.js |
 | PREF-04 | warning | Your Auto-Organize settings couldn't be saved (is the browser's storage full?) | readerwrangler.js |
-| STORE-01 | critical | Your saved organization could not be read — ReaderWrangler is using a fallback copy. | readerwrangler.js |
+| STORE-01 | warning | The saved … couldn't be read — saving them is paused, so the copy that couldn't be read isn't replaced | readerwrangler.js |
 | STORE-02 | critical | Your library organization could not be saved — browser storage may be full. | readerwrangler.js |
 | STORE-03 | error | … failed: … | readerwrangler.js |
 | STORE-04 | warning | Could not read the saved organization while loading a library — the folders were left as they are | readerwrangler.js |
@@ -68,6 +69,7 @@ _Written by `py tools/message_codes.py` from every `rwLog.log(…)` call in the 
 | STORE-11 | error | A "reset in another tab" listener failed: … | storage.js |
 | STORE-12 | error | The emergency reset failed: … | reset.js |
 | STORE-13 | warning | The saved "…" couldn't be read (…) — the default is used | uiHelpers.js |
+| STORE-14 | warning | The saved … couldn't be read — a copy was kept aside, and the start went on with an empty Inbox | readerwrangler.js |
 | STORE-15 | warning | Couldn't remember that this library is … — the browser refused: … | uiHelpers.js |
 | SYNC-01 | warning | A permanent delete worked here, but telling the relay failed — if the book comes back after a fetch, delete it again | readerwrangler.js |
 | SYNC-02 | warning | Couldn't check the relay for news: … | readerwrangler.js |

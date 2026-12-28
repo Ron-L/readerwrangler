@@ -4,6 +4,10 @@
 
 // ===== Storage Keys =====
 const STORAGE_KEY = "readerwrangler-state";
+// #019 (sprint 16; TODO 20261125-1432) - where a saved organization that couldn't be used is kept aside, byte for byte,
+// before the start saves anything (setAsideUnusableOrganization, below). Never read by the app; Reset App clears it with
+// everything else — leaving the Demo Library does not.
+const ORG_SET_ASIDE_KEY = "readerwrangler-state-set-aside";
 const CACHE_KEY = "readerwrangler-enriched-cache";
 const SETTINGS_KEY = "readerwrangler-settings";
 const STATUS_KEY = "readerwrangler-status";
@@ -98,34 +102,26 @@ const saveLibraryKind = (kind) => {
 // ===== The saved organization — THE reading =====
 // 7.37.0 (TODO #043 "One backup writer…", build step 3 — BACKUP-MARKERS-PLAN.md) - the start (readerwrangler.js loadData)
 // and the backup writer (backupWriter.js readStoredLibrary) read the saved organization here, so a backup holds what the
-// start would show: the one organization item (STORAGE_KEY, through the one reader), and where it has no folders — or no
-// Book Lists — the old-format items saved before it (FOLDERS_KEY, BOOKLISTS_KEY: pre-blob installs, read once). READS
-// ONLY: nothing is written and nothing logged — the caller says what it means (the start: STORE-01 for `damaged`).
-// (#019 "A saved organization that can't be read is kept aside…" — build step 6 — adds the set-aside copy as its own
-// function; this reading never writes. Its held version is on fix/unreadable-organization.)
-// Returns { saved, org, folders, bookLists, foldersFromOldFormat, problem, damaged, text }:
+// start would show: the one organization item (STORAGE_KEY, through the one reader). READS ONLY: nothing is written and
+// nothing logged — the caller says what it means. (#019 - the set-aside copy is its own function, below.) 7.38.0 (Ron,
+// 2026-12-27: "there is no need for that check") - the old-format items (FOLDERS_KEY, BOOKLISTS_KEY — pre-2026 installs,
+// read once as a fallback) are no longer read: one user, long since moved over. Reset App's lists still clear leftovers.
+// Returns { saved, org, folders, bookLists, problem, damaged, text }:
 //   saved — the whole saved object when it reads as one (its lastSyncTime, savedAt…), else null
 //   org — its organization when that is an object (handed back even without folders: its other parts still count)
 //   folders, bookLists — the lists the start uses (each Book List with its list of books); [] when there are none
 //   damaged — the saved item doesn't read, or isn't an object (readSaved's problem), else null
-//   problem — damaged, or it reads but holds no organization / no folder list (and no old-format folders): then the
-//     organization can't be used, and `text` is the saved text as it is (a backup carries it to be mended by hand)
+//   problem — damaged, or it reads but holds no organization / no folder list: then the organization can't be used, and
+//     `text` is the saved text as it is (a backup carries it to be mended by hand)
 // Tests: test/savedOrganization.test.js (ORGREAD-).
 const readSavedOrganization = ({ storage } = {}) => {
-    const store = storage || localStorage;
+    const store = storage || organizationStore();
     let damaged = null;
     const saved = readSaved(STORAGE_KEY, null, 'object', { storage: store, onDamaged: (p) => { damaged = p; } });
     const o = saved && saved.organization;
     const org = o && typeof o === 'object' && !Array.isArray(o) ? o : null;
-    let folders = org && Array.isArray(org.folders) && org.folders.length > 0 ? org.folders : [];
-    let foldersFromOldFormat = false;
-    if (folders.length === 0) {
-        folders = readSaved(FOLDERS_KEY, [], 'array', { storage: store });
-        foldersFromOldFormat = folders.length > 0;
-    }
-    const bookLists = org && Array.isArray(org.bookLists)
-        ? org.bookLists.map(bl => ({ ...bl, bookIds: bl.bookIds || [] }))
-        : readSaved(BOOKLISTS_KEY, [], 'array', { storage: store });
+    const folders = org && Array.isArray(org.folders) && org.folders.length > 0 ? org.folders : [];
+    const bookLists = org && Array.isArray(org.bookLists) ? org.bookLists.map(bl => ({ ...bl, bookIds: bl.bookIds || [] })) : [];
     let problem = damaged;
     if (!problem && saved) {
         if (!org) problem = 'no organization in it';
@@ -133,8 +129,98 @@ const readSavedOrganization = ({ storage } = {}) => {
     }
     let text = null;
     if (problem) { try { text = store.getItem(STORAGE_KEY); } catch (e) { /* refused: no text to carry */ } }
-    return { saved, org, folders, bookLists, foldersFromOldFormat, problem, damaged, text };
+    return { saved, org, folders, bookLists, problem, damaged, text };
 };
+
+// The parts of a saved organization that couldn't be read, named for a person (Ron, 2026-12-27: name exactly what couldn't
+// be read — "folders", "folders and Book Lists", "folders, Book Lists and Searches"): the folders always (that's what makes
+// it unusable); the Book Lists and Searches when they aren't there as lists. reading: readSavedOrganization's answer.
+const unreadableOrganizationWords = (reading) => {
+    const org = reading && reading.org;
+    const parts = ['folders'];
+    if (!org || !Array.isArray(org.bookLists)) parts.push('Book Lists');
+    if (!org || !Array.isArray(org.savedSearches)) parts.push('Searches');
+    return parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
+};
+
+// THE words of the "Your folders couldn't be loaded" window (Ron, 2026-12-27, plan-019 decided items 6 and 9) — ONE window,
+// ONE builder, for both cases: withBooks — saving is paused (code STORE-01): where the books are, and that the copy it
+// couldn't read isn't replaced; without books — the copy was kept aside and saving goes on (STORE-14): only what couldn't
+// be read. parts: unreadableOrganizationWords' answer. Returns { paragraphs, code } (the title, "Your folders couldn't be
+// loaded", is the same for both — written in the window itself, where the catalogue of windows finds it).
+const foldersNotLoadedText = ({ parts, withBooks }) => ({
+    code: withBooks ? 'STORE-01' : 'STORE-14',
+    paragraphs: withBooks ? [
+        `ReaderWrangler couldn't read your saved ${parts} in this browser, so for now all your books are in the Inbox. Your books themselves aren't affected.`,
+        "Until this is fixed, ReaderWrangler won't save changes to your folders, so the copy it couldn't read isn't replaced. That copy is kept in this browser, not deleted. If you report the problem, we may ask you for it.",
+        'If you have a backup, restore it. If this keeps happening, tell us.',
+    ] : [
+        `ReaderWrangler couldn't read your saved ${parts} in this browser.`,
+        "The copy it couldn't read is kept in this browser, not deleted. If you report the problem, we may ask you for it.",
+        'If you have a backup, restore it. If this keeps happening, tell us.',
+    ],
+});
+
+// Where the saved organization is read from: the browser's storage — or, for ONE start with the contributor's test switch
+// ?test_unreadable_folders=on (#019, Ron 2026-12-25, decided item 4; readerwrangler.html isTestSwitchOn), a stand-in over
+// it that reads the saved organization CUT SHORT, as if it couldn't be read, without touching it: nothing is written to it
+// (saving is paused, and the set-aside copy is only pretended), and once something saves the organization again (a Restore
+// Backup) it reads what was saved. Everything else passes through. The next normal start reads the real library.
+let _organizationStandIn = null;
+const organizationStore = () => {
+    if (!(typeof isTestSwitchOn === 'function' && isTestSwitchOn('test_unreadable_folders'))) return localStorage;   // eslint-disable-line no-undef
+    if (!_organizationStandIn) {
+        const atStart = localStorage.getItem(STORAGE_KEY);
+        _organizationStandIn = {
+            getItem: (k) => {
+                const v = localStorage.getItem(k);
+                return k === STORAGE_KEY && v !== null && v === atStart ? v.slice(0, Math.floor(v.length * 0.9)) : v;
+            },
+            // (the copy aside is never written — and is never reported as kept: setAsideUnusableOrganization reads it back)
+            setItem: (k, v) => { if (k !== ORG_SET_ASIDE_KEY) localStorage.setItem(k, v); },
+            removeItem: (k) => localStorage.removeItem(k),
+        };
+    }
+    return _organizationStandIn;
+};
+
+// THE set-aside copy (#019 "A saved organization that can't be read is kept aside…", sprint 16 — plan-019.md step 1; decided
+// Ron + Claude, 2026-11-22, item 1): before anything is saved, a saved organization that can't be used — it doesn't read,
+// it isn't an organization, it holds no folder list (readSavedOrganization's `problem`) — is copied, byte for byte, to
+// ORG_SET_ASIDE_KEY. Its own function, so the reading above stays read-only (the backup writer reads through it); called
+// only by the full view's start and the phone, before they save. Returns { problem, keptAside } — keptAside false when
+// there was nothing to keep, or the browser refused the copy (storage full: the caller keeps saving closed, since the
+// original, left in place, is then the only copy). Tests: test/savedOrganization.test.js (ORGREAD-009, -010).
+const setAsideUnusableOrganization = ({ storage } = {}) => {
+    const store = storage || organizationStore();
+    const { problem, text } = readSavedOrganization({ storage: store });
+    if (!problem || text == null) return { problem, keptAside: false };
+    // "kept" means it reads back (2026-12-27, the September loss: the test switch's stand-in dropped the copy silently and
+    // this answered true — so the start thought a copy was safe, and opened saving)
+    try {
+        store.setItem(ORG_SET_ASIDE_KEY, text);
+        return { problem, keptAside: store.getItem(ORG_SET_ASIDE_KEY) === text };
+    } catch (e) {
+        return { problem, keptAside: false };   // refused (storage full)
+    }
+};
+
+// ===== "An emergency restore just happened" — THE flag (#018, Ron 2026-12-25, decided item 5) =====
+// The "Something went wrong" screen's [Save, reset and restore…] sets it — the time it erased this browser, before it
+// reopens the app to restore the file it saved. A normal start (one that loads a library with books) removes it. If the
+// app still can't start after restoring, the screen reads it and says the problem is probably in the data — trusting it
+// only for about a day, so a stale one can't mislabel a later failure. The Security page lists it.
+const EMERGENCY_RESTORE_KEY = "readerwrangler-emergency-restore";
+const EMERGENCY_RESTORE_TRUSTED_MS = 24 * 60 * 60 * 1000;
+const emergencyRestore = Object.freeze({
+    mark: () => { try { localStorage.setItem(EMERGENCY_RESTORE_KEY, JSON.stringify(Date.now())); } catch (e) { /* refused: no flag */ } },
+    // the time it was set, while it's trusted (about a day); else null
+    at: () => {
+        const t = readSaved(EMERGENCY_RESTORE_KEY, null, 'number');
+        return t !== null && Date.now() - t >= 0 && Date.now() - t < EMERGENCY_RESTORE_TRUSTED_MS ? t : null;
+    },
+    clear: () => { try { localStorage.removeItem(EMERGENCY_RESTORE_KEY); } catch (e) { /* refused */ } },
+});
 
 // ===== Amazon =====
 // 7.35.0 (TODO 20261021-1401a, Ron 2026-10-21) - the app's own tracking ID, so ReaderWrangler's clicks and sales are
@@ -378,7 +464,9 @@ if (typeof module !== 'undefined' && module.exports) {
         parsePrice, getAmazonUrl, getAmazonShareUrl, isWishlisted, normalizeBook,
         calculateFreshness, calendarDaysBetween, daysAgoWords, readSaved, SAVED_KINDS,
         LIBRARY_KIND_KEY, libraryKind, isDemoLibrary, saveLibraryKind,
-        STORAGE_KEY, FOLDERS_KEY, BOOKLISTS_KEY, readSavedOrganization,
+        STORAGE_KEY, ORG_SET_ASIDE_KEY, FOLDERS_KEY, BOOKLISTS_KEY, readSavedOrganization, setAsideUnusableOrganization,
+        unreadableOrganizationWords, foldersNotLoadedText,
+        EMERGENCY_RESTORE_KEY, emergencyRestore,
         datePresetRange, datePresetLabel, datePresetOptions, datePresetEarlierYears, bookAcquiredYear,
         seriesPositionText, seriesNumber, compareSeriesPositions, bookOrderTiebreak,
     };

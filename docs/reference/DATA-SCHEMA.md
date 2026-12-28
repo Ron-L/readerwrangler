@@ -266,10 +266,12 @@ All persisted UI settings and organization state. Defined in `uiHelpers.js`.
 
 | Key | Value Type | Description |
 |-----|-----------|-------------|
-| `readerwrangler-state` | JSON object | Organization state: folders, blankImageBooks, hiddenInstances, tagRegistry, dataSource, lastSyncTime |
+| `readerwrangler-state` | JSON object | Organization state: folders, Book Lists (`bookLists`), Searches (`savedSearches`), blankImageBooks, hiddenInstances, tagRegistry, dataSource, lastSyncTime, savedAt |
+| `readerwrangler-state-set-aside` | string | A saved organization that couldn't be used, kept aside byte for byte before anything is saved over it (7.38.0, #019); never read by the app; erased by every reset |
 | `readerwrangler-settings` | JSON object | App settings (legacy, minimal usage) |
 | `readerwrangler-explorer` | JSON object | Explorer view settings: selectedFolderId, explorerView, explorerSort, explorerCoverCols (px width), leftPaneWidth, folderSortSettings, visibleColumns, columnWidths, columnOrder, explorerGroupOn |
-| `readerwrangler-folders` | JSON object | Folder tree structure (v5.0.0) |
+| `readerwrangler-folders` | JSON array | The folder tree before 2026 (v5.0.0; replaced by `readerwrangler-state`). Nothing reads it since 7.38.0: a start after a clean read removes it; the resets clear it |
+| `readerwrangler-booklists` | JSON array | The Book Lists before 2026 (v6.12.0; replaced by `readerwrangler-state`). Nothing reads it since 7.38.0: a start after a clean read removes it; Reset App clears it |
 | `readerwrangler-filters` | JSON object | Active filter state |
 | `readerwrangler-wizard` | JSON object | Wizard settings (v5.1.0) |
 | `readerwrangler-search-history` | JSON array | Recent search terms (v5.4.9) |
@@ -549,14 +551,20 @@ Contains the full library snapshot pushed by desktop after each successful impor
 
 ### Backup Export with Relay Credentials
 
-When relay is configured, backup exports include a `relay` field at the top level:
+When relay is configured, backup exports include a `relay` field at the top level — since 7.38.0 (#206, the one
+writer `backupWriter.js buildBackup`, which also builds the cloud library's Complete Copy) **as the file's last section**,
+so instructions can say "it's at the end". Files say `"3.0"`; the organization carries all 12 view settings
+(`explorerSettings`) and no longer `hiddenInstances`. A section that couldn't be read is written in its own place as
+`{"missing": true, "why": "couldn't be read"}` (the file is then "incomplete"); the key left out on purpose (a demo file)
+is `"relay": {"leftOut": true}`. The Complete Copy adds `organization.savedAt` and never has a `relay` section.
 
 ```json
 {
-  "schemaVersion": "2.3",
+  "schemaVersion": "3.0",
   "isBackup": true,
   "books": { ... },
   "organization": { ... },
+  "collections": { ... },
   "relay": {
     "channelId": "a1b2c3d4-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
     "passphrase": "ABCDEFghijklmnopQRSTuvwxyz012345"

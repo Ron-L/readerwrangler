@@ -32,12 +32,15 @@
         [data-theme="dark"] .text-blue-600, [data-theme="hc-dark"] .text-blue-600 { color: #60a5fa !important; }
         [data-theme="dark"] .shadow-md, [data-theme="hc-dark"] .shadow-md { box-shadow: 0 4px 6px rgba(0,0,0,0.4) !important; }
         [data-theme="hc-dark"] .bg-white { border: 1px solid #94a3b8 !important; }
+        /* 7.38.0 (TODO #138, Ron 2026-12-27: what shows a state must be seen, 3:1) - "you are here" in the nav: a bar under it */
+        [aria-current="page"] { border-bottom: 2px solid #2563eb; padding-bottom: 1px; }
+        [data-theme="dark"] [aria-current="page"], [data-theme="hc-dark"] [aria-current="page"] { border-bottom-color: #60a5fa; }
         .theme-select { margin-left: 12px; padding: 3px 8px; font-size: 0.85em; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; color: #475569; cursor: pointer; }
         [data-theme="dark"] .theme-select, [data-theme="hc-dark"] .theme-select { background: #1e293b; color: #cbd5e1; border-color: #475569; }
     </style>
     <!-- 7.27.0 - the styles built ahead of time (tools/build.py; was the in-browser builder cdn.tailwindcss.com, whose
          styles landed here, last in the head) -->
-    <link rel="stylesheet" href="dist/tailwind.css?v=7.37.0">
+    <link rel="stylesheet" href="dist/tailwind.css?v=7.38.0">
 </head>
 <body class="bg-gray-100 min-h-screen">
     <!-- 2026-09-09 - Consistent site nav; themed via the override sheet above -->
@@ -113,7 +116,8 @@
                 <li><strong>Encrypted Data Transfer:</strong> When syncing between the bookmarklet and the app, your library data is encrypted end-to-end (AES-256-GCM) before it leaves your browser. The relay server stores and returns encrypted data it cannot read. Your encryption keys never leave your devices.</li>
                 <li><strong>Encrypted Cloud Sync, Not Readable Cloud Storage:</strong> The sync service holds only ciphertext it cannot decrypt. Your encrypted library persists there so your devices stay in sync; temporary transfer packets clean themselves up automatically. To lock out a key, use <strong>Revoke credentials &amp; wipe relay</strong> in Relay Setup <em>before</em> making new credentials — it deletes that key's data from the server and blocks it. Making new credentials on its own leaves the old key working, and the app then no longer has it to revoke.</li>
                 <li><strong>Privacy-Focused Analytics:</strong> We use <a href="https://www.goatcounter.com/" class="text-blue-600 hover:underline">GoatCounter</a> for basic traffic statistics (page views, referrers) and anonymous usage events (e.g., how often imports and backups occur) to improve the site — including some sent by the bookmarklet from Amazon's page (for example, that a library fetch finished, or that a change on Amazon's side would stop it working), and three anonymous steps of getting set up (the Welcome screen seen, the bookmarklet's menu opened for the first time, the first import), each counted once per browser, so we can see where newcomers get stuck. GoatCounter uses no cookies, collects no personal data, and does no cross-site tracking. Your book library data is never included in analytics.</li>
-                <li><strong>Small Anonymous Notes Stored by Your Browser:</strong> Anonymous — they say nothing about who you are, and hold no book data. To count each of those steps only once, ReaderWrangler has your browser store an "already counted" note, the way it stores your theme choice. On Amazon's page, the bookmarklet has your browser store two for amazon.com: that note, and a short random code for this browser, sent with each upload so the sync server can tell your browsers' uploads apart.</li>
+                <li><strong>Small Anonymous Notes Stored by Your Browser:</strong> Anonymous — they say nothing about who you are, and hold no book data. To count each of those steps only once, ReaderWrangler has your browser store an "already counted" note, the way it stores your theme choice. On Amazon's page, the bookmarklet has your browser store two for amazon.com: that note, and a short random code for this browser, sent with each upload so the sync server can tell your browsers' uploads apart. ReaderWrangler keeps such a code too, sent with each copy of your library it sends to the sync server.
+                <li><strong>After an emergency restore:</strong> Whether an emergency restore just happened, as the time it was done — removed at the next normal start.</li>
                 <li><strong>The source is public:</strong> All code is visible on <a href="https://github.com/Ron-L/ReaderWrangler" class="text-blue-600 hover:underline">GitHub</a>. Security rests on encryption, not obscurity.</li>
             </ul>
         </div>

@@ -2,10 +2,6 @@
 
 - [TODO](#todo)
   - [Current sprint](#current-sprint)
-    - [One backup writer: Save Backup and the cloud copy built by the same code](#one-backup-writer-save-backup-and-the-cloud-copy-built-by-the-same-code)
-    - [🚧 A saved organization that can't be read is kept aside, never replaced at the next start](#a-saved-organization-that-cant-be-read-is-kept-aside-never-replaced-at-the-next-start)
-    - [🚧 The "Something went wrong" screen: when the app didn't load, say so — never recommend a reset](#the-something-went-wrong-screen-when-the-app-didnt-load-say-so--never-recommend-a-reset)
-    - [The backlog report counts the launch by section: two forecasts, the net change, the velocity chart](#the-backlog-report-counts-the-launch-by-section-two-forecasts-the-net-change-the-velocity-chart)
     - [Every window, menu and panel readable in all four themes — a test that opens them all and measures](#every-window-menu-and-panel-readable-in-all-four-themes--a-test-that-opens-them-all-and-measures)
     - [Dark theme: fix the unreadable bar and the light strips](#dark-theme-fix-the-unreadable-bar-and-the-light-strips)
   - [Before launch](#before-launch)
@@ -207,6 +203,10 @@
     - [Retire the dark themes' background special cases: every background a named colour](#retire-the-dark-themes-background-special-cases-every-background-a-named-colour)
     - [A colour-blind view: a switch in the address that shows the app as a colour-blind person sees it](#a-colour-blind-view-a-switch-in-the-address-that-shows-the-app-as-a-colour-blind-person-sees-it)
     - [After a quick reload, a Restore's own books are offered as "Your books from Amazon are ready"](#after-a-quick-reload-a-restores-own-books-are-offered-as-your-books-from-amazon-are-ready)
+    - [One corner rounding, defined in one place, used by every menu, window and popup](#one-corner-rounding-defined-in-one-place-used-by-every-menu-window-and-popup)
+    - [Filters with nothing to choose are greyed out, with the reason](#filters-with-nothing-to-choose-are-greyed-out-with-the-reason)
+    - [The filters are applied in two copies that disagree](#the-filters-are-applied-in-two-copies-that-disagree)
+    - [The changelog and reset pages ignore the chosen theme](#the-changelog-and-reset-pages-ignore-the-chosen-theme)
 
 <!-- /TOC -->
 
@@ -241,130 +241,11 @@ shows it (Ron, 2026-11-10: the table of contents is how the order is read, so th
 order; a separate "order of work" list drifted). To change the order, move the task — on the TODO page
 (`tools/todo_editor.py`) or here.
 
-### One backup writer: Save Backup and the cloud copy built by the same code
-<!-- id 20261224-1200 -->
-<!-- review #206 | group=Recovery & data safety | test=a | kind=Fix | size=M | waits=before #019, #018, #044 | reason=Step 5 of the backup chain, split off #043 at release 7.37.0 (Ron, 2026-12-24); the two copies already differ. -->
-
-_Why it matters:_ The backup file and the cloud copy hold the same library, but each is put together by its own code —
-and they already disagree (the cloud copy has the folder-list order and its save time; the backup has neither). Every
-new field has to be remembered twice (Law 4). The new writer exists since 7.37.0 (`backupWriter.js`, tested, called by
-nothing yet) and Restore already reads what it will write — this switches everything over. Split off #043 at release
-7.37.0, at the sprint's cut (Ron, 2026-12-24).
-
-**How it works now:** Save Backup and the cloud copy each build their own file (two builders); Save Backup writes 6 of
-the 12 view settings and `hiddenInstances`; files say "2.4".
-
-**How it will work** (the build plan's step 5 — docs/design/BACKUP-MARKERS-PLAN.md, its decisions first; the design:
-docs/design/BACKUP-MARKERS.md)
-1. **One builder:** Save Backup and the cloud copy go through the writer; each caller adds only what it needs (the
-   credentials and the save date for a file, the save time for the cloud copy); the two old builders are deleted.
-2. **New files say "3.0"** — safe since 7.37.0, which reads them (a tab one version older refuses them cleanly).
-3. **All 12 view settings** in every file (the folder-list order among them); `hiddenInstances` no longer written.
-4. **Built from storage, not the screen** (`readStoredLibrary`, built in 7.37.0) — so "save a backup now" is safe advice
-   even after a failed start, and BOOT-01's box can say so again.
-5. **The file names:** `… (incomplete).json`, `… (demo).json` (decided).
-6. **Round-trip tests:** Save Backup → Restore, and the cloud copy round trip, give the same organization.
-7. **Fix the false receipt** "Current state backed up" (Restore's [Back up current first…]) — said even when the save
-   was cancelled or failed (found in phase 1, 2026-12-22).
-8. **The User Guide's "send your backup without your credentials" steps** (USER-GUIDE.md, the FAQ) change with the key's
-   section moving last — the wording decided at the 2026-12-22 check-in (BACKUP-MARKERS-PLAN.md, decision 11).
-9. **Then** #019 (never lock out Save Backup; the paused-saving words, decided at the 2026-12-22 check-in) and #018
-   (the emergency save through the writer, its key sentence) — their own tasks, the chain's steps 6–7.
-
-**Sprint 16's plan, with its check-in decisions first:** docs/design/plans/sprint-16/plan-206.md (Ron, 2026-12-24: the
-incomplete receipt names exactly what's missing; a Restore whose cloud send fails says so and retries — no more false
-"synced to the cloud").
-
-### 🚧 A saved organization that can't be read is kept aside, never replaced at the next start
-<!-- id 20261125-1432; merged 20261208-2103 -->
-<!-- review #019 | group=Recovery & data safety | test=a | size=S+ | waits=#206 (the backup chain's step 6) | reason=An unreadable organization is replaced at the next start — every folder lost. -->
-
-**Built 2026-12-08 on `fix/unreadable-organization` (sprint 13) — held** (Ron, 2026-12-09, Q-059): it refuses Save
-Backup while the folders can't be read; Ron: never lock out a backup — a partial backup that says what's missing, and a
-Restore that honours it ("One backup writer…" items 6–13). Its words (the box, the strip) change with that.
-
-_Why it matters:_ When the saved organization can't be read, or has another shape (an older tab or page meeting a newer
-format — the version 4 page was one), the next start replaces it: every folder, Book List, Search and the tag list, with
-one box at most. Outside review 3, ranked item 6 (the reviewer's finding — not re-checked by me).
-
-**Decided** (Ron + Claude, 2026-11-22, outside review 3 — agreed that day, filed 2026-11-25)
-1. **Before anything is saved, copy the text that couldn't be used** to a second item under another name.
-2. **While books exist and no folder list was found, keep saving closed** and say: *"don't save a backup — restore one,
-   or send us this"* (Report a problem).
-3. Before launch. Check the reviewer's paths in the code first.
-
-**Found while building it** (sprint 13, 2026-12-08; joined from the Backlog at the 2026-12-22 grooming)
-1. **A Restore after a failed start doesn't save its organization** (the start never left "loading"; unchanged).
-2. **While saving is held, an Import still reads the unusable organization** (in memory only — nothing is saved, so
-   nothing is lost).
-3. **A Restore from the held state with Cloud Sync set up may log a STORE-13 warning** (the cloud push reads the saved
-   time before the save lands) — diagnostics only.
-4. **The new strip isn't measured by the readability test** — it uses the warning toast's colours (defined in every
-   theme); for #139 / #138's next phase.
-
-### 🚧 The "Something went wrong" screen: when the app didn't load, say so — never recommend a reset
-<!-- id 20261125-1431; merged 20261208-2104 -->
-<!-- review #018 | group=Recovery & data safety | test=a | size=S | waits=#206 (the backup chain's step 7) | reason=The error screen recommends a reset, which erases everything. -->
-
-**Built 2026-12-08 on `fix/error-screen` (sprint 13) — held** (Ron, 2026-12-09, Q-060): its "Save my data to a file
-first" becomes the one backup writer's partial/shareable file — "One backup writer…" items 6–13; finished on top of it.
-
-_Why it matters:_ When the app's code simply didn't download (a dropped connection, a blocked script), the screen
-recommends a reset — naming damaged data as the cause, and a reset erases everything in this browser. Many people will
-see this screen sooner or later; some will follow it. Outside review 3, ranked item 4; checked 2026-11-22
-(`readerwrangler.html` ~359).
-
-**Decided** (Ron + Claude, 2026-11-22, outside review 3 — agreed that day, filed 2026-11-25)
-1. **A script failed to load →** *"ReaderWrangler couldn't load — check your connection and reload"*, with no reset
-   button.
-2. **The app really broke →** put **"Save my data to a file first"** above Reset — a small page script that writes out
-   the saved items and the book store, needing no app.
-3. Wording is Ron's (GLOSSARY first). The planned reset-message task covers the words; this covers the cause.
-
-**Found while building it** (sprint 13, 2026-12-08; joined from the Backlog at the 2026-12-22 grooming)
-1. **A failure after the first drawing still leaves a blank page** — e.g. the book-store script not downloaded fails in
-   the app's first effects, after the start-up watch has ended. Catching it needs a watch beyond start-up.
-2. **Three copies of "save a file: the file window first, else a download"** — Save Backup, Save as Spreadsheet, and the
-   new "Save my data" (Law 22).
-3. **Restore's refusal of a file that isn't a backup** says "Library data now syncs automatically through the cloud." —
-   it fits neither this file nor most others.
-4. **For "Reset App: one honest message in all four places":** reset.html (~38) still says the app "won't load due to
-   damaged data"; and the screen's Erase clears 11 saved items while reset.js clears 8 (it misses the phone's
-   preferences, the theme and the view choice) — with the four differing reset lists (now in that task, "Found by the
-   #019 build").
-5. **The phone's own 45-second screen has no screen test.**
-6. SUPPORT-KB (~994) describes the old screen — for the release sweep.
-
-### The backlog report counts the launch by section: two forecasts, the net change, the velocity chart
-<!-- id 20261222-1840 -->
-<!-- review #156 | group=Process | test=- | kind=Upkeep | size=M | waits=#141 | reason=Split off #141 (Ron, 2026-12-22); needs only the new section names. -->
-
-_Why it matters:_ Each grooming reads one line — "Before launch: N tasks, about X weeks" — to see whether the date
-holds. Split off "Make the TODO page match TODO.md exactly…" (#141) at the 2026-12-22 check-in (Ron: "Agreed").
-
-**How it works now:** the report reads TODO.md's sections; after #141's move it would call "Current sprint" and
-"Before launch, if it fits" unknown (found in phase 1) — so this is a small code change, not a rename.
-
-**How it will work** (from the merged "The launch forecast for Monday grooming…", 2026-12-08, and HOW-WE-WORK rule 3)
-1. "Current sprint", "Before launch" and "Before launch, if it fits" are the launch.
-2. Two forecasts side by side — **by count** (open Before-launch tasks ÷ tasks done per week) and **by size** (the
-   size guesses' working days ÷ Ron's ~6 working days a week). On 2026-12-08: 58 tasks ≈ 11 weeks by count,
-   ≈ 110 working days ≈ 18 weeks by size.
-3. **The net change since last Monday** — up or down, and how many arrived in Before launch.
-4. Drop the old "Before launch" section from the report's list.
-5. **A velocity chart** — planned vs done per sprint, from `.private/SPRINT-LOG.md` (Ron, 2026-12-22; HOW-WE-WORK
-   rule 3) — once the log has a few rows; and the forecast by size uses the log's velocity (days of work per day
-   Ron is available), not a guessed week.
-6. **The move's day** is shaded on the charts — the launch line drops by the tasks moved out of it (63 on 2026-12-22).
-7. **The TODO page's pace line** ("about 5 tasks done a week", fixed in its template) reads the report's measured pace
-   instead (found building #141, 2026-12-22).
-8. **Two burn-up charts** (Ron, 2026-12-24) replace the open-vs-done comparison, which mixed two sets: **pre-launch**
-   (Current sprint + Before launch + if it fits) and **all tasks**, each a scope line (steps when tasks are added or
-   moved in or out) and a done line; the gap is what's left. The plan: docs/design/plans/sprint-16/plan-156.md.
-
 ### Every window, menu and panel readable in all four themes — a test that opens them all and measures
 <!-- id 20261207-1346 -->
 <!-- review #138 | group=Dialogs & buttons | test=c | size=L | reason=Ron found the right-click menu unreadable in the dark theme; only one strip has a contrast test. High priority (Ron). -->
+
+**Done in 7.38.0 (sprint 16, Ron's four looks, 2026-12-25/27/28):** phase 2 — every window, menu, popup, note and site page on the computer measured in all four themes, and fixed. **Left for the next sprint** (plan-138-063.md, question 1): the phone's screens, the strips (with #139), the shadows' named levels.
 
 _Why it matters:_ Ron, 2026-12-07: in the dark theme a right-click menu showed black text on a dark blue background.
 **Confirmed** — Ron's close-up of the book's right-click menu (right pane, Dark): black text on navy; a probe that day
@@ -411,6 +292,8 @@ colours were raised app-wide (Q-056). Worst after: 4.62 (Dark). **Phase 2 — st
 ### Dark theme: fix the unreadable bar and the light strips
 <!-- id 20261007-0000a; merged 20261014-1030ab -->
 <!-- review #063 | group=Site pages | test=c | size=L | waits=with #138 (one sprint: #138's test finds, #063's named colours fix) | reason=Newcomers on dark-mode computers start in Dark; the worst bar is fixed (7.34.0). -->
+
+**Done in 7.38.0 (sprint 16):** the fixes #138's measurements found (plan-138-063.md, steps 10–16, 18–19). **Left for the next sprint:** the strips (with #139) and the shadows' named levels (Decided 4).
 
 **In the launch gate (Ron, 2026-11-19):** if you've never picked a theme, the app follows the computer's dark setting (readerwrangler.html, the theme script at the top) — so every newcomer on a dark-mode computer starts in Dark, and after their first fetch meets the unreadable bar. Built with "Site pages use the shared named colors…" (below, part of this task).
 
@@ -2392,6 +2275,11 @@ _Why it matters:_ "Reset" should mean the same thing everywhere. The app has fou
 list of saved settings — so an Emergency Reset can leave things a Reset App clears, and old Book Lists may come back
 (Law 4: four answers to one question = one missing list). Found 2026-11-06 while fixing F3 (all four now share ONE
 delete of the book store, storage.js `deleteBookStore` — 7.25.1).
+
+**Found again 2026-12-27 (#019's guard, sprint 16):** the old Book Lists item (`readerwrangler-booklists`) is cleared
+only by Tools → Reset App; the "Something went wrong" erase list (readerwrangler.html), the reset page (reset.js) and the
+phone's list (mobile.js) clear only the old folders item. Harmless now (sprint 16: a normal start removes both old items
+after a clean read, and nothing reads them), but it's the same four-lists class this task makes one.
 
 **What each clears today** (besides the book store; checked 2026-11-06)
 
@@ -6812,3 +6700,40 @@ isn't finished, and the next start offers those very books under the title "Your
 Importing them does no harm — it is the designed way an interrupted send gets finished — but "from Amazon" is the wrong
 wording for that case. Found by sprint 16's chain builder while fixing the UNREAD-010 test (2026-12-25); older than
 that sprint. The words are Ron's to decide (GLOSSARY first).
+
+### One corner rounding, defined in one place, used by every menu, window and popup
+<!-- id 20261227-1755 -->
+
+_Why it matters:_ Ron, reviewing sprint 16's colours (2026-12-27, the third look, #39): the menus' new lift "just looks
+fancier — can we round the corners?" Today each surface sets its own corners (scattered per-element settings), so some
+would end up round and some square. **Ron's method:** one named setting that every corner uses; first set it LARGE, so a
+walk through every surface shows at a glance which still have square corners; fix each one; then tune it down to a small,
+subtle amount. A selected row with the bar down its left side looks best rounded on the right only.
+
+### Filters with nothing to choose are greyed out, with the reason
+<!-- id 20261227-1756 -->
+
+_Why it matters:_ Ron, reviewing sprint 16's colours (2026-12-27, #41): in a library with no collections, the
+Collections filter offers only "(Not in collection)" — useless. Law 16, disable with a why: the filters built from the
+books — **Collections, Series and Tags** — are greyed out when there's nothing to choose, each with its reason, e.g.
+_"No collections yet — they come from Amazon when you import your collections."_ (the words are Ron's to settle at
+grooming; GLOSSARY first). The fixed-choice filters (Read Status, Ownership, the ratings, Date Added) never are.
+
+### The filters are applied in two copies that disagree
+<!-- id 20261227-1825 -->
+
+_Why it matters:_ Found by sprint 16's colour builder (2026-12-27): the right pane filters its books in its own copy of
+the filtering rules (readerwrangler.js ≈10796–10812), beside the main one (≈3073), and they already differ — the old
+single-collection filter compares a collection's NAME in one (`c.name === …`) and the whole collection in the other
+(`collections.includes(…)`, which can never match). Nothing sets that old filter any more (only an old saved filter
+setting can bring it back), so no one sees it today — but two copies of the same rules is how they drift (Law 4). One
+filtering function used by both, and the leftover single-collection filter retired with its saved setting.
+
+### The changelog and reset pages ignore the chosen theme
+<!-- id 20261227-1830 -->
+
+_Why it matters:_ Found preparing Ron's round-4 pictures (2026-12-27): the home, Features, Security and Tutorials pages
+take the theme chosen in the app (they read it at load), but `changelog.html` and `reset.html` don't — someone using
+Dark gets a bright white page there. The reset page is where people land when the app won't open, often at a bad
+moment. The readability test's dark cells for those two pages therefore measure the light page. Give both the same
+theme start as the other site pages, with their colours named (the sprint-16 way).

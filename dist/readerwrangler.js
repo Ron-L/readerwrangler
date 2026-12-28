@@ -58,11 +58,16 @@ var useOverlayLayer = ({ close, kind, nodeRef, fence, idRef, selectAll }) => {
 //                             window has several lists) — checks every item in THAT list (= its Select all);
 //   data-dialog-body        — the main text used when nothing in the window has been clicked yet.
 //   See the dialogUp() Ctrl+A branch in the keydown handler.
-var Dialog = ({ onClose, title, children, panelClassName, maxWidthClassName = 'max-w-sm', showClose = true, zIndexClass = 'z-50', panelStyle, closeButton = false, selectAll }) => {
+// 7.38.0 (TODO #138 phase 2) - every window has a NAME: ariaLabel (else its title, when that's words) is written onto
+// the panel as aria-label — a screen reader says it, and the readability catalogue (test/ui/surfaces.py) matches
+// each window in the code to its entry by it (SURFACE-006 fails a <Dialog> with neither). The panel carries
+// .rw-dialog: its text takes the THEME's text colour (readerwrangler.css) — the window is moved to <body>, outside
+// the app's box that sets it, so text with no colour of its own fell back to black (Manage Tags: 1.44 in Dark).
+var Dialog = ({ onClose, title, ariaLabel, children, panelClassName, maxWidthClassName = 'max-w-sm', showClose = true, zIndexClass = 'z-50', panelStyle, closeButton = false, selectAll }) => {
   var panelRef = useRef(null);
   var isTopModal = useOverlayLayer({ close: onClose, kind: 'modal', nodeRef: panelRef, selectAll });
   var downOnScrimRef = useRef(false);
-  var _panelCls = (panelClassName || `bg-white rounded-lg shadow-2xl ${maxWidthClassName} w-full mx-4`) + (closeButton ? ' relative' : '');
+  var _panelCls = 'rw-dialog ' + (panelClassName || `bg-white rounded-lg shadow-2xl ${maxWidthClassName} w-full mx-4`) + (closeButton ? ' relative' : '');
   return ReactDOM.createPortal(/*#__PURE__*/
     // Dim only when this is the topmost modal — a modal beneath another goes transparent so
     // stacked backdrops don't compound to near-black (popovers above don't count as modals).
@@ -70,7 +75,8 @@ var Dialog = ({ onClose, title, children, panelClassName, maxWidthClassName = 'm
       onMouseDown: (e) => {downOnScrimRef.current = e.target === e.currentTarget;},
       onClick: (e) => {if (e.target === e.currentTarget && downOnScrimRef.current && onClose) onClose('backdrop');downOnScrimRef.current = false;} }, /*#__PURE__*/
     React.createElement("div", { ref: panelRef, className: _panelCls,
-      style: panelStyle, role: "dialog", "aria-modal": "true", onClick: (e) => e.stopPropagation() },
+      style: panelStyle, role: "dialog", "aria-modal": "true", "aria-label": ariaLabel || (typeof title === 'string' ? title : undefined),
+      onClick: (e) => e.stopPropagation() },
     closeButton && /*#__PURE__*/React.createElement("button", { onClick: () => onClose && onClose('button'), className: "absolute top-3 right-3 text-gray-400 hover:text-gray-700 text-xl leading-none z-10", title: "Close", "aria-label": "Close" }, "\xD7"),
     (title || showClose) && /*#__PURE__*/
     React.createElement("div", { className: "flex justify-between items-start p-4 border-b border-gray-200" },
@@ -148,18 +154,21 @@ children
 );
 
 var MenuDivider = () => /*#__PURE__*/React.createElement("div", { className: "rw-menu-divider" });
+// 7.38.0 (TODO #138 phase 2 item 6) - THE right-pointing arrow (a sub-menu's ▶, a closed section's ▶): with the
+// text-style marker (U+FE0E), so Windows draws it in the text's own colour, not as a blue emoji box.
+var TRI_RIGHT = String.fromCharCode(0x25B6, 0xFE0E);
 
 // APP_VERSION - Defined ONCE in readerwrangler.html, available in global scope
 // Single source of truth - no duplication!
 
-// Clear emergency reset timer — app code loaded successfully
-if (window._appMountTimer) {clearTimeout(window._appMountTimer);window._appMountTimer = null;}
+// (7.35.0 - the start-up screen's timer is stopped at the END of this file, once the app has drawn itself — here,
+// at the top, it was stopped before anything below could fail: EMERG-016/017)
 
 // 7.34.3 - THE hint in every Position box (Edit ▸ Position…, and the book window's Position / Number): each takes
 // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
 // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
 var POSITION_HINT = 'e.g., 3 or 2.5';
-var ORGANIZER_VERSION = "7.37.0"; // Build version for this file
+var ORGANIZER_VERSION = "7.38.0"; // Build version for this file
 // 7.37.0 (TODO #043 step 4) - THE version stamp of what the app sends to the cloud library's Fetched Copy (a Restore's
 // reset run, a permanent delete's letter) — its own, never a backup file's (relay-client.js composeCanonical: the same)
 var FETCHED_COPY_VERSION = '2.3';
@@ -168,6 +177,9 @@ var FETCHED_COPY_VERSION = '2.3';
 var DIAGNOSTICS_HEADER = [`Desktop app ${ORGANIZER_VERSION} (page ${APP_VERSION})`];
 // Why File → Save Backup… (and the Reset App box's Save Backup…) is greyed out (7.29.0, Law 16) — one sentence
 var NO_BOOKS_TO_BACK_UP = 'Your library is empty — there are no books to back up';
+// #019 (decided item 3: a button, not directions) - THE label of the [Report a problem…] buttons outside the Help menu's
+// own item: the boxes' (rwLog's `report`) and the strip's; each calls the one shared helper (copyForReport → RWReport)
+var REPORT_A_PROBLEM = 'Report a problem…';
 // 7.26.0 - the code's own build, once it runs: the page-load entry can't know it (it's written before this code is
 // compiled) and the page's APP_VERSION doesn't move during alphas
 rwLog.log('info', 'BOOT', `Desktop app ${ORGANIZER_VERSION} running (page ${APP_VERSION})`);
@@ -744,11 +756,11 @@ function deleteWarningBox(purchasedCount) {
     var deleteBtn = document.createElement('button');
     deleteBtn.textContent = 'Delete Anyway';
     deleteBtn.style.cssText = `
-                    background: #dc2626; color: white; border: none;
+                    background: var(--bg-danger-solid); color: var(--text-on-accent); border: none;
                     border-radius: 4px; padding: 8px 16px; font-size: 14px; cursor: pointer;
                 `;
-    deleteBtn.onmouseover = () => deleteBtn.style.background = '#b91c1c';
-    deleteBtn.onmouseout = () => deleteBtn.style.background = '#dc2626';
+    deleteBtn.onmouseover = () => deleteBtn.style.background = 'var(--bg-danger-solid-hover)';
+    deleteBtn.onmouseout = () => deleteBtn.style.background = 'var(--bg-danger-solid)';
     deleteBtn.onclick = () => close('delete'); // v7.10.1-alpha.9 - through the shared closer
 
     var hideBtn = document.createElement('button');
@@ -1959,7 +1971,54 @@ function ReaderWrangler() {
   var dataOpInProgressRef = useRef(null);
   // 7.35.0 - what's running, for the "still running" refusals of Import (IMPORT-01) and Restore (BACKUP-01)
   var runningOpName = () => dataOpInProgressRef.current === 'restore' ? 'A restore' : 'An Import';
-  var orgLoadedRef = useRef(false); // v7.7.0-alpha.1 (F1) - Gate for ALL organization persistence: opens only when the load path completed
+  // v7.7.0-alpha.1 (F1) - the gate for ALL organization persistence (was the boolean orgLoadedRef). #019 (sprint 16 —
+  // plan-019.md step 2; decided Ron + Claude, 2026-11-22; re-applied from the held fix/unreadable-organization) - ONE
+  // state with its legal moves (Law 17), because "loaded" no longer means "may save": a start that couldn't use the
+  // saved organization while books exist must never save its stand-in over it.
+  //   'loading' — the start hasn't finished: nothing is saved (a failed start stays here: it writes nothing, ever)
+  //   'open'    — the organization is saved at every change, and sent to the cloud library
+  //   'held'    — the saved organization couldn't be used (kept aside first) while books exist and no folder list
+  //               was found: nothing is saved over it — not the organization, not the cloud's copy — until a Restore
+  //               Backup that brings the folders (Ron, 2026-12-24, decided item 1) or Reset App replaces it, which
+  //               reopens saving. (A backup can still be saved: it is built from storage and says it's incomplete —
+  //               Ron, Q-059: never lock out a backup.)
+  //   'heldOnlyCopy' — the same, but the browser refused to keep the copy aside (storage full): the original, left in
+  //               place, is the ONLY copy. A Restore that brings folders asks first that they be replaced for good
+  //               (Ron, 2026-12-27): [Restore anyway] moves to 'held' (agreedToReplace — no copy needed now), and the
+  //               Restore then reopens saving as from 'held'; Reset App (which erases it) leaves it as before
+  //   'stopped' — another tab reset or upgraded the book store: final, only a reload leaves it
+  // orgSaveRef is what the saves read (at once, in the same moment as the load's last setState); orgSaveShown is
+  // its copy for drawing (the strip) and for re-running the save when saving reopens. Moved ONLY by moveOrgSave.
+  var ORG_SAVE_MOVES = {
+    loading: { loaded: 'open', unusable: 'held', unusableNoCopy: 'heldOnlyCopy', storeGone: 'stopped' },
+    open: { replaced: 'open', cleared: 'open', storeGone: 'stopped' },
+    held: { replaced: 'open', cleared: 'open', storeGone: 'stopped' },
+    heldOnlyCopy: { agreedToReplace: 'held', cleared: 'open', storeGone: 'stopped' },
+    stopped: {}
+  };
+  var orgSaveRef = useRef('loading');
+  var [orgSaveShown, setOrgSaveShown] = useState('loading');
+  var moveOrgSave = (event) => {
+    var next = ORG_SAVE_MOVES[orgSaveRef.current][event];
+    if (!next) return; // not a move from here (a Restore after a failed start, anything after 'stopped')
+    orgSaveRef.current = next;
+    setOrgSaveShown(next);
+  };
+  var isHeld = (state) => state === 'held' || state === 'heldOnlyCopy';
+  var orgLoaded = () => orgSaveRef.current === 'open' || isHeld(orgSaveRef.current); // the start finished
+  // #206 (sprint 16, plan-206.md step C) - how the start ended, for drawing: 'starting' → 'loaded' | 'failed' (set once,
+  // in the start's success and failure paths). Save Backup is greyed out only when the start LOADED an empty library:
+  // after a start that failed it is offered — storage may still hold the whole library (the writer reads storage, not
+  // the screen), and BOOT-01's box says to use it. ONE answer for every Save Backup button (nothingToBackUp).
+  var [startOutcome, setStartOutcome] = useState('starting');
+  // #019 (Ron, 2026-12-27) - "Your folders couldn't be loaded": null | { parts, withBooks } (what couldn't be read, in
+  // words; whether books are here — saving paused — or not)
+  var [foldersNotLoaded, setFoldersNotLoaded] = useState(null);
+  // #019 (Ron, 2026-12-27) - the too-full case's question before a Restore replaces folders for good: null | the
+  // Restore question's own answer, held until [Restore anyway]
+  var [restoreForGood, setRestoreForGood] = useState(null);
+  // #018 - the start after an emergency reset asks for the file just saved: null | { name } (name null: not known)
+  var [restoreSavedAsk, setRestoreSavedAsk] = useState(null);
   var deviceStateBootBaselineRef = useRef(false); // v7.7.0-alpha.3 - Set at load end, consumed by the device-state effect's first unguarded run: the boot render is a baseline, not a change (each boot was pushing a full identical gen on first blur)
   var blobSaveFailWarnedRef = useRef(false); // v7.7.0-alpha.1 - One loud toast per session on organization save failure
 
@@ -3336,7 +3395,9 @@ function ReaderWrangler() {
     // 7.31.0 (TODO 20261115-1239) - the red error bar's report button: the same as Help → Report a problem… (copy
     // the diagnostics in this click, then the window), in the helper's words — one copy (reportProblem.js)
     if (window.rwLog && window.rwLog.setReportButton) {
-      window.rwLog.setReportButton({ label: RWReport.TEXT.reportButton, onClick: () => copyForReport('the error banner') });
+      // (#019 - the critical box's own report button, a message's `report`, uses it too: it says where)
+      window.rwLog.setReportButton({ label: RWReport.TEXT.reportButton,
+        onClick: (where) => copyForReport(typeof where === 'string' ? where : 'the error banner') });
     }
     // 7.31.0 (review queue Q-044, Ron 2026-11-16: "we'll want to see what was going on") - what the bar's Copy and
     // the critical box's Copy details copy: the full diagnostics, as Copy diagnostics and Report this problem copy
@@ -5119,20 +5180,24 @@ function ReaderWrangler() {
         // MIGRATION source (pre-blob installs); its writers are gone; the key itself stays
         // in place one release as an inert rollback net.
         // 7.29.1 - through the one reader (uiHelpers.js readSaved). The organization is DATA, not a
-        // setting: damaged (unreadable, or not an object), it stays a critical box (STORE-01), never a
+        // setting: damaged (unreadable, or not an object), it is said (STORE-01 / STORE-14's window), never a
         // quiet default.
         // 7.37.0 (TODO #043, build step 3) - through THE reading (uiHelpers.js readSavedOrganization), shared
         // with the backup writer, so a backup holds what the start shows. The old-format stores (pre-blob
         // installs — FOLDERS_KEY, and BOOKLISTS_KEY, read where the blob has no lists) are read there too;
         // unguarded until 7.29.1: a damaged one stopped the whole library from loading (BOOT-01).
         var savedOrg = readSavedOrganization();
-        if (savedOrg.damaged) {
-          rwLog.log('critical', 'STORE-01', 'Your saved organization could not be read — ReaderWrangler is using a fallback copy.', { problem: savedOrg.damaged });
-        }
+        // #019 (decided item 1) - a saved organization that can't be used — unreadable, or another shape (no
+        // folder list: an older tab or page meeting a newer one) — is first kept aside, byte for byte, before
+        // anything is saved; whether saving then opens is decided once the books are read (holdSaving, below).
+        // Until #019 this start saved its stand-in over it — every folder, Book List, Search and the tag list.
+        var orgAside = savedOrg.problem ? setAsideUnusableOrganization() : { problem: null, keptAside: false };
+        if (savedOrg.problem) rwLog.log('info', 'STORE', `The saved organization can't be used (${savedOrg.problem}) — ` + (
+        orgAside.keptAside ? `its text was kept aside as "${ORG_SET_ASIDE_KEY}"` : 'and the browser refused to keep a copy of it aside'));
         var orgState = savedOrg.saved;
         var org = savedOrg.org;
         var loadedFolders = savedOrg.folders;
-        if (savedOrg.foldersFromOldFormat) rwLog.log('info', 'BOOT', 'Folders moved from the old storage format (a one-time move)');
+        var foundFolderList = loadedFolders.length > 0; // (7.38.0 - the saved organization's only: no old format)
         var loadedBookLists = savedOrg.bookLists;
 
         // v6.0.0-alpha.53 - Ensure Inbox exists for fresh installs (memory only — the
@@ -5176,6 +5241,16 @@ function ReaderWrangler() {
 
         // Load books from IndexedDB
         var loadedBooks = await loadBooksFromIndexedDB();
+
+        // #019 (decided item 2) - saving stays closed when the saved organization couldn't be used while books
+        // exist and no folder list was found — the screen's one Inbox would be saved over every folder. Closed
+        // too when its copy couldn't be kept aside (storage full): then the original, left in place, is the only copy.
+        // ...and the contributor's test switch HOLDS, whatever it read: its promise is that nothing is written
+        // (2026-12-27, the September loss — it opened saving and an old folder list was saved over the real
+        // one). Decided here, the one place the start decides; only an explicit Restore Backup reopens saving.
+        var testingUnreadable = typeof isTestSwitchOn === 'function' && isTestSwitchOn('test_unreadable_folders');
+        var holdSaving = testingUnreadable ||
+        !!savedOrg.problem && (!orgAside.keptAside || loadedBooks.length > 0 && !foundFolderList);
         if (loadedBooks.length > 0) {
           loadedBooks = await mergeCollectionsIntoBooks(loadedBooks);
 
@@ -5198,7 +5273,11 @@ function ReaderWrangler() {
           // v6.3.0 - Data integrity check (ghost refs, duplicates, homeless, corrupted).
           // v7.7.0-alpha.1 - No direct localStorage write: the guarded blob save persists
           // the corrected folders once setFolders lands.
-          if (loadedFolders.length > 0) {
+          // #019 - while saving is held, the books are only SHOWN in the Inbox (the check's own rule,
+          // fileHomelessBooks) — not a repair: nothing is saved, nothing to report
+          if (holdSaving) {
+            loadedFolders = fileHomelessBooks(loadedBooks, loadedFolders).folders;
+          } else if (loadedFolders.length > 0) {
             var integrityResult = runIntegrityCheck(loadedBooks, loadedFolders);
             if (integrityResult) {
               loadedFolders = integrityResult.correctedFolders;
@@ -5268,20 +5347,50 @@ function ReaderWrangler() {
 
         // v7.7.0-alpha.1 (F1) - THE success gate: organization persistence stays closed
         // until the load path completed. A failed boot writes nothing, ever.
-        orgLoadedRef.current = true;
-        deviceStateBootBaselineRef.current = true; // v7.7.0-alpha.3 - the load's own setState wave is not a change
+        // #019 - ...and opens only when the saved organization was usable, or nothing would be lost (holdSaving,
+        // above): otherwise it is held, and the person is told what to do (the strip stays while it's true)
+        // (under the switch: 'held' — the original, untouched, is its own copy; never the too-full state)
+        moveOrgSave(!holdSaving ? 'loaded' : orgAside.keptAside || testingUnreadable ? 'unusable' : 'unusableNoCopy');
+        // (Ron, 2026-12-27) the old-format folder and Book List items (pre-2026) — nothing reads them now: a
+        // normal start removes them — only after a CLEAN read (when the saved organization can't be read, the
+        // old list may be the only older copy left), and never under the test switch (it writes nothing).
+        // The resets clear them too.
+        if (!testingUnreadable && !savedOrg.problem && !holdSaving) {
+          try {localStorage.removeItem(FOLDERS_KEY);localStorage.removeItem(BOOKLISTS_KEY);} catch (e) {/* refused: left */}
+        }
+        deviceStateBootBaselineRef.current = !holdSaving; // v7.7.0-alpha.3 - the load's own setState wave is not a change
+        setStartOutcome('loaded');
+        // #018 (Ron, 2026-12-25) - after the "Something went wrong" screen's [Save, reset and restore…]: a
+        // normal start (a library with books) ends its flag; the start in the browser it just erased asks
+        // for the file it saved — the file window needs one more click (a browser opens one only from a click)
+        if (loadedBooks.length > 0) emergencyRestore.clear();else
+        if (emergencyRestore.at() !== null) setRestoreSavedAsk({ name: savedFileToRestore() });
+        // (Ron, 2026-12-27, plan-019 decided items 6 and 9) ONE window for both cases, in his words (uiHelpers.js
+        // foldersNotLoadedText): with books saving is paused (STORE-01 — was the critical box); without, the copy
+        // was kept aside and saving goes on (STORE-14). Logged as warnings: the window is what the person sees.
+        if (holdSaving) {
+          var parts = unreadableOrganizationWords(savedOrg);
+          rwLog.log('warning', 'STORE-01', `The saved ${parts} couldn't be read — saving them is paused, so the copy that couldn't be read isn't replaced`,
+          { problem: savedOrg.problem, keptAside: orgAside.keptAside, books: loadedBooks.length });
+          setFoldersNotLoaded({ parts, withBooks: true });
+        } else if (savedOrg.problem) {
+          var _parts = unreadableOrganizationWords(savedOrg);
+          rwLog.log('warning', 'STORE-14', `The saved ${_parts} couldn't be read — a copy was kept aside, and the start went on with an empty Inbox`,
+          { problem: savedOrg.problem, books: loadedBooks.length });
+          setFoldersNotLoaded({ parts: _parts, withBooks: false });
+        }
 
         // Loading complete - set syncStatus to indicate we're done loading
         // Actual status display now comes from libraryStatus/collectionsStatus
         setSyncStatus('none');
       } catch (error) {
-        // 7.26.0 - shown to EVERY user (the critical box), with its own advice: the usual "save a backup
-        // now" would be harmful here — a start that failed after the books appeared has no folders on
-        // screen, and a backup made from the screen would restore as a library with none
+        // 7.26.0 - shown to EVERY user (the critical box), with its own advice. #206 (sprint 16, step C):
+        // "save a backup now" is safe again — Save Backup reads storage, never the screen, so after a start
+        // that failed it saves the whole library (what can't be read is marked, and its receipt says so)
+        setStartOutcome('failed');
         rwLog.log('critical', 'BOOT-01', "Your library couldn't be loaded.", { error: String(error && error.message || error), stack: error && error.stack },
-        { advice: "Don't save a backup now — your library isn't fully loaded, so a backup would be missing your folders. " +
-          'Reload the page to try again. If this keeps happening, press Copy details and send it to us through ' +
-          'Feedback at the bottom of the window.' });
+        { advice: 'Save a backup now — File → Save Backup… — then reload the page. If this keeps happening, press ' +
+          'Copy details and send it to us through Feedback at the bottom of the window.' });
         setSyncStatus('none');
       }
     };
@@ -5300,8 +5409,10 @@ function ReaderWrangler() {
   // empty-but-loaded library persists fine (the proxy blocked that, which is why the load
   // path used to need FOLDERS_KEY as a fallback). Save failures are LOUD now — a silently
   // stale blob time-travels the library on next boot.
+  // #019 - only while saving is OPEN (never 'held': the saved organization couldn't be used and this screen's is a
+  // stand-in); orgSaveShown in the list, so the moment a Restore reopens saving, what's on screen is saved
   useEffect(() => {
-    if (!orgLoadedRef.current) return;
+    if (orgSaveRef.current !== 'open') return;
     try {
       var state = {
         organization: {
@@ -5327,7 +5438,7 @@ function ReaderWrangler() {
         rwLog.log('error', 'STORE-10', 'Your library organization still can\'t be saved', { error: String(e) });
       }
     }
-  }, [folders, blankImageBooks, dataSource, lastSyncTime, hiddenInstances, tagRegistry, savedSearches, bookLists]);
+  }, [folders, blankImageBooks, dataSource, lastSyncTime, hiddenInstances, tagRegistry, savedSearches, bookLists, orgSaveShown]);
 
   // 7.31.0 (TODO 20261115-1239 "A book left in no folder is caught the moment it happens…"; Ron, 2026-11-16) - THE
   // check at every save: a book not in the Trash that no folder holds goes to the Inbox (integrity.js
@@ -5346,7 +5457,7 @@ function ReaderWrangler() {
   var catchBooksInNoFolder = () => {
     var c = noFolderCheckRef.current;
     c.timer = null;
-    if (!orgLoadedRef.current || dataOpInProgressRef.current) return;
+    if (orgSaveRef.current !== 'open' || dataOpInProgressRef.current) return; // (#019: nor while held — nothing is saved)
     if (c.books === books && c.folders === folders) return;
     var filed = fileHomelessBooks(books, folders);
     c.books = books;
@@ -5367,7 +5478,7 @@ function ReaderWrangler() {
   catchBooksInNoFolderRef.current = catchBooksInNoFolder; // the timer runs the latest render's (its books, folders)
   useEffect(() => {
     var c = noFolderCheckRef.current;
-    if (!orgLoadedRef.current || c.timer || c.books === books && c.folders === folders) return;
+    if (orgSaveRef.current !== 'open' || c.timer || c.books === books && c.folders === folders) return;
     c.timer = setTimeout(() => catchBooksInNoFolderRef.current(), 0);
   }, [books, folders]);
 
@@ -5378,6 +5489,9 @@ function ReaderWrangler() {
   // tab / switch devices — same "synced when I walk away" feel, ~15-50x fewer writes.
   useEffect(() => {
     if (syncStatus === 'loading' || books.length === 0) return;
+    // #019 - the Complete Copy is a save of the organization too: never while saving is held (this screen's
+    // folders are a stand-in) — the cloud's copy may be the way back
+    if (orgSaveRef.current !== 'open') return;
     if (!window.RWRelay || !window.RWRelay.isConfigured()) return;
     // v7.6.2-alpha.3 - Echo suppression: the settling wave right after a restore is the
     // restore's own setStates — its push already carried them. Changes after the window
@@ -5411,7 +5525,7 @@ function ReaderWrangler() {
       deviceStatePushingRef.current = true;
       deviceStatePendingRef.current = false; // optimistic: a change mid-push re-sets this true
       try {
-        var payload = await buildDeviceStatePayload();
+        var payload = await cloudCopy(); // (refused when incomplete: logged below, tried again)
         await window.RWRelay.putDeviceState(JSON.stringify(payload));
         await relayOp('pushOk');
       } catch (err) {
@@ -5618,14 +5732,15 @@ function ReaderWrangler() {
   // already let go of the store and refuses book saves; close the organization gate too, so nothing here writes
   // the old folders back (that half-undid a reset), and show the one-button window below. RESET-002/003.
   useEffect(() => onBookStoreGone((state) => {
-    orgLoadedRef.current = false;
+    moveOrgSave('storeGone'); // (moveOrgSave reads and writes refs only — this first render's copy is fine)
     setBookStoreGone(state);
   }), []);
 
   // Save libraryStatus and collectionsStatus to localStorage (v3.7.0.n)
   useEffect(() => {
     // v7.7.0-alpha.1 (F1) - Load gate: don't stamp defaults over the saved statuses on mount
-    if (!orgLoadedRef.current) return;
+    // (#019 - "how fresh is your library" isn't the organization: saved while held too)
+    if (!orgLoaded()) return;
     var statusData = { libraryStatus, collectionsStatus };
     localStorage.setItem(STATUS_KEY, JSON.stringify(statusData));
   }, [libraryStatus, collectionsStatus]);
@@ -6718,242 +6833,64 @@ function ReaderWrangler() {
 
   };
 
-  // v6.0.0 Phase 2 - Build device-state payload (shared with exportBackup and device-state push)
-  // Returns the same backup-format object but without relay credentials (mobile already has them from QR pairing)
-  var buildDeviceStatePayload = async () => {
-    var allBooks = await loadBooksFromIndexedDB();
+  // (#206 step E - the cloud library's Complete Copy had its own builder here, buildDeviceStatePayload, built from the
+  // screen; it already differed from Save Backup's file. Both are built by the one writer now: cloudCopy, below.)
 
-    // v7.16.0 (one-table v7.17.0) - ONE packer (bookFields.js `packBook`) replaces this device-state copy of the
-    // book serializer. See docs/design/SERIALIZATION.md.
-    var bookItems = allBooks.map(packBook);
-
-    var collectionItems = allBooks.
-    filter((book) => book.collections || book.readStatus).
-    map((book) => ({
-      asin: book.asin,
-      readStatus: book.readStatus || 'UNKNOWN',
-      collections: book.collections || []
-    }));
-
-    var hasRealCollections = collectionsStatus.loadStatus !== 'empty' && collectionsStatus.loadDate;
-    var payload = {
-      schemaVersion: "2.4",
-      isBackup: true,
-      books: {
-        fetchDate: libraryStatus.loadDate || new Date().toISOString(),
-        fetcherVersion: "device-state",
-        totalBooks: bookItems.length,
-        items: bookItems
-      },
-      organization: {
-        // v7.6.0-alpha.6 - Source-stamp (MULTI-INSTANCE.md §3): the savedAt of the state this
-        // payload serializes — NOT the send time (a wall-clock stamp would be newer than the
-        // blob it was built from and mobile's guest guard would misfire). Same clock lineage
-        // as the blob, so the guard's comparison is exact.
-        savedAt: readSaved(STORAGE_KEY, {}, 'object').savedAt || Date.now(),
-        blankImageBooks: Array.from(blankImageBooks),
-        // v6.12.0 - Deny-list serialization: spread the whole object so a newly-added field
-        // persists automatically. The old allow-list silently dropped sortIndex (bug #3).
-        // Folder/bookList objects carry only persistent fields (counts and drag state live
-        // elsewhere), so there is nothing transient to strip — just normalize bookIds.
-        folders: folders.map((folder) => ({ ...folder, bookIds: folder.bookIds || [] })),
-        bookLists: bookLists.map((bl) => ({ ...bl, bookIds: bl.bookIds || [] })), // v6.12.0 - Curated Book Lists (mobile consumes in Phase 8)
-        explorerSettings: {
-          folderSortSettings,
-          folderListSort, // v7.6.0-alpha.13 - folder-tree sort mode: mobile's order mirror needs it
-          explorerView,
-          explorerCoverCols,
-          leftPaneWidth,
-          visibleColumns,
-          columnWidths: (() => {
-            var defaultWidths = {
-              title: 200, author: 150, series: 150, seriesNum: 50, rating: 96,
-              myRating: 100, dateAdded: 112, price: 80, priceGoal: 80, delta: 80, amazon: 70
-            };
-            return Object.fromEntries(
-              Object.keys(defaultWidths).map((key) => [
-              key,
-              columnWidths[key] ?? defaultWidths[key]]
-              )
-            );
-          })()
-        },
-        exportDate: new Date().toISOString(),
-        tagRegistry,
-        savedSearches,
-        hiddenInstances: Array.from(hiddenInstances),
-        appVersion: ORGANIZER_VERSION
-      }
-    };
-
-    if (hasRealCollections) {
-      payload.collections = {
-        fetchDate: collectionsStatus.loadDate,
-        fetcherVersion: "device-state",
-        totalBooksScanned: collectionItems.length,
-        booksWithCollections: collectionItems.filter((b) => b.collections.length > 0).length,
-        items: collectionItems
-      };
-    }
-
-    return payload;
+  // THE Complete Copy sent to the cloud library (#206, sprint 16 — plan-206.md step E; BACKUP-MARKERS.md §2): built by
+  // the one writer from what storage holds — the same code as Save Backup's file, with what only the cloud copy needs
+  // (forCloud: the organization's own savedAt — the phone's guard — never a key, never the demo; complete only: a
+  // build with a part that couldn't be read is REFUSED, an Error with writerRefused, and its caller logs it as a
+  // failed send that is tried again). `applied`: what a Restore has just applied, put over the stored organization
+  // part by part (storage holds it only once the organization's save has run), with its own fresh time.
+  var cloudCopy = async (applied = null) => {
+    var stored = await RWBackup.readStoredLibrary();
+    // (#019 - a Restore that ends a held organization: storage still holds the unreadable one until the save runs,
+    // so what the Restore applied goes over an empty one — the parts it didn't bring are empty on screen too)
+    var EMPTY = { folders: [], bookLists: [], savedSearches: [], tagRegistry: {}, blankImageBooks: [] };
+    var base = stored.organization || (applied && applied.organization.folders ? EMPTY : null);
+    var s = applied && base ?
+    { ...stored, organization: { ...base, ...applied.organization }, organizationSavedAt: applied.savedAt } :
+    stored;
+    return RWBackup.buildBackup(s, { forCloud: true, appVersion: ORGANIZER_VERSION });
   };
 
-  // Schema v2.0: Export unified file with organization
+  // greyed out only when the start loaded an empty library (startOutcome, above) — every Save Backup button reads this
+  var nothingToBackUp = startOutcome === 'loaded' && books.length === 0;
   var exportBackup = async () => {
-    // 7.26.0 - Never save a backup of a library that didn't finish loading: its folders and lists may not be on
-    // screen (a start that failed after the books appeared), and the file would restore as a library with
-    // none (BOOT-01; TODO "One backup writer…" item 5 would build it from storage instead)
-    if (!orgLoadedRef.current) {
-      rwLog.log('warning', 'BACKUP-08', "Save Backup refused: the library hasn't finished loading");
-      showInfoDialog('BACKUP', 'Save Backup', "Your library isn't loaded, so there's nothing safe to save yet. Reload the page.");
-      return;
-    }
-    // v7.6.2-alpha.2 - Backup receipts (Ron-ratified): Save Backup was silent — real seconds
-    // of serialization with nothing on screen, then only Chrome's subtle downloads bubble.
-    // Progress while it works; a rich toast (count, size, filename) as the receipt — NOT a
-    // modal (restore's modal is earned, the world changed; backup is fire-and-continue).
-    // v7.6.2-alpha.4 - Picker FIRST via showSaveFilePicker where available (Ron: the toast
-    // fired before Chrome's ask-where picker — and a cancelled picker would make "saved" a
-    // lie). The picker needs the click's user-activation (serialization would burn it), we
-    // learn the REAL filename, completion means the write actually happened, and cancel gets
-    // an honest toast. Browsers without the API fall back to the anchor download.
-    var now = new Date();
-    var dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}.${String(now.getMinutes()).padStart(2, '0')}`;
-    var suggestedName = `readerwrangler-backup-${dateStr}.json`;
-    var fileHandle = null;
-    if (window.showSaveFilePicker) {
-      try {
-        fileHandle = await window.showSaveFilePicker({
-          suggestedName,
-          types: [{ description: 'ReaderWrangler backup', accept: { 'application/json': ['.json'] } }]
-        });
-      } catch (e) {
-        if (e && e.name === 'AbortError') {rwLog.log('info', 'BACKUP', 'Backup cancelled — nothing saved', null, { toast: true });return;}
-        fileHandle = null; // picker unavailable/refused → anchor fallback below
+    var progress = null;
+    // (Ron, 2026-12-27) read and built BEFORE the file window, so its name is always right — "… (incomplete).json"
+    // when the book store can't be read too (backupWriter.js readBackup: ~0.3 s for 3,000 books, inside the
+    // click's permission to open the file window)
+    var ready = null;
+    try {ready = await RWBackup.readBackup({ appVersion: ORGANIZER_VERSION });} catch (error) {ready = { error };}
+    var file = ready.file || null;
+    var outcome = ready.error ? { state: 'failed', error: ready.error } : await RWBackup.saveFile({
+      name: ready.name,
+      build: () => {
+        progress = showProgressDialog('BACKUP', 'Saving Backup', 'Preparing your backup…');
+        return file;
       }
-    }
-    var progress = showProgressDialog('BACKUP', 'Saving Backup', 'Preparing your backup…');
-    try {
-      var allBooks = await loadBooksFromIndexedDB();
-
-      // Convert app book format back to fetcher format for books.items
-      // v4.18.0.a - Export uses onWishlist + ownershipType (new format)
-      // v4.18.0.d - Export includes price data, genres, targetPrice (user metadata)
-      // v7.16.0 (one-table v7.17.0) - ONE packer (bookFields.js `packBook`). This was a DRIFTED duplicate that
-      // omitted 8 fields → Save/Restore silently lost them (trash state, collection tags, etc.);
-      // see docs/design/SERIALIZATION.md.
-      var bookItems = allBooks.map(packBook);
-
-      // Build collections.items from books that have collection data
-      var collectionItems = allBooks.
-      filter((book) => book.collections || book.readStatus).
-      map((book) => ({
-        asin: book.asin,
-        readStatus: book.readStatus || 'UNKNOWN',
-        collections: book.collections || []
-      }));
-
-      // v4.0.0.b: Build v2.x backup format with isBackup flag
-      // v4.15.1.b: Only include collections section if we have real collections data
-      var hasRealCollections = collectionsStatus.loadStatus !== 'empty' && collectionsStatus.loadDate;
-      var exportData = {
-        schemaVersion: "2.4",
-        isBackup: true,
-        books: {
-          fetchDate: libraryStatus.loadDate || new Date().toISOString(),
-          fetcherVersion: "app-export",
-          totalBooks: bookItems.length,
-          items: bookItems
-        },
-        organization: {
-          blankImageBooks: Array.from(blankImageBooks),
-          // v5.0.0-alpha.99 - Include folder organization for Explorer view
-          // v6.12.0 - Deny-list serialization (see the other backup builder above): spread whole.
-          folders: folders.map((folder) => ({ ...folder, bookIds: folder.bookIds || [] })),
-          // v5.0.0-alpha.101 - Include Explorer view settings
-          explorerSettings: {
-            // v5.0.2 - viewMode removed (always Explorer mode)
-            folderSortSettings,
-            explorerView,
-            explorerCoverCols,
-            leftPaneWidth,
-            visibleColumns, // v5.0.0-alpha.109
-            // v5.0.3-alpha.1 - Sanitize column widths before export
-            columnWidths: (() => {
-              var defaultWidths = {
-                title: 200, author: 150, series: 150, seriesNum: 50, rating: 96,
-                myRating: 100, dateAdded: 112, price: 80, priceGoal: 80, delta: 80, amazon: 70
-              };
-              return Object.fromEntries(
-                Object.keys(defaultWidths).map((key) => [
-                key,
-                columnWidths[key] ?? defaultWidths[key]]
-                )
-              );
-            })()
-          },
-          exportDate: new Date().toISOString(),
-          tagRegistry, // v5.0.0-alpha.175 - Tag registry
-          savedSearches, // v6.10.0-alpha.16 - Saved searches (live filters)
-          bookLists: bookLists.map((bl) => ({ ...bl, bookIds: bl.bookIds || [] })), // v6.12.0 - Curated Book Lists (deny-list spread)
-          hiddenInstances: Array.from(hiddenInstances), // v4.16.0.z
-          theme: themePreference, // v7.4.0 - Presentation cluster: applied only on empty-system restores
-          appVersion: ORGANIZER_VERSION
-        }
-      };
-
-      // v6.0.0 - Include relay credentials in backup
-      var relayData = readSaved(RELAY_KEY, null, 'object');
-      if (relayData && relayData.channelId) {
-        exportData.relay = relayData;
-      }
-
-      // v4.15.1.b: Only add collections section if we have real data (fix 0-A bug)
-      if (hasRealCollections) {
-        exportData.collections = {
-          fetchDate: collectionsStatus.loadDate,
-          fetcherVersion: "app-export",
-          totalBooksScanned: collectionItems.length,
-          booksWithCollections: collectionItems.filter((b) => b.collections.length > 0).length,
-          items: collectionItems
-        };
-      }
-
-      // 7.36.0-alpha.4 (Q-063; Ron, 2026-12-10) - saved while the Demo Library is loaded, the backup is a demo
-      // file: "demo": true at its top and no Cloud Sync Key — so restored anywhere, it's the demo again
-      // (backupCheck.js withBackupMarkers, beside the reading)
-      var fileData = withBackupMarkers(exportData, { demo: isDemoLibrary() });
-      var blob = new Blob([JSON.stringify(fileData, null, 2)], { type: 'application/json' });
-      var savedName;
-      if (fileHandle) {
-        // v7.6.2-alpha.4 - Real write to the user's chosen destination: completion here
-        // means the file genuinely exists where they put it.
-        var writable = await fileHandle.createWritable();
-        await writable.write(blob);
-        await writable.close();
-        savedName = fileHandle.name;
-      } else {
-        // Fallback (no File System Access API): classic anchor download
-        var url = URL.createObjectURL(blob);
-        var a = document.createElement('a');
-        a.href = url;
-        a.download = suggestedName;
-        a.click();
-        URL.revokeObjectURL(url);
-        savedName = suggestedName;
-      }
-      rwLog.log('info', 'BACKUP', `Backup saved: ${allBooks.length} books, ${(blob.size / 1048576).toFixed(1)} MB`);
-      trackEvent('file-exported'); // v7.21.0 - labeled prod-/dev- (readerwrangler.html)
-      progress.close();
-      // v7.6.2-alpha.2 - The receipt: filename + count + size = the confidence that was missing
-      rwLog.log('info', 'BACKUP', `Backup saved — ${allBooks.length.toLocaleString()} books, ${(blob.size / 1048576).toFixed(1)} MB → ${savedName}`, null, { toast: true });
-    } catch (error) {
-      progress.close();
+    });
+    if (progress) progress.close();
+    if (outcome.state === 'cancelled') {
+      rwLog.log('info', 'BACKUP', 'Backup cancelled — nothing saved', null, { toast: true });
+    } else if (outcome.state === 'failed') {
+      var error = outcome.error;
       rwLog.log('error', 'BACKUP-05', `Save Backup failed: ${error && error.message || error}`, { stack: error && error.stack });
       // 7.29.0 - "Export" was the retired word for backups (GLOSSARY.md); worded as Save as Spreadsheet's box below
       showInfoDialog('BACKUP', 'Backup Error', 'Failed to save the backup.');
+    } else {
+      trackEvent('file-exported'); // v7.21.0 - labeled prod-/dev- (readerwrangler.html)
+      var incomplete = savedIncompleteText(file);
+      if (incomplete) {
+        rwLog.log('warning', 'BACKUP-09', `${incomplete} → ${outcome.name}`, null, { toast: true });
+      } else {
+        // v7.6.2-alpha.2 - The receipt: filename + count + size = the confidence that was missing
+        var count = file.books.items.length;
+        rwLog.log('info', 'BACKUP', `Backup saved — ${count.toLocaleString()} books, ${(outcome.size / 1048576).toFixed(1)} MB → ${outcome.name}`, null, { toast: true });
+      }
     }
+    return outcome.state;
   };
 
   // v7.10.0 - Save Spreadsheet (CSV): the library flattened for Excel — asked for by email
@@ -6961,73 +6898,58 @@ function ReaderWrangler() {
   // by book id. Excel-safe: UTF-8 BOM, CRLF, RFC-4180 quoting; multi-value cells joined
   // with "; " (folder/list names can contain commas). Same picker-first save flow as
   // backups (the 7.6.2 lesson: picker before work, completion means the file exists).
+  // #206 step F (Law 22) - on the one picker-first save (backupWriter.js saveFile, its spreadsheet type): this kept its
+  // own copy of the file window and the download. Its content and words are as they were.
   var exportSpreadsheet = async () => {
     var now = new Date();
     var dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-    var suggestedName = `readerwrangler-library-${dateStr}.csv`;
-    var fileHandle = null;
-    if (window.showSaveFilePicker) {
-      try {
-        fileHandle = await window.showSaveFilePicker({
-          suggestedName,
-          types: [{ description: 'Spreadsheet (CSV)', accept: { 'text/csv': ['.csv'] } }]
+    var progress = null;
+    var count = 0;
+    var outcome = await RWBackup.saveFile({
+      name: `readerwrangler-library-${dateStr}.csv`,
+      type: RWBackup.SPREADSHEET,
+      build: async () => {
+        progress = showProgressDialog('BACKUP', 'Saving Spreadsheet', 'Preparing your spreadsheet…');
+        var allBooks = (await loadBooksFromIndexedDB()).filter((b) => !b.isDeleted);
+        // Reverse joins: book id → folder paths / Book List names
+        var folderById = new Map(folders.map((f) => [f.id, f]));
+        var VIRTUAL = new Set(['__all__', '__library__', '__views__', '__booklists__', '__trash__', '__search__']);
+        var folderPath = (f) => {var parts = [];var cur = f,guard = 0;while (cur && guard++ < 50) {parts.unshift(cur.name);cur = cur.parentId ? folderById.get(cur.parentId) : null;}return parts.join(' / ');};
+        var foldersOf = new Map();
+        folders.forEach((f) => {
+          if (VIRTUAL.has(f.id)) return;
+          var path = f.id === '__inbox__' ? 'Inbox' : folderPath(f);
+          (f.bookIds || []).forEach((id) => {if (!foldersOf.has(id)) foldersOf.set(id, []);foldersOf.get(id).push(path);});
         });
-      } catch (e) {
-        if (e && e.name === 'AbortError') {rwLog.log('info', 'BACKUP', 'Spreadsheet cancelled — nothing saved', null, { toast: true });return;}
-        fileHandle = null; // picker unavailable/refused → anchor fallback below
+        var listsOf = new Map();
+        bookLists.forEach((bl) => (bl.bookIds || []).forEach((id) => {if (!listsOf.has(id)) listsOf.set(id, []);listsOf.get(id).push(bl.name);}));
+        var esc = (v) => {var s = v == null ? '' : String(v);return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;};
+        var header = ['ASIN', 'Title', 'Author', 'Series', 'Series #', 'Ownership', 'Format', 'Tags', 'Folders', 'Book Lists', 'My Rating', 'Amazon Rating', 'Current Price', 'List Price', 'Price Goal', 'Date Added', 'Note'];
+        var rows = allBooks.map((b) => [
+        b.asin, b.title || '', b.author || '', b.series || '', b.seriesPosition ?? '',
+        getOwnershipLabel(b), b.binding || '',
+        (b.tags || []).join('; '),
+        (foldersOf.get(b.id) || []).join('; '),
+        (listsOf.get(b.id) || []).join('; '),
+        b.myRating || '', b.rating ?? '',
+        b.currentPrice ?? '', b.listPrice ?? '', b.priceTrigger ?? b.targetPrice ?? '',
+        b.dateAdded || '', b.userNote || ''].
+        map(esc).join(','));
+        var csv = '\ufeff' + header.map(esc).join(',') + '\r\n' + rows.join('\r\n') + '\r\n'; // \ufeff = the BOM; Excel needs it to read UTF-8
+        count = allBooks.length;
+        return csv;
       }
-    }
-    var progress = showProgressDialog('BACKUP', 'Saving Spreadsheet', 'Preparing your spreadsheet…');
-    try {
-      var allBooks = (await loadBooksFromIndexedDB()).filter((b) => !b.isDeleted);
-      // Reverse joins: book id → folder paths / Book List names
-      var folderById = new Map(folders.map((f) => [f.id, f]));
-      var VIRTUAL = new Set(['__all__', '__library__', '__views__', '__booklists__', '__trash__', '__search__']);
-      var folderPath = (f) => {var parts = [];var cur = f,guard = 0;while (cur && guard++ < 50) {parts.unshift(cur.name);cur = cur.parentId ? folderById.get(cur.parentId) : null;}return parts.join(' / ');};
-      var foldersOf = new Map();
-      folders.forEach((f) => {
-        if (VIRTUAL.has(f.id)) return;
-        var path = f.id === '__inbox__' ? 'Inbox' : folderPath(f);
-        (f.bookIds || []).forEach((id) => {if (!foldersOf.has(id)) foldersOf.set(id, []);foldersOf.get(id).push(path);});
-      });
-      var listsOf = new Map();
-      bookLists.forEach((bl) => (bl.bookIds || []).forEach((id) => {if (!listsOf.has(id)) listsOf.set(id, []);listsOf.get(id).push(bl.name);}));
-      var esc = (v) => {var s = v == null ? '' : String(v);return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;};
-      var header = ['ASIN', 'Title', 'Author', 'Series', 'Series #', 'Ownership', 'Format', 'Tags', 'Folders', 'Book Lists', 'My Rating', 'Amazon Rating', 'Current Price', 'List Price', 'Price Goal', 'Date Added', 'Note'];
-      var rows = allBooks.map((b) => [
-      b.asin, b.title || '', b.author || '', b.series || '', b.seriesPosition ?? '',
-      getOwnershipLabel(b), b.binding || '',
-      (b.tags || []).join('; '),
-      (foldersOf.get(b.id) || []).join('; '),
-      (listsOf.get(b.id) || []).join('; '),
-      b.myRating || '', b.rating ?? '',
-      b.currentPrice ?? '', b.listPrice ?? '', b.priceTrigger ?? b.targetPrice ?? '',
-      b.dateAdded || '', b.userNote || ''].
-      map(esc).join(','));
-      var csv = '\ufeff' + header.map(esc).join(',') + '\r\n' + rows.join('\r\n') + '\r\n'; // \ufeff = the BOM; Excel needs it to read UTF-8
-      var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-      var savedName;
-      if (fileHandle) {
-        var writable = await fileHandle.createWritable();
-        await writable.write(blob);
-        await writable.close();
-        savedName = fileHandle.name;
-      } else {
-        var url = URL.createObjectURL(blob);
-        var a = document.createElement('a');
-        a.href = url;
-        a.download = suggestedName;
-        a.click();
-        URL.revokeObjectURL(url);
-        savedName = suggestedName;
-      }
-      trackEvent('spreadsheet-saved'); // v7.21.0 - labeled prod-/dev- (readerwrangler.html)
-      progress.close();
-      rwLog.log('info', 'BACKUP', `Spreadsheet saved — ${allBooks.length.toLocaleString()} books, ${(blob.size / 1048576).toFixed(1)} MB → ${savedName}`, null, { toast: true });
-    } catch (error) {
-      progress.close();
+    });
+    if (progress) progress.close();
+    if (outcome.state === 'cancelled') {
+      rwLog.log('info', 'BACKUP', 'Spreadsheet cancelled — nothing saved', null, { toast: true });
+    } else if (outcome.state === 'failed') {
+      var error = outcome.error;
       rwLog.log('error', 'BACKUP-06', `Save as Spreadsheet failed: ${error && error.message || error}`, { stack: error && error.stack });
       showInfoDialog('BACKUP', 'Spreadsheet Error', 'Failed to save the spreadsheet.');
+    } else {
+      trackEvent('spreadsheet-saved'); // v7.21.0 - labeled prod-/dev- (readerwrangler.html)
+      rwLog.log('info', 'BACKUP', `Spreadsheet saved — ${count.toLocaleString()} books, ${(outcome.size / 1048576).toFixed(1)} MB → ${outcome.name}`, null, { toast: true });
     }
   };
 
@@ -7047,6 +6969,9 @@ function ReaderWrangler() {
       await deleteBookStore({ onBlocked: () => {if (!waitBox) waitBox = showProgressDialog('STORE', what, BOOK_STORE_TEXT.blocked);} });
       if (waitBox) waitBox.close();
       localStorage.removeItem(STORAGE_KEY);
+      // #019 - Reset App erases the kept-aside copy with everything else; leaving the Demo Library doesn't (it
+      // is only the demo that goes — the person's own unreadable organization stays kept)
+      if (why !== 'demo') localStorage.removeItem(ORG_SET_ASIDE_KEY);
       localStorage.removeItem(CACHE_KEY);
       localStorage.removeItem(STATUS_KEY); // v3.7.0.n - clear saved status
       localStorage.removeItem(FILTERS_KEY); // v3.8.0.h - clear saved filters
@@ -7093,6 +7018,7 @@ function ReaderWrangler() {
       setUndoStack([]);
       setRedoStack([]);
       markLibrary('own'); // 7.36.0 (TODO #140) - last: only a library really cleared stops being the demo
+      moveOrgSave('cleared'); // #019 - a held organization is gone now: saving reopens (the empty one is saved)
 
       rwLog.log('info', 'STORE', why === 'demo' ? 'The Demo Library was cleared from this browser' : 'Reset App: the library was cleared');
       return true;
@@ -7431,9 +7357,10 @@ function ReaderWrangler() {
 
     if (orgToRestore) {
       // v7.6.0-alpha.19 - The APPLIED org values, captured for the relay push below: mid-restore
-      // the component closure still holds pre-restore state, so buildDeviceStatePayload's org
-      // fields must be overridden with what was actually restored.
+      // the component closure still holds pre-restore state (and storage the organization from before, until
+      // its save runs), so the cloud copy's org fields must be overridden with what was actually restored.
       var pushOrgOverride = {};
+      var foldersFromBackup = false; // #019 - the backup brought its own folders (not this browser's, fitted)
       // v6.12.0 - Restore these only if the source carries them; absent → preserve current
       // (prevents a relay import / pre-field backup from wiping tags or the blank-image cache)
       if (Array.isArray(orgToRestore.blankImageBooks)) {setBlankImageBooks(new Set(orgToRestore.blankImageBooks));pushOrgOverride.blankImageBooks = orgToRestore.blankImageBooks;}
@@ -7514,6 +7441,7 @@ function ReaderWrangler() {
         setFolders(finalFolders); // guarded blob save persists this (F1)
         rwLog.log('debug', 'INTEG', `The load set ${finalFolders.length} folders holding ${new Set(finalFolders.flatMap((f) => f.bookIds || [])).size} books (${mergedBooks.length} books loaded)`);
         pushOrgOverride.folders = finalFolders; // v7.6.0-alpha.19 - the integrity-checked applied set
+        foldersFromBackup = isBackupRestore;
       } else if (isBackupRestore) {
         // 7.37.0 (#043 step 4 — best effort) - a backup without usable folders: this browser's are KEPT, and
         // fitted to the books restored — the ones no kept folder holds go to the Inbox, entries for books the
@@ -7591,11 +7519,22 @@ function ReaderWrangler() {
       setUndoStack([]);
       setRedoStack([]);
 
+      // #019 (sprint 16, plan-019.md step 4) - a Restore Backup is the way out of a held organization: when the
+      // backup brought the folders, they're applied above, so saving reopens — and saves them (the organization
+      // save runs on the move). One that doesn't bring them leaves saving paused, and says so (Ron, 2026-12-24,
+      // decided item 1). (The too-full case, heldOnlyCopy, was asked before the Restore began — restoreForGood.)
+      var savingLine = null;
+      if (isBackupRestore && isHeld(orgSaveRef.current)) {
+        if (foldersFromBackup) moveOrgSave('replaced');
+        savingLine = orgSaveRef.current === 'open' ? 'Saving is back on.' :
+        !foldersFromBackup ? "Saving is still paused — this backup doesn't have your folders either." : null;
+      }
+
       // v6.0.0 - Upload restored library to relay so fetchers/mobile find it
       // v7.6.0-alpha.19 - Now AFTER the org restore, carrying the applied (integrity-checked)
       // org + a FRESH stamp — phones accept it immediately instead of guard-skipping a
-      // stale-stamped pre-restore payload. Presentation fields stay the CURRENT ones from
-      // buildDeviceStatePayload (rollbacks keep your eyes — the 7.4.0 cluster rule).
+      // stale-stamped pre-restore payload. Presentation fields stay the CURRENT ones — the saved view
+      // settings (rollbacks keep your eyes — the 7.4.0 cluster rule).
       if (isBackupRestore) {
         // (7.37.0 - what the library now holds: the backup's sections, or the ones kept here)
         rwLog.log('info', 'BACKUP', `Backup restored: ${mergedBooks.length} books, ${(pushOrgOverride.folders || folders).length} folders, ${(pushOrgOverride.bookLists || bookLists).length} Book Lists, ${(pushOrgOverride.savedSearches || savedSearches).length} Searches${keepBooksHere ? ' (the books here kept — the backup has none)' : ''}`);
@@ -7603,15 +7542,19 @@ function ReaderWrangler() {
       // 7.37.0 (#043 step 4) - the receipt says what was kept, so it's on screen after the question has closed
       // (backupCheck.js RESTORE_WORDS); a backup with no books says its kept-books line in place of the count
       var receiptHead = keepBooksHere ? '' : `${mergedBooks.length} books restored`;
-      var receiptMore = receiptLines.length ? `\n\n${receiptLines.join('\n\n')}` : '';
+      var receiptMore = [...receiptLines, ...(savingLine ? [savingLine] : [])].map((l) => `\n\n${l}`).join('');
       // 7.36.0 (TODO #140) - the Demo Library is never sent, and its box says nothing about the cloud (#068
       // item 4: no "Set up cloud sync…" for the demo) — the strip under the menus shows the way on
       var demoLoaded = isBackupRestore && isDemoLibrary();
-      if (organizationFromFile !== null && !demoLoaded && window.RWRelay && window.RWRelay.isConfigured()) {
+      // (#019 - and never while saving is still held: the cloud's copy is a save of the organization too)
+      var stillHeld = isHeld(orgSaveRef.current);
+      if (organizationFromFile !== null && !demoLoaded && !stillHeld && window.RWRelay && window.RWRelay.isConfigured()) {
+        var cloudSent = false;
         try {
           phase('Preparing cloud sync…');
-          var payload = await buildDeviceStatePayload();
-          payload.organization = { ...payload.organization, ...pushOrgOverride, savedAt: Date.now() };
+          // #206 step E - the one writer: what storage holds, with what this Restore APPLIED put over its
+          // organization and a fresh time (the phone takes it at once — MULTI-INSTANCE.md §3)
+          var payload = await cloudCopy({ organization: pushOrgOverride, savedAt: Date.now() });
           await window.RWRelay.putDeviceState(JSON.stringify(payload), (p, detail) => phase(detail));
           rwLog.log('info', 'SYNC', `Sent the restored organization to the relay (${mergedBooks.length} books)`);
           // v7.6.2-alpha.3 - Echo suppression: without this, the post-restore setState wave
@@ -7625,12 +7568,24 @@ function ReaderWrangler() {
           // as pushNow's success path does (else the next blur flushes an identical ~17MB
           // echo generation — seen live 2026-09-02, gen minted 10:59:59).
           deviceStatePendingRef.current = false;
+          // #206 (found by CLOUDCOPY-002) - and the start's "first wave is no change" flag, still set when
+          // this Restore landed in an empty library (the push skips an empty one before reading it): left
+          // set, it swallowed the person's FIRST change after the Restore — never sent until a second
+          deviceStateBootBaselineRef.current = false;
           await relayOp('pushOk');
+          cloudSent = true;
         } catch (err) {
           rwLog.log('warning', 'SYNC-08', `A backup restored here, but sending your organization to the relay failed: ${err && err.message}`);
+          // #206 (Ron, 2026-12-24, decided item 2) - tried again as an ordinary change is: at the next
+          // change, or when the tab is left (the push's own flush reads this)
+          deviceStatePendingRef.current = true;
+          await relayOp('pushFail', { status: err && err.status });
         }
-        showInfoDialog('BACKUP', 'Backup Restored', `${receiptHead ? `${receiptHead} and synced to the cloud.` : 'Restored and synced to the cloud.'}${receiptMore}`);
-      } else if (demoLoaded) {
+        // ...and the receipt says which: "synced" only when it was (it said so after a failed send too)
+        var head = cloudSent ? receiptHead ? `${receiptHead} and synced to the cloud.` : 'Restored and synced to the cloud.' :
+        `${receiptHead ? `${receiptHead}.` : 'Restored.'} Sending ${receiptHead ? 'them' : 'it'} to the cloud didn't work — it's tried again at your next change, or when you leave this tab.`;
+        showInfoDialog('BACKUP', 'Backup Restored', `${head}${receiptMore}`);
+      } else if (demoLoaded || stillHeld && organizationFromFile !== null) {
         showInfoDialog('BACKUP', 'Backup Restored', `${receiptHead ? `${receiptHead}.` : ''}${receiptHead ? receiptMore : receiptMore.trim()}`);
       } else if (organizationFromFile !== null) {
         showInfoDialog('BACKUP', 'Backup Restored', `${receiptHead ? `${receiptHead}.` : ''}${receiptHead ? receiptMore : receiptMore.trim()}\n\nSet up cloud sync (File → Relay Setup) to keep your library in sync.`);
@@ -9965,7 +9920,10 @@ function ReaderWrangler() {
   }, [modalBook]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (/*#__PURE__*/
-    React.createElement("div", { className: "h-screen flex flex-col bg-gradient-to-br from-blue-50 to-blue-100 text-gray-900",
+    // 7.38.0 (TODO #063 item 2) - the app's background is a theme NAME (readerwrangler.css --bg-app): Light's faint
+    // blue gradient, solid in the dark themes. It was Tailwind's fixed light gradient in every theme — the light
+    // strip under "Active: Search …" and in every gap between sections in Dark.
+    React.createElement("div", { className: "h-screen flex flex-col text-gray-900", style: { background: 'var(--bg-app)' },
       onMouseMove: handleMouseMove,
       onMouseUp: handleMouseUp }, /*#__PURE__*/
     React.createElement(StarDefs, null), /*#__PURE__*/
@@ -9975,7 +9933,11 @@ function ReaderWrangler() {
     React.createElement("style", null, `
                         .clipboard-toast {
                             position: fixed;
-                            background: var(--bg-hover);
+                            /* 7.38.0 (Ron, 2026-12-27: notes looked "like a field", not floating above; the error note had
+                               lost its edge in Dark when the hover grey went quieter) - the raised surface, with the edge
+                               every window and popup wears (3:1 against the page; test_readable.py measures it) */
+                            background: var(--bg-elevated);
+                            border: 1px solid var(--border-overlay);
                             color: var(--text-primary);
                             padding: 12px 24px;
                             border-radius: 8px;
@@ -10085,8 +10047,10 @@ function ReaderWrangler() {
     menuName === 'File' && /*#__PURE__*/
     React.createElement(React.Fragment, null, /*#__PURE__*/
 
-    React.createElement(MenuBarItem, { onClick: menuAction(() => setStatusModalOpen(true)), style: { color: getUrgencyInfo().color.replace('text-', '') } },
-    getStatusBall(), " Data Status: ", getUrgencyInfo().text
+
+
+    React.createElement(MenuBarItem, { onClick: menuAction(() => setStatusModalOpen(true)) }, /*#__PURE__*/
+    React.createElement("span", { className: getUrgencyInfo().color }, getStatusBall(), " Data Status: ", getUrgencyInfo().text)
     ),
 
     (() => {
@@ -10106,8 +10070,8 @@ function ReaderWrangler() {
     React.createElement(MenuDivider, null), /*#__PURE__*/
     React.createElement(MenuBarItem, { onClick: menuAction(restoreBackup) }, "\uD83D\uDCC2 Restore Backup\u2026"), /*#__PURE__*/
 
-    React.createElement(MenuBarItem, { onClick: menuAction(exportBackup), disabled: books.length === 0,
-      title: books.length === 0 ? NO_BOOKS_TO_BACK_UP : undefined }, "\uD83D\uDCBE Save Backup\u2026"), /*#__PURE__*/
+    React.createElement(MenuBarItem, { onClick: menuAction(exportBackup), disabled: nothingToBackUp,
+      title: nothingToBackUp ? NO_BOOKS_TO_BACK_UP : undefined }, "\uD83D\uDCBE Save Backup\u2026"), /*#__PURE__*/
 
     React.createElement(MenuBarItem, { onClick: menuAction(exportSpreadsheet), disabled: books.length === 0,
       title: books.length === 0 ? 'Your library is empty — there are no books to put in a spreadsheet' :
@@ -10157,7 +10121,7 @@ function ReaderWrangler() {
       onMouseEnter: () => setThemeSubmenuOpen(true),
       onMouseLeave: () => setThemeSubmenuOpen(false) }, /*#__PURE__*/
     React.createElement(MenuBarItem, { haspopup: true, style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } }, "Theme ", /*#__PURE__*/
-    React.createElement("span", { style: { fontSize: '10px' } }, "\u25B6")
+    React.createElement("span", { style: { fontSize: '10px' } }, TRI_RIGHT)
     ),
     themeSubmenuOpen && /*#__PURE__*/
     React.createElement("div", { role: "menu", "aria-label": "Theme", style: {
@@ -10212,10 +10176,75 @@ function ReaderWrangler() {
 
 
 
+
+
+    isHeld(orgSaveShown) && /*#__PURE__*/
+    React.createElement("div", { "data-org-held": true, role: "alert", className: "rw-held-strip" }, /*#__PURE__*/
+    React.createElement("span", null, "\u26A0\uFE0F ", /*#__PURE__*/React.createElement("strong", null, "Your saved folders couldn't be read, so changes to your folders, Book Lists and Searches aren't being saved."), " Changes to your books \u2014 tags, notes, ratings \u2014 still are."), /*#__PURE__*/
+    React.createElement("div", { style: { display: 'flex', gap: '8px' } }, /*#__PURE__*/
+    React.createElement("button", { onClick: () => copyForReport('the "folders couldn\'t be read" strip'), className: "rw-held-later",
+      title: "Copies the diagnostics, then lets you email us or report it on GitHub" }, REPORT_A_PROBLEM), /*#__PURE__*/
+    React.createElement("button", { onClick: restoreBackup, className: "rw-held-main",
+      title: "Your latest backup brings your folders back, and saving starts again" }, "Restore Backup\u2026")
+    )
+    ),
+
+
+
+
     libraryKindShown === 'demo' && /*#__PURE__*/
     React.createElement("div", { "data-demo-strip": true, className: "rw-demo-strip" }, /*#__PURE__*/
     React.createElement("span", null, "You're looking at the Demo Library."), /*#__PURE__*/
     React.createElement("button", { onClick: () => setLeavingDemo(true), className: "rw-demo-main" }, "Start with my own books")
+    ),
+
+
+
+
+    foldersNotLoaded && (() => {
+      var w = foldersNotLoadedText(foldersNotLoaded);
+      return (/*#__PURE__*/
+        React.createElement(Dialog, { onClose: () => setFoldersNotLoaded(null), title: "Your folders couldn't be loaded", maxWidthClassName: "max-w-md" }, /*#__PURE__*/
+        React.createElement("div", { "data-dialog-body": true, className: "p-4 text-sm text-gray-700 space-y-3" },
+        w.paragraphs.map((t, i) => /*#__PURE__*/React.createElement("p", { key: i }, t)), /*#__PURE__*/
+        React.createElement("p", { className: "text-xs text-gray-500" }, "(code ", w.code, ")")
+        ), /*#__PURE__*/
+        React.createElement("div", { className: "flex justify-end gap-2 p-4 border-t border-gray-200" }, /*#__PURE__*/
+        React.createElement("button", { onClick: () => {setFoldersNotLoaded(null);restoreBackup();},
+          className: "px-4 py-2 text-sm text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-100" }, "Restore Backup\u2026"), /*#__PURE__*/
+        React.createElement("button", { onClick: () => {setFoldersNotLoaded(null);copyForReport('the "folders couldn\'t be loaded" window');},
+          className: "px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium" }, REPORT_A_PROBLEM)
+        )
+        ));
+
+    })(),
+
+
+    restoreForGood && /*#__PURE__*/
+    React.createElement(Dialog, { onClose: () => setRestoreForGood(null), title: "Restore Backup", maxWidthClassName: "max-w-md" }, /*#__PURE__*/
+    React.createElement("p", { "data-dialog-body": true, className: "p-4 text-sm text-gray-700" }, "ReaderWrangler couldn't read the folders it had saved in this browser, and there was no room left in this browser to keep a copy of them. Restoring this backup replaces those old folders with the backup's, for good \u2014 they can't be recovered afterwards."
+
+    ), /*#__PURE__*/
+    React.createElement("div", { className: "flex justify-end gap-2 p-4 border-t border-gray-200" }, /*#__PURE__*/
+    React.createElement("button", { autoFocus: true, onClick: () => {rwLog.log('debug', 'BACKUP', 'Restore cancelled (the old folders are the only copy)');setRestoreForGood(null);},
+      className: "px-4 py-2 text-sm text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-100" }, "Cancel"), /*#__PURE__*/
+    React.createElement("button", { onClick: () => {var rc = restoreForGood;setRestoreForGood(null);moveOrgSave('agreedToReplace');
+        performRestore(rc.text, rc.parsedData, { includePresentation: rc.includePresentation, preview: rc.preview });},
+      className: "px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-medium" }, "Restore anyway")
+    )
+    ),
+
+
+
+    restoreSavedAsk && /*#__PURE__*/
+    React.createElement(Dialog, { onClose: () => setRestoreSavedAsk(null), title: "Restore your data", maxWidthClassName: "max-w-md" }, /*#__PURE__*/
+    React.createElement("p", { "data-dialog-body": true, className: "p-4 text-sm text-gray-700" },
+    restoreSavedAsk.name ? `Now restore the file you just saved, ${restoreSavedAsk.name}:` : 'Now restore the file you just saved:'
+    ), /*#__PURE__*/
+    React.createElement("div", { className: "flex justify-end gap-2 p-4 border-t border-gray-200" }, /*#__PURE__*/
+    React.createElement("button", { autoFocus: true, onClick: () => {setRestoreSavedAsk(null);restoreBackup();},
+      className: "px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium" }, "Restore it")
+    )
     ),
 
     leavingDemo && /*#__PURE__*/
@@ -10292,7 +10321,7 @@ function ReaderWrangler() {
 
 
     books.length === 0 && syncStatus !== 'loading' ? /*#__PURE__*/
-    React.createElement("div", { className: "flex-1 min-h-0 flex items-center justify-center", style: { background: 'var(--bg-base)' } }, /*#__PURE__*/
+    React.createElement("div", { className: "flex-1 min-h-0 flex items-center justify-center", style: { background: 'var(--bg-app)' } }, /*#__PURE__*/
     React.createElement("div", { style: { textAlign: 'center', maxWidth: '480px', padding: '40px 20px' } }, /*#__PURE__*/
 
     React.createElement("img", { src: "icons/logo-transparent.png", alt: "ReaderWrangler", style: { width: '80px', height: 'auto', display: 'block', margin: '0 auto 20px' } }), /*#__PURE__*/
@@ -10405,7 +10434,7 @@ function ReaderWrangler() {
 
 
     React.createElement("div", { style: { position: 'relative' } }, /*#__PURE__*/
-    React.createElement("button", _extends({ ref: filterBtnRefs.status }, popupTrigger(statusDropdownOpen, 'listbox'), {
+    React.createElement("button", _extends({ ref: filterBtnRefs.status }, popupTrigger(statusDropdownOpen), {
       onClick: () => {setStatusDropdownOpen(!statusDropdownOpen);setTagsDropdownOpen(false);setTypesDropdownOpen(false);setMorePanelOpen(false);setCollectionsDropdownOpen(false);setAmazonRatingDropdownOpen(false);setMyRatingDropdownOpen(false);setSeriesDropdownOpen(false);setDateDropdownOpen(false);},
       title: "Filter by read status",
       style: {
@@ -10413,7 +10442,8 @@ function ReaderWrangler() {
         padding: '0 10px',
         fontSize: '13px',
         border: '1px solid',
-        borderColor: readStatusFilter ? 'var(--border-accent)' : 'var(--border-strong)',
+        // 7.38.0 (Ron, 2026-12-27: a state must be seen, 3:1) - an active filter's border is the mark
+        borderColor: readStatusFilter ? 'var(--border-mark)' : 'var(--border-strong)',
         borderRadius: '4px',
         background: readStatusFilter ? 'var(--bg-selected)' : 'var(--bg-surface)',
         color: readStatusFilter ? 'var(--text-accent-strong)' : 'var(--text-secondary)',
@@ -10496,7 +10526,7 @@ function ReaderWrangler() {
 
 
     React.createElement("div", { style: { position: 'relative' } }, /*#__PURE__*/
-    React.createElement("button", _extends({ ref: filterBtnRefs.tags }, popupTrigger(tagsDropdownOpen, 'listbox'), {
+    React.createElement("button", _extends({ ref: filterBtnRefs.tags }, popupTrigger(tagsDropdownOpen), {
       onClick: () => {setTagsDropdownOpen(!tagsDropdownOpen);setStatusDropdownOpen(false);setTypesDropdownOpen(false);setMorePanelOpen(false);setCollectionsDropdownOpen(false);setAmazonRatingDropdownOpen(false);setMyRatingDropdownOpen(false);setSeriesDropdownOpen(false);setDateDropdownOpen(false);},
       title: "Filter by tags",
       style: {
@@ -10504,7 +10534,7 @@ function ReaderWrangler() {
         padding: '0 10px',
         fontSize: '13px',
         border: '1px solid',
-        borderColor: tagFilter.length > 0 ? 'var(--border-accent)' : 'var(--border-strong)',
+        borderColor: tagFilter.length > 0 ? 'var(--border-mark)' : 'var(--border-strong)',
         borderRadius: '4px',
         background: tagFilter.length > 0 ? 'var(--bg-selected)' : 'var(--bg-surface)',
         color: tagFilter.length > 0 ? 'var(--text-accent-strong)' : 'var(--text-secondary)',
@@ -10636,7 +10666,7 @@ function ReaderWrangler() {
 
 
     React.createElement("div", { style: { position: 'relative' } }, /*#__PURE__*/
-    React.createElement("button", _extends({ ref: filterBtnRefs.types }, popupTrigger(typesDropdownOpen, 'listbox'), {
+    React.createElement("button", _extends({ ref: filterBtnRefs.types }, popupTrigger(typesDropdownOpen), {
       onClick: () => {setTypesDropdownOpen(!typesDropdownOpen);setStatusDropdownOpen(false);setTagsDropdownOpen(false);setMorePanelOpen(false);setCollectionsDropdownOpen(false);setAmazonRatingDropdownOpen(false);setMyRatingDropdownOpen(false);setSeriesDropdownOpen(false);setDateDropdownOpen(false);},
       title: "Filter by ownership type",
       style: {
@@ -10644,7 +10674,7 @@ function ReaderWrangler() {
         padding: '0 10px',
         fontSize: '13px',
         border: '1px solid',
-        borderColor: ownershipFilter ? 'var(--border-accent)' : 'var(--border-strong)',
+        borderColor: ownershipFilter ? 'var(--border-mark)' : 'var(--border-strong)',
         borderRadius: '4px',
         background: ownershipFilter ? 'var(--bg-selected)' : 'var(--bg-surface)',
         color: ownershipFilter ? 'var(--text-accent-strong)' : 'var(--text-secondary)',
@@ -10959,7 +10989,7 @@ function ReaderWrangler() {
       } }, /*#__PURE__*/
 
     React.createElement("div", { style: { position: 'relative' } }, /*#__PURE__*/
-    React.createElement("button", _extends({ ref: filterBtnRefs.collections }, popupTrigger(collectionsDropdownOpen, 'listbox'), {
+    React.createElement("button", _extends({ ref: filterBtnRefs.collections }, popupTrigger(collectionsDropdownOpen), {
       onClick: () => {setCollectionsDropdownOpen(!collectionsDropdownOpen);setAmazonRatingDropdownOpen(false);setMyRatingDropdownOpen(false);setSeriesDropdownOpen(false);setDateDropdownOpen(false);},
       title: "Filter by Kindle Collection.\nThese come from Amazon and can't be edited here.\nUse Tools › Tag from Collections to convert them into editable tags.",
       className: `w-full px-3 py-1.5 rounded border text-left flex justify-between items-center ${
@@ -11056,7 +11086,7 @@ function ReaderWrangler() {
 
 
     React.createElement("div", { style: { position: 'relative' } }, /*#__PURE__*/
-    React.createElement("button", _extends({ ref: filterBtnRefs.amazonRating }, popupTrigger(amazonRatingDropdownOpen, 'listbox'), {
+    React.createElement("button", _extends({ ref: filterBtnRefs.amazonRating }, popupTrigger(amazonRatingDropdownOpen), {
       onClick: () => {setAmazonRatingDropdownOpen(!amazonRatingDropdownOpen);setCollectionsDropdownOpen(false);setMyRatingDropdownOpen(false);setSeriesDropdownOpen(false);setDateDropdownOpen(false);},
       title: "Filter by Amazon rating",
       className: `w-full px-3 py-1.5 rounded border text-left flex justify-between items-center ${
@@ -11101,7 +11131,7 @@ function ReaderWrangler() {
 
 
     React.createElement("div", { style: { position: 'relative' } }, /*#__PURE__*/
-    React.createElement("button", _extends({ ref: filterBtnRefs.myRating }, popupTrigger(myRatingDropdownOpen, 'listbox'), {
+    React.createElement("button", _extends({ ref: filterBtnRefs.myRating }, popupTrigger(myRatingDropdownOpen), {
       onClick: () => {setMyRatingDropdownOpen(!myRatingDropdownOpen);setCollectionsDropdownOpen(false);setAmazonRatingDropdownOpen(false);setSeriesDropdownOpen(false);setDateDropdownOpen(false);},
       title: "Filter by your rating",
       className: `w-full px-3 py-1.5 rounded border text-left flex justify-between items-center ${
@@ -11166,7 +11196,7 @@ function ReaderWrangler() {
 
 
     React.createElement("div", { style: { position: 'relative', gridColumn: '1 / 3' } }, /*#__PURE__*/
-    React.createElement("button", _extends({ ref: filterBtnRefs.series }, popupTrigger(seriesDropdownOpen, 'listbox'), {
+    React.createElement("button", _extends({ ref: filterBtnRefs.series }, popupTrigger(seriesDropdownOpen), {
       onClick: () => {setSeriesDropdownOpen(!seriesDropdownOpen);setCollectionsDropdownOpen(false);setAmazonRatingDropdownOpen(false);setMyRatingDropdownOpen(false);setDateDropdownOpen(false);},
       title: "Filter by series",
       className: `w-full px-3 py-1.5 rounded border text-left flex justify-between items-center ${
@@ -11564,7 +11594,7 @@ function ReaderWrangler() {
       var duplicateCount = duplicateAsins.length;
 
       return (/*#__PURE__*/
-        React.createElement(Dialog, { onClose: () => setStatusModalOpen(false), showClose: false, maxWidthClassName: "max-w-md" }, /*#__PURE__*/
+        React.createElement(Dialog, { ariaLabel: "Data Status", onClose: () => setStatusModalOpen(false), showClose: false, maxWidthClassName: "max-w-md" }, /*#__PURE__*/
 
         React.createElement("div", { className: "flex justify-between items-start p-4 bg-gray-200 rounded-t-lg border-b border-gray-300" }, /*#__PURE__*/
         React.createElement("h2", { "data-select-text": true, id: "modal-data-status", className: "text-xl font-bold text-gray-900" }, "Data Status"), /*#__PURE__*/
@@ -11626,7 +11656,7 @@ function ReaderWrangler() {
 
         RELAY_IS_DEV && /*#__PURE__*/
         React.createElement("div", { className: "border-b border-gray-200 pb-3" }, /*#__PURE__*/
-        React.createElement("p", { className: "text-sm font-medium", style: { color: '#9333ea' } }, "\uD83D\uDD27 Relay: Dev relay worker + storage"), /*#__PURE__*/
+        React.createElement("p", { className: "text-sm font-medium", style: { color: 'var(--text-accent)' } }, "\uD83D\uDD27 Relay: Dev relay worker + storage"), /*#__PURE__*/
         React.createElement("p", { className: "text-xs mt-1 text-gray-500" }, "The dev site and contributor mode share this store; prod is separate.")
         ),
 
@@ -11789,7 +11819,7 @@ function ReaderWrangler() {
       );
 
       return (/*#__PURE__*/
-        React.createElement(Dialog, { onClose: close, showClose: false,
+        React.createElement(Dialog, { ariaLabel: "Books no longer in your Amazon library", onClose: close, showClose: false,
           selectAll: { // alpha.3 - Ctrl+A checks every book in the GROUP you're working in (= its Select all)
             filed: () => setRemovedSel((prev) => new Set([...prev, ...filed.map((b) => b.id)])),
             trashed: () => setRemovedSel((prev) => new Set([...prev, ...trashed.map((b) => b.id)])),
@@ -11950,7 +11980,7 @@ function ReaderWrangler() {
       });
 
       return (/*#__PURE__*/
-        React.createElement(Dialog, { onClose: () => setDupReviewOpen(false), showClose: false,
+        React.createElement(Dialog, { ariaLabel: "Review Duplicates", onClose: () => setDupReviewOpen(false), showClose: false,
           panelClassName: "bg-white rounded-lg shadow-2xl w-full", panelStyle: { maxWidth: '600px', maxHeight: '80vh', display: 'flex', flexDirection: 'column' } }, /*#__PURE__*/
 
         React.createElement("div", { className: "flex justify-between items-start p-4 bg-gray-200 rounded-t-lg border-b border-gray-300" }, /*#__PURE__*/
@@ -12019,7 +12049,7 @@ function ReaderWrangler() {
 
     relaySetupOpen && /*#__PURE__*/
     // v7.18.0 - smart onClose: Esc backs out of the manual-creds sub-view first (one level); backdrop/✕ close the dialog.
-    React.createElement(Dialog, { onClose: (reason) => {if (reason === 'esc' && relayManualCreds) {setRelayManualCreds(false);} else {closeRelaySetup();}}, showClose: false,
+    React.createElement(Dialog, { ariaLabel: "Relay Setup", onClose: (reason) => {if (reason === 'esc' && relayManualCreds) {setRelayManualCreds(false);} else {closeRelaySetup();}}, showClose: false,
       panelClassName: "bg-white rounded-lg shadow-2xl max-w-lg w-full",
       panelStyle: { background: 'var(--bg-surface)', color: 'var(--text-primary)', maxHeight: '90vh', display: 'flex', flexDirection: 'column' } }, /*#__PURE__*/
     React.createElement("div", { className: "flex justify-between items-start p-4 rounded-t-lg border-b", style: { background: 'var(--bg-chrome)', borderColor: 'var(--border-default)', flexShrink: 0 } }, /*#__PURE__*/
@@ -12128,8 +12158,8 @@ function ReaderWrangler() {
       React.createElement('p', { style: { fontSize: '11px', fontWeight: '600', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '6px' } }, 'Status'),
       React.createElement('div', { style: { display: 'flex', gap: '8px', alignItems: 'stretch', marginBottom: '12px' } },
       React.createElement('div', { className: 'rounded p-3 text-sm', style: { flex: '1',
-          background: relayTestStatus === 'revoked' ? 'var(--bg-danger, #fef2f2)' : relayTestStatus === 'ok' || deviceStateSynced ? 'var(--bg-success)' : '#f3f4f6',
-          border: `1px solid ${relayTestStatus === 'revoked' ? 'var(--border-danger, #fca5a5)' : relayTestStatus === 'ok' || deviceStateSynced ? 'var(--border-success, #86efac)' : '#d1d5db'}` } },
+          background: relayTestStatus === 'revoked' ? 'var(--bg-danger, #fef2f2)' : relayTestStatus === 'ok' || deviceStateSynced ? 'var(--bg-success)' : 'var(--bg-muted)',
+          border: `1px solid ${relayTestStatus === 'revoked' ? 'var(--border-danger, #fca5a5)' : relayTestStatus === 'ok' || deviceStateSynced ? 'var(--border-success, #86efac)' : 'var(--border-strong)'}` } },
       React.createElement('p', { className: 'font-semibold', style: { display: 'flex', alignItems: 'center', gap: '6px' } },
       relayTestStatus === 'revoked' ? '⚠ These credentials have been revoked' :
       relayTestStatus === 'ok' || deviceStateSynced ? '✅ Credentials are set up' :
@@ -12139,7 +12169,7 @@ function ReaderWrangler() {
       )
       ),
       React.createElement('p', { className: 'mt-1', style: { color: 'var(--text-secondary)' } }, `Channel: ${rwLog.shortChannelId(stored.channelId)}`), // 7.26.0 - the one short form (7.28.0: logkit-settings.js), shared with the log
-      RELAY_IS_DEV && React.createElement('p', { className: 'mt-1 font-medium', style: { color: '#9333ea' } }, '🔧 Dev relay worker + storage') // v7.13.2 - the store this build reads (dev only)
+      RELAY_IS_DEV && React.createElement('p', { className: 'mt-1 font-medium', style: { color: 'var(--text-accent)' } }, '🔧 Dev relay worker + storage') // v7.13.2 - the store this build reads (dev only)
       ),
       React.createElement('button', {
         onClick: () => relayOp('test', { channelId: stored.channelId }),
@@ -12156,9 +12186,9 @@ function ReaderWrangler() {
         title: relayTestStatus === 'ok' ? 'Connection verified — click to re-test' : relayTestStatus === 'revoked' ? 'These credentials have been revoked — generate new credentials' : relayTestStatus === 'error' ? 'Could not reach relay — click to retry' : 'Check if the relay can be reached with these credentials'
       },
       React.createElement('span', null, relayTestStatus === 'testing' ? 'Testing…' : 'Test connection'),
-      relayTestRan && relayTestStatus === 'ok' && React.createElement('span', { style: { fontSize: '11px', color: '#16a34a', fontWeight: '600' } }, '✅ Confirmed'),
-      relayTestRan && relayTestStatus === 'revoked' && React.createElement('span', { style: { fontSize: '11px', color: '#dc2626', fontWeight: '600' } }, '⚠ Revoked'),
-      relayTestRan && relayTestStatus === 'error' && React.createElement('span', { style: { fontSize: '11px', color: '#dc2626' } }, '⚠ Failed')
+      relayTestRan && relayTestStatus === 'ok' && React.createElement('span', { style: { fontSize: '11px', color: 'var(--text-success)', fontWeight: '600' } }, '✅ Confirmed'),
+      relayTestRan && relayTestStatus === 'revoked' && React.createElement('span', { style: { fontSize: '11px', color: 'var(--text-danger)', fontWeight: '600' } }, '⚠ Revoked'),
+      relayTestRan && relayTestStatus === 'error' && React.createElement('span', { style: { fontSize: '11px', color: 'var(--text-danger)' } }, '⚠ Failed')
       )
       )
       ) :
@@ -12352,7 +12382,7 @@ function ReaderWrangler() {
       React.createElement('button', {
         onClick: () => closeRelaySetup(),
         className: 'px-4 py-2 rounded-lg font-medium text-sm',
-        style: { background: 'var(--bg-accent)', color: 'white', cursor: 'pointer' }
+        style: { background: 'var(--bg-accent)', color: 'var(--text-on-accent)', cursor: 'pointer' }
       }, hasCreds ? 'Done' : 'Close')
       )
       );
@@ -12363,7 +12393,7 @@ function ReaderWrangler() {
 
 
     relayHelpOpen && /*#__PURE__*/
-    React.createElement(Dialog, { onClose: () => setRelayHelpOpen(false), showClose: false,
+    React.createElement(Dialog, { ariaLabel: "Understanding Relay Setup", onClose: () => setRelayHelpOpen(false), showClose: false,
       panelClassName: "rounded-lg shadow-2xl max-w-lg w-full",
       panelStyle: { background: 'var(--bg-surface)', color: 'var(--text-primary)', maxHeight: '85vh', display: 'flex', flexDirection: 'column' } }, /*#__PURE__*/
     React.createElement("div", { className: "flex justify-between items-start p-4 rounded-t-lg border-b", style: { background: 'var(--bg-chrome)', borderColor: 'var(--border-default)', flexShrink: 0 } }, /*#__PURE__*/
@@ -12380,13 +12410,13 @@ function ReaderWrangler() {
     React.createElement("span", { style: { color: 'var(--text-muted)', margin: '0 4px' } }, "\u2192"), /*#__PURE__*/
     React.createElement("span", { style: { color: 'var(--text-primary)' } }, "Bookmarklet"), /*#__PURE__*/
     React.createElement("span", { style: { color: 'var(--text-muted)', margin: '0 4px' } }, "\u2192"), /*#__PURE__*/
-    React.createElement("span", { style: { padding: '2px 6px', background: 'var(--bg-info, #eff6ff)', border: '1px solid var(--border-info, #93c5fd)', borderRadius: '4px', color: 'var(--text-primary)' } }, "Relay"), /*#__PURE__*/
+    React.createElement("span", { style: { padding: '2px 6px', background: 'var(--bg-info, #eff6ff)', border: '1px solid var(--border-mark)', borderRadius: '4px', color: 'var(--text-primary)' } }, "Relay"), /*#__PURE__*/
     React.createElement("span", { style: { color: 'var(--text-muted)', margin: '0 4px' } }, "\u2192"), /*#__PURE__*/
     React.createElement("span", { style: { color: 'var(--text-primary)' } }, "App"), /*#__PURE__*/
     React.createElement("span", { style: { color: 'var(--text-muted)', margin: '0 6px' } }, "+"), /*#__PURE__*/
     React.createElement("span", { style: { color: 'var(--text-muted)' } }, "organize"), /*#__PURE__*/
     React.createElement("span", { style: { color: 'var(--text-muted)', margin: '0 4px' } }, "\u2192"), /*#__PURE__*/
-    React.createElement("span", { style: { padding: '2px 6px', background: 'var(--bg-info, #eff6ff)', border: '1px solid var(--border-info, #93c5fd)', borderRadius: '4px', color: 'var(--text-primary)' } }, "Relay"), /*#__PURE__*/
+    React.createElement("span", { style: { padding: '2px 6px', background: 'var(--bg-info, #eff6ff)', border: '1px solid var(--border-mark)', borderRadius: '4px', color: 'var(--text-primary)' } }, "Relay"), /*#__PURE__*/
     React.createElement("span", { style: { color: 'var(--text-muted)', margin: '0 4px' } }, "\u2192"), /*#__PURE__*/
     React.createElement("span", { style: { color: 'var(--text-primary)' } }, "Phone")
     )
@@ -12425,7 +12455,7 @@ function ReaderWrangler() {
 
 
     resetConfirmOpen && /*#__PURE__*/
-    React.createElement(Dialog, { onClose: () => setResetConfirmOpen(false), showClose: false, maxWidthClassName: "max-w-md" }, /*#__PURE__*/
+    React.createElement(Dialog, { ariaLabel: "Reset App Confirmation", onClose: () => setResetConfirmOpen(false), showClose: false, maxWidthClassName: "max-w-md" }, /*#__PURE__*/
     React.createElement("div", { className: "flex justify-between items-start p-4 bg-gray-200 rounded-t-lg border-b border-gray-300" }, /*#__PURE__*/
     React.createElement("h2", { "data-select-text": true, id: "modal-reset-confirm", className: "text-xl font-bold text-gray-900" }, "Reset App Confirmation"), /*#__PURE__*/
     React.createElement("button", { onClick: () => setResetConfirmOpen(false), className: "text-gray-500 hover:text-gray-700 text-2xl font-bold", title: "Close", "aria-label": "Close" }, "\xD7")
@@ -12452,8 +12482,8 @@ function ReaderWrangler() {
 
     React.createElement("div", { className: "bg-yellow-50 border border-yellow-300 rounded p-3 text-sm flex items-center justify-between gap-3" }, /*#__PURE__*/
     React.createElement("p", { className: "font-semibold text-gray-800" }, "\uD83D\uDCA1 Before you reset, save a backup: File \u2192 Save Backup."), /*#__PURE__*/
-    React.createElement("button", { type: "button", onClick: () => exportBackup(), disabled: books.length === 0,
-      title: books.length === 0 ? NO_BOOKS_TO_BACK_UP : undefined,
+    React.createElement("button", { type: "button", onClick: () => exportBackup(), disabled: nothingToBackUp,
+      title: nothingToBackUp ? NO_BOOKS_TO_BACK_UP : undefined,
       className: "flex-shrink-0 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium disabled:opacity-50 disabled:cursor-not-allowed" }, "Save Backup\u2026"
 
     )
@@ -12478,7 +12508,7 @@ function ReaderWrangler() {
 
 
     bookStoreGone && /*#__PURE__*/
-    React.createElement(Dialog, { onClose: () => {}, showClose: false, zIndexClass: "z-[100]", maxWidthClassName: "max-w-md" }, /*#__PURE__*/
+    React.createElement(Dialog, { ariaLabel: BOOK_STORE_TEXT.goneTitle(bookStoreGone), onClose: () => {}, showClose: false, zIndexClass: "z-[100]", maxWidthClassName: "max-w-md" }, /*#__PURE__*/
     React.createElement("div", { className: "p-6" }, /*#__PURE__*/
     React.createElement("h2", { "data-select-text": true, className: "text-lg font-semibold text-gray-900 mb-2" }, BOOK_STORE_TEXT.goneTitle(bookStoreGone)), /*#__PURE__*/
     React.createElement("p", { "data-dialog-body": true, className: "text-sm text-gray-700 mb-5" }, BOOK_STORE_TEXT.goneBody), /*#__PURE__*/
@@ -12528,7 +12558,7 @@ function ReaderWrangler() {
     diagnosticsOpen && /*#__PURE__*/React.createElement(DiagnosticsWindow, { onClose: () => setDiagnosticsOpen(false) }),
     reportState && /*#__PURE__*/React.createElement(ReportProblemDialog, { state: reportState, onRetry: copyForReport, onClose: () => setReportState(null) }),
     aboutDialogOpen && /*#__PURE__*/
-    React.createElement(Dialog, { onClose: () => setAboutDialogOpen(false), showClose: false, maxWidthClassName: "max-w-md" }, /*#__PURE__*/
+    React.createElement(Dialog, { ariaLabel: "About ReaderWrangler", onClose: () => setAboutDialogOpen(false), showClose: false, maxWidthClassName: "max-w-md" }, /*#__PURE__*/
     React.createElement("div", { className: "flex justify-between items-start p-4 bg-gray-200 rounded-t-lg border-b border-gray-300" }, /*#__PURE__*/
     React.createElement("h2", { "data-select-text": true, id: "modal-about", className: "text-xl font-bold text-gray-900" }, "About ReaderWrangler\u2122"), /*#__PURE__*/
     React.createElement("button", { onClick: () => setAboutDialogOpen(false), className: "text-gray-500 hover:text-gray-700 text-2xl leading-none", title: "Close", "aria-label": "Close" }, "\xD7")
@@ -12557,7 +12587,7 @@ function ReaderWrangler() {
 
 
     shortcutsDialogOpen && /*#__PURE__*/
-    React.createElement(Dialog, { onClose: () => setShortcutsDialogOpen(false), showClose: false, maxWidthClassName: "max-w-lg" }, /*#__PURE__*/
+    React.createElement(Dialog, { ariaLabel: "Keyboard Shortcuts", onClose: () => setShortcutsDialogOpen(false), showClose: false, maxWidthClassName: "max-w-lg" }, /*#__PURE__*/
     React.createElement("div", { className: "flex justify-between items-start p-4 bg-gray-200 rounded-t-lg border-b border-gray-300" }, /*#__PURE__*/
     React.createElement("h2", { "data-select-text": true, id: "modal-shortcuts", className: "text-xl font-bold text-gray-900" }, "Keyboard Shortcuts"), /*#__PURE__*/
     React.createElement("button", { onClick: () => setShortcutsDialogOpen(false), className: "text-gray-500 hover:text-gray-700 text-2xl leading-none", title: "Close", "aria-label": "Close" }, "\xD7")
@@ -12600,7 +12630,7 @@ function ReaderWrangler() {
 
 
     howToDialogOpen && /*#__PURE__*/
-    React.createElement(Dialog, { onClose: () => setHowToDialogOpen(false), showClose: false, maxWidthClassName: "max-w-md" }, /*#__PURE__*/
+    React.createElement(Dialog, { ariaLabel: "How To Use ReaderWrangler", onClose: () => setHowToDialogOpen(false), showClose: false, maxWidthClassName: "max-w-md" }, /*#__PURE__*/
     React.createElement("div", { className: "flex justify-between items-start p-4 bg-gray-200 rounded-t-lg border-b border-gray-300" }, /*#__PURE__*/
     React.createElement("h2", { "data-select-text": true, id: "modal-how-to", className: "text-xl font-bold text-gray-900" }, "How To Use ReaderWrangler"), /*#__PURE__*/
     React.createElement("button", { onClick: () => setHowToDialogOpen(false), className: "text-gray-500 hover:text-gray-700 text-2xl leading-none", title: "Close", "aria-label": "Close" }, "\xD7")
@@ -12609,7 +12639,7 @@ function ReaderWrangler() {
     React.createElement("div", { className: "bg-blue-50 border border-blue-200 rounded p-4 text-sm text-gray-700" }, /*#__PURE__*/
     React.createElement("p", { className: "font-semibold mb-2" }, "Getting Started:"), /*#__PURE__*/
     React.createElement("ol", { className: "list-decimal list-inside space-y-2 ml-2" }, /*#__PURE__*/
-    React.createElement("li", null, /*#__PURE__*/React.createElement("a", { href: "#", onClick: (e) => {e.preventDefault();setHowToDialogOpen(false);setRelaySetupOpen(true);setRelaySetupSection('credentials');}, style: { color: '#2563eb', textDecoration: 'underline', cursor: 'pointer' } }, "Set up the relay"), " (File \u203A Relay Setup)", /*#__PURE__*/
+    React.createElement("li", null, /*#__PURE__*/React.createElement("a", { href: "#", onClick: (e) => {e.preventDefault();setHowToDialogOpen(false);setRelaySetupOpen(true);setRelaySetupSection('credentials');}, style: { color: 'var(--text-accent)', textDecoration: 'underline', cursor: 'pointer' } }, "Set up the relay"), " (File \u203A Relay Setup)", /*#__PURE__*/
     React.createElement("ol", { style: { listStyleType: 'lower-alpha', paddingLeft: '20px', marginTop: '4px', lineHeight: '1.7' } }, /*#__PURE__*/
     React.createElement("li", null, "Generate your credentials"), /*#__PURE__*/
     React.createElement("li", null, "Drag the bookmarklet to your bookmarks bar"), /*#__PURE__*/
@@ -12621,14 +12651,14 @@ function ReaderWrangler() {
     React.createElement("li", null, "Organize books into folders, tags, and collections \u2014 your way")
     )
     ), /*#__PURE__*/
-    React.createElement("p", { className: "text-xs", style: { color: '#6b7280' } }, "Repeat steps 2\u20133 occasionally to add newly purchased books.")
+    React.createElement("p", { className: "text-xs", style: { color: 'var(--text-muted)' } }, "Repeat steps 2\u20133 occasionally to add newly purchased books.")
     )
     ),
 
 
 
     wizardModalOpen && /*#__PURE__*/
-    React.createElement(Dialog, { onClose: () => setWizardModalOpen(false), showClose: false, maxWidthClassName: "max-w-2xl",
+    React.createElement(Dialog, { ariaLabel: "Auto-Organize \u2014 Choose Authors", onClose: () => setWizardModalOpen(false), showClose: false, maxWidthClassName: "max-w-2xl",
       selectAll: () => setWizardSelectedAuthors((prev) => new Set([...prev, ...wizardFilteredAuthors().map((a) => a.normalizedName)])) /* v7.18.0-alpha.34 Ctrl+A = Select All; v7.19.0 declared here */ }, /*#__PURE__*/
     React.createElement("div", { className: "flex justify-between items-center p-4 bg-gray-200 rounded-t-lg border-b border-gray-300" }, /*#__PURE__*/
     React.createElement("h2", { "data-select-text": true, id: "modal-wizard", className: "text-xl font-bold text-gray-900" }, "\u2728 Auto-Organize \u2014 Choose Authors"), /*#__PURE__*/
@@ -12842,7 +12872,7 @@ function ReaderWrangler() {
 
 
     wizardHelpOpen && /*#__PURE__*/
-    React.createElement(Dialog, { onClose: () => setWizardHelpOpen(false), showClose: false, maxWidthClassName: "max-w-lg" }, /*#__PURE__*/
+    React.createElement(Dialog, { ariaLabel: "Auto-Organize Tips", onClose: () => setWizardHelpOpen(false), showClose: false, maxWidthClassName: "max-w-lg" }, /*#__PURE__*/
     React.createElement("div", { className: "flex justify-between items-start p-4 bg-gray-200 rounded-t-lg border-b border-gray-300" }, /*#__PURE__*/
     React.createElement("h2", { "data-select-text": true, id: "modal-wizard-help", className: "text-xl font-bold text-gray-900" }, "\uD83D\uDCD6 Auto-Organize Tips"), /*#__PURE__*/
     React.createElement("button", { onClick: () => setWizardHelpOpen(false), className: "text-gray-500 hover:text-gray-700 text-2xl leading-none", title: "Close", "aria-label": "Close" }, "\xD7")
@@ -12899,7 +12929,7 @@ function ReaderWrangler() {
 
 
     corruptionRecovery && /*#__PURE__*/
-    React.createElement(Dialog, { onClose: () => setCorruptionRecovery(false), showClose: false, closeButton: true, zIndexClass: "z-[100]",
+    React.createElement(Dialog, { ariaLabel: "Sync data check failed", onClose: () => setCorruptionRecovery(false), showClose: false, closeButton: true, zIndexClass: "z-[100]",
       panelClassName: "bg-white rounded-lg shadow-2xl w-full", panelStyle: { maxWidth: '560px', maxHeight: '85vh', display: 'flex', flexDirection: 'column' } }, /*#__PURE__*/
     React.createElement("div", { className: "p-4 bg-amber-100 rounded-t-lg border-b border-amber-300" }, /*#__PURE__*/
     React.createElement("h2", { "data-select-text": true, className: "text-lg font-bold text-gray-900" }, "\u26A0\uFE0F Sync data check failed")
@@ -12938,7 +12968,7 @@ function ReaderWrangler() {
       filter(Boolean);
       var changesLost = preview.undone.length > 0 || removedLines.length > 0 || preview.removedBooks.length > 0;
       return (/*#__PURE__*/
-        React.createElement(Dialog, { onClose: () => {rwLog.log('debug', 'BACKUP', 'Restore cancelled');setRestoreConfirm(null);setRestoreShowRemoved(false);},
+        React.createElement(Dialog, { ariaLabel: "Restore backup?", onClose: () => {rwLog.log('debug', 'BACKUP', 'Restore cancelled');setRestoreConfirm(null);setRestoreShowRemoved(false);},
           showClose: false, closeButton: true, zIndexClass: "z-[100]", panelClassName: "bg-white rounded-lg shadow-2xl w-full", panelStyle: { maxWidth: '760px' } }, /*#__PURE__*/
         React.createElement("div", { className: "p-4 bg-amber-100 rounded-t-lg border-b border-amber-300" }, /*#__PURE__*/
         React.createElement("h2", { "data-select-text": true, className: "text-lg font-bold text-gray-900" }, "Restore backup?")
@@ -13003,7 +13033,10 @@ function ReaderWrangler() {
         changesLost && /*#__PURE__*/React.createElement("p", { className: "text-xs text-gray-500 mt-3" }, W.keepACopy)
         ), /*#__PURE__*/
         React.createElement("div", { className: "p-4 border-t border-gray-200 flex justify-end gap-2" }, /*#__PURE__*/
-        React.createElement("button", { onClick: async () => {await exportBackup();rwLog.log('info', 'BACKUP', 'Current state backed up', null, { toast: true });},
+
+
+
+        React.createElement("button", { onClick: () => exportBackup(),
           className: "px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-lg font-medium transition-colors" }, "Back up current first\u2026"
 
         ), /*#__PURE__*/
@@ -13012,6 +13045,8 @@ function ReaderWrangler() {
 
         ), /*#__PURE__*/
         React.createElement("button", { onClick: () => {var rc = restoreConfirm;setRestoreConfirm(null);setRestoreShowRemoved(false);
+            // #019 (Ron, 2026-12-27) - the old folders are the only copy: replacing them is for good, so ask
+            if (orgSaveRef.current === 'heldOnlyCopy' && rc.preview.foldersRestored) {setRestoreForGood(rc);return;}
             performRestore(rc.text, rc.parsedData, { includePresentation: rc.includePresentation, preview: rc.preview });},
           className: "px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium transition-colors" }, "Restore"
 
@@ -13041,7 +13076,7 @@ function ReaderWrangler() {
           React.createElement("span", { role: "checkbox", "aria-checked": st === 'all', title: st === 'all' ? 'Deselect all' : 'Select all',
             onClick: (e) => {e.stopPropagation();toggleGroup(ids);},
             className: "inline-flex items-center justify-center flex-shrink-0 cursor-pointer select-none rounded-sm",
-            style: { width: '16px', height: '16px', border: `1.5px solid ${st === 'none' ? '#9ca3af' : '#4f46e5'}`, background: st === 'none' ? '#fff' : '#4f46e5', color: '#fff', fontSize: '11px', lineHeight: 1 } },
+            style: { width: '16px', height: '16px', border: `1.5px solid ${st === 'none' ? 'var(--border-stronger)' : 'var(--bg-accent)'}`, background: st === 'none' ? 'var(--bg-surface)' : 'var(--bg-accent)', color: 'var(--text-on-accent)', fontSize: '11px', lineHeight: 1 } },
           st === 'all' ? '✓' : st === 'some' ? '–' : ''
           ));
       };
@@ -13049,7 +13084,7 @@ function ReaderWrangler() {
         var sel = autoOrgSel.has(b.id);
         return (/*#__PURE__*/
           React.createElement("div", { key: b.id,
-            style: { width: '46px', flex: '0 0 auto', position: 'relative', cursor: 'pointer', borderRadius: '4px', outline: sel ? '2px solid #4f46e5' : '2px solid transparent', outlineOffset: '1px' },
+            style: { width: '46px', flex: '0 0 auto', position: 'relative', cursor: 'pointer', borderRadius: '4px', outline: sel ? '2px solid var(--bg-accent)' : '2px solid transparent', outlineOffset: '1px' },
             onClick: (e) => handlePreviewCoverClick(e, b),
             onDoubleClick: (e) => {e.stopPropagation();openBookModal(b, null, navList);},
             onContextMenu: (e) => {
@@ -13065,7 +13100,7 @@ function ReaderWrangler() {
           b.coverUrl ? /*#__PURE__*/
           React.createElement("img", { src: b.coverUrl, alt: "", style: { width: '46px', height: '69px', objectFit: 'cover', borderRadius: '3px', boxShadow: '0 1px 3px rgba(0,0,0,0.2)' } }) : /*#__PURE__*/
           React.createElement("div", { style: { width: '46px', height: '69px', borderRadius: '3px', background: 'var(--bg-hover, #e5e7eb)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '8px', lineHeight: 1.1, textAlign: 'center', padding: '3px', overflow: 'hidden', color: 'var(--text-secondary, #6b7280)' } }, b.title || 'Untitled'),
-          sel && /*#__PURE__*/React.createElement("div", { style: { position: 'absolute', top: '-6px', right: '-6px', width: '16px', height: '16px', borderRadius: '50%', background: '#4f46e5', color: 'white', fontSize: '10px', lineHeight: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 1px 2px rgba(0,0,0,0.3)' } }, "\u2713")
+          sel && /*#__PURE__*/React.createElement("div", { style: { position: 'absolute', top: '-6px', right: '-6px', width: '16px', height: '16px', borderRadius: '50%', background: 'var(--bg-accent)', color: 'var(--text-on-accent)', fontSize: '10px', lineHeight: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 1px 2px rgba(0,0,0,0.3)' } }, "\u2713")
           ));
 
       };
@@ -13099,15 +13134,15 @@ function ReaderWrangler() {
         var showTip = (e) => previewTip.show(e.currentTarget, b.id, e.clientX, e.clientY, { tray: true });
         return (/*#__PURE__*/
           React.createElement("div", { key: 'ctx-' + b.id,
-            style: { width: '38px', flex: '0 0 auto', position: 'relative', cursor: 'pointer', borderRadius: '4px', outline: sel ? '2px solid #4f46e5' : '2px solid transparent', outlineOffset: '1px' },
+            style: { width: '38px', flex: '0 0 auto', position: 'relative', cursor: 'pointer', borderRadius: '4px', outline: sel ? '2px solid var(--bg-accent)' : '2px solid transparent', outlineOffset: '1px' },
             onClick: (e) => handlePreviewCoverClick(e, b),
             onDoubleClick: (e) => {e.stopPropagation();openBookModal(b, null, navList);},
             onContextMenu: (e) => {e.preventDefault();e.stopPropagation();var ids = autoOrgSel.size > 0 ? [...autoOrgSel] : [b.id];previewTip.close();setAutoOrgMenu({ x: e.clientX, y: e.clientY, bookIds: ids });},
             onMouseEnter: showTip, onMouseMove: showTip, onMouseLeave: previewTip.leave },
           b.coverUrl ? /*#__PURE__*/
           React.createElement("img", { src: b.coverUrl, alt: "", style: { width: '38px', height: '57px', objectFit: 'cover', borderRadius: '3px' } }) : /*#__PURE__*/
-          React.createElement("div", { style: { width: '38px', height: '57px', borderRadius: '3px', background: '#e5e7eb', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '7px', lineHeight: 1.1, textAlign: 'center', padding: '2px', overflow: 'hidden', color: '#6b7280' } }, b.title || 'Untitled'),
-          sel && /*#__PURE__*/React.createElement("div", { style: { position: 'absolute', top: '-5px', right: '-5px', width: '14px', height: '14px', borderRadius: '50%', background: '#4f46e5', color: 'white', fontSize: '9px', lineHeight: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 1px 2px rgba(0,0,0,0.3)' } }, "\u2713")
+          React.createElement("div", { style: { width: '38px', height: '57px', borderRadius: '3px', background: 'var(--bg-chrome)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '7px', lineHeight: 1.1, textAlign: 'center', padding: '2px', overflow: 'hidden', color: 'var(--text-muted)' } }, b.title || 'Untitled'),
+          sel && /*#__PURE__*/React.createElement("div", { style: { position: 'absolute', top: '-5px', right: '-5px', width: '14px', height: '14px', borderRadius: '50%', background: 'var(--bg-accent)', color: 'var(--text-on-accent)', fontSize: '9px', lineHeight: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 1px 2px rgba(0,0,0,0.3)' } }, "\u2713")
           ));
 
       };
@@ -13115,7 +13150,7 @@ function ReaderWrangler() {
       // shelved here" at a glance — distinct from the incoming movers (the raised, outlined foreground)
       // without graying (reserved for wishlist) or motion (which would say "attention", not "settled").
       var existingTray = (bks, navList) => /*#__PURE__*/
-      React.createElement("div", { style: { display: 'flex', flexWrap: 'wrap', gap: '6px', padding: '5px 7px', background: '#f1f3f5', border: '1px solid #e5e7eb', borderRadius: '6px', boxShadow: 'inset 0 1px 3px rgba(0,0,0,0.06)' } },
+      React.createElement("div", { style: { display: 'flex', flexWrap: 'wrap', gap: '6px', padding: '5px 7px', background: 'var(--bg-muted)', border: '1px solid var(--border-default)', borderRadius: '6px', boxShadow: 'inset 0 1px 3px rgba(0,0,0,0.06)' } },
       bks.map((b) => /*#__PURE__*/
       React.createElement("div", { key: 'trayw-' + b.id, style: { width: '38px', flex: '0 0 auto' } },
       contextCover(b, navList),
@@ -13140,10 +13175,10 @@ function ReaderWrangler() {
         var chip = locs.length === 0 ? 'elsewhere' : locs.length <= 2 ? locs.join(', ') : `${locs.length} places`;
         return (/*#__PURE__*/
           React.createElement("div", { style: { marginTop: '6px' } }, /*#__PURE__*/
-          React.createElement("div", { style: { fontSize: '11px', color: '#64748b', marginBottom: '3px', display: 'flex', alignItems: 'center', gap: '4px' } }, /*#__PURE__*/
+          React.createElement("div", { style: { fontSize: '11px', color: 'var(--text-muted)', marginBottom: '3px', display: 'flex', alignItems: 'center', gap: '4px' } }, /*#__PURE__*/
           React.createElement("span", null, "\uD83D\uDCE5"), /*#__PURE__*/React.createElement("span", null, "In ", chip, " \u2014 not organized")
           ), /*#__PURE__*/
-          React.createElement("div", { style: { display: 'flex', flexWrap: 'wrap', gap: '6px', padding: '5px 7px', background: '#fafafa', border: '1px dashed #cbd5e1', borderRadius: '6px' } },
+          React.createElement("div", { style: { display: 'flex', flexWrap: 'wrap', gap: '6px', padding: '5px 7px', background: 'var(--bg-surface-alt)', border: '1px dashed var(--border-strong)', borderRadius: '6px' } },
           bks.map((b) => contextCover(b, navList))
           )
           ));
@@ -13172,7 +13207,7 @@ function ReaderWrangler() {
         return (/*#__PURE__*/
           React.createElement("div", { onClick: (e) => {e.stopPropagation();previewTip.close();setAutoOrgSrcPopup({ bookId: b.id, x: e.clientX, y: e.clientY });},
             title: tip,
-            style: { fontSize: '9px', color: !isMover ? '#16a34a' : stays.length > 0 ? '#b45309' : '#64748b', textAlign: 'center', marginTop: '2px', width: `${width}px`, cursor: 'pointer', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textDecoration: 'underline dotted' } },
+            style: { fontSize: '9px', color: !isMover ? 'var(--text-success)' : stays.length > 0 ? 'var(--text-warning)' : 'var(--text-muted)', textAlign: 'center', marginTop: '2px', width: `${width}px`, cursor: 'pointer', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textDecoration: 'underline dotted' } },
           capText
           ));
 
@@ -13193,7 +13228,7 @@ function ReaderWrangler() {
 
       };
       return (/*#__PURE__*/
-        React.createElement(Dialog, { onClose: closeAutoOrgPreview, showClose: false,
+        React.createElement(Dialog, { ariaLabel: "Auto-Organize", onClose: closeAutoOrgPreview, showClose: false,
           selectAll: () => setAutoOrgSel(new Set(getPreviewOrderedBooks(autoOrgPreview).map((b) => b.id))) /* v6.16.0 Ctrl+A = check every book; v7.19.0 declared here */,
           panelClassName: "bg-white rounded-lg shadow-2xl w-full",
           panelStyle: { maxWidth: '640px', maxHeight: '85vh', display: 'flex', flexDirection: 'column' } }, /*#__PURE__*/
@@ -13457,7 +13492,7 @@ function ReaderWrangler() {
       var n = autoOrgFileUnder.bookIds.length;
       var pick = (name) => {var ids = autoOrgFileUnder.bookIds;setAutoOrgFileUnder(null);retargetPreviewBooks(ids, name);};
       return (/*#__PURE__*/
-        React.createElement(Dialog, { onClose: () => setAutoOrgFileUnder(null), showClose: false, zIndexClass: "z-[80]",
+        React.createElement(Dialog, { ariaLabel: "File under", onClose: () => setAutoOrgFileUnder(null), showClose: false, zIndexClass: "z-[80]",
           panelClassName: "bg-white rounded-lg shadow-2xl w-full", panelStyle: { maxWidth: '380px' } }, /*#__PURE__*/
         React.createElement("div", { className: "p-3 border-b border-gray-200" }, /*#__PURE__*/
         React.createElement("div", { "data-select-text": true, "data-dialog-body": true, className: "text-sm font-semibold text-gray-900 mb-2" }, "File ", n, " book", n !== 1 ? 's' : '', " under\u2026"), /*#__PURE__*/
@@ -13722,7 +13757,7 @@ function ReaderWrangler() {
       };
 
       return (/*#__PURE__*/
-        React.createElement(Dialog, { onClose: () => setTagFromCollectionsOpen(false), showClose: false,
+        React.createElement(Dialog, { ariaLabel: "Tag from Collections", onClose: () => setTagFromCollectionsOpen(false), showClose: false,
           selectAll: { // v7.19.0-alpha.3 - Ctrl+A checks every item in the list you're working in
             collections: () => setTfcCheckedCollections(new Set(enabledNames)), // = the top bar's "All"
             removals: () => setTfcCheckedRemovals(new Set(removalLabels))
@@ -14086,7 +14121,7 @@ function ReaderWrangler() {
 
 
     showBulkPriceModal && /*#__PURE__*/
-    React.createElement(Dialog, { onClose: () => {setShowBulkPriceModal(false);setBulkPriceInput('');setBulkPriceBookIds([]);}, showClose: false, closeButton: true, panelClassName: "bg-white rounded-lg shadow-2xl p-6 max-w-sm" }, /*#__PURE__*/
+    React.createElement(Dialog, { ariaLabel: "Set Custom Price Goal", onClose: () => {setShowBulkPriceModal(false);setBulkPriceInput('');setBulkPriceBookIds([]);}, showClose: false, closeButton: true, panelClassName: "bg-white rounded-lg shadow-2xl p-6 max-w-sm" }, /*#__PURE__*/
     React.createElement("h2", { "data-select-text": true, id: "modal-bulk-price", className: "text-lg font-bold text-gray-900 mb-4" }, "Set Custom Price Goal"), /*#__PURE__*/
     React.createElement("p", { "data-select-text": true, "data-dialog-body": true, className: "text-sm text-gray-600 mb-4" }, "Set price goal for ",
     bulkPriceBookIds.length, " selected book", bulkPriceBookIds.length !== 1 ? 's' : ''
@@ -14162,7 +14197,7 @@ function ReaderWrangler() {
       return (/*#__PURE__*/
         // v7.18.0-alpha.54 - the series list is a <Popover kind="list"> layer ABOVE this dialog, so the registry
         // closes it first on Esc — the old "Esc backs out the dropdown first" branch here is gone.
-        React.createElement(Dialog, { onClose: () => {setShowBulkEditModal(false);setBulkEditSeriesDropdownOpen(false);}, showClose: false, closeButton: true,
+        React.createElement(Dialog, { ariaLabel: config.title, onClose: () => {setShowBulkEditModal(false);setBulkEditSeriesDropdownOpen(false);}, showClose: false, closeButton: true,
           panelClassName: "bg-white rounded-lg shadow-2xl p-6 max-w-sm w-80" }, /*#__PURE__*/
         React.createElement("h2", { "data-select-text": true, id: "modal-bulk-edit", className: "text-lg font-bold text-gray-900 mb-2" }, config.title), /*#__PURE__*/
         React.createElement("p", { "data-select-text": true, "data-dialog-body": true, className: "text-sm text-gray-600 mb-4" }, "Apply to ",
@@ -14305,7 +14340,7 @@ function ReaderWrangler() {
 
 
     modalBook && /*#__PURE__*/
-    React.createElement(Dialog, { showClose: false, panelClassName: "bg-white rounded-lg shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto",
+    React.createElement(Dialog, { ariaLabel: modalBook.title || 'Book details', showClose: false, panelClassName: "bg-white rounded-lg shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto",
       onClose: (reason) => {
         // Smart multi-level Esc (innermost-first). Backdrop/✕ ('button') always close the dialog.
         // (v7.18.0-alpha.49/54 - the Share menu and the Series list are <Popover> layers above this dialog,
@@ -14359,7 +14394,7 @@ function ReaderWrangler() {
     React.createElement("div", { className: "text-sm font-serif font-bold text-gray-800 leading-tight mb-3" },
     modalBook.title
     ), /*#__PURE__*/
-    React.createElement("div", { className: "text-xs text-gray-600 mt-3" }, "KINDLE EDITION")
+    React.createElement("div", { className: "text-xs text-gray-800 mt-3" }, "KINDLE EDITION")
     )
     )
     ) : /*#__PURE__*/
@@ -14407,7 +14442,7 @@ function ReaderWrangler() {
       return (/*#__PURE__*/
         React.createElement("button", {
           onClick: () => window.open(getAmazonUrl(modalBook.asin), '_blank'),
-          className: `px-3 py-1 ${atGoal ? 'bg-green-500 hover:bg-green-600' : 'bg-orange-500 hover:bg-orange-600'} text-white rounded text-sm font-medium`,
+          className: `px-3 py-1 ${atGoal ? 'bg-green-700 hover:bg-green-800' : 'bg-orange-700 hover:bg-orange-800'} text-white rounded text-sm font-medium`,
           title: "Opens Amazon with affiliate link" }, "View on Amazon ",
         atGoal ? `— $${modalBook.currentPrice.toFixed(2)}` : '→'
         ));
@@ -14428,7 +14463,7 @@ function ReaderWrangler() {
       return (/*#__PURE__*/
         React.createElement("button", {
           onClick: () => window.open(getAmazonUrl(modalBook.asin), '_blank'),
-          className: `px-3 py-1 ${atGoal ? 'bg-green-500 hover:bg-green-600' : 'bg-orange-500 hover:bg-orange-600'} text-white rounded text-sm font-medium`,
+          className: `px-3 py-1 ${atGoal ? 'bg-green-700 hover:bg-green-800' : 'bg-orange-700 hover:bg-orange-800'} text-white rounded text-sm font-medium`,
           title: "Opens Amazon with affiliate link" }, "View on Amazon ",
         atGoal ? `— $${modalBook.currentPrice.toFixed(2)}` : '→'
         ));
@@ -15235,7 +15270,7 @@ function ReaderWrangler() {
     React.createElement("div", { className: "p-2" }, /*#__PURE__*/
 
     React.createElement("div", {
-      className: `w-full flex items-center gap-2 px-2 py-1.5 rounded cursor-pointer ${selectedFolderId === '__all__' ? 'bg-blue-100 text-blue-800' : 'hover:bg-gray-100'}`,
+      className: `w-full flex items-center gap-2 px-2 py-1.5 rounded cursor-pointer ${selectedFolderId === '__all__' ? 'bg-blue-100 text-blue-800 rw-selected' : 'hover:bg-gray-100'}`,
       onClick: () => navigateToFolder('__all__'),
       onContextMenu: (e) => {
         e.preventDefault();
@@ -15254,7 +15289,7 @@ function ReaderWrangler() {
       className: "text-gray-400 hover:text-gray-600 text-xs px-0.5 hover:bg-gray-200 rounded leading-none",
       title: viewsSectionCollapsed ? 'Expand searches' : 'Collapse searches',
       "aria-label": viewsSectionCollapsed ? 'Expand searches' : 'Collapse searches' },
-    viewsSectionCollapsed ? '▶' : '▼'
+    viewsSectionCollapsed ? TRI_RIGHT : '▼'
     ), /*#__PURE__*/
     React.createElement("span", {
       className: `text-xs font-semibold uppercase tracking-wide cursor-pointer ${selectedFolderId === '__views__' ? 'text-blue-600' : 'text-gray-400 hover:text-gray-600'}`,
@@ -15297,7 +15332,7 @@ function ReaderWrangler() {
           React.createElement("div", {
             key: viewFolderId,
             "data-folder-id": viewFolderId,
-            className: `w-full flex items-center gap-2 px-2 py-1.5 rounded cursor-pointer group ${isActiveSearch ? 'bg-blue-100 text-blue-800' : 'hover:bg-gray-100'}`,
+            className: `w-full flex items-center gap-2 px-2 py-1.5 rounded cursor-pointer group ${isActiveSearch ? 'bg-blue-100 text-blue-800 rw-selected' : 'hover:bg-gray-100'}`,
             style: sidebarFolderDragTarget?.type === 'reorder' && sidebarFolderDragTarget?.folderId === viewFolderId ?
             sidebarFolderDragTarget.position === 'before' ?
             { borderTop: '3px solid var(--border-focus)' } :
@@ -15430,7 +15465,7 @@ function ReaderWrangler() {
       className: "text-gray-400 hover:text-gray-600 text-xs px-0.5 hover:bg-gray-200 rounded leading-none",
       title: bookListsSectionCollapsed ? 'Expand book lists' : 'Collapse book lists',
       "aria-label": bookListsSectionCollapsed ? 'Expand book lists' : 'Collapse book lists' },
-    bookListsSectionCollapsed ? '▶' : '▼'
+    bookListsSectionCollapsed ? TRI_RIGHT : '▼'
     ), /*#__PURE__*/
     React.createElement("span", {
       className: "text-xs font-semibold uppercase tracking-wide text-gray-400 hover:text-gray-600 cursor-default",
@@ -15478,7 +15513,7 @@ function ReaderWrangler() {
         return (/*#__PURE__*/
           React.createElement("div", {
             key: blFolderId,
-            className: `w-full flex items-center gap-2 px-2 py-1.5 rounded cursor-pointer group ${selectedFolderId === blFolderId ? 'bg-blue-100 text-blue-800' : 'hover:bg-gray-100'}`,
+            className: `w-full flex items-center gap-2 px-2 py-1.5 rounded cursor-pointer group ${selectedFolderId === blFolderId ? 'bg-blue-100 text-blue-800 rw-selected' : 'hover:bg-gray-100'}`,
             onClick: () => {if (editingBookListId !== bl.id) navigateToFolder(blFolderId);},
             onDoubleClick: () => {setEditingBookListId(bl.id);setEditingBookListName(bl.name);},
             onContextMenu: (e) => {e.preventDefault();setFolderContextMenu({ folderId: blFolderId, x: e.clientX, y: e.clientY, source: 'left' });},
@@ -15573,7 +15608,7 @@ function ReaderWrangler() {
       className: "text-gray-400 hover:text-gray-600 text-xs px-0.5 hover:bg-gray-200 rounded leading-none flex-shrink-0",
       title: foldersSectionCollapsed ? 'Expand folders' : 'Collapse folders',
       "aria-label": foldersSectionCollapsed ? 'Expand folders' : 'Collapse folders' },
-    foldersSectionCollapsed ? '▶' : '▼'
+    foldersSectionCollapsed ? TRI_RIGHT : '▼'
     ), /*#__PURE__*/
     React.createElement("span", {
       className: `text-xs font-semibold uppercase tracking-wide cursor-pointer ${selectedFolderId === '__library__' ? 'text-blue-600' : 'text-gray-400 hover:text-gray-600'}`,
@@ -15723,7 +15758,7 @@ function ReaderWrangler() {
     ), /*#__PURE__*/
 
     React.createElement("div", {
-      className: `w-full flex items-center gap-2 pl-4 pr-2 py-1.5 rounded cursor-pointer ${selectedFolderId === '__inbox__' ? 'bg-blue-100 text-blue-800' : 'hover:bg-gray-100'}`,
+      className: `w-full flex items-center gap-2 pl-4 pr-2 py-1.5 rounded cursor-pointer ${selectedFolderId === '__inbox__' ? 'bg-blue-100 text-blue-800 rw-selected' : 'hover:bg-gray-100'}`,
       onClick: () => navigateToFolder('__inbox__'),
       onContextMenu: (e) => {
         e.preventDefault();
@@ -15811,7 +15846,7 @@ function ReaderWrangler() {
           React.createElement(React.Fragment, { key: folder.id }, /*#__PURE__*/
           React.createElement("div", {
             "data-folder-id": folder.id,
-            className: `w-full flex items-center gap-1 pr-2 py-1.5 rounded cursor-pointer group relative ${selectedFolderId === folder.id ? 'bg-blue-100 text-blue-800' : 'hover:bg-gray-100'} ${sidebarFolderDragTarget?.type === 'reparent' && sidebarFolderDragTarget?.folderId === folder.id ? 'ring-2 ring-blue-400 bg-blue-50' : ''}`,
+            className: `w-full flex items-center gap-1 pr-2 py-1.5 rounded cursor-pointer group relative ${selectedFolderId === folder.id ? 'bg-blue-100 text-blue-800 rw-selected' : 'hover:bg-gray-100'} ${sidebarFolderDragTarget?.type === 'reparent' && sidebarFolderDragTarget?.folderId === folder.id ? 'ring-2 ring-blue-400 bg-blue-50' : ''}`,
             style: {
               paddingLeft: `${16 + depth * 16}px`,
               // v5.0.0-alpha.86 - Visual feedback for folder reorder
@@ -16038,7 +16073,7 @@ function ReaderWrangler() {
               f.id === folder.id ? { ...f, collapsed: !f.collapsed } : f
               ));
             } },
-          isExpanded ? '▼' : '▶'
+          isExpanded ? '▼' : TRI_RIGHT
           ) : /*#__PURE__*/
 
           React.createElement("span", { className: "w-4" }), /*#__PURE__*/
@@ -16238,7 +16273,7 @@ function ReaderWrangler() {
     React.createElement("div", null, /*#__PURE__*/
     React.createElement("div", {
       className: `w-full flex items-center gap-2 px-2 py-1.5 rounded cursor-pointer ${
-      selectedFolderId === '__trash__' ? 'bg-blue-100 text-blue-800' : 'hover:bg-gray-100'} ${
+      selectedFolderId === '__trash__' ? 'bg-blue-100 text-blue-800 rw-selected' : 'hover:bg-gray-100'} ${
       trashCount === 0 ? 'text-gray-400' : ''}`,
       onClick: () => navigateToFolder('__trash__'),
       title: "Deleted books that are still recoverable. Right-click to empty the trash and remove them permanently.",
@@ -16438,7 +16473,7 @@ function ReaderWrangler() {
       onClick: () => setExplorerView('list'),
       title: "List View", "aria-label": "List view",
       className: `px-3 py-1.5 border-r border-gray-300 ${explorerView === 'list' ?
-      'bg-blue-500 text-white' :
+      'bg-blue-600 text-white' :
       'bg-white hover:bg-gray-50 text-gray-600'}` }, /*#__PURE__*/
     React.createElement("div", { style: {
         display: 'flex',
@@ -16473,7 +16508,7 @@ function ReaderWrangler() {
       onClick: () => setExplorerView('covers'),
       title: "Grid View", "aria-label": "Grid view",
       className: `px-3 py-1.5 flex items-center justify-center ${explorerView === 'covers' ?
-      'bg-blue-500 text-white' :
+      'bg-blue-600 text-white' :
       'bg-white hover:bg-gray-50 text-gray-600'}` }, /*#__PURE__*/
     React.createElement("div", { style: {
         display: 'grid',
@@ -16709,7 +16744,7 @@ function ReaderWrangler() {
         padding: '0 10px',
         fontSize: '13px',
         border: '1px solid',
-        borderColor: explorerGroupOn ? 'var(--border-accent)' : 'var(--border-strong)',
+        borderColor: explorerGroupOn ? 'var(--border-mark)' : 'var(--border-strong)',
         borderRadius: '4px',
         background: explorerGroupOn ? 'var(--bg-selected)' : 'var(--bg-surface)',
         color: explorerGroupOn ? 'var(--text-accent-strong)' : 'var(--text-secondary)',
@@ -16799,7 +16834,7 @@ function ReaderWrangler() {
       return columnOrder.map((colKey) => {
         if (colKey === 'title') {
           return (/*#__PURE__*/
-            React.createElement("label", { key: colKey, className: "flex items-center gap-2 text-sm text-gray-600 cursor-not-allowed opacity-50" }, /*#__PURE__*/
+            React.createElement("label", { key: colKey, "aria-disabled": "true", className: "flex items-center gap-2 text-sm text-gray-600 cursor-not-allowed opacity-50" }, /*#__PURE__*/
             React.createElement("input", { type: "checkbox", checked: true, disabled: true, className: "cursor-not-allowed" }),
             labels[colKey], " (always visible)"
             ));
@@ -17158,7 +17193,7 @@ function ReaderWrangler() {
             var row = /*#__PURE__*/
             React.createElement("tr", {
               key: `folder-${folder.id}`,
-              className: `group cursor-pointer border-b border-gray-100 ${isSelected(folder.id) ? 'bg-blue-50' : 'hover:bg-gray-100'}`,
+              className: `group cursor-pointer border-b border-gray-100 ${isSelected(folder.id) ? 'bg-blue-50 rw-selected' : 'hover:bg-gray-100'}`,
               title: folder.description || undefined,
               style: (() => {
                 // v5.0.0-alpha.73 - Phase C: Visual feedback (blue=valid, red=invalid)
@@ -17387,7 +17422,7 @@ function ReaderWrangler() {
               } }, /*#__PURE__*/
             React.createElement("div", { className: `w-3.5 h-3.5 border rounded flex items-center justify-center text-xs ${
               isSelected(folder.id) ?
-              'opacity-100 bg-blue-500 border-blue-500 text-white' :
+              'opacity-100 bg-blue-600 border-blue-500 text-white' :
               'opacity-0 group-hover:opacity-100 border-gray-400'}` },
 
             isSelected(folder.id) && '✓'
@@ -17529,7 +17564,7 @@ function ReaderWrangler() {
             return (/*#__PURE__*/
               React.createElement("tr", {
                 key: book.id,
-                className: `group cursor-pointer border-b border-gray-100 ${isSelected(book.id) ? 'bg-blue-50' : 'hover:bg-gray-100'}${clipboard?.type === 'cut' && clipboard?.bookIds?.includes(book.id) ? ' rw-cut-pending' : ''}`,
+                className: `group cursor-pointer border-b border-gray-100 ${isSelected(book.id) ? 'bg-blue-50 rw-selected' : 'hover:bg-gray-100'}${clipboard?.type === 'cut' && clipboard?.bookIds?.includes(book.id) ? ' rw-cut-pending' : ''}`,
                 style: (() => {
                   var styles = {};
                   // v5.0.6 - Hidden book visual feedback (check both current and legacy formats)
@@ -17668,7 +17703,7 @@ function ReaderWrangler() {
                 } }, /*#__PURE__*/
               React.createElement("div", { className: `w-3.5 h-3.5 border rounded flex items-center justify-center text-xs ${
                 isSelected(book.id) ?
-                'opacity-100 bg-blue-500 border-blue-500 text-white' :
+                'opacity-100 bg-blue-600 border-blue-500 text-white' :
                 'opacity-0 group-hover:opacity-100 border-gray-400'}` },
 
               isSelected(book.id) && '✓'
@@ -17679,7 +17714,7 @@ function ReaderWrangler() {
               blankImageBooks.has(book.id) ? /*#__PURE__*/
               React.createElement("div", { className: `h-12 w-8 rounded flex items-center justify-center ${isWishlisted(book) ? 'opacity-40' : ''}`,
                 style: { backgroundColor: 'var(--bg-book-placeholder)' } }, /*#__PURE__*/
-              React.createElement("span", { style: { fontSize: '6px', color: 'var(--text-secondary)', textAlign: 'center', lineHeight: 1.1, overflow: 'hidden' } },
+              React.createElement("span", { style: { fontSize: '6px', color: 'var(--text-primary)', textAlign: 'center', lineHeight: 1.1, overflow: 'hidden' } },
               book.title?.substring(0, 20)
               )
               ) : /*#__PURE__*/
@@ -18380,7 +18415,7 @@ function ReaderWrangler() {
 
 
     tagManagementOpen && /*#__PURE__*/
-    React.createElement(Dialog, { onClose: () => {setTagManagementOpen(false);setEditingTagId(null);}, showClose: false,
+    React.createElement(Dialog, { ariaLabel: "Manage Tags", onClose: () => {setTagManagementOpen(false);setEditingTagId(null);}, showClose: false,
       panelClassName: "bg-white rounded-lg shadow-xl w-full max-w-lg max-h-[80vh] flex flex-col" }, /*#__PURE__*/
     React.createElement("div", { className: "flex items-center justify-between p-4 border-b border-gray-200" }, /*#__PURE__*/
     React.createElement("h2", { "data-select-text": true, className: "text-xl font-semibold" }, "Manage Tags"), /*#__PURE__*/
@@ -18530,9 +18565,9 @@ function ReaderWrangler() {
         React.createElement("span", { className: "w-8 flex-shrink-0 text-center" },
         selectedTags.size > 0 && /*#__PURE__*/
         React.createElement("button", { onClick: handleBulkDelete,
-          className: "p-1 rounded hover:bg-red-50",
+          className: "p-1 rounded hover:bg-red-50 text-red-500",
           title: `Delete ${selectedTags.size} selected` }, /*#__PURE__*/
-        React.createElement(TrashIconSVG, { size: 14, color: "#ef4444" })
+        React.createElement(TrashIconSVG, { size: 14 })
         )
 
         )
@@ -18547,7 +18582,7 @@ function ReaderWrangler() {
             React.createElement("tr", { key: tagId,
               onDragOver: tagSortColumn === 'manual' ? (e) => e.preventDefault() : undefined,
               onDrop: tagSortColumn === 'manual' ? (e) => {e.preventDefault();reorderTags(tagDragId, tagId);setTagDragId(null);} : undefined,
-              className: `border-b border-gray-100 cursor-pointer ${isSelected ? 'bg-blue-50' : 'hover:bg-gray-50'}`,
+              className: `border-b border-gray-100 cursor-pointer ${isSelected ? 'bg-blue-50 rw-selected' : 'hover:bg-gray-50'}`,
               onClick: (e) => handleRowClick(tagId, e) }, /*#__PURE__*/
             React.createElement("td", { className: "py-1.5 w-6", onClick: (e) => e.stopPropagation() }, /*#__PURE__*/
             React.createElement("input", { type: "checkbox", checked: isSelected,
@@ -18584,7 +18619,7 @@ function ReaderWrangler() {
 
             React.createElement("span", { className: "inline-flex items-center gap-2" },
             tagSortColumn === 'manual' && /*#__PURE__*/
-            React.createElement("span", { draggable: true, onDragStart: (e) => {e.stopPropagation();setTagDragId(tagId);}, title: "Drag to reorder", style: { cursor: 'grab', color: '#9ca3af', userSelect: 'none' } }, "\u283F"), /*#__PURE__*/
+            React.createElement("span", { draggable: true, onDragStart: (e) => {e.stopPropagation();setTagDragId(tagId);}, title: "Drag to reorder", style: { cursor: 'grab', color: 'var(--text-muted)', userSelect: 'none' } }, "\u283F"), /*#__PURE__*/
 
             React.createElement("span", { onDoubleClick: () => setEditingTagId(tagId), style: { cursor: 'default' } }, label)
             )
@@ -18594,9 +18629,9 @@ function ReaderWrangler() {
             React.createElement("td", { className: "py-1.5 text-center w-8", onClick: (e) => e.stopPropagation() }, /*#__PURE__*/
             React.createElement("button", {
               onClick: () => setEditingTagId(tagId),
-              className: "p-1 rounded hover:bg-blue-50",
+              className: "p-1 rounded hover:bg-blue-50 text-gray-400",
               title: "Rename" }, /*#__PURE__*/
-            React.createElement(PencilIconSVG, { size: 14, color: "#9ca3af" })
+            React.createElement(PencilIconSVG, { size: 14 })
             )
             ), /*#__PURE__*/
 
@@ -18627,9 +18662,9 @@ function ReaderWrangler() {
                   setSelectedTags((prev) => {var next = new Set(prev);next.delete(tagId);return next;});
                 }
               },
-              className: "p-1 rounded hover:bg-red-50",
+              className: "p-1 rounded hover:bg-red-50 text-gray-400",
               title: "Delete" }, /*#__PURE__*/
-            React.createElement(TrashIconSVG, { size: 14, color: "#9ca3af" })
+            React.createElement(TrashIconSVG, { size: 14 })
             )
             )
             ));
@@ -19129,7 +19164,7 @@ function ReaderWrangler() {
           } }, /*#__PURE__*/
         React.createElement("span", null, "\u27A1\uFE0F"), /*#__PURE__*/
         React.createElement("span", null, "Move to"), /*#__PURE__*/
-        React.createElement("span", { className: "ml-auto" }, "\u25B6"),
+        React.createElement("span", { className: "ml-auto" }, TRI_RIGHT),
 
 
         contextSubmenu === 'move-to' && (() => {
@@ -19168,7 +19203,7 @@ function ReaderWrangler() {
                 React.createElement("span", {
                   className: "w-4 text-center cursor-pointer select-none",
                   onClick: (e) => hasChildren && toggleExpand(f.id, e) },
-                hasChildren ? isExpanded ? '▼' : '▶' : ' '
+                hasChildren ? isExpanded ? '▼' : TRI_RIGHT : ' '
                 ), /*#__PURE__*/
 
                 React.createElement("div", {
@@ -19563,7 +19598,7 @@ function ReaderWrangler() {
             var why = menuRefusal(contextSubmenu === 'copy-to' ? 'copy' : 'move', f.id);
             return (/*#__PURE__*/
               React.createElement("div", { key: f.id, role: "menuitem", "aria-disabled": why ? 'true' : undefined, title: why || undefined,
-                className: `px-4 py-2 flex items-center gap-2 ${why ? 'text-gray-400 cursor-not-allowed' : 'hover:bg-gray-100 cursor-pointer'} ${isCurrentFolder ? 'bg-blue-50' : ''}`,
+                className: `px-4 py-2 flex items-center gap-2 ${why ? 'text-gray-400 cursor-not-allowed' : 'hover:bg-gray-100 cursor-pointer'} ${isCurrentFolder ? 'bg-blue-50 rw-selected' : ''}`,
                 onClick: (e) => {e.stopPropagation();if (why) return;if (contextSubmenu === 'move-to') handleMoveToFolder(f.id);else if (contextSubmenu === 'copy-to') handleCopyToFolder(f.id);} }, /*#__PURE__*/
               React.createElement("span", null, isCurrentFolder ? '✓' : '📁'), /*#__PURE__*/
               React.createElement("span", { className: "flex-1" }, f.name, parent ? /*#__PURE__*/React.createElement("span", { className: "text-gray-400 text-xs" }, " \xB7 in ", parent.name) : null)
@@ -19585,7 +19620,7 @@ function ReaderWrangler() {
           return (/*#__PURE__*/
             React.createElement(React.Fragment, { key: f.id }, /*#__PURE__*/
             React.createElement("div", {
-              className: `px-4 py-2 flex items-center gap-2 ${why ? 'text-gray-400' : 'hover:bg-gray-100 cursor-pointer'} ${isCurrentFolder ? 'bg-blue-50' : ''}`,
+              className: `px-4 py-2 flex items-center gap-2 ${why ? 'text-gray-400' : 'hover:bg-gray-100 cursor-pointer'} ${isCurrentFolder ? 'bg-blue-50 rw-selected' : ''}`,
               title: why || undefined,
               style: { paddingLeft: `${8 + depth * 16}px` } }, /*#__PURE__*/
 
@@ -19605,7 +19640,7 @@ function ReaderWrangler() {
                   });
                 }
               } },
-            hasChildren ? isExpanded ? '▼' : '▶' : ' '
+            hasChildren ? isExpanded ? '▼' : TRI_RIGHT : ' '
             ), /*#__PURE__*/
 
             React.createElement("div", {
@@ -19689,7 +19724,7 @@ function ReaderWrangler() {
           } }, /*#__PURE__*/
         React.createElement("span", null, "\uD83D\uDCC1"), /*#__PURE__*/
         React.createElement("span", null, "Move to"), /*#__PURE__*/
-        React.createElement("span", { className: "ml-auto" }, "\u25B6"), /*#__PURE__*/
+        React.createElement("span", { className: "ml-auto" }, TRI_RIGHT), /*#__PURE__*/
 
 
         React.createElement(FlipToFitPopup, { open: contextSubmenu === 'move-to',
@@ -19730,7 +19765,7 @@ function ReaderWrangler() {
           } }, /*#__PURE__*/
         React.createElement("span", null, "\uD83D\uDCCB"), /*#__PURE__*/
         React.createElement("span", null, "Copy to"), /*#__PURE__*/
-        React.createElement("span", { className: "ml-auto" }, "\u25B6"), /*#__PURE__*/
+        React.createElement("span", { className: "ml-auto" }, TRI_RIGHT), /*#__PURE__*/
 
 
         React.createElement(FlipToFitPopup, { open: contextSubmenu === 'copy-to',
@@ -19760,7 +19795,7 @@ function ReaderWrangler() {
           onMouseLeave: () => {setTimeout(() => {var a = document.querySelector('.context-submenu:hover');var t = document.querySelector('.submenu-trigger:hover');if (!a && !t) setContextSubmenu(null);}, 600);} }, /*#__PURE__*/
         React.createElement("span", null, "\uD83D\uDCD7"), /*#__PURE__*/
         React.createElement("span", null, "Add to Book List"), /*#__PURE__*/
-        React.createElement("span", { className: "ml-auto" }, "\u25B6"), /*#__PURE__*/
+        React.createElement("span", { className: "ml-auto" }, TRI_RIGHT), /*#__PURE__*/
         React.createElement(FlipToFitPopup, { open: contextSubmenu === 'add-to-booklist',
           className: "context-submenu bg-white border border-gray-300 shadow-lg rounded py-1 min-w-[240px] max-h-[400px] overflow-y-auto z-[70]",
           role: "menu", ariaLabel: "Add to Book List",
@@ -19912,7 +19947,7 @@ function ReaderWrangler() {
           } }, /*#__PURE__*/
         React.createElement(ShareIcon, null), /*#__PURE__*/
         React.createElement("span", null, "Share"), /*#__PURE__*/
-        React.createElement("span", { className: "ml-auto" }, "\u25B6"), /*#__PURE__*/
+        React.createElement("span", { className: "ml-auto" }, TRI_RIGHT), /*#__PURE__*/
 
         React.createElement(FlipToFitPopup, { open: contextSubmenu === 'share',
           className: "context-submenu bg-white border border-gray-300 shadow-lg rounded py-1 min-w-[180px] z-[70]",
@@ -20056,7 +20091,7 @@ function ReaderWrangler() {
           } }, /*#__PURE__*/
         React.createElement("span", null, "\u270F\uFE0F"), /*#__PURE__*/
         React.createElement("span", null, "Edit"), /*#__PURE__*/
-        React.createElement("span", { className: "ml-auto" }, "\u25B6"), /*#__PURE__*/
+        React.createElement("span", { className: "ml-auto" }, TRI_RIGHT), /*#__PURE__*/
 
         React.createElement(FlipToFitPopup, { open: contextSubmenu === 'bulk-edit',
           className: "context-submenu bg-white border border-gray-300 shadow-lg rounded py-1 min-w-[160px] z-[70]",
@@ -20149,7 +20184,7 @@ function ReaderWrangler() {
           selectedBooksArray.forEach((b) => (b.tags || []).forEach((t) => allTags.add(t)));
           return allTags.size > 0 ? /*#__PURE__*/React.createElement("span", { className: "text-xs text-gray-500" }, "(", allTags.size, ")") : null;
         })(), /*#__PURE__*/
-        React.createElement("span", { className: "ml-auto" }, "\u25B6"), /*#__PURE__*/
+        React.createElement("span", { className: "ml-auto" }, TRI_RIGHT), /*#__PURE__*/
 
 
         React.createElement(FlipToFitPopup, { open: contextSubmenu === 'explorer-tags',
@@ -20403,7 +20438,7 @@ function ReaderWrangler() {
           } }, /*#__PURE__*/
         React.createElement("span", null, "\uD83D\uDCB0"), /*#__PURE__*/
         React.createElement("span", null, "Set Price Goal"), /*#__PURE__*/
-        React.createElement("span", { className: "ml-auto" }, "\u25B6"), /*#__PURE__*/
+        React.createElement("span", { className: "ml-auto" }, TRI_RIGHT), /*#__PURE__*/
 
 
         React.createElement(FlipToFitPopup, { open: contextSubmenu === 'price-goal',
@@ -20639,7 +20674,7 @@ function ReaderWrangler() {
 
       return (/*#__PURE__*/
         // v7.18.0 - converted to <Dialog>; drag (dialogDrag) dropped here, restored later by the draggable-dialogs feature (TODO)
-        React.createElement(Dialog, { onClose: () => setFolderPropertiesDialog(null), showClose: false, closeButton: true,
+        React.createElement(Dialog, { ariaLabel: "Folder Properties", onClose: () => setFolderPropertiesDialog(null), showClose: false, closeButton: true,
           panelClassName: "bg-white rounded-lg shadow-xl w-full max-w-md" }, /*#__PURE__*/
         React.createElement("h2", { "data-select-text": true, id: "modal-folder-properties", className: "text-xl font-semibold mb-4 p-6 pb-0" }, "Folder Properties"
 
@@ -20723,7 +20758,7 @@ function ReaderWrangler() {
 
 
     shareEmailChoice && /*#__PURE__*/
-    React.createElement(Dialog, { onClose: () => setShareEmailChoice(null), showClose: false, closeButton: true, panelClassName: "bg-white rounded-lg shadow-xl p-6 max-w-md" }, /*#__PURE__*/
+    React.createElement(Dialog, { ariaLabel: "Share by Email", onClose: () => setShareEmailChoice(null), showClose: false, closeButton: true, panelClassName: "bg-white rounded-lg shadow-xl p-6 max-w-md" }, /*#__PURE__*/
     React.createElement("h3", { "data-select-text": true, className: "text-lg font-bold text-gray-900 mb-2" }, "Share by Email"), /*#__PURE__*/
     React.createElement("p", { "data-select-text": true, "data-dialog-body": true, className: "text-sm text-gray-600 mb-4" }, "How would you like to send this?"), /*#__PURE__*/
     React.createElement("div", { className: "flex flex-col gap-2" }, /*#__PURE__*/
@@ -20912,4 +20947,8 @@ function ReaderWrangler() {
 }
 
 ReactDOM.render(/*#__PURE__*/React.createElement(ReaderWrangler, null), document.getElementById('root'));
+// 7.35.0 (TODO 20261125-1431) - the app has drawn itself: stop the "couldn't load / Something went wrong" timer
+// (readerwrangler.html). Only now — an error anywhere above, or in the first drawing, leaves it running, so the
+// screen says so instead of a start screen or a blank page that stays for good.
+if (window._appMountTimer) {clearTimeout(window._appMountTimer);window._appMountTimer = null;}
 // Built from readerwrangler.js by tools/build.py: edit readerwrangler.js, never this copy (TODO "Faster loading").

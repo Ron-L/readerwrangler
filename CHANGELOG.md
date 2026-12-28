@@ -5,6 +5,32 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [7.38.0] - (the release day)
+
+### Changed
+- **A backup that's missing something says so in its name.** If part of your library couldn't be read when you save
+  a backup, the file is named "… (incomplete).json", and the message after saving names exactly what's missing. Save
+  Backup and the copy kept in your cloud library are now made the same way, so they always hold the same things.
+- **When your saved folders can't be read, ReaderWrangler keeps them instead of replacing them.** Your books show in
+  the Inbox for now, changes to your folders aren't saved until it's put right, and a window says what happened, with
+  Restore Backup and Report a problem buttons. The copy that couldn't be read stays in this browser, so it can go with
+  a report.
+- **When the app won't start, the screen says why and what to do.** If part of the app didn't arrive from the
+  internet, it says so and suggests reloading — your library is fine, so no reset is offered. If the app stopped with
+  an error, one button, Save, reset and restore…, saves your data to a file, erases ReaderWrangler from this browser,
+  then reopens it and offers to restore that file. Nothing is erased until the file is saved.
+- **The reset page can save your data to a file first,** and says it's the page to use if ReaderWrangler won't open.
+- **Easier to read in every theme.** Grey text is darker; windows take the theme's colours (Dark's black titles on navy
+  are gone); notes float above the page with a visible edge; and what's chosen or pointed at — a folder, a menu item,
+  an active filter — is marked so you can see it in all four themes.
+
+### Fixed
+- **A Restore whose send to the cloud fails now says so,** and it's tried again at your next change, instead of saying
+  it was sent.
+- **On a phone with nothing saved yet, Check the cloud could save your library and still show an empty screen** until
+  a reload.
+- **The phone's reset message says "pair with your computer again"** where it said "re-pair".
+
 ## [7.37.0] - 2026-12-24
 
 ### Changed

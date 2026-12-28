@@ -497,15 +497,16 @@ class App:
         self.page.get_by_role("button", name=re.compile(r"^\s*" + re.escape(top))).first.click()
         return self.page.get_by_role("button", name=re.compile(re.escape(item))).first
 
-    def restore(self, path, expect="Backup Restored"):
+    def restore(self, path, expect="Backup Restored", via=None):
         """File → Restore Backup… with this file, through the real menu and file box. Refuses a file carrying a key.
         Onto a library that has books, answers the "restore?" box with Restore, as a person would. Waits for the box
-        titled `expect` (a refused file: "Restore Error"); returns its text and closes it."""
+        titled `expect` (a refused file: "Restore Error"); returns its text and closes it. via: another button that
+        starts a Restore Backup (the strip shown while saving is held — test_unreadable_org.py), clicked instead."""
         raw = gzip.open(path).read() if path.endswith(".gz") else open(path, "rb").read()
         relay = json.loads(raw).get("relay") or {}
         if relay.get("channelId") or relay.get("passphrase"):
             raise RuntimeError(f"{os.path.basename(path)} carries a Cloud Sync Key — test data never may")
-        item = self.menu("File", "Restore Backup")
+        item = via if via is not None else self.menu("File", "Restore Backup")
         with self.page.expect_file_chooser() as fc:
             item.click()
         name = os.path.basename(path)[:-3] if path.endswith(".gz") else os.path.basename(path)
@@ -794,21 +795,30 @@ class App:
         """Every text the page wrote to the clipboard since stub_outside(), oldest first."""
         return (page or self.page).evaluate("() => window._copied")
 
-    def open_broken_app(self, body="this is not javascript {"):
+    def open_broken_app(self, body="this is not javascript {", route=None, expect="Something went wrong", ctx=None,
+                        wait_until="load"):
         """A second tab whose app code fails to load ON PURPOSE (the way 7.27.1's screenshots reached it): the built
         dist/readerwrangler.js is answered with `body` (by default a syntax error, as a damaged or half-updated copy would
         be), so the app never starts and the page's own "Something went wrong" screen appears. That screen waits 15 s for
-        the app (readerwrangler.html) — the tab's clock is moved past it, not waited for. Returns (page, its console)."""
-        page = self.ctx.new_page()
+        the app (readerwrangler.html) — the tab's clock is moved past it, not waited for. Returns (page, its console).
+        7.35.0 (TODO 20261125-1431): route=(test, handler) in place of that answer — a script refused, blocked or never
+        answered, so the "couldn't load" screen appears; expect: the heading to wait for; ctx: another browser context (a
+        browser with nothing saved in it)."""
+        page = (ctx or self.ctx).new_page()
         log = []
         page.on("console", lambda m: log.append((m.type, m.text)))
         page.on("pageerror", lambda e: log.append(("crash", str(e))))
-        page.route(lambda u: "/dist/readerwrangler.js" in u,
-                   lambda r: r.fulfill(status=200, content_type="application/javascript", body=body))
+        if route:
+            page.route(*route)
+        else:
+            page.route(lambda u: "/dist/readerwrangler.js" in u,
+                       lambda r: r.fulfill(status=200, content_type="application/javascript", body=body))
         page.clock.install()
-        page.goto(f"http://localhost:{self.port}/readerwrangler.html")
+        # "load" waits for every script to arrive (or fail) before the clock moves; a script that never answers holds
+        # the load forever, so that case passes wait_until="domcontentloaded" (EMERG-015)
+        page.goto(f"http://localhost:{self.port}/readerwrangler.html", wait_until=wait_until)
         page.clock.fast_forward(16_000)
-        page.get_by_text("Something went wrong", exact=True).wait_for(timeout=LIMIT_MS)
+        page.get_by_text(expect, exact=True).wait_for(timeout=LIMIT_MS)
         return page, log
 
     # --- reading the screen -------------------------------------------------------------------------------------
@@ -924,6 +934,166 @@ class App:
         if not got["ok"]:
             raise AssertionError(f"the colours never settled within {LIMIT_S} s (still changing)")
         return got["value"]
+
+    # 7.38.0 (TODO #138 phase 2; Ron, 2026-12-25: "the dialog box outline is indistinguishable from the background" in
+    # High-contrast dark) - THE edge measure: can a person see where a window, box or popup ENDS? WCAG 1.4.11 (non-text
+    # contrast): its visible boundary needs 3:1 against what's beside it. On each side, a point just outside the box: the
+    # colour there is every box under that point painted bottom-up (the dimmed page under a window's scrim, the page under
+    # a popup); the box's edge is its border (painted over its own fill) — or, with none, its fill. A side passes when the
+    # border or the fill reaches 3:1 against the outside. Returns the worst side: {ratio, side, edge, fill, outside}
+    # (hex). Limits: a gradient under the point counts as its plain colour beneath; a point beside a book's cover (a
+    # picture) is left out; shadows don't count.
+    EDGE_JS = r"""(root) => {
+        const parse = (s) => {
+            const m = /rgba?\(([^)]+)\)/.exec(s || '');
+            if (!m) return { r: 0, g: 0, b: 0, a: 0 };
+            const p = m[1].split(/[\s,\/]+/).filter(Boolean).map(Number);
+            return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 };
+        };
+        const over = (top, bot) => {
+            const a = top.a + bot.a * (1 - top.a);
+            if (a === 0) return { r: 0, g: 0, b: 0, a: 0 };
+            const mix = k => (top[k] * top.a + bot[k] * bot.a * (1 - top.a)) / a;
+            return { r: mix('r'), g: mix('g'), b: mix('b'), a };
+        };
+        const lin = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+        const lum = c => 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b);
+        const ratio = (x, y) => { const a = lum(x), b = lum(y); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
+        const hex = c => '#' + [c.r, c.g, c.b].map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+        const WHITE = { r: 255, g: 255, b: 255, a: 1 };
+        const paintedAt = (x, y) => {      // every box under the point (not the measured one), painted bottom-up
+            const stack = document.elementsFromPoint(x, y).filter(e => !root.contains(e));
+            // a book's cover (its picture, or the plain box standing in for one) beside the edge: a picture, measured by
+            // eye like text over one — that point is left out
+            if (stack.length && (stack[0].tagName === 'IMG' || stack[0].closest('[style*="bg-book-placeholder"]')))
+                return null;
+            let c = WHITE;
+            for (const e of stack.reverse()) {
+                const cs = getComputedStyle(e);
+                const bg = parse(cs.backgroundColor);
+                const o = parseFloat(cs.opacity);
+                c = over({ ...bg, a: bg.a * (isNaN(o) ? 1 : o) }, c);
+            }
+            return c;
+        };
+        // the box's own fill: its background over what its ancestors paint (a window's scrim, the page)
+        let fill = { r: 0, g: 0, b: 0, a: 0 };
+        for (let e = root; e; e = e.parentElement) fill = over(fill, parse(getComputedStyle(e).backgroundColor));
+        fill = over(fill, WHITE);
+        const cs = getComputedStyle(root), r = root.getBoundingClientRect();
+        // five points along each side, 3 px outside; a side's reading is the middle one of its five (so a small picture
+        // that happens to sit beside one point — a cover in the list — doesn't decide the whole side)
+        const along = [0.1, 0.3, 0.5, 0.7, 0.9];
+        const sides = [['Left', f => [r.left - 3, r.top + r.height * f]],
+                       ['Right', f => [r.right + 3, r.top + r.height * f]],
+                       ['Top', f => [r.left + r.width * f, r.top - 3]],
+                       ['Bottom', f => [r.left + r.width * f, r.bottom + 3]]];
+        let worst = null;
+        for (const [side, at] of sides) {
+            const bw = parseFloat(cs['border' + side + 'Width']) || 0;
+            const bc = parse(cs['border' + side + 'Color']);
+            const edge = bw >= 1 && bc.a > 0 ? over(bc, fill) : fill;
+            const qs = [];
+            for (const f of along) {
+                const [x, y] = at(f);
+                if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) continue;
+                const outside = paintedAt(x, y);
+                if (!outside) continue;
+                qs.push({ q: Math.max(ratio(edge, outside), ratio(fill, outside)), outside });
+            }
+            if (!qs.length) continue;
+            qs.sort((a, b) => a.q - b.q);
+            const mid = qs[Math.floor((qs.length - 1) / 2)];
+            if (!worst || mid.q < worst.ratio)
+                worst = { ratio: Math.round(mid.q * 100) / 100, side: side.toLowerCase(), edge: hex(edge), fill: hex(fill),
+                          outside: hex(mid.outside) };
+        }
+        return worst;
+    }"""
+
+    def edge(self, root):
+        """How visible `root`'s boundary is (EDGE_JS): its worst side, {ratio, side, edge, fill, outside} — None when no
+        side has room beside it on the screen."""
+        return root.evaluate(f"(root) => ({self.EDGE_JS})(root)")
+
+    # 7.38.0 (TODO #138, Ron's second look, 2026-12-27: hovers "hard to notice", the selected folder in the dark themes
+    # "not near as noticeable", the Relay chips' outline unseen) - THE state measure: can a person SEE that an item is
+    # pointed at, chosen, or set apart as a chip? WCAG 1.4.11 asks 3:1 for what identifies a component's state, against
+    # what's next to it. Each indicator the item has — its fill, a bar down its side (border-left 2px+) or under it
+    # (border-bottom 2px+), a border all round, an outline, an inset ring (box-shadow) — against the colour of the box it
+    # sits in; the strongest one counts.
+    # STATES_JS(root) finds what to measure inside root: the chosen items (.rw-selected, aria-selected / -pressed /
+    # -current) and the chips (a small rounded box with a border all round and words in it, not a button or a field).
+    STATE_JS = r"""(el, opts) => {
+        const parse = (s) => {
+            const m = /rgba?\(([^)]+)\)/.exec(s || '');
+            if (!m) return { r: 0, g: 0, b: 0, a: 0 };
+            const p = m[1].split(/[\s,\/]+/).filter(Boolean).map(Number);
+            return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 };
+        };
+        const over = (top, bot) => {
+            const a = top.a + bot.a * (1 - top.a);
+            if (a === 0) return { r: 0, g: 0, b: 0, a: 0 };
+            const mix = k => (top[k] * top.a + bot[k] * bot.a * (1 - top.a)) / a;
+            return { r: mix('r'), g: mix('g'), b: mix('b'), a };
+        };
+        const lin = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+        const lum = c => 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b);
+        const ratio = (x, y) => { const a = lum(x), b = lum(y); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
+        const hex = c => '#' + [c.r, c.g, c.b].map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+        const WHITE = { r: 255, g: 255, b: 255, a: 1 };
+        let beside = { r: 0, g: 0, b: 0, a: 0 };
+        for (let e = el.parentElement; e; e = e.parentElement) beside = over(beside, parse(getComputedStyle(e).backgroundColor));
+        beside = over(beside, WHITE);
+        const cs = getComputedStyle(el);
+        const fill = over(parse(cs.backgroundColor), beside);
+        // opts.marksOnly: only a mark drawn on it (a bar, an underline, a border, an outline, a ring) counts — not its fill
+        // (Ron's third look, 2026-12-27: a menu item pointed at shows a bar on a quiet tint, the bar measured)
+        const found = opts && opts.marksOnly ? [] : [['fill', fill]];
+        if ((parseFloat(cs.borderLeftWidth) || 0) >= 2) found.push(['bar', over(parse(cs.borderLeftColor), fill)]);
+        if ((parseFloat(cs.borderBottomWidth) || 0) >= 2) found.push(['underline', over(parse(cs.borderBottomColor), fill)]);
+        if (['Top', 'Right', 'Bottom', 'Left'].every(s => (parseFloat(cs['border' + s + 'Width']) || 0) >= 1))
+            found.push(['border', over(parse(cs.borderTopColor), fill)]);
+        if (cs.outlineStyle !== 'none' && (parseFloat(cs.outlineWidth) || 0) >= 1) found.push(['outline', over(parse(cs.outlineColor), beside)]);
+        for (const m of (cs.boxShadow || '').matchAll(/(rgba?\([^)]*\))[^,]*inset|inset[^,]*?(rgba?\([^)]*\))/g))
+            found.push(['ring', over(parse(m[1] || m[2]), fill)]);
+        let best = null;
+        for (const [what, c] of found) {
+            const q = ratio(c, beside);
+            if (!best || q > best.ratio) best = { ratio: Math.round(q * 100) / 100, what, ind: hex(c), beside: hex(beside) };
+        }
+        return best;
+    }"""
+    STATES_JS = r"""(root) => {
+        const shown = e => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e);
+                             return r.width > 0 && r.height > 0 && cs.visibility === 'visible' && cs.display !== 'none'; };
+        const words = e => (e.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+        const out = [];
+        const chosen = '.rw-selected, [aria-selected="true"], [aria-pressed="true"], [aria-current]:not([aria-current="false"])';
+        for (const e of root.querySelectorAll(chosen)) if (shown(e)) out.push({ kind: 'chosen', el: e });
+        for (const e of root.querySelectorAll('span, div')) {
+            if (!shown(e) || e.closest('button, a, input, select, textarea, [role="menuitem"]')) continue;
+            const cs = getComputedStyle(e), r = e.getBoundingClientRect();
+            const ringed = ['Top', 'Right', 'Bottom', 'Left'].every(s => (parseFloat(cs['border' + s + 'Width']) || 0) >= 1
+                                                                   && cs['border' + s + 'Style'] !== 'none');
+            if (!ringed || r.height > 32 || r.width > 260 || (parseFloat(cs.borderTopLeftRadius) || 0) < 3) continue;
+            if (![...e.childNodes].some(n => n.nodeType === 3 && n.nodeValue.trim())) continue;
+            out.push({ kind: 'chip', el: e });
+        }
+        return out.map(o => ({ kind: o.kind, text: words(o.el),
+                               where: o.el.tagName.toLowerCase() + '.' + String(o.el.className).trim().split(/\s+/).slice(0, 3).join('.'),
+                               ...(%STATE%)(o.el) }));
+    }"""
+
+    def state(self, el, marks_only=False):
+        """How visible `el`'s state is (STATE_JS): {ratio, what (fill / bar / border / outline / ring), ind, beside}.
+        marks_only: only a mark drawn on it counts (a bar, a ring…), never its fill."""
+        return el.evaluate(f"(el) => ({self.STATE_JS})(el, {{ marksOnly: {'true' if marks_only else 'false'} }})")
+
+    def states(self, root):
+        """Every chosen item and chip inside `root`, each with its state reading: [{kind, text, where, ratio, what, ind,
+        beside}]."""
+        return root.evaluate("(root) => (" + self.STATES_JS.replace("%STATE%", self.STATE_JS) + ")(root)")
 
     def left_count(self, label):
         """The (N) the left pane shows beside an entry, e.g. left_count("Inbox") → 2."""

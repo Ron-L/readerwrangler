@@ -74,6 +74,53 @@ browser", "temporary copy", "relay", "never leaves your device" for the library)
 | **lock** (the key) | What the key password does — chosen over "scramble" (sounds undoable by anyone) and "encrypt" (that's what Cloud Sync does). | Decided 2026-11-04 |
 | **Save as Spreadsheet** | Your books as a spreadsheet file (CSV) — no key, no organization. | Decided (7.10) |
 
+### Save Backup's file and its receipt, and the cloud send after a Restore (7.38.0 — TODO #206 "One backup writer…")
+
+| Where | Words | Status |
+| --- | --- | --- |
+| The file's name | `readerwrangler-backup-<date> <hh.mm>.json` · `… (incomplete).json` · `… (demo).json` | Decided (BACKUP-MARKERS.md §5, §10.9) |
+| — both kinds (rare) | `… (demo, incomplete).json` | **Proposed** (Claude, 2026-12-25 — plan-206 logged it, not asked; Restore never reads the name) |
+| Save Backup's receipt, incomplete | _Saved an incomplete backup — your folders, Book Lists, Searches, tag list and list of blank covers couldn't be read, so they aren't in it. → readerwrangler-backup-… (incomplete).json_ — naming exactly the parts the file marks, with the Restore question's own nouns (_your books and collections…_, _your view settings…_, _your tag list couldn't be read, so it isn't in it._) | Approved draft (§5); "names exactly what's missing" decided by Ron, 2026-12-24 (plan-206 item 1). Words in `backupCheck.js` savedIncompleteText |
+| Save Backup's receipt, complete | _Backup saved — 3,295 books, 4.1 MB → name_ · _Backup cancelled — nothing saved_ | Today's |
+| [Back up current first…] | (no words of its own — Save Backup's receipt is the one message; _Current state backed up_ retired: it was said after a cancel or a failure too) | Decided (plan-206 item 7) |
+| BOOT-01's advice (the start failed) | _Save a backup now — File → Save Backup… — then reload the page. If this keeps happening, press Copy details and send it to us through Feedback at the bottom of the window._ | Approved draft (§7.5) + today's second sentence; _Don't save a backup now_ retired (test_retired_claims.py) |
+| Restore's receipt, the cloud send failed | _3,295 books restored. Sending them to the cloud didn't work — it's tried again at your next change, or when you leave this tab._ | Decided (Ron, 2026-12-24, plan-206 item 2) |
+| — the same, a backup with no books | _Restored. Sending it to the cloud didn't work — it's tried again at your next change, or when you leave this tab._ | **Proposed** (Claude, 2026-12-25 — the no-books form of the decided line) |
+| User Guide, sending a backup without the credentials (FAQ steps 2–3) | _2. Search for `"relay"`. Delete from the line `"relay": {` down to its closing `}` — and the comma after it, if there is one. 3. If there was no comma after it, delete the comma at the end of the line just above where `"relay"` was._ | Decided (2026-12-22, item 11) |
+
+### When the saved folders can't be read (7.38.0 — TODO #019 "A saved organization that can't be read is kept aside…")
+
+| Where | Words | Status |
+| --- | --- | --- |
+| The strip (while saving is paused) | ⚠️ **Your saved folders couldn't be read, so changes to your folders, Book Lists and Searches aren't being saved.** Changes to your books — tags, notes, ratings — still are. **[Report a problem…] [Restore Backup…]** | Approved draft (BACKUP-MARKERS.md §10.7) |
+| — its buttons, on hover | _Copies the diagnostics, then lets you email us or report it on GitHub_ · _Your latest backup brings your folders back, and saving starts again_ | As built in sprint 13; kept (Ron, 2026-12-24/25, plan-019 item 2) |
+| The box (STORE-01), saving paused — its line | _Your saved folders, Book Lists and Searches couldn't be read, so changes to them aren't being saved for now._ | Decided (2026-12-22, item 8) **Replaced** (Ron, 2026-12-27, plan-019 item 9): the window below, with books |
+| — its advice | _A backup saved now will be incomplete: it says what couldn't be read. If you have a complete backup, restore it: File → Restore Backup…. No backup? Tell us. What couldn't be read is kept in this browser._ **[Report a problem…]** | Decided (item 8), with "Tell us: Help → Report a problem…." made a button (plan-019 item 3: a button, not directions) — **"No backup? Tell us." is Claude's reading of the two decisions together** (Proposed, 2026-12-25) **Replaced/retired** (Ron, 2026-12-27, plan-019 item 9) — the backup's own name says "(incomplete)"; test_retired_claims.py |
+| The window, both cases (STORE-01 with books — saving paused; STORE-14 without — the copy kept aside, saving goes on) | title **Your folders couldn't be loaded** · **With books:** _ReaderWrangler couldn't read your saved folders and Book Lists in this browser, so for now all your books are in the Inbox. Your books themselves aren't affected._ / _Until this is fixed, ReaderWrangler won't save changes to your folders, so the copy it couldn't read isn't replaced. That copy is kept in this browser, not deleted. If you report the problem, we may ask you for it._ / _If you have a backup, restore it. If this keeps happening, tell us._ **[Restore Backup…] [Report a problem…]** _(code STORE-01)_ · **Without books:** _ReaderWrangler couldn't read your saved folders and Book Lists in this browser._ / _The copy it couldn't read is kept in this browser, not deleted. If you report the problem, we may ask you for it._ / _If you have a backup, restore it. If this keeps happening, tell us._ — the same buttons, _(code STORE-14)_. Both name exactly the parts that couldn't be read (_folders_ / _folders and Book Lists_ / _folders, Book Lists and Searches_) | Decided (Ron, 2026-12-27, plan-019 items 6 and 9); **the without-books second paragraph keeps item 6's "The copy it couldn't read…"** (Claude — item 9 says only "without 'won't save changes…'", and its "That copy…" would point at nothing) |
+| Restore's receipt, saving paused before | _Saving is back on._ | Approved draft (BACKUP-MARKERS.md §4, §8.4) |
+| — the backup has no folders | _Saving is still paused — this backup doesn't have your folders either._ | Decided (Ron, 2026-12-24, plan-019 item 1) |
+| — the copy couldn't be kept aside (storage full): asked before a Restore that brings folders | _ReaderWrangler couldn't read the folders it had saved in this browser, and there was no room left in this browser to keep a copy of them. Restoring this backup replaces those old folders with the backup's, for good — they can't be recovered afterwards._ **[Cancel] [Restore anyway]** | Decided (Ron, 2026-12-27) — replaces "Saving is still paused — the folders that couldn't be read are the only copy…"; **the window's title "Restore Backup" Proposed** (Claude, 2026-12-27) |
+| Save Backup while paused | the incomplete receipt and `… (incomplete).json` (above) | From #206 |
+| Retired | _…isn't saving any changes_ (the held build's title: a book's own changes still save) | test_retired_claims.py |
+
+### When the app won't open — the "Something went wrong" screen and the reset page (7.38.0 — TODO #018)
+
+| Where | Words | Status |
+| --- | --- | --- |
+| Couldn't load — title, text, button | **ReaderWrangler couldn't load** · _Part of the ReaderWrangler app didn't arrive from the internet, so it couldn't start. Check your internet connection, then reload the page. Your library in this browser is safe — it wasn't touched._ · **[Reload the page]** (no reset) | Decided (Ron, 2026-12-25, plan-018 item 1) |
+| — after it, for when reloading keeps failing | _If reloading doesn't help, the website part of the app comes from may be down — try again later._ | Decided (Ron, 2026-12-27, plan-018 item 10) |
+| Save, reset and restore… — the file went as a download (no file window) | _Your backup is downloading. Check that it's in your Downloads folder, then press **[Erase and restore]**._ — nothing is erased until it's pressed (no timer) | Decided (Ron, 2026-12-27, plan-018 item 9) |
+| Something went wrong — text, button | _ReaderWrangler loaded, but stopped with an error while starting. Reload the page to try again — that's often enough to fix it._ · **[Reload the page]** | Decided (item 2) |
+| — the one button | _If you see this page again after the reload, the button below fixes most problems:_ **[Save, reset and restore…]** · _It does three things, in order: 1. Saves your books, folders and settings to a backup file — you choose where. 2. **Erases everything ReaderWrangler keeps in this browser.** Step 3 is what brings it back. 3. Reopens ReaderWrangler and asks you to restore the file you just saved. If the save doesn't work, nothing is erased._ | Decided (items 2–3) |
+| — the save's lines | _Saving your data…_ · _Saved: (file name) (3,295 books)._ · _Save cancelled — nothing was saved._ · _Your data couldn't be saved to a file. Don't reset — your library is still in this browser, and a reset would erase it. Tell us, and we'll help:_ **[Report a problem…]** | Decided (item 4) |
+| — under the button, when the file will hold the key | _It holds your Cloud Sync credentials, so keep it to yourself._ | Decided (2026-12-22, item 9) — shown under both emergency buttons; **its place under the new one button is Claude's reading** |
+| The app reopened, asking for the file | title **Restore your data** · _Now restore the file you just saved, (file name):_ **[Restore it]** | The line and button decided (item 3); **the title "Restore your data" Proposed** (Claude, 2026-12-25); without a known name: _Now restore the file you just saved:_ — Proposed |
+| Still can't start after restoring | _ReaderWrangler still can't start after restoring, so the problem is probably in your data. Tell us, and we'll help:_ **[Report a problem…]** | Decided (item 5) |
+| The phone's screen when the app broke | the "Something went wrong" text with **[Reload the page]** and the report buttons — no Save, reset and restore… (the phone can't restore a file) | **Proposed** (Claude, 2026-12-25 — not asked; a question for Ron) |
+| The reset page — first line | _Use this page if ReaderWrangler won't open. You can save your data to a file first, then reset to start over._ | Decided (item 6); "damaged data" retired |
+| — its save | **[Save my data to a file first]** (the same lines as above) · without its scripts: the button greyed out, and _Saving a file isn't available on this page right now — reload it to try again._ | The button's name decided (TODO #018 Decided 2); the greyed line decided (item 7) |
+| The Security page | _Whether an emergency restore just happened, as the time it was done — removed at the next normal start._ (its lead-in **After an emergency restore:** Proposed) | Decided (item 5) |
+
 ### Restore's question, its refusals and its receipt (7.37.0 — TODO #043 build step 4; the words live in `backupCheck.js` RESTORE_WORDS)
 
 _Every sentence that names the key says **Cloud Sync credentials** (as Restore's refusal already does) and goes on the
@@ -107,6 +154,7 @@ credentials" when that section is damaged._
 
 | Term | Meaning | Status |
 | --- | --- | --- |
+| **saved in this browser** | The plain phrase for what ReaderWrangler keeps in the browser's own storage — never "browser DB", "IndexedDB" or "localStorage" (words users never see). | Decided (Ron, 2026-12-27) |
 | **All Books** | A **view** of every book, not a folder ("shortcut" / "Linked Copies" retired). | Decided (User Guide review, 2026-10-23) |
 | **Folders · Book Lists · Searches** | Where you organize: folders hold books; Book Lists are hand-picked lists; Searches are saved filters. | Decided (6.12) |
 | **Inbox · Trash** | Landmarks: new books arrive in the Inbox; deleted books wait in the Trash. | Decided |
