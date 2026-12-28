@@ -40,7 +40,15 @@ in "The rules" below, and CLAUDE.md repeats them word for word for Claude._
    it's what the capacity is. ("One sprint at a time" dropped from the rule — Ron, 2026-12-22.)
    - **The week is measured, not guessed:** sizes as days (S ≈ ½, M ≈ 1½, L ≈ 4) are human-developer guesses, and the
      real limits are Ron's review and testing time and the weekly usage budget. Ron's schedule varies (company, travel),
-     so **velocity is work done per day Ron was available**, not per week — a short week doesn't look slow.
+     so **velocity is work done per day Ron used** — any day he worked on the sprint, its planning included (Ron,
+     2026-12-28) — not per week: a short week doesn't look slow.
+   - **Planning a candidate (rule 7) checks two things before its questions** (Ron, 2026-12-28 — the 12-25 plan bundled
+     #138's strips "together with #139", which pulled #139 forward from late in Before launch without saying so, and
+     left #138 and #063 half-open):
+     1. **A tie to another task names that task's place in the TODO order** and says whether the tie pulls it forward —
+        a tie never moves a task up silently.
+     2. **A split leaves only whole tasks:** the rest moves to a task of its own, or into the task it belongs with — as
+        #043 → #206 did (Ron, 2026-12-24: a sprint counts whole tasks).
    - **The sprint log** (`.private/SPRINT-LOG.md` — private, since it notes Ron's schedule): one row per sprint — the
      dates, Ron's available days (his estimate at the start), the one-line goal, planned (the mix, e.g. 2M + 3S, and its
      days), done, carried over, done ÷ planned, velocity, notes; and one line for any task past twice its guess. Kept by
