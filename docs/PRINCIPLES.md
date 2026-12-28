@@ -609,6 +609,20 @@ fix, file the local rewrite as low priority. The full record: `.private/OUTSIDE-
 before any data or sync decision — "have I laid out the stores, the actions and what is where, step by step, basics
 included?"
 
+### 26. A pretend write is still a write
+A test switch, stand-in store or fake that pretends to save must be **tested to write nothing** — every real store it
+sits in front of byte for byte unchanged after it runs — and must **never report a pretend write as done**: "kept"
+means it reads back. A tool that pretends is a data path like any other, and the code downstream trusts its answers.
+(Ron approved, 2026-12-28 — "add it", from the 7.38.0 post-mortem. Earned 2026-12-27: `?test_unreadable_folders=on`
+promised "nothing is written"; its stand-in silently dropped the copy it was asked to keep aside and still answered
+"kept", so the start believed a copy was safe, found the old September folder list, opened saving — and replaced Ron's
+real organization: 74 folders, 22 Book Lists, 4 Searches, 12 tags. Restored from the 12/24 backup the same afternoon.)
+Pairs with Law 2 (a stand-in's "yes" is a belief until it's checked) and Law 24 (know what the thing you build on
+actually guarantees).
+**Enforcement**: the switch's own tests — UNREAD-014 (Ron's exact state: the saved organization unchanged byte for
+byte), UNREAD-017, ORGREAD-011 (a copy counts as kept only when it reads back); every new test switch or stand-in
+gets the same "writes nothing" test before it ships.
+
 ---
 
 ## SECOND TIER — by theme (the best of the rest)
