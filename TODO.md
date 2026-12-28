@@ -207,6 +207,8 @@
     - [Filters with nothing to choose are greyed out, with the reason](#filters-with-nothing-to-choose-are-greyed-out-with-the-reason)
     - [The filters are applied in two copies that disagree](#the-filters-are-applied-in-two-copies-that-disagree)
     - [The changelog and reset pages ignore the chosen theme](#the-changelog-and-reset-pages-ignore-the-chosen-theme)
+    - [The cover badges' colours live in two copies (phone and computer)](#the-cover-badges-colours-live-in-two-copies-phone-and-computer)
+    - ["Target: January 2027" in Before launch — keep it, or say what, never when?](#target-january-2027-in-before-launch--keep-it-or-say-what-never-when)
 
 <!-- /TOC -->
 
@@ -2347,6 +2349,8 @@ how removed books go unreviewed — and how a newcomer misses the books they jus
 4. **It carries the strips' readability** (moved here from #138, Ron, 2026-12-28): the shared strip, every level, is
    measured in all four themes by the readability test (test/ui/test_readable.py, its catalogue test/ui/surfaces.py — the
    strips are on its LATER list) and fixed — once, in its final form. #139 keeps its place in the order.
+   Includes the phone's five strips (the demo strip, "Newer library available" — still the fixed light gradient the
+   computer's bar had before 7.34.0, mobile.js ~3224 — the cloud note, the storage notice, "Add to Home Screen").
 
 **Open — for the build**
 1. Measure each level against the page around it in all four themes, with #138's test, rather than judge by eye alone.
@@ -6740,3 +6744,19 @@ take the theme chosen in the app (they read it at load), but `changelog.html` an
 Dark gets a bright white page there. The reset page is where people land when the app won't open, often at a bad
 moment. The readability test's dark cells for those two pages therefore measure the light page. Give both the same
 theme start as the other site pages, with their colours named (the sprint-16 way).
+
+### The cover badges' colours live in two copies (phone and computer)
+<!-- id 20261228-1715 -->
+
+_Why it matters:_ Found planning sprint 16's second half (2026-12-28): the ownership badges on covers (Prime, sample,
+borrowed…) are defined once on the phone (hex colours, mobile.js) and again on the computer (Tailwind classes). The
+phone's white-on-amber measures 2.0:1 and is being fixed in #138; the computer's white-on-amber probably fails the same
+way (not measured — the main screen isn't in the readability catalogue). One table for both (Law 22), measured.
+
+### "Target: January 2027" in Before launch — keep it, or say what, never when?
+<!-- id 20261228-1716 -->
+
+_Why it matters:_ Before launch opens with "**Target: January 2027.**" (Ron, 2026-11-19, after the cold TODO review).
+Rule 6 (HOW-WE-WORK, 2026-12-08) says words about the future say what's planned, never when — written after that
+target. A question for grooming: is the target still Ron's, or does it go (the backlog report's forecast taking its
+place)? Found by the sprint-16 planner, 2026-12-28.
