@@ -149,7 +149,7 @@ See [CHANGELOG.md](CHANGELOG.md) for complete version history.
 ---
 
 <!-- SYNC: Keep "Coming Soon" / "Future Features" in sync with features.html -->
-## Coming Soon!
+## Coming Soon
 
 - **Restore from your cloud library** — Bring your books and your folders back from the cloud on a new computer, not only from a backup file
 - **Your tabs and computers in step** — Come back to a tab or a computer that's behind and it catches up on its own, instead of overwriting newer changes
