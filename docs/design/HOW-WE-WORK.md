@@ -29,8 +29,9 @@ in "The rules" below, and CLAUDE.md repeats them word for word for Claude._
    3. glance at the top of the order — does it still look right?
    4. pick what's next: fill the **Current sprint** section (the first on the TODO page, in its own colour — Ron,
       2026-12-22) from the top of the order, by rule 3;
-   5. read the forecast — "The launch: N tasks, about X weeks by count, about D days of work by size" (the launch =
-      the current sprint + Before launch; "if it fits" beside it).
+   5. read the forecast — "The launch: N tasks; lately X a week get done and Y a week come in; about D days of work
+      by size" (the launch = the current sprint + Before launch; "if it fits" beside it). No weeks figure until the
+      pace is measured from 3 sprints (Ron, 2026-12-28).
 3. **A sprint is one release, about a week's work** (Ron, 2026-12-22). Filled from the top in order; when the next task
    won't fit the week, the first one below it that does ("2 large and 1 small"). **Done early:** release — holding
    finished work to fill a week gains nothing — then take the next task that fits; it starts the next sprint. **Late:**

@@ -359,7 +359,7 @@ def pace_from_the_report():
         check(code == 200 and st["pace"] is None, f"no pace file: the pace is null: {st.get('pace')!r}")
         os.makedirs(os.path.join(r.dir, "tools"))
         pace = {"measured": "2026-12-25", "since": "2026-10-14", "launch_done_per_week": 4.76,
-                "fits_done_per_week": 4.76, "velocity": None, "sprints_logged": 1}
+                "launch_came_per_week": 13.2, "fits_done_per_week": 4.76, "velocity": None, "sprints_logged": 1}
         with open(os.path.join(r.dir, "tools", "backlog-pace.json"), "w", encoding="utf-8") as f:
             json.dump(pace, f)
         code, st = r.api("GET", "/api/todo")
@@ -374,6 +374,9 @@ def pace_from_the_report():
         check("/ 5)" not in page and "about 5 tasks" not in page and "var W =" not in page,
               "the page no longer divides by a fixed 5, nor keeps its own size table")
         check("Run the backlog report to see the pace." in page, "with no pace file, it says how to get one")
+        line = page[page.index("function paceLine"):page.index("function render")]
+        check("weeks" not in line and "launch_came_per_week" in line,
+              "the pace line gives no weeks figure, and the rate tasks come in at (Ron, 2026-12-28)")
     finally:
         r.stop()
 test("TODOEDIT-010", "the TODO page's pace comes from the backlog report's file; each task's days from todo_file",

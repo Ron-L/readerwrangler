@@ -565,6 +565,30 @@ def burnup(states, scope=None):
     return out
 
 
+def as_the_move_sorted(states, events=EVENTS):
+    """The day states with the TODO move restated (Ron, 2026-12-28): each open task the move put in another section
+    stands where the move put it — on the move's days, and back from its start for as long as the task had sat where
+    the move found it. So a task sorted out of the launch counts as never in it before the move, and one sorted in
+    counts from the day it was filed (or from the move before, if it had one). Only the move is restated: a move on any
+    other day stays a real step. For the launch's charts only — the comings and goings ("Since Monday", the move's own
+    note) say what happened, from the states as recorded."""
+    move = [(first, last) for first, last, name, _ in events if name == 'The TODO move']
+    if not move or states[-1][0] < move[0][0]:
+        return states
+    first, last = move[0]
+    found, after = state_on(states, first - dt.timedelta(days=1)), state_on(states, last)
+    moved = {r: sec for r, (sec, dn) in after.items() if r not in found or (not found[r][1] and found[r][0] != sec)}
+    still, out = set(moved), []
+    for d, st in reversed(states):
+        if d < last:
+            if d < first:
+                still = {r for r in still if r in st and r in found and not st[r][1] and st[r][0] == found[r][0]}
+            here = still if d < first else moved
+            st = {r: ((moved[r], dn) if r in here and not dn else (sec, dn)) for r, (sec, dn) in st.items()}
+        out.append((d, st))
+    return out[::-1]
+
+
 def last_monday(today):
     """The Monday 'since last Monday' counts from: this week's — and on a Monday (the grooming's day), the one before."""
     back = today.weekday() or 7
@@ -827,11 +851,6 @@ td.n { font-family: var(--mono); text-align: right; font-variant-numeric: tabula
 '''
 
 
-def forecast_by_count(open_tasks, done_per_week):
-    """Weeks to finish `open_tasks` at `done_per_week`, if nothing new came in — None while no pace is measured."""
-    return open_tasks / done_per_week if done_per_week > 0 else None
-
-
 def size_days(text):
     """{'by_section': {section: days of work}, 'unsized': [launch tasks with no size], 'problem': None or why} — each
     open task's own size as days, from the TODO.md text, through tools/todo_file.py (the one reader of labels).
@@ -919,10 +938,10 @@ def forecast(s, states, today, todo_text=None, log_text=None):
     fc = {'monday': monday,
           'week': comings_and_goings(states, monday - dt.timedelta(days=1), states[-1][0], LAUNCH),
           'by_section': {k: sum(1 for sec, dn in states[-1][1].values() if not dn and sec == k) for k, _ in SECTIONS},
-          'weeks': forecast_by_count(s['launch_open'], s['launch_done_rate']),
-          'fits_weeks': forecast_by_count(s['fits_open'], s['fits_done_rate']),
           'sizes': sizes}
-    fc['burn'] = {'launch': burnup(states, LAUNCH), 'fits': burnup(states, LAUNCH_WITH_FITS), 'all': burnup(states)}
+    # The launch's charts count the launch as the TODO move sorted it (Ron, 2026-12-28); all tasks never moved.
+    sorted_ = as_the_move_sorted(states)
+    fc['burn'] = {'launch': burnup(sorted_, LAUNCH), 'fits': burnup(sorted_, LAUNCH_WITH_FITS), 'all': burnup(states)}
     fc['events'] = {name: (comings_and_goings(states, first - dt.timedelta(days=1), last, LAUNCH)
                            if last >= states[0][0] else None) for first, last, name, _ in EVENTS}
     fc['sprints'], fc['log_notes'] = read_sprint_log(log_text)
@@ -946,33 +965,37 @@ def forecast_panel(s, fc):
     change = w['now'] - w['before']
     net = ('no change' if change == 0 else f'{abs(change)} {"more" if change > 0 else "fewer"}')
     period = f'measured {s["base"]:%b} {s["base"].day} – {s["now"]:%b} {s["now"].day}'
-    if fc['weeks'] is None:
-        count = 'no pace measured yet — no launch task has been finished in the history so far.'
-    else:
-        count = (f'about <b>{_whole(fc["weeks"])} weeks</b> — {s["launch_open"]} tasks at {s["launch_done_rate"]:.1f} done a '
-                 f'week ({period}), if nothing new came in.')
-        if fc['fits_weeks'] is not None:
-            count += f' If it fits too: about {_whole(fc["fits_weeks"])} weeks ({s["fits_open"]} tasks).'
-        count += (f' Meanwhile {s["launch_came_rate"]:.1f} a week came in (filed there, placed from the Backlog or '
-                  'moved in).')
+    # No weeks figure by count (Ron, 2026-12-28): it assumed nothing new comes in, while more came in than got done.
+    count = by_count_words(s) + f' ({period}).'
     lines = [f'<p class="verdict"><b>The launch: {_n(s["launch_open"], "open task", "open tasks")}</b> — the current '
-             f'sprint {by["sprint"]} · Before launch {by["before_launch"]}. If it fits too: {s["fits_open"]} '
-             f'(“if it fits” {fits}).</p>',
+             f'sprint {by["sprint"]} · Before launch {by["before_launch"]}. {with_fits(s["fits_open"], fits)}</p>',
              f'<p><b>By count:</b> {count}</p>']
     sizes = fc.get('sizes')
     if sizes and sizes['problem']:
         lines.append(f'<p><b>By size:</b> the sizes couldn’t be read — {E(sizes["problem"])}.</p>')
     elif sizes:
+        sprint = _days(sizes['by_section'].get('sprint', 0))
         lines.append(f'<p><b>By size:</b> about <b>{_days(fc["days"])} days of work</b> as sized for one developer '
-                     f'(the current sprint {_days(sizes["by_section"].get("sprint", 0))} · Before launch '
-                     f'{_days(sizes["by_section"].get("before_launch", 0))}); if it fits too, '
-                     f'{_days(fc["fits_days"])} more. {pace_words(fc)}</p>')
+                     f'({sprint} {"day" if sprint == "1" else "days"} in the current sprint, '
+                     f'{_days(sizes["by_section"].get("before_launch", 0))} in Before launch). '
+                     f'{with_fits(_days(fc["days"] + fc["fits_days"]), _days(fc["fits_days"]))} {pace_words(fc)}</p>')
         if sizes['unsized']:
             lines.append(f'<p class="note">{_n(len(sizes["unsized"]), "task has", "tasks have")} no size yet, counted '
                          'as M: ' + ', '.join(f'“{E(t)}”' for t in sizes['unsized']) + '.</p>')
     lines += [f'<p><b>Since Monday {fc["monday"]:%b} {fc["monday"].day}: {net}</b> — {w["came_in"]} came in (filed there, '
              f'placed from the Backlog or moved in), {w["done"]} done, {w["moved_out"]} moved out.</p>']
     return '<section class="panel" id="forecast">' + ''.join(lines) + '</section>'
+
+
+def by_count_words(s):
+    """By count: the open launch tasks and the two rates side by side — no weeks figure (Ron, 2026-12-28)."""
+    return (f'{s["launch_open"]} tasks; lately {s["launch_done_rate"]:.1f} a week get done and '
+            f'{s["launch_came_rate"]:.1f} a week come in')
+
+
+def with_fits(total, more):
+    """The one shape "if it fits" is added in (Ron, 2026-12-28): the total with it, and how much more that is."""
+    return f'With “if it fits”: {total} ({more} more).'
 
 
 def _whole(x):
@@ -1021,6 +1044,8 @@ def burnup_panels(fc, rels=()):
   <div class="chart">{chart(b['launch'], b['fits'])}</div>
   <p class="note">The launch is the current sprint and Before launch. The gap between the two lines is what's left; a
   finished task counts where it was on the day it was finished.</p>
+  <p class="note">Before the TODO move (Dec 22–24), the launch is counted as that move sorted it, so the sorting doesn’t
+  show as a drop.</p>
 </section>
 <section class="panel" id="burnup-all">
   <h2>Burn-up: all tasks</h2>
@@ -1217,10 +1242,11 @@ def all_marks():
 
 
 def pace_data(s, fc, today):
-    """What the TODO page's pace line needs: the launch's done rate (and with if it fits), the day measured, and the
-    velocity once measured."""
+    """What the TODO page's pace line needs: the launch's done and came-in rates (and the done rate with if it fits),
+    the day measured, and the velocity once measured."""
     return {'measured': today.isoformat(), 'since': s['base'].date().isoformat(),
-            'launch_done_per_week': round(s['launch_done_rate'], 2), 'fits_done_per_week': round(s['fits_done_rate'], 2),
+            'launch_done_per_week': round(s['launch_done_rate'], 2), 'launch_came_per_week': round(s['launch_came_rate'], 2),
+            'fits_done_per_week': round(s['fits_done_rate'], 2),
             'velocity': round(fc['velocity'], 2) if fc.get('velocity') else None,
             'sprints_logged': len(fc.get('sprints', []))}
 
@@ -1263,15 +1289,13 @@ def main():
         f.write(text)
     write_pace(PACE, pace_data(s, fc, dt.date.today()))
     print(f'Backlog: {s["open"]} open tasks — {s["hump"]}. The launch (the current sprint + Before launch): '
-          f'{s["launch_open"]}; if it fits too: {s["fits_open"]}.')
+          f'{s["launch_open"]}. ' + with_fits(s['fits_open'], fc['by_section']['if_it_fits']))
     print(f'Since {s["base"]:%Y-%m-%d} ({s["weeks"]:.1f} weeks): {s["arrived"]} arrived, {s["done"]} done '
           f'(real work: the line moves by the difference). Tidied away, not counted: {s["merged"]} merged, '
           f'{s["dropped"]} dropped.')
-    by_count = (f'about {_whole(fc["weeks"])} weeks by count' if fc['weeks'] else 'no pace measured yet')
-    by_size = f', about {_days(fc["days"])} days of work by size' if 'days' in fc else ''
-    fits = (f'; if it fits too: {s["fits_open"]} tasks' + (f', about {_whole(fc["fits_weeks"])} weeks' if fc['fits_weeks'] else ''))
-    print(f'The launch: {s["launch_open"]} tasks — {by_count}{by_size} (measured {dt.date.today():%b} '
-          f'{dt.date.today().day}){fits}.')
+    by_size = f'; about {_days(fc["days"])} days of work by size' if 'days' in fc else ''
+    print(f'The launch: {by_count_words(s)}{by_size} (measured {dt.date.today():%b} {dt.date.today().day}). '
+          + with_fits(s['fits_open'], fc['by_section']['if_it_fits']))
     w = fc['week']
     print(f'Since Monday {fc["monday"]:%Y-%m-%d}, the launch: {w["before"]} → {w["now"]} ({w["came_in"]} came in, '
           f'{w["done"]} done, {w["moved_out"]} moved out).')

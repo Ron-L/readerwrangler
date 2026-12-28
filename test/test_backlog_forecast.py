@@ -107,20 +107,22 @@ test("BKLG-025", "'since last Monday': on a Monday, the Monday before", last_mon
 
 
 # ---------- step 3: the forecast by count ----------
+# No weeks figure by count (Ron, 2026-12-28 — plan-156 decided item 6): it assumed nothing new comes in, while more came
+# in than got done. The two rates side by side instead.
 
 def by_count():
-    check(abs(br.forecast_by_count(60, 4.8) - 12.5) < 1e-9 and br._whole(12.5) == 13,
-          f"60 open at 4.8 done a week → about 13 weeks: {br.forecast_by_count(60, 4.8)}")
-    check(br.forecast_by_count(60, 0) is None, "nothing done yet → no figure, no division by zero")
+    check(not hasattr(br, 'forecast_by_count'), "no weeks-by-count function is left to call")
+    s = br.summarize(WEEK, SNAPS)
     html = br.report_page(WEEK, SNAPS, today=dt.date(2026, 12, 18))[0]
     panel = re.search(r'<section class="panel" id="forecast">(.*?)</section>', html, re.S).group(1)
-    check('By count:' in panel and 'measured Dec 10 – Dec 18' in panel,
-          f"the forecast by count names the period its pace was measured over: {panel}")
-    s = br.summarize(WEEK, SNAPS)
+    want = (f'<b>By count:</b> {s["launch_open"]} tasks; lately {s["launch_done_rate"]:.1f} a week get done and '
+            f'{s["launch_came_rate"]:.1f} a week come in (measured Dec 10 – Dec 18).')
+    check(want in panel, f"by count: the open tasks and the two rates, the period named: {want!r} in {panel}")
+    check('week' not in panel.replace(' a week', ''), f"no weeks figure anywhere in the panel: {panel}")
     s['launch_done_rate'] = 0
     fc = br.forecast(s, br.day_states(WEEK, SNAPS), dt.date(2026, 12, 18))
-    check('no pace measured yet' in br.forecast_panel(s, fc), "0 done: says no pace measured yet")
-test("BKLG-018", "the forecast by count: open launch tasks ÷ the launch's own done rate, its period named",
+    check('lately 0.0 a week get done' in br.forecast_panel(s, fc), "nothing done yet: the rate says so, as a rate")
+test("BKLG-018", "the forecast by count: the open launch tasks and the two rates side by side, never weeks",
      by_count)
 
 
@@ -168,6 +170,12 @@ def by_size():
     panel = br.forecast_panel(s, fc)
     check('By size:' in panel and '13 days of work' in panel and '1 task has no size yet, counted as M' in panel
           and 'Lone U' in panel, f"the panel: days of work for the launch (2 + 10½), the unsized task named: {panel}")
+    # Days read as days (Ron, 2026-12-28 — plan-156 decided item 7), and "if it fits" in one shape wherever it repeats
+    check('(2 days in the current sprint, 11 in Before launch)' in panel, f"the split reads as days: {panel}")
+    check('With “if it fits”: 13 (0.5 more).' in panel, f"by size, with if it fits: the total and how much more: {panel}")
+    by = fc['by_section']
+    check(f'With “if it fits”: {s["fits_open"]} ({by["if_it_fits"]} more).' in panel and '“if it fits” ' + str(
+          by['if_it_fits']) + ')' not in panel, f"the headline: the total with if it fits and how many more: {panel}")
 test("BKLG-019", "the forecast by size: each task's own size as days; a holder 0, a lone unsized task M and named",
      by_size)
 
@@ -288,6 +296,61 @@ test("BKLG-024", "two burn-ups — the launch (if it fits a lighter band) and al
      burn_ups)
 
 
+# The TODO move restated, not shown as a drop (Ron, 2026-12-28 — plan-156 decided item 8): on the launch's charts, a task
+# the move (Dec 22-24) sorted OUT counts as never in the launch before it; one it sorted IN counts from the day it was
+# filed. Only the move: a move out on any other day stays a real step; "Since Monday" still says what happened.
+#   R stays in Before launch · S is sorted out to After launch in the move (Dec 23) · T is filed in the Backlog (Dec 19)
+#   and placed in Before launch in the move (Dec 22) · M moves out on Dec 20, M2 on Dec 26 (both outside the move)
+#   G is sorted from Before launch to "if it fits" in the move (Dec 23)
+R, S_, T = rec('R', day(18), 'before_launch'), rec('S', day(18), 'before_launch'), rec('T', day(19, 9), 'backlog')
+M, M2, G = rec('M', day(18), 'before_launch'), rec('M2', day(18), 'before_launch'), rec('G', day(18), 'before_launch')
+SORT = [R, S_, T, M, M2, G]
+SORT_SNAPS = [
+    (day(18), [(R, 'before_launch'), (S_, 'before_launch'), (M, 'before_launch'), (M2, 'before_launch'),
+               (G, 'before_launch')]),
+    (day(19), [(R, 'before_launch'), (S_, 'before_launch'), (T, 'backlog'), (M, 'before_launch'),
+               (M2, 'before_launch'), (G, 'before_launch')]),
+    (day(20), [(R, 'before_launch'), (S_, 'before_launch'), (T, 'backlog'), (M, 'after_launch'),
+               (M2, 'before_launch'), (G, 'before_launch')]),
+    (day(22), [(R, 'before_launch'), (S_, 'before_launch'), (T, 'before_launch'), (M, 'after_launch'),
+               (M2, 'before_launch'), (G, 'before_launch')]),
+    (day(23), [(R, 'before_launch'), (S_, 'after_launch'), (T, 'before_launch'), (M, 'after_launch'),
+               (M2, 'before_launch'), (G, 'if_it_fits')]),
+    (day(26), [(R, 'before_launch'), (S_, 'after_launch'), (T, 'before_launch'), (M, 'after_launch'),
+               (M2, 'after_launch'), (G, 'if_it_fits')]),
+]
+
+
+def the_move_restated():
+    states = br.day_states(SORT, SORT_SNAPS)
+    raw = {d.day: sc for d, sc, _ in br.burnup(states, br.LAUNCH)}
+    check(raw[18] == 5 and raw[23] == 3, f"as recorded, the move shows as a drop: {raw}")
+    fc = br.forecast(br.summarize(SORT, SORT_SNAPS), states, dt.date(2026, 12, 26))
+    got = {d.day: sc for d, sc, _ in fc['burn']['launch']}
+    # Dec 18: R M M2 (S and G sorted out, T not filed yet) · Dec 19: + T (from its filing day) · Dec 20: M moves out —
+    # a real step · Dec 21-25: R T M2 · Dec 26: M2 moves out — a real step
+    want = {18: 3, 19: 4, 20: 3, 21: 3, 22: 3, 23: 3, 24: 3, 25: 3, 26: 2}
+    check(got == want, f"the launch as the move sorted it: S and G never in it, T from Dec 19, M and M2 still step: "
+          f"{got}")
+    fits = {d.day: sc for d, sc, _ in fc['burn']['fits']}
+    check(fits[18] == 4 and fits[23] == 4 and fits[26] == 3,
+          f"with if it fits: G was in it all along (to “if it fits” is no move out of it), S never: {fits}")
+    check(fc['burn']['all'] == br.burnup(states), "all tasks: the sorting never moved it, nothing restated")
+    w = fc['week']
+    check((w['before'], w['now'], w['came_in'], w['moved_out']) == (4, 2, 1, 3),
+          f"since Monday Dec 21, what happened: R S M2 G before; T came in; S, G and M2 moved out: {w}")
+    html = br.report_page(SORT, SORT_SNAPS, today=dt.date(2026, 12, 26))[0]
+    burn = ' '.join(re.search(r'id="burnup-launch".*?</section>', html, re.S).group(0).split())
+    check('Before the TODO move (Dec 22–24), the launch is counted as that move sorted it, so the sorting doesn’t show '
+          'as a drop.' in burn, f"the note under the launch's burn-up says so: {burn[-600:]}")
+    check('class="band"' in burn and 'The TODO move' in burn, "the band stays")
+    early = br.forecast(br.summarize(WEEK, SNAPS), br.day_states(WEEK, SNAPS), dt.date(2026, 12, 18))
+    check(early['burn']['launch'] == br.burnup(br.day_states(WEEK, SNAPS), br.LAUNCH),
+          "a history that ends before the move: nothing restated")
+test("BKLG-026", "the TODO move restated on the launch's charts: sorted out never in it, sorted in from its filing day; "
+     "other moves out still step", the_move_restated)
+
+
 # ---------- step 8: the pace reaches the TODO page through a small file ----------
 
 def pace_file():
@@ -297,8 +360,10 @@ def pace_file():
     fc = br.forecast(s, br.day_states(WEEK, SNAPS), dt.date(2026, 12, 18))
     data = br.pace_data(s, fc, dt.date(2026, 12, 19))
     check(data == {'measured': '2026-12-19', 'since': '2026-12-10', 'launch_done_per_week': round(s['launch_done_rate'], 2),
+                   'launch_came_per_week': round(s['launch_came_rate'], 2),
                    'fits_done_per_week': round(s['fits_done_rate'], 2), 'velocity': None, 'sprints_logged': 0},
-          f"the pace: the launch's done rate and with if it fits, the day measured, the velocity once measured: {data}")
+          f"the pace: the launch's done and came-in rates, the done rate with if it fits, the day measured, the "
+          f"velocity once measured: {data}")
     path = os.path.join(tempfile.mkdtemp(prefix='rw-pace-'), 'backlog-pace.json')
     br.write_pace(path, data)
     check(json.load(open(path, encoding='utf-8')) == data, "written as the TODO page reads it")

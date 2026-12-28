@@ -509,15 +509,17 @@ dialog .said.bad { color: var(--bad); }
     return li;
   }
   // The launch = the current sprint + Before launch, open tasks — as the backlog report's headline (#156); the pace is
-  // the report's measured one, from the file it writes (S.pace), never a number of this page's own.
+  // the report's measured one, from the file it writes (S.pace), never a number of this page's own. No weeks figure
+  // until velocity is measured (Ron, 2026-12-28): the two rates side by side, as the report's "By count".
   function paceLine(open, P) {
-    var launch = (open['Current sprint'] || 0) + (open['Before launch'] || 0), all = launch + (open['Before launch, if it fits'] || 0);
+    var launch = (open['Current sprint'] || 0) + (open['Before launch'] || 0), fits = open['Before launch, if it fits'] || 0;
     var line = 'The launch (the current sprint and Before launch): ' + launch + ' tasks';
-    if (!P || !(P.launch_done_per_week > 0)) return line + '; with “if it fits” too, ' + all + '. Run the backlog report to see the pace.';
+    var withFits = 'With “if it fits”: ' + (launch + fits) + ' (' + fits + ' more).';
+    if (!P || !(P.launch_done_per_week >= 0)) return line + '. ' + withFits + ' Run the backlog report to see the pace.';
     var d = String(P.measured || '').split('-'), when = d.length === 3 ? MONTHS[+d[1] - 1] + ' ' + (+d[2]) : '?';
-    line += ' — about ' + Math.round(launch / P.launch_done_per_week) + ' weeks at ' + P.launch_done_per_week.toFixed(1) + ' done a week';
-    line += '; with “if it fits” too, ' + all + ' tasks' + (P.fits_done_per_week > 0 ? ', about ' + Math.round(all / P.fits_done_per_week) + ' weeks' : '');
-    return line + '. The pace is the backlog report’s, measured ' + when + '.';
+    line += '; lately ' + P.launch_done_per_week.toFixed(1) + ' a week get done' +
+      (P.launch_came_per_week >= 0 ? ' and ' + P.launch_came_per_week.toFixed(1) + ' a week come in' : '');
+    return line + '. ' + withFits + ' The pace is the backlog report’s, measured ' + when + '.';
   }
   function render() {
     if (!S) return;

@@ -115,12 +115,14 @@ with sync_playwright() as p:
         os.makedirs(os.path.join(DIR, "tools"), exist_ok=True)
         with open(os.path.join(DIR, "tools", "backlog-pace.json"), "w", encoding="utf-8") as f:
             f.write('{"measured": "2026-12-25", "since": "2026-10-14", "launch_done_per_week": 1.5, '
-                    '"fits_done_per_week": 1.5, "velocity": null, "sprints_logged": 1}')
+                    '"launch_came_per_week": 2.2, "fits_done_per_week": 1.5, "velocity": null, "sprints_logged": 1}')
         page.reload()
         page.wait_for_selector("[data-id]")
         pace = page.inner_text("#pace")
-        check("about 4 weeks at 1.5 done a week" in pace and "Dec 25" in pace,
-              f"with the report's file: its pace and the day it was measured: {pace}")
+        check("6 tasks; lately 1.5 a week get done and 2.2 a week come in." in pace and "Dec 25" in pace,
+              f"with the report's file: the two rates and the day they were measured: {pace}")
+        # No weeks figure until velocity is measured (Ron, 2026-12-28 — plan-156 decided item 6)
+        check("week" not in pace.replace(" a week", ""), f"no weeks figure: {pace}")
         os.remove(os.path.join(DIR, "tools", "backlog-pace.json"))
     test("TODOPAGE-001", "every task in TODO.md is on the page, in the file's order and sections", every_task)
 
