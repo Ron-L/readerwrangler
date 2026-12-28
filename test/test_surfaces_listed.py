@@ -14,6 +14,7 @@
 # builder, every kind of note (toast) and every site page must be in the catalogue or in LATER, with why (SURFACE-007).
 import collections
 import os
+import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -147,6 +148,18 @@ def finder_sees_phase2():
                                              "security.html", "tutorials.html"],
           f"the site pages: {surfaces.site_pages(tracked())}")
 test("SURFACE-009", "the finder sees every kind of window, box, note and site page the code writes", finder_sees_phase2)
+
+
+def late_pages_waited_for():
+    # (Ron's third look, 2026-12-27: pictures of changelog.html taken while its log was still loading) — a site page that
+    # fetches its content after loading must say how to tell it has arrived, or it's measured half-drawn
+    late = [p for p in surfaces.site_pages(tracked()) if re.search(r"\bfetch\(|XMLHttpRequest", read(p))]
+    check(late, "the check sees no site page that fetches content (changelog.html does) — it has gone blind")
+    missing = [p for p in late if p not in surfaces.SITE_READY]
+    check(not missing, f"site pages that fetch their content after loading, with no 'arrived' condition in "
+          f"test/ui/surfaces.py SITE_READY: {missing}")
+test("SURFACE-010", "every site page that fetches its content after loading says how to tell it has arrived (the "
+     "readability test waits for it)", late_pages_waited_for)
 
 
 def finder_sees_known_ones():

@@ -494,11 +494,26 @@ def _toast(level):
     return open_it
 
 
+# (Ron's third look, 2026-12-27: "several of the screen shots are when the log is still loading") — a site page whose own
+# content arrives AFTER the page has loaded, with the condition that says it has arrived; the readability test (and its
+# pictures) waits for it before measuring. test_surfaces_listed.py SURFACE-010: every site page that fetches content
+# after loading is here. (Checked 2026-12-27: only changelog.html fetches — CHANGELOG.md, drawn by marked; the other site
+# pages are whole when they load.)
+SITE_READY = {
+    # the log drawn (its "Loading changelog..." line replaced), or its "Could not load" line shown
+    "changelog.html": """() => !document.getElementById('loading')
+        || getComputedStyle(document.getElementById('error')).display !== 'none'""",
+}
+
+
 def _site_page(path):
-    """A site page in a tab of its own, in the theme the app's tab saved (the pages read the same setting)."""
+    """A site page in a tab of its own, in the theme the app's tab saved (the pages read the same setting) — measured only
+    once its own content has arrived (SITE_READY)."""
     def open_it(app, ctx):
         tab, _ = app.open_tab(path, wait_for_app=False)
         tab.wait_for_load_state("load")
+        if path in SITE_READY:
+            tab.wait_for_function(SITE_READY[path], timeout=60_000)
         ctx.tabs.append(tab)
         return tab.locator("body")
     return open_it

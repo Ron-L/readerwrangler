@@ -1024,7 +1024,7 @@ class App:
     # sits in; the strongest one counts.
     # STATES_JS(root) finds what to measure inside root: the chosen items (.rw-selected, aria-selected / -pressed /
     # -current) and the chips (a small rounded box with a border all round and words in it, not a button or a field).
-    STATE_JS = r"""(el) => {
+    STATE_JS = r"""(el, opts) => {
         const parse = (s) => {
             const m = /rgba?\(([^)]+)\)/.exec(s || '');
             if (!m) return { r: 0, g: 0, b: 0, a: 0 };
@@ -1047,7 +1047,9 @@ class App:
         beside = over(beside, WHITE);
         const cs = getComputedStyle(el);
         const fill = over(parse(cs.backgroundColor), beside);
-        const found = [['fill', fill]];
+        // opts.marksOnly: only a mark drawn on it (a bar, an underline, a border, an outline, a ring) counts — not its fill
+        // (Ron's third look, 2026-12-27: a menu item pointed at shows a bar on a quiet tint, the bar measured)
+        const found = opts && opts.marksOnly ? [] : [['fill', fill]];
         if ((parseFloat(cs.borderLeftWidth) || 0) >= 2) found.push(['bar', over(parse(cs.borderLeftColor), fill)]);
         if ((parseFloat(cs.borderBottomWidth) || 0) >= 2) found.push(['underline', over(parse(cs.borderBottomColor), fill)]);
         if (['Top', 'Right', 'Bottom', 'Left'].every(s => (parseFloat(cs['border' + s + 'Width']) || 0) >= 1))
@@ -1083,9 +1085,10 @@ class App:
                                ...(%STATE%)(o.el) }));
     }"""
 
-    def state(self, el):
-        """How visible `el`'s state is (STATE_JS): {ratio, what (fill / bar / border / outline / ring), ind, beside}."""
-        return el.evaluate(f"(el) => ({self.STATE_JS})(el)")
+    def state(self, el, marks_only=False):
+        """How visible `el`'s state is (STATE_JS): {ratio, what (fill / bar / border / outline / ring), ind, beside}.
+        marks_only: only a mark drawn on it counts (a bar, a ring…), never its fill."""
+        return el.evaluate(f"(el) => ({self.STATE_JS})(el, {{ marksOnly: {'true' if marks_only else 'false'} }})")
 
     def states(self, root):
         """Every chosen item and chip inside `root`, each with its state reading: [{kind, text, where, ratio, what, ind,

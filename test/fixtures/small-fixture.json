@@ -1004,7 +1004,10 @@
     "asin": "TST0000001",
     "readStatus": "READ",
     "collections": [
-     "Favorites"
+     {
+      "id": "tst-collection-favorites",
+      "name": "Favorites"
+     }
     ]
    },
    {
@@ -1016,7 +1019,10 @@
     "asin": "TST0000003",
     "readStatus": "UNREAD",
     "collections": [
-     "To Read Soon"
+     {
+      "id": "tst-collection-to-read-soon",
+      "name": "To Read Soon"
+     }
     ]
    }
   ]
