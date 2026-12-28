@@ -142,21 +142,60 @@ def site_pages(names):
     return sorted(n for n in names if n.endswith(".html") and "/" not in n and n != APP_PAGE)
 
 
+def found_screens(read):
+    """Sprint 16's second half (Ron, 2026-12-28 — #138 closes whole) — [(kind, label, where)]:
+       kind 'phone' : every screen and popup the phone (the compact view, mobile.js) draws — the values its code compares
+                      the three states that pick one with (currentNav.view → 'phone:view:…', activeOverlay →
+                      'phone:overlay:…', pairingScreen → 'phone:pairing:…'), plus the loading screen ('phone:loading') and
+                      the ⋮ menu's credentials ('phone:credentials'). A new value is a new screen the catalogue must list.
+       kind 'start' : every screen readerwrangler.html shows when the app doesn't start — by its title, or (the one that
+                      has none) its first words: 'start:…'."""
+    out = []
+    text = _without_comments(read("mobile.js"))
+    line = lambda i: f"mobile.js:{text.count(chr(10), 0, i) + 1}"   # noqa: E731
+    seen = set()
+    for state, kind in (("view", "view"), ("activeOverlay", "overlay"), ("pairingScreen", "pairing")):
+        for m in re.finditer(r"\b" + state + r"\s*===\s*'(\w+)'", text):
+            label = f"phone:{kind}:{m.group(1)}"
+            if label not in seen:
+                seen.add(label)
+                out.append(("phone", label, line(m.start())))
+    m = re.search(r"\bview:\s*'dashboard'", text)          # the home screen: the view the stack starts with
+    if m and "phone:view:dashboard" not in seen:
+        out.append(("phone", "phone:view:dashboard", line(m.start())))
+    for pattern, label in ((r"if\s*\(loading\)", "phone:loading"), (r"\{showCreds\s*&&", "phone:credentials")):
+        m = re.search(pattern, text)
+        if m:
+            out.append(("phone", label, line(m.start())))
+    html = read(APP_PAGE)
+    for m in re.finditer(r"\(broke \? '([^']+)' : \"([^\"]+)\"\)", html):
+        for title in m.groups():
+            out.append(("start", "start:" + title, f"{APP_PAGE}:{html.count(chr(10), 0, m.start()) + 1}"))
+    m = re.search(r"\?\s*\"(ReaderWrangler still can't start after restoring)", html)
+    if m:
+        out.append(("start", "start:" + m.group(1), f"{APP_PAGE}:{html.count(chr(10), 0, m.start()) + 1}"))
+    return out
+
+
 # ── the catalogue ─────────────────────────────────────────────────────────────────────────────────────────────────────
 GROUPS = {"menu": "menus", "submenu": "menus", "window": "windows", "box": "windows", "popup": "popups",
-          "note": "popups", "page": "pages", "screen": "windows"}
+          "note": "popups", "page": "pages", "screen": "windows", "phone": "phone", "start": "states"}
 
 
 class Surface:
-    def __init__(self, name, kind, label, open=None, via=None, again=False, written=None, after=None, chosen=0):
+    def __init__(self, name, kind, label, open=None, via=None, again=False, written=None, after=None, chosen=0,
+                 group=None):
         self.name, self.kind, self.label, self.open_fn, self.via = name, kind, label, open, via
         self.again = again      # the same menu as another entry, in another state (not a second place in the code)
         self.written = written or label     # the label as the CODE writes it, when that's an expression ({config.title})
         self.after = after      # after(app, ctx): what closes it when Esc can't (a running box; a site page's tab)
         self.chosen = chosen    # how many chosen items it shows (each must be marked so it can be seen — rw.App.states)
-        self.group = GROUPS[kind]           # test_readable.py's processes: one per theme and group
-        # a box drawn over the page — a toast too (Ron, 2026-12-27: notes looked "like a field") — must show its edge
-        self.edge = kind not in ("page", "screen")
+        # test_readable.py's processes: one per theme and group ('states': a window or screen that needs a browser of its
+        # own, set up for it — sprint 16's second half)
+        self.group = group or GROUPS[kind]
+        # a box drawn over the page — a toast too (Ron, 2026-12-27: notes looked "like a field") — must show its edge; a
+        # whole screen (the phone's, a start screen) has none
+        self.edge = kind not in ("page", "screen", "start") and not (kind == "phone" and not label.startswith("phone:overlay"))
 
 
 def _menu(app, label):
@@ -530,6 +569,16 @@ class Ctx:
     (the Restore openers use it again); tabs: the site pages' tabs still open (closed after each is measured)."""
     def __init__(self, app, fixture=None):
         self.app, self.fixture, self.tabs = app, fixture, []
+        # side browsers (sprint 16's second half), and the phone's tabs in two of them (one without a key, one with)
+        self.sides, self.phone, self.phone_key = [], None, None
+
+    def close_sides(self):
+        while self.sides:
+            try:
+                self.sides.pop().close()
+            except Exception:       # noqa: BLE001 — already gone
+                pass
+        self.phone = self.phone_key = None
 
     def go(self, folder_id):
         self.go_to(self.app.page.locator(f'[data-left-pane] [data-folder-id="{folder_id}"]').first)
@@ -570,6 +619,330 @@ def close_all(app):
             pass
         app.caught_up()
     return left
+
+
+# ── sprint 16's second half (Ron, 2026-12-28 — plan-138-063-part2.md): a browser of its own for what needs a state the
+# readability test's own tab can't be put in without disturbing the next surfaces — the phone (its own view and pairing),
+# the start screens, and the windows that were on the LATER list. Each starts from a copy of the test tab's library (its
+# storage, the book store included) and theme, and is closed after it's measured (ctx.close_sides, the `after`). ─────────
+DEAD_RELAY = "http://127.0.0.1:9"       # nothing answers here: a key that's set talks to no real relay (and fails at once)
+FAKE_KEY = '{"channelId": "rw-screen-test-channel", "passphrase": "screen test passphrase, not a real key"}'
+OUTSIDE = re.compile(r"workers\.dev|amazon\.|media-amazon|ssl-images-amazon")
+
+
+def _side_context(app, ctx, copy=True, touch=False, init=""):
+    """A new browser context: the test tab's library and settings copied in (copy=False: an empty browser, the theme only),
+    the usage counter answered empty and the outside hosts refused (as rw.App does), `init` run before each load's scripts."""
+    theme = app.page.evaluate("() => localStorage.getItem('readerwrangler-theme') || 'light'")
+    state = app.ctx.storage_state(indexed_db=True) if copy else None
+    size = {"width": 390, "height": 844} if touch else {"width": 1400, "height": 900}
+    c = app.browser.new_context(viewport=size, is_mobile=touch, has_touch=touch, storage_state=state)
+    c.route(lambda u: "goatcounter" in u or "gc.zgo.at" in u, lambda r: r.fulfill(status=204, body=""))
+    c.route(lambda u: bool(OUTSIDE.search(u.split("/")[2] if "://" in u else "")), lambda r: r.abort("blockedbyclient"))
+    # the view the test tab never chose is left to the screen (a phone is compact by itself); the theme is the cell's
+    c.add_init_script(f"try {{ localStorage.removeItem('readerwrangler-view'); localStorage.setItem('readerwrangler-theme', "
+                      f"{theme!r}); }} catch (e) {{}}" + init)
+    ctx.sides.append(c)
+    return c
+
+
+def _side_app(app, ctx, init="", query="", copy=True):
+    """The app in a side browser (a computer's), its start finished — the page."""
+    p = _side_context(app, ctx, copy=copy, init=init).new_page()
+    p.goto(f"http://localhost:{app.port}/readerwrangler.html{query}")
+    app.wait_loaded(page=p)
+    app.caught_up(page=p)
+    return p
+
+
+def _side_window(p, label):
+    w = p.locator(f'[role="dialog"][aria-label="{label}"]').last
+    w.wait_for(state="visible", timeout=60_000)
+    return w
+
+
+def _close_sides(app, ctx):
+    ctx.close_sides()
+
+
+# A stand-in for the cloud library's client, put in place of what relay-client.js publishes (window.RWRelay) the moment
+# it does: what the app asks (checkForUpdates, readCanonical…) answered by the test, everything else as written.
+RELAY_PATCH = """(() => { let real; const patch = %s;
+    Object.defineProperty(window, 'RWRelay', { configurable: true, get() { return real; },
+        set(v) { real = v ? Object.assign(v, patch) : v; } }); })();"""
+
+
+def _waiting_window(app, ctx):
+    """📚 Your books from Amazon are ready — an upload waiting in the cloud library as the page opens."""
+    patch = ("{ initFromStorage() {}, isConfigured() { return true; }, "
+             "checkForUpdates() { return Promise.resolve({ timestamp: '2026-12-28T10:00:00.000Z', bookCount: 3 }); } }")
+    p = _side_app(app, ctx, init=f"window._RW_RELAY_WORKER_URL = {DEAD_RELAY!r};" + RELAY_PATCH % patch)
+    return _side_window(p, "📚 Your books from Amazon are ready")
+
+
+def _corruption_window(app, ctx):
+    """Sync data check failed — File ▸ Import from Relay, the cloud library's copy failing its integrity check."""
+    patch = ("{ initFromStorage() {}, isConfigured() { return true; }, checkForUpdates() { return Promise.resolve(null); }, "
+             "readCanonical() { return Promise.reject(Object.assign(new Error('checksum mismatch (screen test)'), "
+             "{ isCorruption: true })); } }")
+    p = _side_app(app, ctx, init=f"window._RW_RELAY_WORKER_URL = {DEAD_RELAY!r};" + RELAY_PATCH % patch)
+    p.get_by_role("button", name=re.compile(r"^\s*File")).first.click()
+    p.locator('[role="menu"][aria-label="File"]').get_by_text("Import from Relay").first.click()
+    return _side_window(p, "Sync data check failed")
+
+
+def _leave_demo_window(app, ctx):
+    """Start with my own books — the Demo Library loaded, its strip's way out."""
+    p = _side_app(app, ctx, init="try { localStorage.setItem('readerwrangler-library-kind', JSON.stringify('demo')); } "
+                                 "catch (e) {}")
+    p.locator("[data-demo-strip]").get_by_role("button", name="Start with my own books").click()
+    return _side_window(p, "Start with my own books")
+
+
+def _duplicates_window(app, ctx):
+    """Review Duplicates — two copies of one book in the library (File ▸ Data Status ▸ Review)."""
+    p = _side_app(app, ctx)
+    p.evaluate("""() => new Promise((ok, no) => { const r = indexedDB.open('ReaderWranglerDB');
+        r.onsuccess = () => { const db = r.result, tx = db.transaction('books', 'readwrite'), st = tx.objectStore('books');
+            const all = st.getAll(); all.onsuccess = () => { const b = all.result.find(x => x.asin);
+                st.put(Object.assign({}, b, { id: b.id + '-second-copy' })); };
+            tx.oncomplete = () => { db.close(); ok(); }; tx.onerror = () => no(tx.error); }; r.onerror = () => no(r.error); })""")
+    p.reload()
+    app.wait_loaded(page=p)
+    p.get_by_role("button", name=re.compile(r"^\s*File")).first.click()
+    p.locator('[role="menu"][aria-label="File"]').get_by_text("Data Status").first.click()
+    p.get_by_role("button", name="Review", exact=True).first.click()
+    return _side_window(p, "Review Duplicates")
+
+
+def _store_gone_window(app, ctx):
+    """ReaderWrangler was reset in another tab — this tab's book store deleted by another tab's reset."""
+    p = _side_app(app, ctx)
+    other = p.context.new_page()
+    other.goto(f"http://localhost:{app.port}/readerwrangler.html")
+    app.wait_loaded(page=other)
+    other.evaluate("() => deleteBookStore({})")
+    p.bring_to_front()
+    w = p.locator('[role="dialog"]').filter(has_text="was reset in another tab").last
+    w.wait_for(state="visible", timeout=60_000)
+    return w
+
+
+def _hidden_folder_window(app, ctx):
+    """New folder is hidden — a folder made while a filter hides folders without matching books."""
+    p = _side_app(app, ctx)
+    p.locator("[data-left-pane]").get_by_text("The Saga", exact=True).first.locator("xpath=..").click()   # a saved search
+    app.caught_up(page=p)
+    p.locator('[data-left-pane] button[aria-label="New folder"]').first.click()
+    return _side_window(p, "New folder is hidden")
+
+
+EMERGENCY_FLAG = "readerwrangler-emergency-restore"
+SAVED_NAME = "readerwrangler-backup-2026-12-28 10.00.json"
+
+
+def _restore_saved_window(app, ctx):
+    """Restore your data — the app reopened in the browser the "Something went wrong" screen's Save, reset and restore…
+    just erased, asking for the file it saved."""
+    from urllib.parse import quote
+    p = _side_app(app, ctx, copy=False, query="?restore_saved=" + quote(SAVED_NAME),
+                  init=f"try {{ if (!sessionStorage.getItem('rw-flag')) {{ sessionStorage.setItem('rw-flag', '1'); "
+                       f"localStorage.setItem('{EMERGENCY_FLAG}', JSON.stringify(Date.now())); }} }} catch (e) {{}}")
+    return _side_window(p, "Restore your data")
+
+
+def _cut(text):
+    return text[: len(text) * 9 // 10]      # the last tenth cut off: a saved organization that can't be read
+
+
+def _folders_not_loaded_window(app, ctx):
+    """Your folders couldn't be loaded — a start whose saved folders can't be read, books in the browser (STORE-01)."""
+    good = app.page.evaluate("() => localStorage.getItem('readerwrangler-state')")
+    p = _side_app(app, ctx, init=f"try {{ if (!sessionStorage.getItem('rw-cut')) {{ sessionStorage.setItem('rw-cut', '1'); "
+                                 f"localStorage.setItem('readerwrangler-state', {_cut(good)!r}); }} }} catch (e) {{}}")
+    return _side_window(p, "Your folders couldn't be loaded")
+
+
+def _restore_for_good_window(app, ctx):
+    """Restore Backup (the browser too full to keep a copy) — a Restore that brings folders, while the folders that couldn't
+    be read are the only copy (no room left to keep one aside)."""
+    good = app.page.evaluate("() => localStorage.getItem('readerwrangler-state')")
+    full = ("(() => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { "
+            "if (k === 'readerwrangler-state-set-aside') throw new DOMException('the browser is full (screen test)', "
+            "'QuotaExceededError'); return set.call(this, k, v); }; })();")
+    p = _side_app(app, ctx, init=full + f"try {{ if (!sessionStorage.getItem('rw-cut')) {{ sessionStorage.setItem('rw-cut', "
+                                        f"'1'); localStorage.setItem('readerwrangler-state', {_cut(good)!r}); }} }} catch (e) {{}}")
+    for _ in range(3):      # the start's own windows (Your folders couldn't be loaded, a problem box) out of the way
+        if p.locator('[role="dialog"]:visible, .rw-imperative-overlay:visible').count() == 0:
+            break
+        p.keyboard.press("Escape")
+        app.caught_up(page=p)
+    with p.expect_file_chooser() as fc:
+        p.locator("[data-held-strip], .rw-held-strip").get_by_role("button", name="Restore Backup…").first.click()
+    fc.value.set_files(ctx.fixture)
+    p.get_by_role("button", name="Restore", exact=True).click()
+    return _side_window(p, "Restore Backup")
+
+
+# the start screens (readerwrangler.html), each in a tab whose app code is refused or broken on purpose (rw.App's
+# open_broken_app — the clock moved past the screen's wait, not waited for)
+def _start_screen(how):
+    def open_it(app, ctx):
+        if how == "couldnt":
+            p, _ = app.open_broken_app(route=(lambda u: "/dist/readerwrangler.js" in u, lambda r: r.abort("failed")),
+                                       expect="ReaderWrangler couldn't load", ctx=_side_context(app, ctx))
+        elif how == "broke":
+            p, _ = app.open_broken_app(ctx=_side_context(app, ctx))
+        elif how == "phone":
+            c = _side_context(app, ctx, touch=True)
+            p = c.new_page()
+            p.route(lambda u: "/dist/mobile.js" in u,
+                    lambda r: r.fulfill(status=200, content_type="application/javascript", body="this is not javascript {"))
+            p.clock.install()
+            p.goto(f"http://localhost:{app.port}/readerwrangler.html")
+            p.clock.fast_forward(46_000)          # the phone's screen waits 45 s (readerwrangler.html _appTimeout)
+            p.get_by_text("Something went wrong", exact=True).wait_for(timeout=60_000)
+        else:   # "again": an emergency restore within the day, and still no start
+            c = _side_context(app, ctx, init=f"try {{ if (!sessionStorage.getItem('rw-flag')) {{ "
+                                             f"sessionStorage.setItem('rw-flag', '1'); localStorage.setItem("
+                                             f"'{EMERGENCY_FLAG}', JSON.stringify(Date.now())); }} }} catch (e) {{}}")
+            p, _ = app.open_broken_app(ctx=c, expect="Something went wrong")
+        return p.locator("#splash")
+    return open_it
+
+
+# ── the phone (the compact view, mobile.js), in a phone's browser of its own: the test tab's library copied in, the
+# place it remembers (where you were) cleared, so each screen is opened from the home screen the way a person would. With
+# no key it asks to pair first: "Skip — use local data only" shows the library (no cloud check, so none of the strips of
+# #139 come with it). The ⋮ menu's credentials need a key: one that talks to no relay (its cloud check fails at once). ───
+PHONE_INIT = f"window._RW_RELAY_WORKER_URL = {DEAD_RELAY!r}; window._rwCloudLimitMs = 500;"
+KEY_INIT = (f"try {{ if (!localStorage.getItem('readerwrangler-relay')) localStorage.setItem('readerwrangler-relay', "
+            f"{FAKE_KEY!r}); }} catch (e) {{}}")
+
+
+def _phone(app, ctx, key=False):
+    """The phone's home screen, freshly opened (the place it remembers cleared) — the page. key: paired (a separate
+    browser, so the key never reaches the others)."""
+    attr = "phone_key" if key else "phone"
+    p = getattr(ctx, attr, None)
+    if p is None or p.is_closed():
+        c = _side_context(app, ctx, touch=True, init=PHONE_INIT + (KEY_INIT if key else ""))
+        p = c.new_page()
+        setattr(ctx, attr, p)
+        p.goto(f"http://localhost:{app.port}/readerwrangler.html")
+    p.evaluate("() => { localStorage.removeItem('readerwrangler-mobile-nav'); }")
+    p.goto(f"http://localhost:{app.port}/readerwrangler.html")
+    skip = p.get_by_role("button", name=re.compile(r"^Skip"))
+    folders = p.locator('[aria-label="Folders"]')
+    for _ in range(240):            # one or the other, as the page decides (up to a minute)
+        if folders.count() and folders.first.is_visible():
+            break
+        if skip.count() and skip.first.is_visible():
+            skip.first.click()
+        p.wait_for_timeout(250)
+    folders.first.wait_for(timeout=60_000)
+    p.get_by_text("The Test Saga").first.wait_for(timeout=60_000)
+    p.mouse.click(5, 840)       # nothing under the pointer: no hover in the reading
+    return p
+
+
+def _phone_home(app, ctx):
+    return _phone(app, ctx).locator("#root")
+
+
+def _phone_drawer(app, ctx):
+    p = _phone(app, ctx)
+    p.locator('[aria-label="Folders"]').first.click()
+    d = p.locator("#root div.fixed.z-50").filter(has=p.locator('[aria-label="Close"]')).first
+    d.wait_for(state="visible")
+    return d
+
+
+def _phone_menu(app, ctx, key=False):
+    p = _phone(app, ctx, key=key)
+    p.locator('[aria-label="Menu"]').first.click()
+    m = p.locator("#root div.fixed").filter(has_text="iagnostics").last
+    m.wait_for(state="visible")
+    return m
+
+
+def _phone_credentials(app, ctx):
+    m = _phone_menu(app, ctx, key=True)
+    m.get_by_role("button", name=re.compile(r"Show credentials")).first.click()
+    m.get_by_role("button", name=re.compile(r"Hide credentials")).first.wait_for()
+    return m
+
+
+def _phone_folder(app, ctx):
+    d = _phone_drawer(app, ctx)
+    d.get_by_text("The Test Saga", exact=True).first.click()
+    p = ctx.phone
+    p.get_by_text("4 books").first.wait_for()
+    return p.locator("#root")
+
+
+def _phone_book(app, ctx):
+    _phone_folder(app, ctx)
+    p = ctx.phone
+    p.get_by_text("The Test Saga, Book Two").first.click()
+    p.get_by_text("View on Amazon").first.wait_for()
+    return p.locator("#root")
+
+
+def _phone_search(app, ctx):
+    p = _phone(app, ctx)
+    p.locator('[aria-label="Search books"]').first.click()
+    box = p.locator('input[placeholder*="earch"]').first
+    box.wait_for()
+    box.fill("saga")
+    box.press("Enter")
+    p.wait_for_timeout(600)
+    return p.locator("#root")
+
+
+HOLD_STORE = """(() => { const open = IDBFactory.prototype.open;
+    IDBFactory.prototype.open = function (...a) { const req = open.apply(this, a); let h = null;
+        Object.defineProperty(req, 'onsuccess', { configurable: true, get() { return h; }, set(f) { h = f; } });
+        req.addEventListener('success', (e) => { window.__rwReleaseStore = () => h && h.call(req, e); });
+        return req; }; })();"""
+
+
+def _phone_loading(app, ctx):
+    """The loading screen — held there: the book store's opening is never answered (HOLD_STORE)."""
+    c = _side_context(app, ctx, touch=True, init=PHONE_INIT + KEY_INIT + HOLD_STORE)   # (with no key: the pairing)
+    p = c.new_page()
+    p.goto(f"http://localhost:{app.port}/readerwrangler.html")
+    s = p.locator("#root #splash").filter(has_text="Loading").first      # (the pairing screen is a #splash too)
+    s.wait_for(state="visible", timeout=60_000)
+    return s
+
+
+QR_STUB = ("window.Html5Qrcode = function () {}; window.Html5Qrcode.prototype.start = function () { return new Promise("
+           "() => {}); }; window.Html5Qrcode.prototype.stop = function () { return Promise.resolve(); };")
+
+
+def _phone_pairing(step):
+    """The pairing screens, on a phone with nothing saved: the first screen; it with both fields typed (the manual
+    entry, its button ready); the camera's (a stand-in scanner that never answers — no camera here); the success."""
+    def open_it(app, ctx):
+        c = _side_context(app, ctx, copy=False, touch=True, init=f"window._RW_RELAY_WORKER_URL = {DEAD_RELAY!r};")
+        c.route(lambda u: "html5-qrcode" in u, lambda r: r.fulfill(status=200, content_type="application/javascript",
+                                                                    body=QR_STUB))
+        p = c.new_page()
+        p.goto(f"http://localhost:{app.port}/readerwrangler.html")
+        p.get_by_role("button", name="Scan QR Code").wait_for(timeout=60_000)
+        if step == "scanning":
+            p.get_by_role("button", name="Scan QR Code").click()
+            p.get_by_text("Point your camera at the QR code").wait_for()
+        elif step in ("manual", "success"):
+            p.get_by_placeholder("Channel ID").fill("rw-screen-test-channel")
+            p.get_by_placeholder("Passphrase").fill("screen test passphrase, not a real key")
+            if step == "success":
+                p.clock.install()       # the success screen shows for a second: the clock held, so it stays to be read
+                p.get_by_role("button", name="Pair using these credentials").click()
+                p.get_by_text("Paired successfully!").wait_for()
+        return p.locator("#root")
+    return open_it
 
 
 BOOK = "the book's right-click menu"
@@ -705,6 +1078,53 @@ CATALOGUE = [
     Surface("a warning note (toast)", "note", "toast:warning", _toast("warning")),
     Surface("an error note (toast)", "note", "toast:error", _toast("error")),
 
+    # ── sprint 16's second half (Ron, 2026-12-28): the windows that were on LATER, each in a browser of its own set up
+    # for it (group 'states') ──
+    Surface("the Demo Library's strip ▸ Start with my own books", "window", "Start with my own books", _leave_demo_window,
+            after=_close_sides, group="states"),
+    Surface("books from Amazon waiting as the page opens", "window", "📚 Your books from Amazon are ready",
+            _waiting_window, after=_close_sides, group="states"),
+    Surface("File ▸ Data Status ▸ Review (two copies of one book)", "window", "Review Duplicates", _duplicates_window,
+            after=_close_sides, group="states"),
+    Surface("another tab reset the app", "window", "ReaderWrangler was reset in another tab.", _store_gone_window,
+            written="{BOOK_STORE_TEXT.goneTitle(bookStoreGone)}", after=_close_sides, group="states"),
+    Surface("File ▸ Import from Relay, the cloud copy damaged", "window", "Sync data check failed", _corruption_window,
+            after=_close_sides, group="states"),
+    Surface("a new folder while a search hides it", "window", "New folder is hidden", _hidden_folder_window,
+            after=_close_sides, group="states"),
+    Surface("the app reopened after Save, reset and restore…", "window", "Restore your data", _restore_saved_window,
+            after=_close_sides, group="states"),
+    Surface("a start whose saved folders can't be read (STORE-01)", "window", "Your folders couldn't be loaded",
+            _folders_not_loaded_window, after=_close_sides, group="states"),
+    Surface("a Restore with folders while the browser is too full to keep a copy", "window", "Restore Backup",
+            _restore_for_good_window, after=_close_sides, group="states"),
+
+    # ── the start screens (readerwrangler.html), when the app doesn't start ──
+    Surface("the start screen: couldn't load", "start", "start:ReaderWrangler couldn't load", _start_screen("couldnt"),
+            after=_close_sides),
+    Surface("the start screen: Something went wrong", "start", "start:Something went wrong", _start_screen("broke"),
+            after=_close_sides),
+    Surface("the start screen: Something went wrong, on a phone", "start", "start:Something went wrong",
+            _start_screen("phone"), after=_close_sides, again=True),
+    Surface("the start screen: still can't start after restoring", "start",
+            "start:ReaderWrangler still can't start after restoring", _start_screen("again"), after=_close_sides),
+
+    # ── the phone (the compact view), each screen and popup a person reads ──
+    Surface("the phone: home", "phone", "phone:view:dashboard", _phone_home),
+    Surface("the phone: the folder drawer", "phone", "phone:overlay:drawer", _phone_drawer),
+    Surface("the phone: the ⋮ menu", "phone", "phone:overlay:menu", _phone_menu),
+    Surface("the phone: the ⋮ menu's credentials", "phone", "phone:credentials", _phone_credentials),
+    Surface("the phone: a folder", "phone", "phone:view:folder", _phone_folder),
+    Surface("the phone: a book's details", "phone", "phone:view:detail", _phone_book),
+    Surface("the phone: search results", "phone", "phone:view:search", _phone_search),
+    Surface("the phone: loading", "phone", "phone:loading", _phone_loading, after=_close_sides),
+    Surface("the phone: pairing", "phone", "phone:pairing:prompt", _phone_pairing("prompt"), after=_close_sides),
+    Surface("the phone: pairing, the credentials typed", "phone", "phone:pairing:prompt", _phone_pairing("manual"),
+            after=_close_sides, again=True),
+    Surface("the phone: pairing, scanning", "phone", "phone:pairing:scanning", _phone_pairing("scanning"),
+            after=_close_sides),
+    Surface("the phone: paired", "phone", "phone:pairing:success", _phone_pairing("success"), after=_close_sides),
+
     # ── the site pages, each in a tab of its own ──
 ] + [Surface(f"the site page {p}", "page", p, _site_page(p), after=_close_tabs)
      for p in ("index.html", "features.html", "tutorials.html", "security.html", "changelog.html", "reset.html")]
@@ -712,20 +1132,9 @@ CATALOGUE = [
 # What the catalogue doesn't measure yet — every other surface in the code, with why and when. A menu can't be put here:
 # phase 1 measures every menu (test_surfaces_listed.py refuses one). Keyed by the label as the code writes it.
 LATER = {
-    # windows that need a state no quick action reaches (sprint 16: Ron's "a window that can't be reached cheaply goes
-    # here with its reason, never silently") — each is built from the same <Dialog> panel the measured ones are
-    "Start with my own books": "the Demo Library loaded (its strip's button) — measured with the strips, next sprint (#139)",
-    "📚 Your books from Amazon are ready": ("an upload waiting on the relay (test_waiting_books.py's set-up) — next "
-                                          "sprint, with the strips (#139)"),
-    "Review Duplicates": "a library with two copies of one book (Data Status ▸ Review) — next sprint",
-    "{BOOK_STORE_TEXT.goneTitle(bookStoreGone)}": "another tab resetting the app (test_reset.py's set-up) — next sprint",
-    "Sync data check failed": "an Import whose cloud copy fails its check — next sprint",
-    "New folder is hidden": "a folder made while filters hide it — next sprint",
-    "Restore your data": ("only after the broken-start screen's Save, reset and restore… reopens the app (#018, sprint "
-                          "16; test_emergency.py's set-up) — next sprint"),
-    "Your folders couldn't be loaded": ("a start whose saved folders can't be read, with no books in the browser (#019, "
-                                        "Ron 2026-12-27; test_unreadable_org.py UNREAD-003's set-up) — next sprint"),
-    "Restore Backup": ("a Restore with folders while the unreadable folders couldn't be kept aside — a full browser (#019, "
-                       "Ron 2026-12-27; test_unreadable_org.py UNREAD-013's set-up) — next sprint"),
+    # Empty since sprint 16's second half (Ron, 2026-12-28): #138 closes whole — every window, box, note, site page, phone
+    # screen and start screen is measured. The strips are #139's ("Every strip that asks for your attention gets noticed",
+    # its Decided 4): it builds their one shared strip and measures it with this catalogue — an entry for one here must
+    # say "#139" (test_surfaces_listed.py SURFACE-013).
 }
 BY_NAME = {s.name: s for s in CATALOGUE}

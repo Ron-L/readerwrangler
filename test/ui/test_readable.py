@@ -25,7 +25,9 @@
 # RW_READ_SHOTS=<folder>[,<suffix>]: also a screenshot of each surface in each theme (name-theme-suffix.png) — Ron judges
 # colours by eye.
 # Cells: one per theme and group of surfaces (menus READ-001–004; windows and boxes READ-008–011; popups and notes
-# READ-012–015; site pages READ-016–019), listed by --list-cells, which starts nothing; RW_CELLS=READ-002 runs one alone.
+# READ-012–015; site pages READ-016–019; the phone READ-024–027; the windows and start screens that need a state of their
+# own READ-028–031 — sprint 16's second half), listed by --list-cells, which starts nothing; RW_CELLS=READ-002 runs one
+# alone.
 # READ-005 and READ-006 run in every process; READ-007 (every menu item pointed at) is a cell of its own per theme
 # (READ-020–023).
 import os
@@ -39,7 +41,11 @@ import surfaces                          # noqa: E402
 
 THEMES = [("light", "Light"), ("dark", "Dark"), ("hc-light", "High-contrast light"), ("hc-dark", "High-contrast dark")]
 GROUPS = [("menus", 1, "every menu, as it opens,"), ("windows", 8, "every window and old-style box"),
-          ("popups", 12, "every other popup and each kind of note"), ("pages", 16, "every site page")]
+          ("popups", 12, "every other popup and each kind of note"), ("pages", 16, "every site page"),
+          # sprint 16's second half (Ron, 2026-12-28 — #138 closes whole): the phone's screens, and the windows and start
+          # screens that need a browser of their own set up for them
+          ("phone", 24, "every screen and popup of the phone (the compact view)"),
+          ("states", 28, "every window and start screen that needs a state of its own")]
 HOVER_FIRST = 20        # READ-020–023: every menu item pointed at, one theme each
 KNOWN_LABELS = {s.label for s in surfaces.CATALOGUE}
 LIST_CELLS = "--list-cells" in sys.argv
@@ -95,7 +101,9 @@ with App() as app:
         return f"{r['ratio']:.2f} (needs {r['need']:g}) — \"{r['text']}\" {r['fg']} on {r['bg']} [{r['where']}]"
 
     def set_theme(theme):
-        page.evaluate(f"() => localStorage.setItem('readerwrangler-theme', '{theme}')")
+        # (the view the test tab never chose stays unchosen — the full view: a mouse on a wide screen)
+        page.evaluate(f"() => {{ localStorage.setItem('readerwrangler-theme', '{theme}'); "
+                      f"localStorage.removeItem('readerwrangler-view'); }}")
         app.reload()
         app.wait_loaded()
 
@@ -125,7 +133,8 @@ with App() as app:
         name = f"{slug(s.name)}-{theme}" + (f"-{SHOTS_SUFFIX}" if SHOTS_SUFFIX else "") + ".png"
         # the thing of interest: the surface itself; on the main screen, the folder chosen; a site page has none
         target = (where.page.locator(".rw-selected, [data-left-pane] [data-folder-id='f-saga']").first
-                  if s.kind == "screen" else None if s.kind == "page" else where)
+                  if s.kind == "screen" else None if s.kind in ("page", "start") or (s.kind == "phone" and not s.edge)
+                  else where)
         try:
             if target is not None:
                 oval_on(target)
@@ -188,6 +197,7 @@ with App() as app:
                 if st["ratio"] < EDGE_NEED:
                     problems.append(f"{s.name}: a {'chosen item' if st['kind'] == 'chosen' else 'chip'} that can't be "
                                     f"told apart — {said}, needs {EDGE_NEED}")
+        ctx.close_sides()       # the side browsers this cell opened (the phone's, the states') — none outlives its cell
         table.extend(f"{theme_name:<20} PROBLEM {p}" for p in problems)     # the whole list (a failure shows its first few)
         check(not problems, f"{len(problems)} surface(s) in {theme_name}:\n" + "\n".join(problems))
 

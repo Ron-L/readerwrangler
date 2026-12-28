@@ -222,6 +222,23 @@ const emergencyRestore = Object.freeze({
     clear: () => { try { localStorage.removeItem(EMERGENCY_RESTORE_KEY); } catch (e) { /* refused */ } },
 });
 
+// ===== THE ownership badges on a cover (7.38.1 — TODO #138, sprint 16's second half) =====
+// One table for the computer's cover view and the phone's covers (they had a copy each, and both read white on amber at
+// 2.0): each kind's words and its background, a theme name (readerwrangler.css --badge-*, white words on all of them —
+// --text-on-badge — 4.5:1 or more in every theme).
+const OWNERSHIP_BADGES = Object.freeze({
+    sample: { text: 'SAMPLE', bg: 'var(--badge-sample)' },
+    borrowed: { text: 'BORROWED', bg: 'var(--badge-loan)' },
+    publicLibraryLending: { text: 'LIBRARY', bg: 'var(--badge-loan)' },
+    prime: { text: 'PRIME', bg: 'var(--badge-subscription)' },
+    kindleUnlimited: { text: 'KU', bg: 'var(--badge-subscription)' },
+    koll: { text: 'KOLL', bg: 'var(--badge-subscription)' },
+    comixology: { text: 'COMIX', bg: 'var(--badge-subscription)' },
+    insideAmazon: { text: 'INSIDER', bg: 'var(--badge-subscription)' },
+    audiblePlus: { text: 'AUDIBLE+', bg: 'var(--badge-subscription)' },
+    unknown: { text: '?', bg: 'var(--badge-unknown)' },
+});
+
 // ===== Amazon =====
 // 7.35.0 (TODO 20261021-1401a, Ron 2026-10-21) - the app's own tracking ID, so ReaderWrangler's clicks and sales are
 // counted apart from Ron's articles (which keep his older tag).
@@ -466,7 +483,7 @@ if (typeof module !== 'undefined' && module.exports) {
         LIBRARY_KIND_KEY, libraryKind, isDemoLibrary, saveLibraryKind,
         STORAGE_KEY, ORG_SET_ASIDE_KEY, FOLDERS_KEY, BOOKLISTS_KEY, readSavedOrganization, setAsideUnusableOrganization,
         unreadableOrganizationWords, foldersNotLoadedText,
-        EMERGENCY_RESTORE_KEY, emergencyRestore,
+        EMERGENCY_RESTORE_KEY, emergencyRestore, OWNERSHIP_BADGES,
         datePresetRange, datePresetLabel, datePresetOptions, datePresetEarlierYears, bookAcquiredYear,
         seriesPositionText, seriesNumber, compareSeriesPositions, bookOrderTiebreak,
     };
