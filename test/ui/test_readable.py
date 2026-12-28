@@ -218,8 +218,10 @@ with App() as app:
                     for r in rs:
                         if r["ratio"] < r["need"] and (worst_one is None or r["ratio"] < worst_one["ratio"]):
                             worst_one = r
-                    # Ron, 2026-12-27: "hard to notice" — the item pointed at must stand out: 3:1 (WCAG 1.4.11)
-                    st = app.state(it)
+                    # Ron, 2026-12-27: "hard to notice" — the item pointed at must stand out: 3:1 (WCAG 1.4.11). His third
+                    # look the same day: the solid fill "too drastic!!!" — a quiet tint and a BAR down its side; the bar
+                    # is what's measured (its fill doesn't count), the words still 4.5:1 on the tint (above)
+                    st = app.state(it, marks_only=True) or {"ratio": 1.0, "what": "none", "ind": "-", "beside": "-"}
                     if st and (faintest is None or st["ratio"] < faintest["ratio"]):
                         faintest = {**st, "text": (it.inner_text() or "").strip().split("\n")[0][:30]}
                 if worst_one:
@@ -231,6 +233,8 @@ with App() as app:
                     table.append(f"{theme_name:<20} {s.name + ' (each item pointed at)':<60} HOVER faintest {said}")
                     if faintest["ratio"] < EDGE_NEED:
                         problems.append(f"{s.name}: an item pointed at hardly shows it — {said}, needs {EDGE_NEED}")
+                    if faintest["what"] not in ("bar", "ring"):
+                        problems.append(f"{s.name}: an item pointed at shows no bar down its side — {said}")
             except Exception as e:      # noqa: BLE001
                 problems.append(f"{s.name}: couldn't point at its items — {str(e).splitlines()[0][:200]}")
             close_all(problems, theme)

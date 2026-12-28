@@ -78,9 +78,9 @@
        outline). */
     --bg-highlight: #2563eb;
     --text-on-highlight: #ffffff;
-    --bg-highlight-danger: #b91c1c;
-    --text-on-highlight-danger: #ffffff;
     --border-mark: #2563eb;
+    /* (Ron's third look, 2026-12-27) the bar down a destructive menu item (Delete…) pointed at: red */
+    --border-mark-danger: #b91c1c;
     /* 7.38.0 (TODO #138 phase 2 item 4, Law 22) - the shades Tailwind's background and border classes take in the other
        three themes ("Tailwind's colour classes, at names", below the High Contrast Dark theme). Light keeps Tailwind's
        own colours (no rules), so these Light values are Tailwind's, for completeness. */
@@ -180,9 +180,8 @@
     --border-overlay: #8a99ae;
     --bg-highlight: #60a5fa;
     --text-on-highlight: #0f172a;
-    --bg-highlight-danger: #fca5a5;
-    --text-on-highlight-danger: #0f172a;
     --border-mark: #60a5fa;
+    --border-mark-danger: #fca5a5;
     /* 7.38.0 - Tailwind's background and border shades, named (the colours the old per-class rules copied by hand) */
     --bg-strong: #475569; --bg-stronger: #64748b; --bg-strongest: #94a3b8;
     --bg-info-strong: #1e3a5f; --bg-info-stronger: #1e40af; --bg-danger-strong: #4a2020; --bg-danger-stronger: #6b2020;
@@ -314,9 +313,8 @@
     --border-overlay: #444444;
     --bg-highlight: #0044cc;
     --text-on-highlight: #ffffff;
-    --bg-highlight-danger: #a30000;
-    --text-on-highlight-danger: #ffffff;
     --border-mark: #0044cc;
+    --border-mark-danger: #a30000;
     /* 7.38.0 - Tailwind's background and border shades, named: Tailwind's own where this theme had no rule; its
        filled buttons and grey borders as before */
     --bg-strong: #d1d5db; --bg-stronger: #9ca3af; --bg-strongest: #9ca3af;
@@ -407,9 +405,8 @@
     --border-overlay: #bbbbbb;
     --bg-highlight: #4da6ff;
     --text-on-highlight: #000000;
-    --bg-highlight-danger: #ff8080;
-    --text-on-highlight-danger: #000000;
     --border-mark: #66bbff;
+    --border-mark-danger: #ff8080;
     /* 7.38.0 - Tailwind's background and border shades, named (the colours the old per-class rules copied by hand) */
     --bg-strong: #333333; --bg-stronger: #555555; --bg-strongest: #888888;
     --bg-info-strong: #002255; --bg-info-stronger: #003377; --bg-danger-strong: #4a0000; --bg-danger-stronger: #660000;
@@ -968,24 +965,19 @@ tr.rw-cut-pending {
     border: 1px solid var(--border-overlay) !important;
 }
 
-/* 7.38.0 (Ron's second look, 2026-12-27: menu items pointed at "hard to notice" — the quieter hovers, Q-057, went too
-   quiet) - THE item pointed at in a menu, every theme: the highlight (3:1 against the menu, WCAG 1.4.11), its words and
-   shortcut keys in the colour that reads on it; a destructive item (red words) in the red highlight. A greyed-out item
-   shows nothing. test_readable.py (READ-020–023) points at every item of every menu and measures it. */
+/* 7.38.0 - THE item pointed at in a menu, every theme, every menu (one rule). Ron's second look (2026-12-27): the quieter
+   hovers (Q-057) "hard to notice"; his third look the same day: the solid highlight that replaced them "too drastic!!! All
+   themes". So: the QUIET tint it had before (its words in their own colours and weight), plus a bar down its left side —
+   3 px, the theme's accent blue, red for a destructive item (Delete…) — like the chosen folder's bar in the left pane,
+   which he praised. The bar is what stands out: 3:1 against the menu and the tint (WCAG 1.4.11); the words stay 4.5:1 on
+   the tint. A greyed-out item shows nothing. test_readable.py (READ-020–023) points at every item of every menu and
+   measures the bar; test_palette_pairs.py (PAIR-006) holds the colours. */
 [role="menu"] :is([role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], button):hover:not(:disabled):not([aria-disabled="true"]):not(.cursor-not-allowed) {
-    background: var(--bg-highlight) !important;
-    color: var(--text-on-highlight) !important;
+    background: var(--bg-hover) !important;
+    box-shadow: inset 3px 0 0 var(--border-mark) !important;
 }
 [role="menu"] :is([role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], button):is(.text-red-500, .text-red-600, .text-red-700, .rw-menu-item--danger):hover:not(:disabled):not([aria-disabled="true"]):not(.cursor-not-allowed) {
-    background: var(--bg-highlight-danger) !important;
-    color: var(--text-on-highlight-danger) !important;
-}
-/* a sub-menu inside an item keeps the theme's words while its item is highlighted */
-[role="menu"] [role="menu"] { color: var(--text-primary); }
-/* its words (two levels in: the icon, the label, the shortcut keys) — never into a sub-menu the item holds open */
-[role="menu"] :is([role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], button):hover:not(:disabled):not([aria-disabled="true"]):not(.cursor-not-allowed) > :not([role="menu"]),
-[role="menu"] :is([role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], button):hover:not(:disabled):not([aria-disabled="true"]):not(.cursor-not-allowed) > :not([role="menu"]) > :not([role="menu"]) {
-    color: inherit !important;
+    box-shadow: inset 3px 0 0 var(--border-mark-danger) !important;
 }
 
 /* 7.38.0 (Ron, 2026-12-27: the selected folder in the dark themes "not near as noticeable as it is in Light") - THE chosen

@@ -129,10 +129,12 @@ const fixture = {
     collections: {
         fetchDate: new Date(NOW).toISOString(), fetcherVersion: 'test-fixture',
         totalBooksScanned: 3, booksWithCollections: 2,
+        // (2026-12-27) each collection as every real version stores it — {id, name}, what the collections fetcher writes
+        // (amazon-collections-fetcher.js) and every reader reads (.name); plain names showed as a blank line in the filter
         items: [
-            { asin: B.saga1.asin, readStatus: 'READ', collections: ['Favorites'] },
+            { asin: B.saga1.asin, readStatus: 'READ', collections: [{ id: 'tst-collection-favorites', name: 'Favorites' }] },
             { asin: B.saga2.asin, readStatus: 'READ', collections: [] },
-            { asin: B.saga3.asin, readStatus: 'UNREAD', collections: ['To Read Soon'] },
+            { asin: B.saga3.asin, readStatus: 'UNREAD', collections: [{ id: 'tst-collection-to-read-soon', name: 'To Read Soon' }] },
         ],
     },
 };
