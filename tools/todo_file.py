@@ -51,6 +51,9 @@ DONE = '✅'
 KINDS = {"Fix": "Fix — something wrong today", "Feature": "Feature — something new",
          "Upkeep": "Upkeep — behind the scenes, nobody sees it"}
 SIZES = ["S-", "S", "S+", "M-", "M", "M+", "L-", "L", "L+"]
+# Each size as days of work for one developer (the sprint log's "S ½ · M 1½ · L 4, ± a quarter") — one table, read by
+# the TODO page's section sums and the backlog report's forecast by size (#156).
+SIZE_DAYS = {"S-": .375, "S": .5, "S+": .625, "M-": 1.125, "M": 1.5, "M+": 1.875, "L-": 3, "L": 4, "L+": 5}
 GROUPS = ["Recovery & data safety", "Security", "Truth & words", "Hosting & operations", "Cloud Sync rename & setup",
           "Newcomer road", "Launch materials", "Site pages", "Notices & reports", "Fetcher", "Cloud & phone",
           "Dialogs & buttons", "Organizing", "Clean-up", "Process"]
@@ -151,6 +154,16 @@ class Node:
                 c.lines(out)
                 out += g
         return out
+
+
+def task_days(node):
+    """(days, unsized?) — a task's OWN work as days (a card's sub-tasks carry their own sizes, so nothing counts twice).
+    No size: a card holding sub-tasks counts 0 (a grouping card adds no work of its own); any other task counts as M,
+    and says so (unsized = True), so a missing size is visible, not hidden."""
+    size = node.labels.get("size")
+    if size in SIZE_DAYS:
+        return SIZE_DAYS[size], False
+    return (0, False) if node.children else (SIZE_DAYS["M"], True)
 
 
 def parse_label(line):

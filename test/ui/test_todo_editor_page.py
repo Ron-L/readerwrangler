@@ -108,6 +108,23 @@ with sync_playwright() as p:
         check("Gate text." in body and "The sprint's opening line." in body and "New tasks wait here." in body,
               "each section's opening lines are shown")
         check(page.inner_text('[data-id="20261201-0001"] .tnum') == "#001", "numbers in three digits")
+        # #156: the pace line — the launch (the current sprint + Before launch, open tasks) at the report's measured pace
+        pace = page.inner_text("#pace")
+        check("Run the backlog report to see the pace." in pace and "The launch (the current sprint and Before launch): 6 tasks"
+              in pace, f"no pace file: the launch counted, and how to see the pace: {pace}")
+        os.makedirs(os.path.join(DIR, "tools"), exist_ok=True)
+        with open(os.path.join(DIR, "tools", "backlog-pace.json"), "w", encoding="utf-8") as f:
+            f.write('{"measured": "2026-12-25", "since": "2026-10-14", "launch_done_per_week": 1.5, '
+                    '"launch_came_per_week": 2.2, "fits_done_per_week": 1.5, "velocity": null, "sprints_logged": 1}')
+        page.reload()
+        page.wait_for_selector("[data-id]")
+        pace = page.inner_text("#pace")
+        check("6 tasks; on average since Oct 14, 1.5 a week get done and 2.2 a week come in." in pace
+              and "Dec 25" in pace,
+              f"with the report's file: the two rates and the day they were measured: {pace}")
+        # No weeks figure until velocity is measured (Ron, 2026-12-28 — plan-156 decided item 6)
+        check("week" not in pace.replace(" a week", ""), f"no weeks figure: {pace}")
+        os.remove(os.path.join(DIR, "tools", "backlog-pace.json"))
     test("TODOPAGE-001", "every task in TODO.md is on the page, in the file's order and sections", every_task)
 
     def follows_the_file():

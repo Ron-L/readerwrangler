@@ -73,8 +73,10 @@ SKILL-Development-Ground-Rules-Log.md
 # Dev tasks config (user-specific paths)
 dev-tasks.cfg
 
-# The backlog report's generated page (tools/backlog_report.py rebuilds it from git history)
+# The backlog report's generated page (tools/backlog_report.py rebuilds it from git history), and its measured pace
+# for the TODO page
 tools/backlog-report.html
+tools/backlog-pace.json
 
 # Secrets — never committed (the standard block; checked by Projects/check_gitignores.py — 2026-11-12)
 .env
