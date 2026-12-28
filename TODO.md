@@ -2,10 +2,10 @@
 
 - [TODO](#todo)
   - [Current sprint](#current-sprint)
-    - [One backup writer: Save Backup and the cloud copy built by the same code](#one-backup-writer-save-backup-and-the-cloud-copy-built-by-the-same-code)
-    - [🚧 A saved organization that can't be read is kept aside, never replaced at the next start](#a-saved-organization-that-cant-be-read-is-kept-aside-never-replaced-at-the-next-start)
-    - [🚧 The "Something went wrong" screen: when the app didn't load, say so — never recommend a reset](#the-something-went-wrong-screen-when-the-app-didnt-load-say-so--never-recommend-a-reset)
-    - [The backlog report counts the launch by section: two forecasts, the net change, the velocity chart](#the-backlog-report-counts-the-launch-by-section-two-forecasts-the-net-change-the-velocity-chart)
+    - [✅ One backup writer: Save Backup and the cloud copy built by the same code](#one-backup-writer-save-backup-and-the-cloud-copy-built-by-the-same-code)
+    - [✅ A saved organization that can't be read is kept aside, never replaced at the next start](#a-saved-organization-that-cant-be-read-is-kept-aside-never-replaced-at-the-next-start)
+    - [✅ The "Something went wrong" screen: when the app didn't load, say so — never recommend a reset](#the-something-went-wrong-screen-when-the-app-didnt-load-say-so--never-recommend-a-reset)
+    - [✅ The backlog report counts the launch by section: two forecasts, the net change, the velocity chart](#the-backlog-report-counts-the-launch-by-section-two-forecasts-the-net-change-the-velocity-chart)
     - [Every window, menu and panel readable in all four themes — a test that opens them all and measures](#every-window-menu-and-panel-readable-in-all-four-themes--a-test-that-opens-them-all-and-measures)
     - [Dark theme: fix the unreadable bar and the light strips](#dark-theme-fix-the-unreadable-bar-and-the-light-strips)
   - [Before launch](#before-launch)
@@ -245,7 +245,7 @@ shows it (Ron, 2026-11-10: the table of contents is how the order is read, so th
 order; a separate "order of work" list drifted). To change the order, move the task — on the TODO page
 (`tools/todo_editor.py`) or here.
 
-### One backup writer: Save Backup and the cloud copy built by the same code
+### ✅ One backup writer: Save Backup and the cloud copy built by the same code
 <!-- id 20261224-1200 -->
 <!-- review #206 | group=Recovery & data safety | test=a | kind=Fix | size=M | waits=before #019, #018, #044 | reason=Step 5 of the backup chain, split off #043 at release 7.37.0 (Ron, 2026-12-24); the two copies already differ. -->
 
@@ -279,7 +279,7 @@ docs/design/BACKUP-MARKERS.md)
 incomplete receipt names exactly what's missing; a Restore whose cloud send fails says so and retries — no more false
 "synced to the cloud").
 
-### 🚧 A saved organization that can't be read is kept aside, never replaced at the next start
+### ✅ A saved organization that can't be read is kept aside, never replaced at the next start
 <!-- id 20261125-1432; merged 20261208-2103 -->
 <!-- review #019 | group=Recovery & data safety | test=a | size=S+ | waits=#206 (the backup chain's step 6) | reason=An unreadable organization is replaced at the next start — every folder lost. -->
 
@@ -306,7 +306,7 @@ one box at most. Outside review 3, ranked item 6 (the reviewer's finding — not
 4. **The new strip isn't measured by the readability test** — it uses the warning toast's colours (defined in every
    theme); for #139 / #138's next phase.
 
-### 🚧 The "Something went wrong" screen: when the app didn't load, say so — never recommend a reset
+### ✅ The "Something went wrong" screen: when the app didn't load, say so — never recommend a reset
 <!-- id 20261125-1431; merged 20261208-2104 -->
 <!-- review #018 | group=Recovery & data safety | test=a | size=S | waits=#206 (the backup chain's step 7) | reason=The error screen recommends a reset, which erases everything. -->
 
@@ -339,7 +339,7 @@ see this screen sooner or later; some will follow it. Outside review 3, ranked i
 5. **The phone's own 45-second screen has no screen test.**
 6. SUPPORT-KB (~994) describes the old screen — for the release sweep.
 
-### The backlog report counts the launch by section: two forecasts, the net change, the velocity chart
+### ✅ The backlog report counts the launch by section: two forecasts, the net change, the velocity chart
 <!-- id 20261222-1840 -->
 <!-- review #156 | group=Process | test=- | kind=Upkeep | size=M | waits=#141 | reason=Split off #141 (Ron, 2026-12-22); needs only the new section names. -->
 
@@ -369,6 +369,8 @@ holds. Split off "Make the TODO page match TODO.md exactly…" (#141) at the 202
 ### Every window, menu and panel readable in all four themes — a test that opens them all and measures
 <!-- id 20261207-1346 -->
 <!-- review #138 | group=Dialogs & buttons | test=c | size=L | reason=Ron found the right-click menu unreadable in the dark theme; only one strip has a contrast test. High priority (Ron). -->
+
+**Done in 7.38.0 (sprint 16, Ron's four looks, 2026-12-25/27/28):** phase 2 — every window, menu, popup, note and site page on the computer measured in all four themes, and fixed. **Left for the next sprint** (plan-138-063.md, question 1): the phone's screens, the strips (with #139), the shadows' named levels.
 
 _Why it matters:_ Ron, 2026-12-07: in the dark theme a right-click menu showed black text on a dark blue background.
 **Confirmed** — Ron's close-up of the book's right-click menu (right pane, Dark): black text on navy; a probe that day
@@ -415,6 +417,8 @@ colours were raised app-wide (Q-056). Worst after: 4.62 (Dark). **Phase 2 — st
 ### Dark theme: fix the unreadable bar and the light strips
 <!-- id 20261007-0000a; merged 20261014-1030ab -->
 <!-- review #063 | group=Site pages | test=c | size=L | waits=with #138 (one sprint: #138's test finds, #063's named colours fix) | reason=Newcomers on dark-mode computers start in Dark; the worst bar is fixed (7.34.0). -->
+
+**Done in 7.38.0 (sprint 16):** the fixes #138's measurements found (plan-138-063.md, steps 10–16, 18–19). **Left for the next sprint:** the strips (with #139) and the shadows' named levels (Decided 4).
 
 **In the launch gate (Ron, 2026-11-19):** if you've never picked a theme, the app follows the computer's dark setting (readerwrangler.html, the theme script at the top) — so every newcomer on a dark-mode computer starts in Dark, and after their first fetch meets the unreadable bar. Built with "Site pages use the shared named colors…" (below, part of this task).
 
