@@ -205,6 +205,8 @@
     - [The TODO page's commit message remembers its changes across a restart](#the-todo-pages-commit-message-remembers-its-changes-across-a-restart)
     - [The release command lists a task's merged IDs too](#the-release-command-lists-a-tasks-merged-ids-too)
     - [Retire the dark themes' background special cases: every background a named colour](#retire-the-dark-themes-background-special-cases-every-background-a-named-colour)
+    - [A colour-blind view: a switch in the address that shows the app as a colour-blind person sees it](#a-colour-blind-view-a-switch-in-the-address-that-shows-the-app-as-a-colour-blind-person-sees-it)
+    - [After a quick reload, a Restore's own books are offered as "Your books from Amazon are ready"](#after-a-quick-reload-a-restores-own-books-are-offered-as-your-books-from-amazon-are-ready)
 
 <!-- /TOC -->
 
@@ -1907,6 +1909,8 @@ Kind: Upkeep. Size: about M+.
 **Also in the rename (Ron, 2026-12-24):** the Cloud Sync indicator's radio-tower icon (`icons/sync-tower-*.svg`) becomes
 a cloud — the tower pictures "Relay", the word this task retires; with the Import tray and the Backup floppy disk it
 makes one family of status lights (#067 point 8).
+**Open, for the rename (Ron, 2026-12-25):** the Relay Setup window's own banner shows the tower too — "I think maybe
+this would remain unchanged." Decide it with the status light's cloud: keep the tower in the setup banner, or a cloud.
 
 **Viewing your key — grouped with it** (Ron, 2026-11-26, outside review 2 item 6): show the current key in **Relay Setup → Credentials → Enter
 Credentials Manually** (where people look — today it's visible only, by accident, in the phone-pairing section's "Or
@@ -3741,6 +3745,11 @@ columns" — and "undoubtedly, when triaged in grooming, a post-release placemen
    the browser makers' documentation first** (Ron's rule): Chrome and Edge can list a chosen folder and remember it
    (asking permission again each visit); Firefox and Safari can't, as far as known — there, "pick several files" and the
    same table.
+
+**Ron, 2026-12-27:** he asked for exactly this — "a view of backups that show the status of each" — weighing a name
+suffix (decided: "(incomplete)" goes in the name), a File Explorer extension (rejected: an installable, OS-specific piece)
+and the file window (we can't customise it). This task is the way: Chrome reads a folder he points it at, once, and shows
+each file's kind from its own markers.
 
 ### A support file for us: everything this browser holds, the Cloud Sync Key searched out, private details hidden
 <!-- id 20261210-1415 -->
@@ -5638,6 +5647,24 @@ _Why it matters:_ Lets users get answers without waiting for you.
    a link to report an issue — never a dead end.
 4. (Not a change — the "one file" decision applied:) the help notes (SUPPORT-KB) aren't uploaded separately; their
    troubleshooting answers flow into the User Guide's FAQ and troubleshooting when the guide is written.
+5. **The leading option since 2026-12-25: Chrome's own on-device model** (Ron: "Yes, please do"). Since Chrome 148 (May
+   2026) any web page can use Gemini Nano, which runs on the person's computer, through the built-in Prompt API (the
+   `LanguageModel` global) — no API key, no per-question cost, no account, nothing leaves the PC (no new outside service
+   on the Security page), and it reads the live guide from our own site, so nothing drifts. An "Ask a question" box on
+   our Help page: pick the guide sections that match the question (a simple search), give the model only those, answer
+   with a quote and a link to the section, and "I don't know — here's how to ask us" rather than a guess. **Limits**
+   (from news reports — Google's own docs to be checked at build): Chrome on a computer only (no phones), English, a
+   capable machine (one estimate: ~60% of desktops) — so a fallback (a plain search of the guide, or "ask us"); a small
+   model with a limited amount of text per question; other browsers object to the API (fine: we already need Chrome or
+   Edge — check whether Edge offers the same). **First step at build:** a time-limited trial — five real questions about
+   the guide, answered well enough?
+6. **Proof of concept, 2026-12-25** (Ron ran it: "great POC… very exciting"): six guide sections, a simple search
+   picking three, Chrome's model on his PC. The answer was right in substance, a bit terse, printed fast once started.
+   **What the real version needs:** (a) say "Thinking…" at once and load the model when the page opens — the first
+   answer took ~10–30 s with nothing on screen; (b) **keep every caveat** — it dropped "organization will need to be
+   rebuilt" from the no-backup step; (c) **cite the right section** — it named "Save and Restore Backups" for steps
+   from "I got a new desktop" (the page knows what it sent, so it can check); (d) a fuller prompt (each step with
+   its why). And in the guide itself: "re-pair your phone" came back as "Repair" — say "pair your phone again".
 
 **Spec:** docs/design/SUPPORT-GPT.md.
 
@@ -6766,3 +6793,22 @@ colours and removes their override rules, and points the background rules at nam
 stay, about 500 places on screens where one grey serves several purposes (split out of #138/#063 at the sprint-16
 check-in, Ron, 2026-12-25: "Agreed"). Removing them makes each background say what it is. Plan:
 docs/design/plans/sprint-16/plan-138-063.md, question 4.
+
+### A colour-blind view: a switch in the address that shows the app as a colour-blind person sees it
+<!-- id 20261225-1400 -->
+
+_Why it matters:_ Ron, reviewing sprint 16's colour fixes (2026-12-25): most changes were too subtle for him to tell
+apart, which is fine for him — but a colour-blind person may see them very differently. A view that simulates the
+common kinds (red-green, blue-yellow, and full colour blindness) lets anyone check that statuses, buttons and strips
+still read. **Ron's condition:** "it should be done as a switch we can control via a query parm in the URL" — e.g.
+`?simulate=red-green`, off by default, nothing stored. A browser can recolour the whole page with a colour filter, so
+it is small; the readability test could later take the same filters.
+
+### After a quick reload, a Restore's own books are offered as "Your books from Amazon are ready"
+<!-- id 20261225-1445 -->
+
+_Why it matters:_ If someone reloads within a moment of a Restore with Cloud Sync set up, the Restore's send to the cloud
+isn't finished, and the next start offers those very books under the title "Your books from Amazon are ready".
+Importing them does no harm — it is the designed way an interrupted send gets finished — but "from Amazon" is the wrong
+wording for that case. Found by sprint 16's chain builder while fixing the UNREAD-010 test (2026-12-25); older than
+that sprint. The words are Ron's to decide (GLOSSARY first).

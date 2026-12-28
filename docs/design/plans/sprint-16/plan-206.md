@@ -6,6 +6,10 @@
 > 2. **A Restore whose send to the cloud fails says so** — not "synced to the cloud" — and the send is tried again at the
 >    next change or when the tab is left, as ordinary changes are; the false sentence goes into test_retired_claims.py
 >    ("Agreed"). (Checked in the code by Claude: readerwrangler.js ~7630, the receipt runs after the SYNC-08 catch.)
+> 4. **After the build (Ron, 2026-12-27):** the failed-send words accepted — _"Restored. Sending it to the cloud didn't work
+>    — it's tried again at your next change, or when you leave this tab."_ — and **"(incomplete)" belongs in the file name
+>    even when it's the books that can't be read**: measure the full read first; under ~1 s read everything before the
+>    file window, else a quick open-and-count check of the book store before it (no several-second pause either way).
 > 3. The planner's own decisions stand (Ron didn't object): Save Backup stays available after a failed start; a demo
 >    that's also incomplete is "… (demo, incomplete).json"; the false "Current state backed up" goes.
 
