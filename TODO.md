@@ -245,7 +245,7 @@ order; a separate "order of work" list drifted). To change the order, move the t
 <!-- id 20261207-1346 -->
 <!-- review #138 | group=Dialogs & buttons | test=c | size=L | reason=Ron found the right-click menu unreadable in the dark theme; only one strip has a contrast test. High priority (Ron). -->
 
-**Done in 7.38.0 (sprint 16, Ron's four looks, 2026-12-25/27/28):** phase 2 — every window, menu, popup, note and site page on the computer measured in all four themes, and fixed. **Left for the next sprint** (plan-138-063.md, question 1): the phone's screens, the strips (with #139), the shadows' named levels.
+**Done in 7.38.0 (sprint 16, Ron's four looks, 2026-12-25/27/28):** phase 2 — every window, menu, popup, note and site page on the computer measured in all four themes, and fixed. **Left, finished in this sprint's second half** (Ron, 2026-12-28): the phone's screens and the shadows' named levels. **The strips moved to #139** ("Every strip that asks for your attention gets noticed"), which restyles them all — they're measured once, in their final form, there.
 
 _Why it matters:_ Ron, 2026-12-07: in the dark theme a right-click menu showed black text on a dark blue background.
 **Confirmed** — Ron's close-up of the book's right-click menu (right pane, Dark): black text on navy; a probe that day
@@ -293,7 +293,7 @@ colours were raised app-wide (Q-056). Worst after: 4.62 (Dark). **Phase 2 — st
 <!-- id 20261007-0000a; merged 20261014-1030ab -->
 <!-- review #063 | group=Site pages | test=c | size=L | waits=with #138 (one sprint: #138's test finds, #063's named colours fix) | reason=Newcomers on dark-mode computers start in Dark; the worst bar is fixed (7.34.0). -->
 
-**Done in 7.38.0 (sprint 16):** the fixes #138's measurements found (plan-138-063.md, steps 10–16, 18–19). **Left for the next sprint:** the strips (with #139) and the shadows' named levels (Decided 4).
+**Done in 7.38.0 (sprint 16):** the fixes #138's measurements found (plan-138-063.md, steps 10–16, 18–19). **Left, finished in this sprint's second half** (Ron, 2026-12-28): the shadows' named levels (Decided 4). The strips moved to #139.
 
 **In the launch gate (Ron, 2026-11-19):** if you've never picked a theme, the app follows the computer's dark setting (readerwrangler.html, the theme script at the top) — so every newcomer on a dark-mode computer starts in Dark, and after their first fetch meets the unreadable bar. Built with "Site pages use the shared named colors…" (below, part of this task).
 
@@ -2344,6 +2344,9 @@ how removed books go unreviewed — and how a newcomer misses the books they jus
 2. **One shared strip with a few levels** — e.g. "for your information", "needs a decision", "something's wrong" — each
    level's colours named once per theme, and every strip uses it. Nothing that asks you to act can look like background.
 3. **Before any screen or video capture** (#68 demo library, #69 pictures, #65 User Guide) — they'd show the strips.
+4. **It carries the strips' readability** (moved here from #138, Ron, 2026-12-28): the shared strip, every level, is
+   measured in all four themes by the readability test (test/ui/test_readable.py, its catalogue test/ui/surfaces.py — the
+   strips are on its LATER list) and fixed — once, in its final form. #139 keeps its place in the order.
 
 **Open — for the build**
 1. Measure each level against the page around it in all four themes, with #138's test, rather than judge by eye alone.
