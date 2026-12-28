@@ -119,7 +119,8 @@ with sync_playwright() as p:
         page.reload()
         page.wait_for_selector("[data-id]")
         pace = page.inner_text("#pace")
-        check("6 tasks; lately 1.5 a week get done and 2.2 a week come in." in pace and "Dec 25" in pace,
+        check("6 tasks; on average since Oct 14, 1.5 a week get done and 2.2 a week come in." in pace
+              and "Dec 25" in pace,
               f"with the report's file: the two rates and the day they were measured: {pace}")
         # No weeks figure until velocity is measured (Ron, 2026-12-28 — plan-156 decided item 6)
         check("week" not in pace.replace(" a week", ""), f"no weeks figure: {pace}")

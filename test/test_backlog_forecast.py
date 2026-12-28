@@ -115,13 +115,15 @@ def by_count():
     s = br.summarize(WEEK, SNAPS)
     html = br.report_page(WEEK, SNAPS, today=dt.date(2026, 12, 18))[0]
     panel = re.search(r'<section class="panel" id="forecast">(.*?)</section>', html, re.S).group(1)
-    want = (f'<b>By count:</b> {s["launch_open"]} tasks; lately {s["launch_done_rate"]:.1f} a week get done and '
-            f'{s["launch_came_rate"]:.1f} a week come in (measured Dec 10 – Dec 18).')
-    check(want in panel, f"by count: the open tasks and the two rates, the period named: {want!r} in {panel}")
+    # "on average since <the history's first day>" (Ron, 2026-12-28): the period is in the sentence, never hard-coded
+    want = (f'<b>By count:</b> {s["launch_open"]} tasks; on average since Dec 10, {s["launch_done_rate"]:.1f} a week get '
+            f'done and {s["launch_came_rate"]:.1f} a week come in.</p>')
+    check(want in panel, f"by count: the open tasks and the two rates since the history's first day: {want!r} in {panel}")
+    check('(measured' not in panel, f"no bracketed period after it: {panel}")
     check('week' not in panel.replace(' a week', ''), f"no weeks figure anywhere in the panel: {panel}")
     s['launch_done_rate'] = 0
     fc = br.forecast(s, br.day_states(WEEK, SNAPS), dt.date(2026, 12, 18))
-    check('lately 0.0 a week get done' in br.forecast_panel(s, fc), "nothing done yet: the rate says so, as a rate")
+    check('since Dec 10, 0.0 a week get done' in br.forecast_panel(s, fc), "nothing done yet: the rate says so, as a rate")
 test("BKLG-018", "the forecast by count: the open launch tasks and the two rates side by side, never weeks",
      by_count)
 
@@ -258,8 +260,9 @@ def the_move_shaded():
     ev = [e for e in br.EVENTS if e[2] == 'The TODO move']
     check(len(ev) == 1 and ev[0][:2] == (dt.date(2026, 12, 22), dt.date(2026, 12, 24)),
           f"the move's days are an event, Dec 22 – Dec 24: {ev}")
-    check('sorting, not work done' in ev[0][3] and '63' not in ev[0][3] and '65' not in ev[0][3],
-          f"its note says the drop is sorting, its counts never typed in: {ev[0][3]}")
+    # No words about a drop (Ron, 2026-12-28): the launch's charts restate the move, so they show none
+    check('on purpose' in ev[0][3] and 'drop' not in ev[0][3] and '63' not in ev[0][3] and '65' not in ev[0][3],
+          f"its note says the move sorted on purpose, nothing about a drop, its counts never typed in: {ev[0][3]}")
     check('The TODO move' in (br.week_shade(dt.date(2026, 12, 21)) or ''), "the weekly charts shade the move's week")
     html = br.report_page(MOVE, MOVE_SNAPS, today=dt.date(2026, 12, 26))[0]
     hump = re.search(r'<h2>The hump.*?</section>', html, re.S).group(0)
@@ -341,8 +344,8 @@ def the_move_restated():
           f"since Monday Dec 21, what happened: R S M2 G before; T came in; S, G and M2 moved out: {w}")
     html = br.report_page(SORT, SORT_SNAPS, today=dt.date(2026, 12, 26))[0]
     burn = ' '.join(re.search(r'id="burnup-launch".*?</section>', html, re.S).group(0).split())
-    check('Before the TODO move (Dec 22–24), the launch is counted as that move sorted it, so the sorting doesn’t show '
-          'as a drop.' in burn, f"the note under the launch's burn-up says so: {burn[-600:]}")
+    # No sentence about the drop's absence (Ron, 2026-12-28: no one has seen the chart with the drop)
+    check('Before the TODO move' not in burn and 'as a drop' not in burn, f"no note about a drop: {burn[-600:]}")
     check('class="band"' in burn and 'The TODO move' in burn, "the band stays")
     early = br.forecast(br.summarize(WEEK, SNAPS), br.day_states(WEEK, SNAPS), dt.date(2026, 12, 18))
     check(early['burn']['launch'] == br.burnup(br.day_states(WEEK, SNAPS), br.LAUNCH),

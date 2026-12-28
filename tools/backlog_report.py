@@ -169,7 +169,7 @@ EVENTS = [
     # Made Dec 22 (#141's move), on main with that release on Dec 24. Its counts are the history's, never typed in (#156).
     (dt.date(2026, 12, 22), dt.date(2026, 12, 24), 'The TODO move',
      'the TODO page’s one-time move sorted the launch list on purpose — tasks went to “if it fits” and to After '
-     'launch — so the drop is sorting, not work done'),
+     'launch'),
 ]
 
 # Spaces around the ";" are optional (2026-10-22) — keep in step with ID_RE in git-hooks/check-toc.js.
@@ -964,9 +964,8 @@ def forecast_panel(s, fc):
     w = fc['week']
     change = w['now'] - w['before']
     net = ('no change' if change == 0 else f'{abs(change)} {"more" if change > 0 else "fewer"}')
-    period = f'measured {s["base"]:%b} {s["base"].day} – {s["now"]:%b} {s["now"].day}'
     # No weeks figure by count (Ron, 2026-12-28): it assumed nothing new comes in, while more came in than got done.
-    count = by_count_words(s) + f' ({period}).'
+    count = by_count_words(s) + '.'
     lines = [f'<p class="verdict"><b>The launch: {_n(s["launch_open"], "open task", "open tasks")}</b> — the current '
              f'sprint {by["sprint"]} · Before launch {by["before_launch"]}. {with_fits(s["fits_open"], fits)}</p>',
              f'<p><b>By count:</b> {count}</p>']
@@ -988,9 +987,10 @@ def forecast_panel(s, fc):
 
 
 def by_count_words(s):
-    """By count: the open launch tasks and the two rates side by side — no weeks figure (Ron, 2026-12-28)."""
-    return (f'{s["launch_open"]} tasks; lately {s["launch_done_rate"]:.1f} a week get done and '
-            f'{s["launch_came_rate"]:.1f} a week come in')
+    """By count: the open launch tasks and the two rates side by side, averaged since the history's first day — no
+    weeks figure (Ron, 2026-12-28)."""
+    return (f'{s["launch_open"]} tasks; on average since {s["base"]:%b} {s["base"].day}, {s["launch_done_rate"]:.1f} a '
+            f'week get done and {s["launch_came_rate"]:.1f} a week come in')
 
 
 def with_fits(total, more):
@@ -1044,8 +1044,6 @@ def burnup_panels(fc, rels=()):
   <div class="chart">{chart(b['launch'], b['fits'])}</div>
   <p class="note">The launch is the current sprint and Before launch. The gap between the two lines is what's left; a
   finished task counts where it was on the day it was finished.</p>
-  <p class="note">Before the TODO move (Dec 22–24), the launch is counted as that move sorted it, so the sorting doesn’t
-  show as a drop.</p>
 </section>
 <section class="panel" id="burnup-all">
   <h2>Burn-up: all tasks</h2>

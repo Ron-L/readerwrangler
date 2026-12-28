@@ -516,8 +516,9 @@ dialog .said.bad { color: var(--bad); }
     var line = 'The launch (the current sprint and Before launch): ' + launch + ' tasks';
     var withFits = 'With “if it fits”: ' + (launch + fits) + ' (' + fits + ' more).';
     if (!P || !(P.launch_done_per_week >= 0)) return line + '. ' + withFits + ' Run the backlog report to see the pace.';
-    var d = String(P.measured || '').split('-'), when = d.length === 3 ? MONTHS[+d[1] - 1] + ' ' + (+d[2]) : '?';
-    line += '; lately ' + P.launch_done_per_week.toFixed(1) + ' a week get done' +
+    function day(iso) { var d = String(iso || '').split('-'); return d.length === 3 ? MONTHS[+d[1] - 1] + ' ' + (+d[2]) : '?'; }
+    var when = day(P.measured);
+    line += '; on average since ' + day(P.since) + ', ' + P.launch_done_per_week.toFixed(1) + ' a week get done' +
       (P.launch_came_per_week >= 0 ? ' and ' + P.launch_came_per_week.toFixed(1) + ' a week come in' : '');
     return line + '. ' + withFits + ' The pace is the backlog report’s, measured ' + when + '.';
   }
