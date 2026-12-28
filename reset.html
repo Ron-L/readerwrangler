@@ -27,7 +27,7 @@
     <!-- 7.27.0 - the styles built ahead of time (tools/build.py; was the in-browser builder cdn.tailwindcss.com, whose
          styles landed here, last in the head — measured 2026-11-11). One less outside service for the emergency page
          to depend on. -->
-    <link rel="stylesheet" href="dist/tailwind.css?v=7.38.0-alpha.22">
+    <link rel="stylesheet" href="dist/tailwind.css?v=7.38.0">
 </head>
 <body class="bg-gray-50 min-h-screen flex items-center justify-center p-4">
     <div class="max-w-2xl w-full bg-white rounded-lg shadow-xl p-8">
@@ -97,15 +97,15 @@
 
     <!-- Reset Logic -->
     <script src="logkit-settings.js?v=7.31.0"></script> <!-- 7.28.0 - RW's settings for the logging module, just before it -->
-    <script src="logkit/logger.js?v=7.38.0-alpha.24"></script> <!-- 7.26.0 - storage.js logs through rwLog; 7.28.0 - moved into logkit/ -->
+    <script src="logkit/logger.js?v=7.38.0"></script> <!-- 7.26.0 - storage.js logs through rwLog; 7.28.0 - moved into logkit/ -->
     <script src="reportProblem.js?v=7.29.1"></script> <!-- 7.29.0 - THE "report a problem" helper (window.RWReport) -->
     <!-- #018 - the emergency save's pieces: the one reading (uiHelpers.js), the one book packer (bookFields.js), the one
          writer (backupWriter.js) — stand-alone scripts, no app code -->
-    <script src="uiHelpers.js?v=7.38.0-alpha.58"></script>
-    <script src="bookFields.js?v=7.38.0-alpha.25"></script>
-    <script src="backupWriter.js?v=7.38.0-alpha.41"></script>
+    <script src="uiHelpers.js?v=7.38.0"></script>
+    <script src="bookFields.js?v=7.38.0"></script>
+    <script src="backupWriter.js?v=7.38.0"></script>
     <script src="storage.js?v=7.37.0"></script> <!-- 7.25.1 - deleteBookStore, the one delete (waits when another tab blocks it) -->
-    <script src="reset.js?v=7.38.0-alpha.25"></script> <!-- 7.26.0 - had no cache-buster at all -->
+    <script src="reset.js?v=7.38.0"></script> <!-- 7.26.0 - had no cache-buster at all -->
 
 </body>
 </html>
