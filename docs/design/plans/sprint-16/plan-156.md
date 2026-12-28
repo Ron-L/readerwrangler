@@ -11,6 +11,19 @@
 > 4. **Velocity per day Ron USED**; done ÷ planned stays, for how good the size guesses are.
 > 5. **The published page (claude.ai, private to Ron's account) may show** planned days, done days and velocity per
 >    sprint — never the log's notes, goals or dates (a test keeps them out).
+>
+> **Decided at the after-build check-in (Ron, 2026-12-28):**
+> 6. **No weeks figure anywhere until velocity is measured** — the count forecast's "about 13 weeks" goes too, on the
+>    report AND the TODO page's line (it assumed nothing new comes in, while more came in than got done). By count, the
+>    two rates side by side: _"60 tasks; lately 4.8 a week get done and 13.2 a week come in."_ ("Agreed")
+> 7. **Days read as days:** _"(12 days in the current sprint, 96 in Before launch)"_; _"With "if it fits": 83 (23
+>    more)"_ ("OK").
+> 8. **The TODO move restated, not shown as a drop** (Ron's idea): the tasks the move (Dec 22–24) sorted OUT of the
+>    launch count as never in it before the move; the ones it sorted IN count from the day each was filed. Only the move
+>    is restated — any other move out stays a real step; the shaded band stays. Under the chart: _"Before the TODO move
+>    (Dec 22–24), the launch is counted as that move sorted it, so the sorting doesn't show as a drop."_ ("Yes — unless
+>    we can remove the drop…": we can.)
+> 9. Everything else as built ("OK").
 
 
 > **Added before its check-in (Ron, 2026-12-24 — "Yes to the change to #156"):** two **burn-up charts** replace the
