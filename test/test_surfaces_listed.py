@@ -162,6 +162,47 @@ test("SURFACE-010", "every site page that fetches its content after loading says
      "readability test waits for it)", late_pages_waited_for)
 
 
+# ── sprint 16's second half (Ron, 2026-12-28 — plan-138-063-part2.md): the phone's screens, the start screens, and a
+# LATER list that holds no window — so #138 ("every window, menu and panel readable…") closes whole ──────────────────────
+def unlisted_screens(read):
+    """Every phone screen (mobile.js) and start screen (readerwrangler.html) the code draws that is neither in the catalogue
+    nor in LATER — [(kind, label, where)]."""
+    known = {s.written for s in surfaces.CATALOGUE} | set(surfaces.LATER)
+    return sorted({f for f in surfaces.found_screens(read) if f[1] not in known})
+
+
+def every_screen_listed():
+    missing = unlisted_screens(read)
+    check(not missing, "phone screens or start screens in the code that aren't in the catalogue (test/ui/surfaces.py) — "
+          "add each with a way to open it: " + "; ".join(f"{kind} '{label}' ({where})" for kind, label, where in missing))
+test("SURFACE-011", "every screen and popup of the phone (the compact view) and every start screen is in the catalogue",
+     every_screen_listed)
+
+
+def finder_sees_screens():
+    found = {(k, lb) for k, lb, _ in surfaces.found_screens(read)}
+    for want in [("phone", "phone:view:dashboard"), ("phone", "phone:view:detail"), ("phone", "phone:overlay:drawer"),
+                 ("phone", "phone:overlay:menu"), ("phone", "phone:pairing:prompt"), ("phone", "phone:loading"),
+                 ("phone", "phone:credentials"), ("start", "start:ReaderWrangler couldn't load"),
+                 ("start", "start:Something went wrong"), ("start", "start:ReaderWrangler still can't start after restoring")]:
+        check(want in found, f"the finder misses {want} — a way of drawing a screen it doesn't know")
+    grown = lambda name: read(name) + ("\n{currentNav.view === 'shelfmap' && <div/>}\n" if name == "mobile.js" else "")   # noqa: E731
+    check(("phone", "phone:view:shelfmap") in {(k, lb) for k, lb, _ in surfaces.found_screens(grown)},
+          "a new phone screen added to the code isn't seen by the finder — it would be born unmeasured")
+test("SURFACE-012", "the finder sees every phone screen and start screen the code draws, and a new one", finder_sees_screens)
+
+
+def later_holds_no_window():
+    found = {lb: k for k, lb, _ in surfaces.found_in_code_2(read) + surfaces.found_screens(read)}
+    not_strips = sorted(lb for lb in surfaces.LATER if found.get(lb) in ("window", "box", "note", "phone", "start"))
+    check(not not_strips, "LATER still holds windows or screens (#138 closes whole — Ron, 2026-12-28): "
+          + ", ".join(not_strips))
+    unnamed = sorted(lb for lb, why in surfaces.LATER.items() if "#139" not in why)
+    check(not unnamed, "everything left in LATER is a strip, measured with #139 — and says so: " + ", ".join(unnamed))
+test("SURFACE-013", "the LATER list holds no window, box, note or screen — only strips, each for #139",
+     later_holds_no_window)
+
+
 def finder_sees_known_ones():
     found = {(kind, label) for kind, label, _ in surfaces.found_in_code(read)}
     for want in [("menu", "File"), ("menu", "Help"), ("menu", "Book options"), ("menu", "Move to folder"),

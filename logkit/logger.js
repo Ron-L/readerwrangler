@@ -382,13 +382,13 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     // reachable. Tests: test/ui/test_logging.py (LOGUI-001…).
     const BANNER_CSS = 'position:fixed;top:34px;left:0;right:0;z-index:2147483000;display:flex;align-items:center;gap:10px;'
         + 'padding:6px 12px;background:#b91c1c;color:#fff;font:13px/1.4 -apple-system,"Segoe UI",Roboto,sans-serif;'
-        + 'box-shadow:0 2px 6px rgba(0,0,0,.3)';
+        + 'box-shadow:var(--shadow-strip,0 2px 6px rgba(0,0,0,.3))';
     const BANNER_BTN = 'background:#fff;color:#b91c1c;border:0;border-radius:4px;padding:3px 10px;font:inherit;font-weight:600;'
         + 'cursor:pointer;flex-shrink:0';
     const BANNER_LINK = 'background:none;border:0;color:#fff;text-decoration:underline;font:inherit;cursor:pointer;flex-shrink:0';
     const CRITICAL_CSS = 'position:fixed;top:80px;left:50%;transform:translateX(-50%);z-index:2147483001;'
         + 'width:min(560px,calc(100vw - 32px));box-sizing:border-box;background:var(--bg-surface,#fff);'
-        + 'color:var(--text-primary,#1e293b);border:2px solid #b91c1c;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.3);'
+        + 'color:var(--text-primary,#1e293b);border:2px solid #b91c1c;border-radius:10px;box-shadow:var(--shadow-modal,0 10px 30px rgba(0,0,0,.3));'
         + 'padding:16px 18px;font:14px/1.5 -apple-system,"Segoe UI",Roboto,sans-serif';
     const CRITICAL_BTN = 'background:var(--bg-elevated,#f1f5f9);color:inherit;border:1px solid var(--border-strong,#cbd5e1);'
         + 'border-radius:6px;padding:6px 14px;margin-right:8px;font:inherit;cursor:pointer';

@@ -2,8 +2,6 @@
 
 - [TODO](#todo)
   - [Current sprint](#current-sprint)
-    - [Every window, menu and panel readable in all four themes — a test that opens them all and measures](#every-window-menu-and-panel-readable-in-all-four-themes--a-test-that-opens-them-all-and-measures)
-    - [Dark theme: fix the unreadable bar and the light strips](#dark-theme-fix-the-unreadable-bar-and-the-light-strips)
   - [Before launch](#before-launch)
     - [Restore, made whole: one safe path, from a file or from the cloud](#restore-made-whole-one-safe-path-from-a-file-or-from-the-cloud)
       - [Restore checks every book, folder and list inside a backup — skip a bad one and say so](#restore-checks-every-book-folder-and-list-inside-a-backup--skip-a-bad-one-and-say-so)
@@ -209,6 +207,9 @@
     - [The changelog and reset pages ignore the chosen theme](#the-changelog-and-reset-pages-ignore-the-chosen-theme)
     - [The cover badges' colours live in two copies (phone and computer)](#the-cover-badges-colours-live-in-two-copies-phone-and-computer)
     - ["Target: January 2027" in Before launch — keep it, or say what, never when?](#target-january-2027-in-before-launch--keep-it-or-say-what-never-when)
+    - [The computer's cover view isn't measured for readability](#the-computers-cover-view-isnt-measured-for-readability)
+    - [The safety checklist didn't stop app edits made by scripts in a working copy](#the-safety-checklist-didnt-stop-app-edits-made-by-scripts-in-a-working-copy)
+    - [A new logo that reads at icon size](#a-new-logo-that-reads-at-icon-size)
 
 <!-- /TOC -->
 
@@ -242,92 +243,6 @@ then down the list: Current sprint, then Before launch, then Before launch, if i
 shows it (Ron, 2026-11-10: the table of contents is how the order is read, so the tasks themselves sit in that
 order; a separate "order of work" list drifted). To change the order, move the task — on the TODO page
 (`tools/todo_editor.py`) or here.
-
-### Every window, menu and panel readable in all four themes — a test that opens them all and measures
-<!-- id 20261207-1346 -->
-<!-- review #138 | group=Dialogs & buttons | test=c | size=L | reason=Ron found the right-click menu unreadable in the dark theme; only one strip has a contrast test. High priority (Ron). -->
-
-**Done in 7.38.0 (sprint 16, Ron's four looks, 2026-12-25/27/28):** phase 2 — every window, menu, popup, note and site page on the computer measured in all four themes, and fixed. **Left, finished in this sprint's second half** (Ron, 2026-12-28): the phone's screens and the shadows' named levels. **The strips moved to #139** ("Every strip that asks for your attention gets noticed"), which restyles them all — they're measured once, in their final form, there.
-
-_Why it matters:_ Ron, 2026-12-07: in the dark theme a right-click menu showed black text on a dark blue background.
-**Confirmed** — Ron's close-up of the book's right-click menu (right pane, Dark): black text on navy; a probe that day
-(hidden Chrome) measured those items' text as black on navy, contrast 1.44 (readable needs 4.5). Cause: the items are
-buttons and nothing sets their text colour, so they keep the browser's default black while the dark theme repaints the
-menu navy. **Ron moved this task to the top: in Dark the app is unusable.** A newcomer on a dark-mode
-computer starts in the dark theme. Only the waiting-books strip has a contrast test (7.34.0); nothing else is measured —
-and Ron, reasonably, had believed every theme and area was tested.
-
-**Decided** (Ron, 2026-12-07 — high priority, before launch; "not just all menus… every dialog, every panel")
-1. **Scope: everything a person reads,** in all four themes (Light, Dark, High-contrast light, High-contrast dark):
-   the menu bar and its sub-menus, every right-click menu (book, folder, Book List, Search), every window (about 40),
-   the old-style boxes (about 19), popups, strips, notes (toasts), the phone view's screens, the site pages.
-2. **Automated:** a screen test opens each surface in each theme in hidden Chrome and measures every visible piece of text
-   against its real background — the WAIT-005 measure extended, or axe-core's contrast rule (pinned to an exact version,
-   run locally, nothing leaves the PC — TOOL-SURVEY.md lists it). The standard: 4.5:1 for text, 3:1 for large text.
-3. **Complete by construction:** the test keeps a catalogue of surfaces, each with a way to open it, and **fails when a
-   window or popup exists in the code with no catalogue entry** (as test_counted_events.py does for counts) — a new
-   window can't be born unchecked.
-4. **Then fix what it finds** — first, the menu Ron saw: the items' text colour (one stylesheet rule, `.rw-menu-item`).
-   The "Dark theme: fix the unreadable bar and the light strips" task's work comes out of the same findings.
-5. **Honest limits:** text over pictures (book covers) or gradients can't be measured reliably — a short by-eye list
-   instead.
-
-**Phase 1 — every menu — built 2026-12-08, shipped in 7.35.0** (sprint 13, `fix/dark-menus`; Ron agreed the split): 36 menus in all four
-themes (the menu bar's, every right-click menu, every button menu), measured by `test/ui/test_readable.py`; the catalogue
-`test/ui/surfaces.py`; `test/test_surfaces_listed.py` fails when a menu exists with no entry. **The cause was not the one
-above:** every popup is moved to the page's `<body>` (7.18.0), outside the box that sets the theme's text colour, so text
-with no colour of its own fell back to black — one rule (`.rw-popup`) fixed them all; the theme's muted and Dark's accent
-colours were raised app-wide (Q-056). Worst after: 4.62 (Dark). **Phase 2 — still to do:**
-1. **Windows** (each `<Dialog>`, by title), **the old-style boxes** (`showConfirmDialog` & co.), **the other popups**
-   (the catalogue's `LATER` list, `HoverPopup`, Show Columns), **strips** (with #139), **notes (toasts)**, **the phone
-   view** (`App(touch=True)`), **the site pages** — each a new kind in surfaces.py with a finder and an opener.
-2. **Hover colours** fail in every theme (Light 4.24–4.41; Dark 3.38–4.07; High-contrast light worst — red 3.01, the
-   Tags "×" 2.34; High-contrast dark 3.56) — Q-057, Ron's choice of look; a per-item hover probe exists.
-3. **The palette's own pairs:** danger red on hover/selected, accent on selected (Light), secondary on hover (Dark),
-   muted on hover/selected (High-contrast dark) fail as defined — a cheap tier-1 test of the pairs would pin them.
-4. **Dark's Tailwind overrides copy the theme's colours by hand** (`.text-blue-600` = `#60a5fa`…) and no longer match
-   the variables (Law 22) — with "Dark theme: fix the unreadable bar…".
-5. Light outside menus: Tailwind's light grey (2.54:1 on white) at about 105 places.
-6. Small: the filter buttons say `aria-haspopup="listbox"` but open a menu; File ▸ Data Status sets an invalid `color:`;
-   on Windows "▶" draws as a blue emoji box.
-
-### Dark theme: fix the unreadable bar and the light strips
-<!-- id 20261007-0000a; merged 20261014-1030ab -->
-<!-- review #063 | group=Site pages | test=c | size=L | waits=with #138 (one sprint: #138's test finds, #063's named colours fix) | reason=Newcomers on dark-mode computers start in Dark; the worst bar is fixed (7.34.0). -->
-
-**Done in 7.38.0 (sprint 16):** the fixes #138's measurements found (plan-138-063.md, steps 10–16, 18–19). **Left, finished in this sprint's second half** (Ron, 2026-12-28): the shadows' named levels (Decided 4). The strips moved to #139.
-
-**In the launch gate (Ron, 2026-11-19):** if you've never picked a theme, the app follows the computer's dark setting (readerwrangler.html, the theme script at the top) — so every newcomer on a dark-mode computer starts in Dark, and after their first fetch meets the unreadable bar. Built with "Site pages use the shared named colors…" (below, part of this task).
-
-_Why it matters:_ Some parts of the screen stay light in Dark mode, and one bar's text is unreadable.
-
-**What you see** (View → Theme → Dark)
-1. ✅ _Fixed in 7.34.0:_ ~~The bar under the menu bar reading **"📡 New library data available (uploaded …)"** keeps its light blue/purple background while its text turns near-white — unreadable.~~ It is now solid in each theme's own accent colour (test_waiting_books.py measures it in all four themes).
-2. A light strip shows under the **"🔍 Active: Search …"** bar, and wherever there's a gap between sections.
-3. Not yet seen by you, same cause: light boxes in the Auto-Organize preview, and likely more.
-
-**Why** (verified)
-- Dark mode works by swapping a specific list of colors. Anything colored outside that list stays light.
-- The relay bar's background is a fixed light gradient; the app's outer background is a gradient style that isn't on the list.
-
-**Decided** (Ron, 2026-10-16)
-1. **Four themes, two screens.** The computer and the phone both have Light, Dark, High-contrast light and High-contrast dark. A fixed light color breaks High-contrast dark exactly like Dark — check Dark **and** High-contrast dark, on the computer **and** the phone.
-2. **The commit-time check comes first and produces the list.** Run once over today's code, it lists every fixed color (15 hard-coded backgrounds/gradients in readerwrangler.js alone, plus color classes the dark theme doesn't cover) — that list *is* the sweep. Fix everything on it; from then on the same check refuses new ones. It covers the app's own screens only: the bookmarklet's panels run on Amazon's pages, outside our themes, so their fixed colors are right.
-3. **Fix by naming colors, not by adding override rules** ("excellent idea" — Ron). Today Dark overrides a list of 76 specific style classes, and anything missing from the list silently stays light; that list only grows. Instead, each color gets a name defined once per theme ("surface background", "info bar"...) and the screens use the name. A name missing from a theme then shows up in every theme as soon as it's used (no background at all), not just in Dark — and the commit check can verify that every name used is defined in all four themes.
-4. **Shadows the same way — a few named levels** (Ron + Claude, 2026-11-04 — merged from "Leftover desktop polish: one
-   shadow direction", whose origin was lost): e.g. menu, dialog, floating card, each defined once per theme, so the
-   direction can't drift and the dark themes soften them in one place (a dark-on-dark shadow looks muddy). Today: ~57
-   from Tailwind's ready-made set (all straight down — not the problem) and ~49 hand-written (26 in readerwrangler.js,
-   23 in readerwrangler.css) — the commit check lists the hand-written ones as it does fixed colors.
-
-**How (technical)**
-- Dark remaps Tailwind classes in readerwrangler.css (`[data-theme="dark"] .bg-white {…}` etc.).
-- Relay bar: inline `linear-gradient(135deg, #dbeafe, #ede9fe)` with `color: var(--text-primary)` (readerwrangler.js ~9360).
-- Outer container: `bg-gradient-to-br from-blue-50 to-blue-100` (~8992) — gradient classes aren't remapped; the Active bar's `mb-4` gap shows it.
-- Auto-Organize preview: `#f1f3f5`, `#fafafa`, `#e5e7eb` (~12009 / 12018 / 12046).
-- The check (beside `git-hooks/check-names.js`, run from `git-hooks/pre-commit`): flag inline `background: '#…'`, light `linear-gradient`, `from-*/to-*` classes and Tailwind color classes with no theme mapping, in readerwrangler.js / mobile.js / readerwrangler.css and the site pages (index, features, tutorials, security,
-  changelog, reset — decided 2026-10-22; NOT the fetchers / nav hub); and flag any `var(--name)` that isn't defined for all four `[data-theme]` values. Move each hit to a CSS variable (e.g. `var(--bg-surface)`); retire remap rules as their classes go.
-- Themes: readerwrangler.css `[data-theme="dark"|"hc-light"|"hc-dark"]`; phone adds its own variables at mobile.js ~57–59.
 
 ---
 
@@ -2351,6 +2266,9 @@ how removed books go unreviewed — and how a newcomer misses the books they jus
    strips are on its LATER list) and fixed — once, in its final form. #139 keeps its place in the order.
    Includes the phone's five strips (the demo strip, "Newer library available" — still the fixed light gradient the
    computer's bar had before 7.34.0, mobile.js ~3224 — the cloud note, the storage notice, "Add to Home Screen").
+   **First, a finder for strips** (found 2026-12-28): the readability catalogue finds windows, menus and the phone's
+   screens from the code, but nothing finds strips yet — build one, so a new strip can't go unmeasured. And settle which
+   way `--shadow-strip` falls for a strip at the bottom edge ("Add to Home Screen" lost its upward shadow in 7.38.1).
 
 **Open — for the build**
 1. Measure each level against the page around it in all four themes, with #138's test, rather than judge by eye alone.
@@ -6760,3 +6678,38 @@ _Why it matters:_ Before launch opens with "**Target: January 2027.**" (Ron, 202
 Rule 6 (HOW-WE-WORK, 2026-12-08) says words about the future say what's planned, never when — written after that
 target. A question for grooming: is the target still Ron's, or does it go (the backlog report's forecast taking its
 place)? Found by the sprint-16 planner, 2026-12-28.
+
+### The computer's cover view isn't measured for readability
+<!-- id 20261228-1830 -->
+
+_Why it matters:_ Found building #138's second half (2026-12-28): the readability test measures the computer's list view
+but not its cover view (View → covers), where the ownership badges, the wishlist heart and the faded placeholder covers
+show. 7.38.1 changed those through the shared badge table, unmeasured there. Add the cover view to the catalogue.
+
+### The safety checklist didn't stop app edits made by scripts in a working copy
+<!-- id 20261228-1831 -->
+
+_Why it matters:_ The builder of #138's second half (2026-12-28) changed app code by running Python scripts in its
+working copy, and the pre-build gate never stopped it — CLAUDE.md says the gate covers changes made by typing a command
+too (Ron, 2026-11-16). Find out whether the gate misses script-made edits, misses them only in a copy, or never ran there.
+It's enforcement code (`.claude/` hooks): look and change only with Ron's word.
+
+### A new logo that reads at icon size
+<!-- id 20261228-2010 -->
+
+_Why it matters:_ Today's logo (an open book inside a lasso, made with Canva AI) breaks down small: at 32 px and above
+the thin, V-shaped open book reads as snake eyes or a bra (Ron, 2026-12-28). A logo is costly to change after launch, so
+this is high priority before launch (Ron). The rope is the asset — its texture and honda say "wrangling".
+
+**Where it stands (2026-12-28, worked through in the session):**
+1. A claude.ai design round on vacation (canvas "ReaderWrangler logo concepts", 10 designs) — Ron liked none outright.
+2. Here: Ron's ORIGINAL rope, from Canva's SVG (Canva's paid plan, a free month's trial) — loop and honda exactly his,
+   recoloured to hemp (tan body, dark brown outline and striations); the open book replaced by tall standing books that
+   hide the back of the loop (one leaning; bands and title lines on the spines); the tail compressed vertically and
+   stretched sideways, with a blunt rounded end. **Favourite: version E (six books)** — Ron to ponder overnight.
+3. The files (git-ignored): `temp/logo-work/canva/` — `index.html` (every size, navy and pale tiles), the SVGs,
+   `make.py` (builds them from `rope-paths.json`, the two rope paths taken from Ron's Canva SVG,
+   `temp/logo-work/ReaderWranglerWordless (500 x 500 px).svg`).
+
+**Left to do:** Ron's choice; the wordmark beside it (if any); then every place the logo lives (icons/ICONS.md lists them:
+favicons, the phone app's icons, the transparent logo, the social-sharing picture) and the pages that show it.

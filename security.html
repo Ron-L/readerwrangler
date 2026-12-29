@@ -20,6 +20,16 @@
         })();
     </script>
     <style>
+        /* 7.38.1 (#063 Decided 4) - the shadow levels, the app's own (readerwrangler.css), once per theme in this page's
+           own rules: raised = a card or a button · popup = a floating picture · modal = a box · strip = a bar along an edge */
+        :root { --shadow-raised: 0 1px 3px 0 rgba(0,0,0,0.1), 0 1px 2px -1px rgba(0,0,0,0.1); --shadow-popup: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1);
+            --shadow-modal: 0 25px 50px -12px rgba(0,0,0,0.25); --shadow-strip: 0 2px 6px rgba(0,0,0,0.12); }
+        [data-theme="dark"] { --shadow-raised: 0 1px 3px rgba(0,0,0,0.4), 0 1px 2px rgba(0,0,0,0.3); --shadow-popup: 0 10px 15px -3px rgba(0,0,0,0.5), 0 4px 6px -2px rgba(0,0,0,0.3);
+            --shadow-modal: 0 25px 50px -12px rgba(0,0,0,0.5); --shadow-strip: 0 2px 6px rgba(0,0,0,0.4); }
+        [data-theme="hc-light"] { --shadow-raised: 0 1px 3px 0 rgba(0,0,0,0.1), 0 1px 2px -1px rgba(0,0,0,0.1); --shadow-popup: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1);
+            --shadow-modal: 0 25px 50px -12px rgba(0,0,0,0.35); --shadow-strip: 0 2px 6px rgba(0,0,0,0.15); }
+        [data-theme="hc-dark"] { --shadow-raised: 0 1px 3px rgba(0,0,0,0.6), 0 1px 2px rgba(0,0,0,0.4); --shadow-popup: 0 10px 15px -3px rgba(0,0,0,0.7), 0 4px 6px -2px rgba(0,0,0,0.4);
+            --shadow-modal: 0 25px 50px -12px rgba(0,0,0,0.7); --shadow-strip: 0 2px 6px rgba(0,0,0,0.6); }
         [data-theme="dark"] body, [data-theme="hc-dark"] body { background: #0f172a !important; }
         [data-theme="dark"] .bg-gray-100, [data-theme="hc-dark"] .bg-gray-100 { background: #0f172a !important; }
         [data-theme="dark"] .bg-white, [data-theme="hc-dark"] .bg-white { background: #1e293b !important; }
@@ -30,7 +40,8 @@
         [data-theme="hc-dark"] .text-gray-500, [data-theme="hc-dark"] .text-gray-400 { color: #94a3b8 !important; }
         [data-theme="dark"] .border-gray-200, [data-theme="hc-dark"] .border-gray-200 { border-color: #334155 !important; }
         [data-theme="dark"] .text-blue-600, [data-theme="hc-dark"] .text-blue-600 { color: #60a5fa !important; }
-        [data-theme="dark"] .shadow-md, [data-theme="hc-dark"] .shadow-md { box-shadow: 0 4px 6px rgba(0,0,0,0.4) !important; }
+        /* 7.38.1 (#063 Decided 4) - Tailwind's card shadow, one rule for every theme, at the level (Dark copied it by hand) */
+        .shadow-md { box-shadow: var(--shadow-raised) !important; }
         [data-theme="hc-dark"] .bg-white { border: 1px solid #94a3b8 !important; }
         /* 7.38.0 (TODO #138, Ron 2026-12-27: what shows a state must be seen, 3:1) - "you are here" in the nav: a bar under it */
         [aria-current="page"] { border-bottom: 2px solid #2563eb; padding-bottom: 1px; }
@@ -40,7 +51,7 @@
     </style>
     <!-- 7.27.0 - the styles built ahead of time (tools/build.py; was the in-browser builder cdn.tailwindcss.com, whose
          styles landed here, last in the head) -->
-    <link rel="stylesheet" href="dist/tailwind.css?v=7.38.0">
+    <link rel="stylesheet" href="dist/tailwind.css?v=7.38.1">
 </head>
 <body class="bg-gray-100 min-h-screen">
     <!-- 2026-09-09 - Consistent site nav; themed via the override sheet above -->

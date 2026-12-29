@@ -5,7 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [7.38.0] - (the release day)
+## [7.38.1] - (the release day)
+
+### Fixed
+- **Easier to read on your phone, in every theme.** The badges on covers (Prime, Sample, Borrowed…), View on Amazon, the
+  price tag, the wishlist heart, the folder list's headings in Dark, and the menu's Unpair and Reset App buttons now
+  stand out clearly. The cover badges use the same colours on the computer.
+- **A faded cover keeps its title readable.** A wishlisted or hidden book with no cover picture now fades its colour, not
+  its title — on your phone and in the computer's cover view.
+- **Shadows look the same everywhere.** Menus, windows and notes use one small set of shadows in every theme, and on your
+  phone the covers' shadow now falls straight down like the rest.
+
+## [7.38.0] - 2026-12-28
 
 ### Changed
 - **A backup that's missing something says so in its name.** If part of your library couldn't be read when you save
