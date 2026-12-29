@@ -79,6 +79,9 @@ The rules — word for word that page's "The rules" (`test/test_how_we_work.py` 
 6. Words about the future say what's planned, never when.
 7. Before a sprint, its candidates are planned read-only; Ron answers each one's questions in turn, in TODO order, until
    the sprint is full; the sprint is then built.
+8. A critical item found mid-sprint is groomed in at once: it goes into the sprint at the top, and if the sprint no longer
+   fits, the tasks at its bottom drop back to the TODO. When the sprint's tasks are all done, this is simply an early
+   grooming.
 
 ---
 
