@@ -187,6 +187,7 @@
     - [Books just bought weren't at the top of All Books sorted by Date Added — once, not reproduced](#books-just-bought-werent-at-the-top-of-all-books-sorted-by-date-added--once-not-reproduced)
     - [Resend's email limits](#resends-email-limits)
     - [If a volunteer ever tries ReaderWrangler while Ron watches](#if-a-volunteer-ever-tries-readerwrangler-while-ron-watches)
+    - [The readability test's side browsers starved under load (READ-027, -029, -031)](#the-readability-tests-side-browsers-starved-under-load-read-027--029--031)
     - [A screen test that failed twice in a day under load: EMERG-012 (Save, reset and restore… never clickable)](#a-screen-test-that-failed-twice-in-a-day-under-load-emerg-012-save-reset-and-restore-never-clickable)
     - [Tool tests that failed once each under load: RUN-047 (a lock freed late), COPY-002 (a file still open), MERGE-005](#tool-tests-that-failed-once-each-under-load-run-047-a-lock-freed-late-copy-002-a-file-still-open-merge-005)
   - [🧊 Someday](#someday)
@@ -6412,6 +6413,16 @@ turns up, this is how.
    noted moments. Speech would need a transcript first (a free tool on this PC — installing it is Ron's call, then).
 3. **Watching rules:** say "use it as if I weren't here" at the start; never help unless they are truly stuck; note
    where they stop, what they say, what they click. Their own Kindle library and their own computer.
+
+### The readability test's side browsers starved under load (READ-027, -029, -031)
+<!-- id 20261229-1505 -->
+
+_Why it matters:_ At the 7.39.0 release, three runs in a row each failed a DIFFERENT new cell — the phone's search results
+(READ-027), the "still can't start after restoring" screen (READ-029), Data Status's Review window (READ-031) — each a
+click or wait timing out in a side browser (a fresh browser with the test library copied in), each passing alone in
+seconds. The fix (2026-12-29): one 2-minute limit for everything in a side browser, set once (test/ui/surfaces.py
+SIDE_LIMIT_MS); the next full run passed 108/108. If one fails again → the structural remedy: open the side-browser cells
+one at a time, after the rest (the same family as EMERG-012, below).
 
 ### A screen test that failed twice in a day under load: EMERG-012 (Save, reset and restore… never clickable)
 <!-- id 20261229-0830 -->
