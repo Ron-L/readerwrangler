@@ -239,6 +239,21 @@ with sync_playwright() as p:
     test("TODOPAGE-008", "Collapse all and Expand all sit in the toolbar along the top, and fold and open every card",
          collapse_in_the_toolbar)
 
+    def toolbar_groups():
+        # 2026-12-29 (Ron: "maybe color code those toolbar buttons by group?" — agreed: the section buttons in their
+        # section's own colour; the other groups set apart by dividers, not more colours)
+        page.reload()
+        page.wait_for_selector('[data-id="20261201-0005"]')
+        pairs = page.evaluate("""() => [...document.querySelectorAll('#chips .schip')].map(c => {
+            const sec = document.querySelector('.section[data-name="' + c.textContent + '"] .section-head');
+            return [c.textContent, getComputedStyle(c).borderTopColor, sec ? getComputedStyle(sec).borderLeftColor : null]; })""")
+        check(pairs, "no section buttons")
+        for name, chip, head in pairs:
+            check(head is not None and chip == head, f"the {name} button isn't in its section's colour: {chip} vs {head}")
+        check(page.locator(".toolbar .tsep").count() == 3, "the toolbar's four groups aren't set apart by three dividers")
+    test("TODOPAGE-009", "each section button wears its section's colour; dividers set the toolbar's groups apart",
+         toolbar_groups)
+
     browser.close()
 
 server.shutdown()
