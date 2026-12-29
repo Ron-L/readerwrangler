@@ -187,6 +187,7 @@
     - [Books just bought weren't at the top of All Books sorted by Date Added — once, not reproduced](#books-just-bought-werent-at-the-top-of-all-books-sorted-by-date-added--once-not-reproduced)
     - [Resend's email limits](#resends-email-limits)
     - [If a volunteer ever tries ReaderWrangler while Ron watches](#if-a-volunteer-ever-tries-readerwrangler-while-ron-watches)
+    - [A screen test that failed twice in a day under load: EMERG-012 (Save, reset and restore… never clickable)](#a-screen-test-that-failed-twice-in-a-day-under-load-emerg-012-save-reset-and-restore-never-clickable)
     - [Tool tests that failed once each under load: RUN-047 (a lock freed late), COPY-002 (a file still open), MERGE-005](#tool-tests-that-failed-once-each-under-load-run-047-a-lock-freed-late-copy-002-a-file-still-open-merge-005)
   - [🧊 Someday](#someday)
     - [Formats other than Kindle: undo my Kindle-only preference](#formats-other-than-kindle-undo-my-kindle-only-preference)
@@ -6401,6 +6402,16 @@ turns up, this is how.
 3. **Watching rules:** say "use it as if I weren't here" at the start; never help unless they are truly stuck; note
    where they stop, what they say, what they click. Their own Kindle library and their own computer.
 
+### A screen test that failed twice in a day under load: EMERG-012 (Save, reset and restore… never clickable)
+<!-- id 20261229-0830 -->
+
+_Why it matters:_ test_emergency.py's EMERG-012 (a browser with nothing saved, the save makes no book store) timed out
+twice on 2026-12-28 — the 17:05 merge and the 7.38.1 release run — waiting for "Save, reset and restore…" to become
+"visible, enabled and stable". The app never disables it before a click (backupWriter.js addEmergencySave), and no
+download failure was recorded, so the runner didn't retry it; it passes alone every time (19/19, ~22 s). Its screen is
+opened in a second browser with the page clock installed (rw.py open_broken_app). A third failure → a proper look in the
+test (what the click waits on under load), not another rerun.
+
 ### Tool tests that failed once each under load: RUN-047 (a lock freed late), COPY-002 (a file still open), MERGE-005
 <!-- id 20261206-1655 -->
 <!-- review #195 -->
@@ -6711,5 +6722,12 @@ this is high priority before launch (Ron). The rope is the asset — its texture
    `make.py` (builds them from `rope-paths.json`, the two rope paths taken from Ron's Canva SVG,
    `temp/logo-work/ReaderWranglerWordless (500 x 500 px).svg`).
 
+**Two notes from claude.ai's review (Ron and Claude agreed, 2026-12-28):**
+1. **Android:** manifest.json declares both icons `"purpose": "any maskable"`, so Android may mask them to its own shape;
+   a maskable icon's artwork must sit inside the central circle, 80 % of the tile's width, and our loop spans ~88 %.
+   Declare "any" (the design as seen, rounded tile) and "maskable" (a full-bleed navy square, artwork inside the safe
+   circle) as separate icons. Android builds the home-screen icon from the 192 and 512 files, so those carry it.
+2. **Rope colour on navy:** the dark outline is nearly as dark as navy, so below ~64 px only the tan middle shows. Test a
+   lighter hemp with a mid-brown outline side by side — keep the outline (it's the rope's texture at large sizes).
 **Left to do:** Ron's choice; the wordmark beside it (if any); then every place the logo lives (icons/ICONS.md lists them:
 favicons, the phone app's icons, the transparent logo, the social-sharing picture) and the pages that show it.
