@@ -2,7 +2,7 @@
 
 _Written by `py tools/message_codes.py` from every `rwLog.log(…)` call in the code (docs/design/LOGGING.md §6). The commit check refuses a commit whose copy is out of date. Support: find the code a user reports; the level says how serious it is._
 
-92 numbered codes. (170 general lines — info and debug, coded by their area alone — not listed.)
+94 numbered codes. (172 general lines — info and debug, coded by their area alone — not listed.)
 
 | Code | Level | Message | File |
 |---|---|---|---|
@@ -16,6 +16,8 @@ _Written by `py tools/message_codes.py` from every `rwLog.log(…)` call in the 
 | BACKUP-09 | warning | … → … | readerwrangler.js |
 | BACKUP-10 | error | The emergency save failed (…): … | backupWriter.js |
 | BACKUP-12 | warning | Refused a backup: it has no books, and neither has this browser — nothing was changed | readerwrangler.js |
+| BACKUP-13 | warning | Restore skipped … item… inside the backup that couldn't be used | readerwrangler.js |
+| BACKUP-14 | warning | Refused a backup: nothing in it could be used — nothing was changed | readerwrangler.js |
 | BOOT-01 | critical | Your library couldn't be loaded. | readerwrangler.js |
 | BOOT-03 | warning | A saved view setting had the wrong shape — the defaults are used for the rest | readerwrangler.js |
 | COVER-02 | warning | The cover cache couldn't be read — covers load from Amazon instead | storage.js |

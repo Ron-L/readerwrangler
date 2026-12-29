@@ -168,7 +168,7 @@ var TRI_RIGHT = String.fromCharCode(0x25B6, 0xFE0E);
 // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
 // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
 var POSITION_HINT = 'e.g., 3 or 2.5';
-var ORGANIZER_VERSION = "7.39.0"; // Build version for this file
+var ORGANIZER_VERSION = "7.40.0-alpha.1"; // Build version for this file
 // 7.37.0 (TODO #043 step 4) - THE version stamp of what the app sends to the cloud library's Fetched Copy (a Restore's
 // reset run, a permanent delete's letter) — its own, never a backup file's (relay-client.js composeCanonical: the same)
 var FETCHED_COPY_VERSION = '2.3';
@@ -1460,7 +1460,7 @@ function ReaderWrangler() {
   var [autoOrgPreview, setAutoOrgPreview] = useState(null); // v6.13.0-alpha.7 - Right-click Auto-Organize confirm/preview: { mode, authorGroups, opts, label, dryPlan } or null
   var [autoOrgSel, setAutoOrgSel] = useState(new Set()); // v6.13.0-alpha.9 (D2) - selected cover ids within the preview
   var [corruptionRecovery, setCorruptionRecovery] = useState(false); // v6.17.1 - show the sync-corruption recovery dialog
-  var [restoreConfirm, setRestoreConfirm] = useState(null); // v7.4.0 - informed restore confirm { text, parsedData, preview, includePresentation, backupDate } (7.37.0: preview — backupCheck.js restorePreview)
+  var [restoreConfirm, setRestoreConfirm] = useState(null); // v7.4.0 - informed restore confirm { parsedData, preview, includePresentation, backupDate, from, skipped } (7.37.0: preview — backupCheck.js restorePreview; 7.40.0: offerRestore)
   var [restoreShowRemoved, setRestoreShowRemoved] = useState(false); // 7.37.0 - the question's [Show them] list of the books a Restore removes
   var [autoOrgExcludedMembers, setAutoOrgExcludedMembers] = useState(new Set()); // v6.17.0 (B) - consolidate: deselected "folderId::bookId" copies (default all-in) for a multi-folder book
   var [autoOrgAnchor, setAutoOrgAnchor] = useState(null); // v6.16.0 - shift-range pivot (last plain/ctrl-clicked cover) in the preview
@@ -6556,7 +6556,8 @@ function ReaderWrangler() {
   // sections exactly, no merging — see docs/design/RESTORE-SAFEGUARD.md for why the
   // keep/merge option was considered and rejected. 7.37.0 (#043 step 4, best effort): a section the
   // backup doesn't bring (absent, marked missing, damaged) is kept as this browser has it — and said.
-  var performRestore = async (text, parsedData, restoreOpts) => {
+  // restoreOpts: { includePresentation, preview, from: { source: 'file' | 'cloud', … }, skipped } (offerRestore)
+  var performRestore = async (parsedData, restoreOpts) => {
     if (dataOpInProgressRef.current) {
       // F2 (LOGGING.md §4): a guard against a double start — reachable since 7.35.0 (an Import past its 30
       // seconds goes on with its window closed): say what's running, in the Import refusal's words (IMPORT-01)
@@ -6646,11 +6647,12 @@ function ReaderWrangler() {
       // live phase text + motion bar ride the progress dialog throughout
       // 7.37.0 (#043 step 4) - the receipt's lines: what the file didn't bring and this browser kept
       var receiptLines = restoreOpts && restoreOpts.preview ? restoreReceiptLines(restoreOpts.preview) : [];
-      await loadLibrary(text, () => {
+      await loadLibrary(parsedData, () => {
         callbackFired = true;
         clearTimeout(timeoutId);
         progress.close(); // the "Backup Restored" dialog takes over from here
-      }, organizationFromFile, (msg) => progress.update(msg), receiptLines);
+      }, organizationFromFile, (msg) => progress.update(msg),
+      { receiptLines, skipped: restoreOpts && restoreOpts.skipped || [] });
       setIntegrityCheckPending(true); // 7.26.0-alpha.10 - a library loaded: arm the after-check (not on failure)
 
       // v6.19.0 - Push the restore to the relay as a reset run (background)
@@ -6679,6 +6681,72 @@ function ReaderWrangler() {
     }
   };
 
+  // THE one path a Restore takes once its reader has a backup in hand (7.40.0 — TODO #136 "Restore, made whole",
+  // #044 decided item 1: "one restore, two readers"): the checks, the question and the restore itself, which can't
+  // tell where the backup came from. `parsedData`: the backup, parsed; `from`: { source: 'file' } (Restore Backup…).
+  var offerRestore = async (parsedData, from = { source: 'file' }) => {
+    // 7.26.0 - Checked before the "restore?" box (backupCheck.js — Ron, 2026-11-08: name every problem in
+    // one message). 7.37.0 (TODO #043, build step 4 — best effort): only the version stamp refuses a file;
+    // a section that isn't there, says it's missing, or is damaged is left out and this browser keeps its own
+    var problems = backupProblems(parsedData);
+    if (problems.length > 0) {
+      rwLog.log('warning', 'BACKUP-02', `Refused a backup: ${problems.map((p) => `${p.words} ${p.issue}`).join('; ')} — nothing was changed`);
+      showInfoDialog('BACKUP', 'Restore Error', backupRefusalText(problems));
+      return;
+    }
+    // 7.40.0 (TODO #042, decided item 1) - every item inside checked: what can't be used is skipped and named, what
+    // can be mended is mended (backupCheck.js backupItemProblems). Every one is listed in Help → Diagnostics.
+    var items = backupItemProblems(parsedData);
+    if (items.skipped.length > 0) {
+      rwLog.log('warning', 'BACKUP-13', `Restore skipped ${items.skipped.length} item${items.skipped.length === 1 ? '' : 's'} inside the backup that couldn't be used`,
+      { skipped: items.skipped });
+    }
+    if (items.mended.length > 0) rwLog.log('info', 'BACKUP', `Restore mended ${items.mended.length} item(s) inside the backup`, { mended: items.mended });
+    if (!items.usable) {
+      rwLog.log('warning', 'BACKUP-14', 'Refused a backup: nothing in it could be used — nothing was changed');
+      showInfoDialog('BACKUP', 'Restore Error', backupNothingUsableText(items.skipped));
+      return;
+    }
+    var backup = items.file;
+    // 7.37.0 - What the restore would do, worked out once (backupCheck.js restorePreview): the question's
+    // table, its lines and the receipt's
+    var preview = restorePreview(backup,
+    { books, folders, bookLists, savedSearches, tagRegistry, keyHere: !!(readSaved(RELAY_KEY, null, 'object') || {}).channelId },
+    unpackBook, { skipped: items.skipped });
+    // A backup with no books, into a browser with none: refused until the library check keeps folder
+    // entries for books not here yet (TODO #149 "Restore folders before the books…") — today restoring it
+    // first would leave every folder empty (BACKUP-MARKERS.md §4, B.5). (7.40.0 - what was skipped, said first)
+    if (preview.noBooks && books.length === 0) {
+      rwLog.log('warning', 'BACKUP-12', 'Refused a backup: it has no books, and neither has this browser — nothing was changed');
+      showInfoDialog('BACKUP', 'Restore Error', [...preview.skippedLines, RESTORE_WORDS.noBooksRefusal].join('\n\n'));
+      return;
+    }
+
+    // An empty browser (post-reset / first run) takes the presentation settings too — the give-me-my-
+    // setup-back case. 7.37.0 (#021 items 1 and 5; Ron, 2026-12-10, question 12): the question is asked
+    // whenever this browser has an organization — not only books — and whenever the file is incomplete or
+    // the demo, even in an empty browser
+    var includePresentation = books.length === 0;
+    var hasOrganization = books.length > 0 || countFolders(folders) > 0 || bookLists.length > 0 ||
+    savedSearches.length > 0 || Object.keys(tagRegistry || {}).length > 0;
+    if (!hasOrganization && preview.markers.complete && !preview.markers.demo) {
+      await performRestore(backup, { includePresentation, preview, from, skipped: items.skipped });
+      return;
+    }
+
+    // v7.4.0 - INFORMED confirm (docs/design/RESTORE-SAFEGUARD.md): the backup's age and exactly what
+    // restoring would change. Never silent. 7.37.0 - Ron's table (decided item 6)
+    var backupOrg = backup.organization && typeof backup.organization === 'object' ? backup.organization : {};
+    setRestoreConfirm({
+      parsedData: backup, preview, includePresentation, from, skipped: items.skipped,
+      backupDate: backupOrg.exportDate || backup.books && backup.books.fetchDate || null
+    });
+  };
+  // The question's [Restore] (and "Restore anyway", when the old folders are the only copy): one call for both
+  var restoreAsAsked = (rc) => performRestore(rc.parsedData,
+  { includePresentation: rc.includePresentation, preview: rc.preview, from: rc.from, skipped: rc.skipped });
+
+  // The file reader: Restore Backup… — the file box, then the one path
   var restoreBackup = async () => {
     // Close the dialog immediately when file picker opens
     setStatusModalOpen(false);
@@ -6690,57 +6758,15 @@ function ReaderWrangler() {
       var file = e.target.files[0];
       if (!file) return;
       try {
-        var text = await file.text();
-        var parsedData = JSON.parse(text);
+        var parsedData = JSON.parse(await file.text());
 
         // v6.0.0: Only accept backup files. 7.37.0 - the decided words (Ron, 2026-12-22, decided item 10;
         // was "…Library data now syncs automatically through the cloud", which fit almost no file picked by mistake)
-        if (parsedData.isBackup !== true) {
+        if (!parsedData || parsedData.isBackup !== true) {
           showInfoDialog('BACKUP', 'Not a Backup File', "This file isn't a ReaderWrangler backup, so it can't be restored. Nothing was changed. Choose a backup made with File → Save Backup.");
           return;
         }
-        // 7.26.0 - Checked before the "restore?" box (backupCheck.js — Ron, 2026-11-08: name every problem in
-        // one message). 7.37.0 (TODO #043, build step 4 — best effort): only the version stamp refuses a file;
-        // a section that isn't there, says it's missing, or is damaged is left out and this browser keeps its own
-        var problems = backupProblems(parsedData);
-        if (problems.length > 0) {
-          rwLog.log('warning', 'BACKUP-02', `Refused a backup: ${problems.map((p) => `${p.words} ${p.issue}`).join('; ')} — nothing was changed`);
-          showInfoDialog('BACKUP', 'Restore Error', backupRefusalText(problems));
-          return;
-        }
-        // 7.37.0 - What the restore would do, worked out once (backupCheck.js restorePreview): the question's
-        // table, its lines and the receipt's
-        var preview = restorePreview(parsedData,
-        { books, folders, bookLists, savedSearches, tagRegistry, keyHere: !!(readSaved(RELAY_KEY, null, 'object') || {}).channelId },
-        unpackBook);
-        // A backup with no books, into a browser with none: refused until the library check keeps folder
-        // entries for books not here yet (TODO #149 "Restore folders before the books…") — today restoring it
-        // first would leave every folder empty (BACKUP-MARKERS.md §4, B.5)
-        if (preview.noBooks && books.length === 0) {
-          rwLog.log('warning', 'BACKUP-12', 'Refused a backup: it has no books, and neither has this browser — nothing was changed');
-          showInfoDialog('BACKUP', 'Restore Error', RESTORE_WORDS.noBooksRefusal);
-          return;
-        }
-
-        // An empty browser (post-reset / first run) takes the presentation settings too — the give-me-my-
-        // setup-back case. 7.37.0 (#021 items 1 and 5; Ron, 2026-12-10, question 12): the question is asked
-        // whenever this browser has an organization — not only books — and whenever the file is incomplete or
-        // the demo, even in an empty browser
-        var includePresentation = books.length === 0;
-        var hasOrganization = books.length > 0 || countFolders(folders) > 0 || bookLists.length > 0 ||
-        savedSearches.length > 0 || Object.keys(tagRegistry || {}).length > 0;
-        if (!hasOrganization && preview.markers.complete && !preview.markers.demo) {
-          await performRestore(text, parsedData, { includePresentation, preview });
-          return;
-        }
-
-        // v7.4.0 - INFORMED confirm (docs/design/RESTORE-SAFEGUARD.md): the backup's age and exactly what
-        // restoring would change. Never silent. 7.37.0 - Ron's table (decided item 6)
-        var backupOrg = parsedData.organization && typeof parsedData.organization === 'object' ? parsedData.organization : {};
-        setRestoreConfirm({
-          text, parsedData, preview, includePresentation,
-          backupDate: backupOrg.exportDate || parsedData.books && parsedData.books.fetchDate || null
-        });
+        await offerRestore(parsedData, { source: 'file' });
       } catch (error) {
         showInfoDialog('BACKUP', 'Restore Error', `Could not read backup file: ${error.message || 'Unknown error'}`);
       }
@@ -7102,9 +7128,15 @@ function ReaderWrangler() {
     return withInbox.map((f) => f.id !== '__inbox__' ? f : { ...f, bookIds: [...[...toFile].reverse(), ...(f.bookIds || [])] });
   };
 
-  var loadLibrary = async (content, onComplete = null, organizationFromFile = null, onPhase = null, receiptLines = []) => {
+  // content: the library's text (an Import), or a backup already parsed (a Restore — offerRestore's checked copy).
+  // restoreInfo (a Restore): { receiptLines, skipped — what the check took out of the backup (backupItemProblems) }
+  var loadLibrary = async (content, onComplete = null, organizationFromFile = null, onPhase = null, restoreInfo = {}) => {
     var phase = (msg) => {if (onPhase) onPhase(msg);};
-    var parsedData = JSON.parse(content);
+    var parsedData = typeof content === 'string' ? JSON.parse(content) : content;
+    var receiptLines = restoreInfo.receiptLines || [];
+    // 7.40.0 (TODO #042) - items skipped from the backup leave books in no folder and entries for books that
+    // aren't there: fitting the folders to the books is then expected, said in the receipt — not a repair
+    var itemsSkipped = (restoreInfo.skipped || []).length > 0;
     // v6.3.0 - a backup restore replaces; everything else (an Import) merges
     var isBackupRestore = organizationFromFile !== null;
     // 7.37.0 (TODO #043 build step 4 — best effort, BACKUP-MARKERS.md §4): what each section of a backup is,
@@ -7437,7 +7469,9 @@ function ReaderWrangler() {
         var integrityResult = keepBooksHere ? checkDataIntegrity(mergedBooks, placedFolders) : runIntegrityCheck(mergedBooks, placedFolders);
         var finalFolders = integrityResult ? integrityResult.correctedFolders : placedFolders;
         if (integrityResult?.autoFixed?.length > 0) {
-          if (keepBooksHere) {
+          if (itemsSkipped && !keepBooksHere) {
+            rwLog.log('info', 'BACKUP', `The backup's folders, fitted after the items it skipped: ${integrityResult.autoFixed.map((f) => f.description).join('; ')}`);
+          } else if (keepBooksHere) {
             rwLog.log('info', 'BACKUP', `The backup's folders, fitted to the books here: ${integrityResult.autoFixed.map((f) => f.description).join('; ')}`);
           } else {
             // a genuine repair since the Import-order fix (7.26.0-alpha.3) — no longer the normal path (F5)
@@ -10239,7 +10273,7 @@ function ReaderWrangler() {
     React.createElement("button", { autoFocus: true, onClick: () => {rwLog.log('debug', 'BACKUP', 'Restore cancelled (the old folders are the only copy)');setRestoreForGood(null);},
       className: "px-4 py-2 text-sm text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-100" }, "Cancel"), /*#__PURE__*/
     React.createElement("button", { onClick: () => {var rc = restoreForGood;setRestoreForGood(null);moveOrgSave('agreedToReplace');
-        performRestore(rc.text, rc.parsedData, { includePresentation: rc.includePresentation, preview: rc.preview });},
+        restoreAsAsked(rc);},
       className: "px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-medium" }, "Restore anyway")
     )
     ),
@@ -13057,7 +13091,7 @@ function ReaderWrangler() {
         React.createElement("button", { onClick: () => {var rc = restoreConfirm;setRestoreConfirm(null);setRestoreShowRemoved(false);
             // #019 (Ron, 2026-12-27) - the old folders are the only copy: replacing them is for good, so ask
             if (orgSaveRef.current === 'heldOnlyCopy' && rc.preview.foldersRestored) {setRestoreForGood(rc);return;}
-            performRestore(rc.text, rc.parsedData, { includePresentation: rc.includePresentation, preview: rc.preview });},
+            restoreAsAsked(rc);},
           className: "px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium transition-colors" }, "Restore"
 
         )

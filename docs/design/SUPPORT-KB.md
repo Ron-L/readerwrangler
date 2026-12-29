@@ -913,6 +913,14 @@ it off there, or with the bar's **Turn off this banner**, and it stays off.
    backup…") and keeps the parts it doesn't have as you have them. Most often it means your saved folders couldn't be
    read (§19, "Your folders couldn't be loaded"); if a complete backup is restored, the next backup is complete again.
    A backup of the Demo Library is named "… (demo).json".
+11. **"Skipped 1 book that had no ID: '…'" (7.40.0)** — Restore checks every book, folder, Book List, Search and tag
+   inside a backup. One it can't use — a book with no ID, a second book with the same ID, a Book List whose list of
+   books can't be read, a tag with no name — is left out and named, above the Restore table and in the message after
+   it; everything else is restored. Past three, Help → Diagnostics lists every one (code BACKUP-13). A Search with no
+   position goes to the end of the list; a folder whose parent was left out goes to the top level; a folder, Book List
+   or Search with no name is restored as "(unnamed)". A backup the app saved has none of these — they come from a
+   hand-edited file, or a damaged one. If nothing in it can be used, it's refused and nothing changes (BACKUP-14).
+   (Before 7.40.0 one bad book could refuse the whole file, or stop the restore part-way.)
 
 ## 16. Price goals
 

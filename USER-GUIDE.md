@@ -222,7 +222,7 @@ In cover grid view, books display visual indicators:
 
 - **File > Save Backup**: Saves a complete snapshot of your library and organization as a file. Includes books, folders, tags, settings, and relay credentials. It works at any moment, even while your library is still loading.
 - **"… (incomplete).json"**: If part of your library couldn't be read when you saved, the file's name says "(incomplete)", and the message after saving says exactly what's missing. Everything else is in it. Keep your last complete backup too.
-- **File > Restore Backup**: Puts your library back as the backup has it. When a backup is damaged or doesn't have part of your library — an older one made before Book Lists, say — Restore keeps what you have for that part instead of refusing the whole file, and before it changes anything it shows you what it will replace, keep and add.
+- **File > Restore Backup**: Puts your library back as the backup has it. When a backup is damaged or doesn't have part of your library — an older one made before Book Lists, say — Restore keeps what you have for that part instead of refusing the whole file, and before it changes anything it shows you what it will replace, keep and add. Inside the backup, a book, folder, Book List, Search or tag it can't use (a book with no ID, say) is left out and named — everything else is restored.
 
 Keep backups in cloud storage (Google Drive, Dropbox, OneDrive) for safekeeping. Backups include your relay credentials, so they double as disaster recovery.
 
