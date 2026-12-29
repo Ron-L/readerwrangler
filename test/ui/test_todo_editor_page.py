@@ -223,6 +223,22 @@ with sync_playwright() as p:
     test("TODOPAGE-007", "two changes made in the same instant both reach the file — none silently dropped",
          quick_changes_all_land)
 
+    def collapse_in_the_toolbar():
+        # 2026-12-29 (Ron): he looked for Collapse all in the toolbar along the top, didn't find it (it sat alone in the
+        # window's bottom-left corner) and pressed the move buttons by accident. Both now sit in the toolbar.
+        page.reload()
+        page.wait_for_selector('[data-id="20261201-0005"]')
+        for bid in ("collapse-all", "expand-all"):
+            check(page.locator(f".toolbar #{bid}").count() == 1, f"#{bid} isn't in the toolbar along the top")
+        page.locator(".toolbar #collapse-all").click()
+        cards = page.locator(".task")
+        wait_for(lambda: cards.count() > 0 and page.locator(".task.collapsed").count() == cards.count(),
+                 "every card folds to its title")
+        page.locator(".toolbar #expand-all").click()
+        wait_for(lambda: page.locator(".task.collapsed").count() == 0, "every card opens again")
+    test("TODOPAGE-008", "Collapse all and Expand all sit in the toolbar along the top, and fold and open every card",
+         collapse_in_the_toolbar)
+
     browser.close()
 
 server.shutdown()
