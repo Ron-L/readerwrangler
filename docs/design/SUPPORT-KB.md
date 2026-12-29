@@ -8,7 +8,8 @@ and page implies a question; (2) **real usage** — the working-session transcri
 **any support-shaped answer lands here (facts/fixes) or in WORKFLOW-PATTERNS.md (usage
 patterns) in the same breath as answering.** The Release Checklist backstops it._
 
-_**Up to date as of 2026-12-28 (through release 7.38.1)** — 7.38.1 combed for "theme", "badge", "cover", "phone",
+_**Up to date as of 2026-12-29 (through release 7.39.0)** — 7.39.0 combed for "logo", "icon", "install",
+"home screen": one answer added to the phone section (an installed icon showing the old logo). 7.38.1 combed for "theme", "badge", "cover", "phone",
 "shadow": the badges line (faded covers keep their titles) and the themes row (the phone) updated. 7.38.0 combed for "backup", "incomplete", "Restore", "couldn't load", "Something went wrong", "Save, reset and restore", "reset page", "Emergency Reset", "folders couldn't be read", STORE-01, STORE-14, "saved in this browser", "theme", "Check the cloud", "pair", "re-pair": §15 items 2 (a backup carries the view settings; Restore uses them only with no books — it said they weren't in a backup) and 7 (Save Backup works at any moment — the "isn't loaded" refusal is gone) rewritten, item 9's reset page updated, item 10 added (a backup named "(incomplete)"); §19: the report answer (no Reset App on the "Something went wrong" screen), the problem box's "don't save a backup" (retired) and the slow-load row corrected; rows added for the "couldn't load" and "Something went wrong" screens, the still-can't-start and couldn't-save lines, the "Your folders couldn't be loaded" window (STORE-01/STORE-14), a Restore whose cloud send failed, and the themes; §17: the phone's Check the cloud fix. Nothing quoted "re-pair" or the phone's reset message. WORKFLOW-PATTERNS.md combed for the same: nothing to change.
 7.37.0 (2026-12-24) combed for "Restore", "backup", "beta": §15 item 5
 (Restore keeps what a backup doesn't have, and shows its table first) and the credentials passage in §2 rewritten;
@@ -957,6 +958,11 @@ folders, Book Lists, and Searches; it deliberately doesn't edit or organize (tha
 work). **There's nothing to install from an app store** — just open **readerwrangler.com in
 your phone's browser** (Safari or Chrome). You can then add it to your home screen so it opens
 like an app.
+
+**My home-screen icon still shows the old logo.** (7.39.0 brought a new logo.) Android updates an installed app's
+icon by itself, usually within a day or two of opening it. An iPhone never updates it: remove ReaderWrangler from the
+home screen (press and hold the icon → Remove) and add it again from Safari (Share → Add to Home Screen). Your library
+isn't affected either way — it stays in the browser.
 
 **Can I switch between the compact view and the full view?** (7.33) Yes, either way, on any device: in the full
 view **View → Switch to the compact view**; in the compact view **⋮ → Switch to the full view** (was "Desktop Mode").

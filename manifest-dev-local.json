@@ -1,0 +1,15 @@
+{
+  "id": "/readerwrangler.html?dev-local",
+  "name": "RW DEV LOCAL",
+  "short_name": "RW DEV LOCAL",
+  "start_url": "readerwrangler.html",
+  "display": "standalone",
+  "background_color": "#ffedd5",
+  "theme_color": "#ffedd5",
+  "icons": [
+    { "src": "icons/dev-local/icon-any-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/dev-local/icon-any-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/dev-local/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/dev-local/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

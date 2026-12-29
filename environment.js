@@ -1,0 +1,84 @@
+// environment.js — which copy of ReaderWrangler this page is, and the look that tells the copies apart (7.39.0, the logo
+// task — TODO id 20261228-2010; plan docs/design/plans/sprint-16/plan-logo.md, its decided box: Ron, 2026-12-29).
+//
+// Loaded at the top of EVERY page's head (the same block on all seven — test/test_icons.py ICON-007), so it runs before
+// the browser fetches an icon or the install file: it swaps the icon links, the install file (manifest), the phone's
+// title-bar colour, the home-screen name and the tab title for the copy this is. Production is what the HTML says
+// already — with scripts off, or this file not downloaded, a page is plain production.
+//
+// THE environment answers (contributor mode — spec in TODO.md, Ron 2026-10-06; moved here from readerwrangler.html in
+// 7.39.0 so every page can ask them). Defined ONCE, before any app code loads (desktop app, mobile.js, storage.js all run
+// after this); everything else ASKS these — nothing re-reads the address bar or the flag. Two kinds of local-server
+// users: SELF-HOSTERS get production behavior, silently; CONTRIBUTORS (local server AND this browser's flag) get all dev
+// behavior. The badge ("LOCAL · CONTRIBUTOR" vs "LOCAL") is the fail-safe that shows which you are.
+//   isLocalServer()    — this PC or a phone on the home network hitting it (localhost / 127.0.0.1 / 10.x / 192.168.x)
+//   isDevSite()        — the readerwranglerdev GitHub Pages site
+//   isContributor()    — local server AND readerwrangler-contributor = on (always false elsewhere)
+//   isTestingTraffic() — contributor OR dev site: labels usage statistics "dev-" instead of "prod-"
+// (The switch that sets the contributor flag — ?contributor=on / off — is read by the app page, readerwrangler.html,
+// which then calls applyEnvironmentLook() again.)
+const CONTRIBUTOR_KEY = 'readerwrangler-contributor';
+function isLocalServer() { var h = location.hostname; return h === 'localhost' || h === '127.0.0.1' || /^(10|192\.168)\./.test(h); }
+function isDevSite() { return location.hostname === 'ron-l.github.io' && location.pathname.indexOf('/readerwranglerdev') === 0; }
+function isContributor() {
+    if (!isLocalServer()) return false;
+    try { return localStorage.getItem(CONTRIBUTOR_KEY) === 'on'; } catch (e) { return false; }
+}
+function isTestingTraffic() { return isContributor() || isDevSite(); }
+
+// THE four looks (decided item 6). tools/logo/make_icons.py reads this same table — keep it plain JSON between the two
+// marker comments — to draw each look's icons and write its install file, so an icon, an install file and a page can't
+// disagree. Per look: its icon folder (icons/<folder>/), its install file, the name under the home-screen icon, the
+// tab-title prefix, the title-bar colour (pale blue / light peach), the app's id (production and the dev site keep the
+// ids their installs have today; the two local apps share one address, so they get two ids — two apps, never one whose
+// icon flips with the contributor switch), whether it is one of the two dev looks ("dev": an orange frame on the icon,
+// an orange line under the app's header, its mark in orange), the banner's word, and the header's mark.
+var ENVIRONMENT_LOOKS = /* LOOKS-BEGIN */ {
+    "prod":      { "folder": "",          "manifest": "manifest.json",           "appName": "ReaderWrangler", "tabPrefix": "",             "titleBar": "#dbeafe", "appId": "/readerwrangler.html",                   "dev": false, "banner": null,    "chip": null },
+    "dev":       { "folder": "dev",       "manifest": "manifest-dev.json",       "appName": "RW DEV",         "tabPrefix": "DEV · ",       "titleBar": "#ffedd5", "appId": "/readerwranglerdev/readerwrangler.html", "dev": true,  "banner": "DEV",   "chip": "DEV" },
+    "local":     { "folder": "local",     "manifest": "manifest-local.json",     "appName": "RW LOCAL",       "tabPrefix": "LOCAL · ",     "titleBar": "#dbeafe", "appId": "/readerwrangler.html",                   "dev": false, "banner": "LOCAL", "chip": "LOCAL" },
+    "dev-local": { "folder": "dev-local", "manifest": "manifest-dev-local.json", "appName": "RW DEV LOCAL",   "tabPrefix": "DEV LOCAL · ", "titleBar": "#ffedd5", "appId": "/readerwrangler.html?dev-local",         "dev": true,  "banner": "LOCAL", "chip": "LOCAL · CONTRIBUTOR" }
+} /* LOOKS-END */;
+// The looks' own colours: the dev looks' orange (frame, DEV banner, the header's line and mark) and the LOCAL banner's
+// yellow. Read by make_icons.py too.
+var ENVIRONMENT_COLOURS = /* COLOURS-BEGIN */ { "orange": "#ea580c", "yellow": "#facc15" } /* COLOURS-END */;
+
+// Which look this page wears: the table's entry, with its own name added (look.name: 'prod' | 'dev' | 'local' |
+// 'dev-local'). A contributor's copy is the dev look at home; a plain local server is a self-hoster's — LOCAL, not dev.
+function environmentLook() {
+    var name = isContributor() ? 'dev-local' : isLocalServer() ? 'local' : isDevSite() ? 'dev' : 'prod';
+    var look = { name: name };
+    for (var k in ENVIRONMENT_LOOKS[name]) look[k] = ENVIRONMENT_LOOKS[name][k];
+    return look;
+}
+
+// A tab title with this look's prefix ("DEV · ReaderWrangler") — any other look's prefix taken off first, so it can be
+// asked again after the contributor switch, and by the app when it sets its own title.
+function environmentTitle(title) {
+    for (var k in ENVIRONMENT_LOOKS) {
+        var p = ENVIRONMENT_LOOKS[k].tabPrefix;
+        if (p && title.indexOf(p) === 0) { title = title.slice(p.length); break; }
+    }
+    return environmentLook().tabPrefix + title;
+}
+
+// Put this look on the page: each icon link's address moves from icons/ to the look's folder (its ?v= kept), the
+// install file is the look's, and the title-bar colour, the home-screen name and the tab title follow. The production
+// addresses the HTML wrote are kept on each link, so calling it again (after the contributor switch) starts from them.
+function applyEnvironmentLook() {
+    var look = environmentLook();
+    var links = document.querySelectorAll('link[rel~="icon"], link[rel="apple-touch-icon"], link[rel="manifest"]');
+    for (var i = 0; i < links.length; i++) {
+        var link = links[i];
+        if (!link.hasAttribute('data-production-href')) link.setAttribute('data-production-href', link.getAttribute('href'));
+        var href = link.rel === 'manifest' ? look.manifest
+            : link.getAttribute('data-production-href').replace(/^icons\//, 'icons/' + (look.folder ? look.folder + '/' : ''));
+        if (link.getAttribute('href') !== href) link.setAttribute('href', href);
+    }
+    var bar = document.querySelector('meta[name="theme-color"]');
+    if (bar) bar.setAttribute('content', look.titleBar);
+    var homeName = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+    if (homeName) homeName.setAttribute('content', look.appName);
+    document.title = environmentTitle(document.title);
+}
+applyEnvironmentLook();

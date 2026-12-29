@@ -1,6 +1,6 @@
 // mobile.js — ReaderWrangler Mobile Viewer
 // MOBILE_VERSION tracks mobile-specific iterations
-var MOBILE_VERSION = '1.16.1'; // suffix mirrors ORGANIZER_VERSION's -alpha.N in any alpha commit touching this file (Ron, 2026-08-30: invisible changes + no build marker = guaranteed mystery)
+var MOBILE_VERSION = '1.17.0'; // suffix mirrors ORGANIZER_VERSION's -alpha.N in any alpha commit touching this file (Ron, 2026-08-30: invisible changes + no build marker = guaranteed mystery)
 rwLog.log('info', 'BOOT', `Phone app ${MOBILE_VERSION} running (page ${APP_VERSION})`);
 
 // 1.12.3 (TODO 20261201-1205) - how long the phone waits for the cloud before saying so (a test may shorten it), and
@@ -22,7 +22,7 @@ var SERVER_ENV = (() => {
   var h = location.hostname;
   // v1.8.4 (Ron) - chip says DEV/LOCAL for BOTH non-prod builds: the reminder that localhost and
   // the dev site share one relay worker + storage (the label below still names the exact build).
-  // v1.10.0 (7.21.0 contributor mode) - asks the environment answers defined once in readerwrangler.html. The chip
+  // v1.10.0 (7.21.0 contributor mode) - asks the environment answers defined once (environment.js since 7.39.0). The chip
   // is the phone's FAIL-SAFE badge, matching the desktop: "LOCAL · CONTRIBUTOR" (dev relay) vs plain "LOCAL"
   // (a self-hoster — production relay); the dev site says "DEV". Any other address behaves like production.
   if (isContributor()) return { label: `Local copy (${h}) — contributor mode`, chip: 'LOCAL · CONTRIBUTOR' };
@@ -31,6 +31,10 @@ var SERVER_ENV = (() => {
   if (h === 'readerwrangler.com' || h === 'www.readerwrangler.com') return { label: 'readerwrangler.com', chip: null };
   return { label: h, chip: null };
 })();
+// 1.17.0 (7.39.0, the logo task — decided item 6) - the header's bottom edge: the two dev looks (the dev site, a
+// contributor's copy) draw a thin orange line there — a border, never an orange fill; the look is environment.js's. Both
+// of the header's forms (browsing and searching) use it.
+var HEADER_BOTTOM = environmentLook().dev ? `2px solid ${ENVIRONMENT_COLOURS.orange}` : '1px solid var(--border-default, #e2e8f0)';
 
 // v1.8.3 - Dev environments talk to the DEV relay worker (isolated KV namespace) — MIRRORS the
 // desktop app (readerwrangler.js) and the nav-hub bookmarklet, which mobile.js had silently NOT
@@ -588,7 +592,7 @@ function Header({ currentNav, navStack, folders, books, tagRegistry, bookLists, 
         style: {
           height: '48px',
           background: 'var(--bg-surface, #ffffff)',
-          borderBottom: '1px solid var(--border-default, #e2e8f0)',
+          borderBottom: HEADER_BOTTOM,
           color: 'var(--text-primary, #1e293b)'
         } }, /*#__PURE__*/
       React.createElement("button", { onClick: onGoBack, className: "p-2 -ml-1 flex-shrink-0", style: { touchAction: 'manipulation' }, title: "Back", "aria-label": "Back" }, /*#__PURE__*/
@@ -636,7 +640,7 @@ function Header({ currentNav, navStack, folders, books, tagRegistry, bookLists, 
       style: {
         height: '48px',
         background: 'var(--bg-surface, #ffffff)',
-        borderBottom: '1px solid var(--border-default, #e2e8f0)',
+        borderBottom: HEADER_BOTTOM,
         color: 'var(--text-primary, #1e293b)'
       } }, /*#__PURE__*/
     React.createElement("div", { className: "flex items-center" }, /*#__PURE__*/

@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [7.39.0] - 2026-12-29
+
+### Changed
+- **A new logo.** The lasso now rounds up a row of books on a navy tile, and it stays clear down to the smallest
+  browser-tab icon. It's everywhere ReaderWrangler shows its logo — the browser tab, the home page, the app's start
+  screen and header, your phone, and the windows the bookmarklet opens on Amazon — and on the picture shown when you
+  share a link.
+- **Better icons when you install ReaderWrangler as an app.** On Android the icon now fills your phone's icon shape —
+  round, square or rounded — instead of sitting small inside it.
+
 ## [7.38.1] - 2026-12-29
 
 ### Fixed

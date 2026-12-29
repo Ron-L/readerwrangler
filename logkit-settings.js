@@ -37,8 +37,9 @@ const settings = Object.freeze({
     switchKeys: Object.freeze({ errorBanner: 'readerwrangler-log-banner', logDetail: 'readerwrangler-log-detail' }),
     // 7.31.0 (Ron, 2026-11-16; TODO 20261115-1239) - THE one place contributor mode meets the switches: a contributor's
     // error banner is ON until they choose (the Diagnostics window, ?errorBanner=, rwLog.setSwitch — a choice, on or off,
-    // is remembered and wins). isContributor() is readerwrangler.html's, defined AFTER this file and the logger load, so
-    // the kit asks each time, not once; a page without it (the reset page) — off. Extra detail is never turned on by it.
+    // is remembered and wins). isContributor() is environment.js's (7.39.0: every page loads it first in its head — the
+    // reset page too, so a contributor's error banner is on there as well); the kit asks each time, not once, and a page
+    // without it — off. Extra detail is never turned on by it.
     switchDefaults: Object.freeze({
         errorBanner: () => typeof isContributor === 'function' && isContributor(),   // eslint-disable-line no-undef
     }),

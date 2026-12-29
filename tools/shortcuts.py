@@ -77,8 +77,9 @@ def write(folder, python=None, root=ROOT):
     """Write the shortcut into `folder` (an existing folder); its path."""
     main = project_folder(root)
     lnk = os.path.join(folder, NAME + ".lnk")
+    # 7.39.0 (the logo task) - the DEV LOCAL icon: it opens Ron's contributor copy (the TODO page keeps production's)
     make_shortcut(lnk, python or default_python(), f'"{os.path.join(main, "serve.py")}" --open', main,
-                  os.path.join(main, "icons", "favicon.ico") + ",0", DESCRIPTION)
+                  os.path.join(main, "icons", "dev-local", "favicon.ico") + ",0", DESCRIPTION)
     return lnk
 
 

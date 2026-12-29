@@ -314,7 +314,16 @@ with App() as app:
             p2, _ = app.open_broken_app(ctx=ctx2)
             p2.evaluate(PICKER, "save")
             p2.route(lambda u: "restore_saved" in u, lambda r: r.fulfill(status=204, body=""))   # stay on this screen
-            p2.get_by_role("button", name=SRR, exact=True).click()
+            # 2026-12-29 (its third failure in two days, each under the full run's load, never alone): the click waited
+            # 30 s for the button to become "visible, enabled and stable" and never did — the app never disables it before
+            # a click, and the screen builds it once. Playwright's "stable" waits on the page's animation frames, and this
+            # page's clock is the test's (open_broken_app); under load that wait is the likeliest stall (not proven). So:
+            # the real condition — the button is there and enabled — is checked, then the click skips the "stable" wait.
+            # The save's outcome below is checked in full; the other EMERG tests still click this button normally.
+            srr = p2.get_by_role("button", name=SRR, exact=True)
+            srr.wait_for(state="visible", timeout=LIMIT_MS)
+            check(srr.is_enabled(), "Save, reset and restore… is shown greyed out")
+            srr.click(force=True)
             p2.wait_for_function("() => localStorage.getItem('rw-test-saved') !== null", timeout=LIMIT_MS)
             saved = p2.evaluate(SAVED)
             check("ReaderWranglerDB" not in saved["dbs"], f"saving made the book store: {saved['dbs']}")
