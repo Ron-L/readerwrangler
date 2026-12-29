@@ -630,6 +630,12 @@ FAKE_KEY = '{"channelId": "rw-screen-test-channel", "passphrase": "screen test p
 OUTSIDE = re.compile(r"workers\.dev|amazon\.|media-amazon|ssl-images-amazon")
 
 
+# The time a side browser's steps may take (2026-12-29): each side browser copies the test library in and starts the app
+# fresh, and under the full run's ten-way load they were starved — a click past Playwright's 30 s default, a wait past a
+# fixed 60 s (READ-027, -029, -031, once each in three runs; every one passed alone in seconds). One limit, set once.
+SIDE_LIMIT_MS = 120_000
+
+
 def _side_context(app, ctx, copy=True, touch=False, init=""):
     """A new browser context: the test tab's library and settings copied in (copy=False: an empty browser, the theme only),
     the usage counter answered empty and the outside hosts refused (as rw.App does), `init` run before each load's scripts."""
@@ -637,6 +643,7 @@ def _side_context(app, ctx, copy=True, touch=False, init=""):
     state = app.ctx.storage_state(indexed_db=True) if copy else None
     size = {"width": 390, "height": 844} if touch else {"width": 1400, "height": 900}
     c = app.browser.new_context(viewport=size, is_mobile=touch, has_touch=touch, storage_state=state)
+    c.set_default_timeout(SIDE_LIMIT_MS)          # every click and wait in a side browser (see SIDE_LIMIT_MS)
     c.route(lambda u: "goatcounter" in u or "gc.zgo.at" in u, lambda r: r.fulfill(status=204, body=""))
     c.route(lambda u: bool(OUTSIDE.search(u.split("/")[2] if "://" in u else "")), lambda r: r.abort("blockedbyclient"))
     # the view the test tab never chose is left to the screen (a phone is compact by itself); the theme is the cell's
@@ -657,7 +664,7 @@ def _side_app(app, ctx, init="", query="", copy=True):
 
 def _side_window(p, label):
     w = p.locator(f'[role="dialog"][aria-label="{label}"]').last
-    w.wait_for(state="visible", timeout=60_000)
+    w.wait_for(state="visible", timeout=SIDE_LIMIT_MS)
     return w
 
 
@@ -724,7 +731,7 @@ def _store_gone_window(app, ctx):
     other.evaluate("() => deleteBookStore({})")
     p.bring_to_front()
     w = p.locator('[role="dialog"]').filter(has_text="was reset in another tab").last
-    w.wait_for(state="visible", timeout=60_000)
+    w.wait_for(state="visible", timeout=SIDE_LIMIT_MS)
     return w
 
 
@@ -801,7 +808,7 @@ def _start_screen(how):
             p.clock.install()
             p.goto(f"http://localhost:{app.port}/readerwrangler.html")
             p.clock.fast_forward(46_000)          # the phone's screen waits 45 s (readerwrangler.html _appTimeout)
-            p.get_by_text("Something went wrong", exact=True).wait_for(timeout=60_000)
+            p.get_by_text("Something went wrong", exact=True).wait_for(timeout=SIDE_LIMIT_MS)
         else:   # "again": an emergency restore within the day, and still no start
             c = _side_context(app, ctx, init=f"try {{ if (!sessionStorage.getItem('rw-flag')) {{ "
                                              f"sessionStorage.setItem('rw-flag', '1'); localStorage.setItem("
@@ -840,8 +847,8 @@ def _phone(app, ctx, key=False):
         if skip.count() and skip.first.is_visible():
             skip.first.click()
         p.wait_for_timeout(250)
-    folders.first.wait_for(timeout=60_000)
-    p.get_by_text("The Test Saga").first.wait_for(timeout=60_000)
+    folders.first.wait_for(timeout=SIDE_LIMIT_MS)
+    p.get_by_text("The Test Saga").first.wait_for(timeout=SIDE_LIMIT_MS)
     p.mouse.click(5, 840)       # nothing under the pointer: no hover in the reading
     return p
 
@@ -913,7 +920,7 @@ def _phone_loading(app, ctx):
     p = c.new_page()
     p.goto(f"http://localhost:{app.port}/readerwrangler.html")
     s = p.locator("#root #splash").filter(has_text="Loading").first      # (the pairing screen is a #splash too)
-    s.wait_for(state="visible", timeout=60_000)
+    s.wait_for(state="visible", timeout=SIDE_LIMIT_MS)
     return s
 
 
@@ -930,7 +937,7 @@ def _phone_pairing(step):
                                                                     body=QR_STUB))
         p = c.new_page()
         p.goto(f"http://localhost:{app.port}/readerwrangler.html")
-        p.get_by_role("button", name="Scan QR Code").wait_for(timeout=60_000)
+        p.get_by_role("button", name="Scan QR Code").wait_for(timeout=SIDE_LIMIT_MS)
         if step == "scanning":
             p.get_by_role("button", name="Scan QR Code").click()
             p.get_by_text("Point your camera at the QR code").wait_for()
