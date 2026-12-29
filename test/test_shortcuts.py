@@ -70,13 +70,15 @@ def written_and_read_back():
         check(os.path.normcase(s["args"]) == os.path.normcase(f'"{serve}" --open'),
               f"serve.py --open, path quoted: {s['args']!r}")
         check(same(s["dir"], MAIN), f"in the project folder: {s['dir']}")
-        check(s["icon"].lower().startswith(os.path.normpath(os.path.join(MAIN, "icons", "favicon.ico")).lower()),
-              f"with the app's icon: {s['icon']}")
+        # 7.39.0 (the logo task, plan-logo.md §3 item 6) - the DEV LOCAL icon: the shortcut opens Ron's contributor copy,
+        # and the Start menu and taskbar should tell it from readerwrangler.com's own icon
+        check(s["icon"].lower().startswith(os.path.normpath(os.path.join(MAIN, "icons", "dev-local", "favicon.ico"))
+                                           .lower()), f"with the DEV LOCAL icon: {s['icon']}")
         check("starts" in s["desc"] and "isn't running" in s["desc"], f"its tip says what it does: {s['desc']!r}")
         shortcuts.write(tmp, python=r"C:\Python\python.exe", root=MAIN)
         check(os.listdir(tmp) == [shortcuts.NAME + ".lnk"], "written again: still one (rewriting is harmless)")
-test("SHORTCUT-001", "the shortcut runs `serve.py --open` with the Python given, in the project folder, with the app's "
-     "icon — written into the folder asked for; rewriting it is harmless", written_and_read_back)
+test("SHORTCUT-001", "the shortcut runs `serve.py --open` with the Python given, in the project folder, with the DEV "
+     "LOCAL icon — written into the folder asked for; rewriting it is harmless", written_and_read_back)
 
 
 def main_folder_from_a_copy():
@@ -130,6 +132,8 @@ def todo_page_shortcut():
     check(same(s["target"], r"C:\Python\python.exe") and os.path.normcase(s["args"]) == os.path.normcase(f'"{editor}"'),
           f"it runs the main folder's tools/todo_editor.py, path quoted: {s}")
     check(same(s["dir"], MAIN) and "TODO" in s["desc"], f"in the main folder, its tip says what it opens: {s}")
+    check(s["icon"].lower().startswith(os.path.normpath(os.path.join(MAIN, "icons", "favicon.ico")).lower()),
+          f"the TODO page keeps production's icon (7.39.0 — it isn't the app): {s['icon']}")
 test("SHORTCUT-004", "the TODO page's shortcut runs the main folder's tools/todo_editor.py", todo_page_shortcut)
 
 try:
