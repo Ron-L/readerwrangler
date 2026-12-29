@@ -168,7 +168,7 @@ var TRI_RIGHT = String.fromCharCode(0x25B6, 0xFE0E);
 // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
 // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
 var POSITION_HINT = 'e.g., 3 or 2.5';
-var ORGANIZER_VERSION = "7.40.0-alpha.2"; // Build version for this file
+var ORGANIZER_VERSION = "7.40.0-alpha.3"; // Build version for this file
 // 7.40.0 (TODO #044 "Restore from Cloud Sync") - the words of a restore from the cloud library that aren't the
 // Restore question's (those are backupCheck.js RESTORE_WORDS.cloud): its windows, its menu item's hint, its refusals.
 // GLOSSARY.md lists them. "Relay" stays on screen until the Cloud Sync rename (its list has these).
@@ -179,7 +179,8 @@ var CLOUD_RESTORE_WORDS = Object.freeze({
   done: 'Library Restored',
   none: "Your cloud library doesn't have a copy of your library to restore yet. A backup file can bring it back.",
   unreadable: "Your cloud library couldn't be read, so nothing was changed. Check your internet connection and try again — or restore a backup file.",
-  menuHint: 'Brings back your books, folders, Book Lists, Searches and tags from your cloud library — no backup file needed'
+  menuHint: 'Brings back your books, folders, Book Lists, Searches and tags from your cloud library — no backup file needed',
+  heldHint: 'Your cloud library brings your folders back, and saving starts again'
 });
 // the reason a Cloud Sync item is greyed out (Law 16) — Import from Relay and Restore from Relay
 var NO_CLOUD_SYNC_YET = 'Set up cloud sync first — File > Relay Setup';
@@ -10308,7 +10309,13 @@ function ReaderWrangler() {
     React.createElement("span", null, "\u26A0\uFE0F ", /*#__PURE__*/React.createElement("strong", null, "Your saved folders couldn't be read, so changes to your folders, Book Lists and Searches aren't being saved."), " Changes to your books \u2014 tags, notes, ratings \u2014 still are."), /*#__PURE__*/
     React.createElement("div", { style: { display: 'flex', gap: '8px' } }, /*#__PURE__*/
     React.createElement("button", { onClick: () => copyForReport('the "folders couldn\'t be read" strip'), className: "rw-held-later",
-      title: "Copies the diagnostics, then lets you email us or report it on GitHub" }, REPORT_A_PROBLEM), /*#__PURE__*/
+      title: "Copies the diagnostics, then lets you email us or report it on GitHub" }, REPORT_A_PROBLEM),
+
+
+    relayKeyed && /*#__PURE__*/
+    React.createElement("button", { onClick: restoreFromCloud, className: "rw-held-later",
+      title: CLOUD_RESTORE_WORDS.heldHint }, "Restore from Relay\u2026"), /*#__PURE__*/
+
     React.createElement("button", { onClick: restoreBackup, className: "rw-held-main",
       title: "Your latest backup brings your folders back, and saving starts again" }, "Restore Backup\u2026")
     )
@@ -10334,7 +10341,12 @@ function ReaderWrangler() {
         w.paragraphs.map((t, i) => /*#__PURE__*/React.createElement("p", { key: i }, t)), /*#__PURE__*/
         React.createElement("p", { className: "text-xs text-gray-500" }, "(code ", w.code, ")")
         ), /*#__PURE__*/
-        React.createElement("div", { className: "flex justify-end gap-2 p-4 border-t border-gray-200" }, /*#__PURE__*/
+        React.createElement("div", { className: "flex justify-end gap-2 p-4 border-t border-gray-200" },
+
+        relayKeyed && /*#__PURE__*/
+        React.createElement("button", { onClick: () => {setFoldersNotLoaded(null);restoreFromCloud();}, title: CLOUD_RESTORE_WORDS.heldHint,
+          className: "px-4 py-2 text-sm text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-100" }, "Restore from Relay\u2026"), /*#__PURE__*/
+
         React.createElement("button", { onClick: () => {setFoldersNotLoaded(null);restoreBackup();},
           className: "px-4 py-2 text-sm text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-100" }, "Restore Backup\u2026"), /*#__PURE__*/
         React.createElement("button", { onClick: () => {setFoldersNotLoaded(null);copyForReport('the "folders couldn\'t be loaded" window');},

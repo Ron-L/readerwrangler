@@ -168,6 +168,7 @@ _Every "Relay" here goes on the Cloud Sync rename's list (Ron, 2026-12-29, decid
 | The receipt | title **Library Restored** · _3,295 books restored from your cloud library._ (and the kept / skipped lines, as for a file: _Restored, except your Searches — they aren't in your cloud library, so you have the ones from before._) — never "synced to the cloud" (nothing is sent back) | "N books restored from your cloud library" from the plan (step 3); **the title Proposed** (Claude) |
 | No copy in the cloud library | _Your cloud library doesn't have a copy of your library to restore yet. A backup file can bring it back._ **[Cancel] [Restore Backup…]** | **Proposed** (Claude) |
 | The cloud library can't be read | _Your cloud library couldn't be read, so nothing was changed. Check your internet connection and try again — or restore a backup file._ (SYNC-18) | **Proposed** (Claude) |
+| The paused-saving strip and the "Your folders couldn't be loaded" window, with Cloud Sync set up | a **[Restore from Relay…]** button before **[Restore Backup…]** — on hover: _Your cloud library brings your folders back, and saving starts again_ | The places from the plan (step 4); **the hover line Proposed** (Claude) |
 
 ## In the app
 

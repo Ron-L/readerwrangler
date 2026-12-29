@@ -168,7 +168,7 @@
         // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
         // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
         const POSITION_HINT = 'e.g., 3 or 2.5';
-        const ORGANIZER_VERSION = "7.40.0-alpha.2";  // Build version for this file
+        const ORGANIZER_VERSION = "7.40.0-alpha.3";  // Build version for this file
         // 7.40.0 (TODO #044 "Restore from Cloud Sync") - the words of a restore from the cloud library that aren't the
         // Restore question's (those are backupCheck.js RESTORE_WORDS.cloud): its windows, its menu item's hint, its refusals.
         // GLOSSARY.md lists them. "Relay" stays on screen until the Cloud Sync rename (its list has these).
@@ -180,6 +180,7 @@
             none: "Your cloud library doesn't have a copy of your library to restore yet. A backup file can bring it back.",
             unreadable: "Your cloud library couldn't be read, so nothing was changed. Check your internet connection and try again — or restore a backup file.",
             menuHint: 'Brings back your books, folders, Book Lists, Searches and tags from your cloud library — no backup file needed',
+            heldHint: 'Your cloud library brings your folders back, and saving starts again',
         });
         // the reason a Cloud Sync item is greyed out (Law 16) — Import from Relay and Restore from Relay
         const NO_CLOUD_SYNC_YET = 'Set up cloud sync first — File > Relay Setup';
@@ -10309,6 +10310,12 @@
                             <div style={{ display: 'flex', gap: '8px' }}>
                                 <button onClick={() => copyForReport('the "folders couldn\'t be read" strip')} className="rw-held-later"
                                     title="Copies the diagnostics, then lets you email us or report it on GitHub">{REPORT_A_PROBLEM}</button>
+                                {/* 7.40.0 (TODO #044, plan step 4) - with Cloud Sync set up, the cloud library is a way back too: nothing
+                                    is sent while saving is paused, so its copy still has the folders */}
+                                {relayKeyed && (
+                                    <button onClick={restoreFromCloud} className="rw-held-later"
+                                        title={CLOUD_RESTORE_WORDS.heldHint}>Restore from Relay…</button>
+                                )}
                                 <button onClick={restoreBackup} className="rw-held-main"
                                     title="Your latest backup brings your folders back, and saving starts again">Restore Backup…</button>
                             </div>
@@ -10335,6 +10342,11 @@
                                 <p className="text-xs text-gray-500">(code {w.code})</p>
                             </div>
                             <div className="flex justify-end gap-2 p-4 border-t border-gray-200">
+                                {/* 7.40.0 (TODO #044, plan step 4) - the cloud library's copy is the cure here too, with Cloud Sync */}
+                                {relayKeyed && (
+                                    <button onClick={() => { setFoldersNotLoaded(null); restoreFromCloud(); }} title={CLOUD_RESTORE_WORDS.heldHint}
+                                        className="px-4 py-2 text-sm text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-100">Restore from Relay…</button>
+                                )}
                                 <button onClick={() => { setFoldersNotLoaded(null); restoreBackup(); }}
                                     className="px-4 py-2 text-sm text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-100">Restore Backup…</button>
                                 <button onClick={() => { setFoldersNotLoaded(null); copyForReport('the "folders couldn\'t be loaded" window'); }}
