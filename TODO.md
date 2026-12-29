@@ -2,7 +2,6 @@
 
 - [TODO](#todo)
   - [Current sprint](#current-sprint)
-    - [A new logo that reads at icon size](#a-new-logo-that-reads-at-icon-size)
   - [Before launch](#before-launch)
     - [Restore, made whole: one safe path, from a file or from the cloud](#restore-made-whole-one-safe-path-from-a-file-or-from-the-cloud)
       - [Restore checks every book, folder and list inside a backup — skip a bad one and say so](#restore-checks-every-book-folder-and-list-inside-a-backup--skip-a-bad-one-and-say-so)
@@ -212,6 +211,7 @@
     - [The computer's cover view isn't measured for readability](#the-computers-cover-view-isnt-measured-for-readability)
     - [The safety checklist didn't stop app edits made by scripts in a working copy](#the-safety-checklist-didnt-stop-app-edits-made-by-scripts-in-a-working-copy)
     - [Grooming question: does "Outside code libraries" (#060) go higher?](#grooming-question-does-outside-code-libraries-060-go-higher)
+    - [The icon generator: keep a picture whose new drawing differs only invisibly](#the-icon-generator-keep-a-picture-whose-new-drawing-differs-only-invisibly)
 
 <!-- /TOC -->
 
@@ -245,35 +245,6 @@ then down the list: Current sprint, then Before launch, then Before launch, if i
 shows it (Ron, 2026-11-10: the table of contents is how the order is read, so the tasks themselves sit in that
 order; a separate "order of work" list drifted). To change the order, move the task — on the TODO page
 (`tools/todo_editor.py`) or here.
-
----
-
-### A new logo that reads at icon size
-<!-- id 20261228-2010 -->
-
-_Why it matters:_ Today's logo (an open book inside a lasso, made with Canva AI) breaks down small: at 32 px and above
-the thin, V-shaped open book reads as snake eyes or a bra (Ron, 2026-12-28). A logo is costly to change after launch, so
-this is high priority before launch (Ron). The rope is the asset — its texture and honda say "wrangling".
-
-**Where it stands (2026-12-28, worked through in the session):**
-1. A claude.ai design round on vacation (canvas "ReaderWrangler logo concepts", 10 designs) — Ron liked none outright.
-2. Here: Ron's ORIGINAL rope, from Canva's SVG (Canva's paid plan, a free month's trial) — loop and honda exactly his,
-   recoloured to hemp (tan body, dark brown outline and striations); the open book replaced by tall standing books that
-   hide the back of the loop (one leaning; bands and title lines on the spines); the tail compressed vertically and
-   stretched sideways, with a blunt rounded end. **Favourite: version E (six books)** — Ron to ponder overnight.
-3. The files (git-ignored): `temp/logo-work/canva/` — `index.html` (every size, navy and pale tiles), the SVGs,
-   `make.py` (builds them from `rope-paths.json`, the two rope paths taken from Ron's Canva SVG,
-   `temp/logo-work/ReaderWranglerWordless (500 x 500 px).svg`).
-
-**Two notes from claude.ai's review (Ron and Claude agreed, 2026-12-28):**
-1. **Android:** manifest.json declares both icons `"purpose": "any maskable"`, so Android may mask them to its own shape;
-   a maskable icon's artwork must sit inside the central circle, 80 % of the tile's width, and our loop spans ~88 %.
-   Declare "any" (the design as seen, rounded tile) and "maskable" (a full-bleed navy square, artwork inside the safe
-   circle) as separate icons. Android builds the home-screen icon from the 192 and 512 files, so those carry it.
-2. **Rope colour on navy:** the dark outline is nearly as dark as navy, so below ~64 px only the tan middle shows. Test a
-   lighter hemp with a mid-brown outline side by side — keep the outline (it's the rope's texture at large sizes).
-**Left to do:** Ron's choice; the wordmark beside it (if any); then every place the logo lives (icons/ICONS.md lists them:
-favicons, the phone app's icons, the transparent logo, the social-sharing picture) and the pages that show it.
 
 ## Before launch
 
@@ -2941,6 +2912,10 @@ _Why it matters:_ Each site page's footer drops its own page, so the list change
 has no footer at all ("Back to ReaderWrangler" only); the Changelog page has neither a top bar nor a footer. The 12-02
 Contact link went only into the three footers that existed.
 
+**Joined 2026-12-29 (Ron, from the 7.39.0 logo work):** only the home page carries the social-sharing tags (og:… and
+twitter:…, the picture, its size and its description), so a shared link to Features, Security, How It Works or the
+Changelog shows no picture. Every site page gets them, written once with the rest of the shared parts.
+
 **Decided** (Ron, 2026-12-06)
 1. **One footer, the same on every site page, in the same order** — the current page shown as plain bold text marked
    "you are here", not a link (a link to the page you're on does nothing) and not greyed out (grey reads as
@@ -5111,7 +5086,9 @@ _Why it matters:_ During testing you can't tell from the phone which build it's 
 **Decided** (Ron, 2026-10-16)
 1. **One live build number for both screens, defined once** — a "Build" stamp in readerwrangler.html, which both load. Both About boxes show it the same way: "Version 7.21.3 · Build 7.22.0-alpha.2".
 2. **The commit check refuses any app-code commit that doesn't move it**, so it can't go stale. It retires two hand-kept stamps: the desktop's own build number (`ORGANIZER_VERSION`) and the rule that the phone number copies the desktop's "-alpha.N" ending. "Mobile v" can stay as a plain release number, or go. Update CLAUDE.md's versioning section when this ships.
-3. **Tell the installs apart on the home screen** (Ron, 2026-10-15): production keeps its icon and name; the **dev** install gets the icon with a red "DEV" overlay and the name "RW Dev"; and plan now for a **local** install (the PC's server over home Wi-Fi — not used yet, but don't close it off): its own overlay ("LOCAL") and name "RW Local".
+3. **✅ Delivered by "A new logo that reads at icon size" (7.39.0, Ron 2026-12-29: moved there whole)** — each copy's own
+   icon, home-screen name and title bar (docs/design/plans/sprint-16/plan-logo.md, decided item 6). The original wording:
+   **Tell the installs apart on the home screen** (Ron, 2026-10-15): production keeps its icon and name; the **dev** install gets the icon with a red "DEV" overlay and the name "RW Dev"; and plan now for a **local** install (the PC's server over home Wi-Fi — not used yet, but don't close it off): its own overlay ("LOCAL") and name "RW Local".
 
 **How (technical)**
 - `APP_VERSION` (released, frozen during alphas) vs `ORGANIZER_VERSION` (live, desktop only) vs `MOBILE_VERSION` (moves per alpha).
@@ -6445,6 +6422,10 @@ twice on 2026-12-28 — the 17:05 merge and the 7.38.1 release run — waiting f
 download failure was recorded, so the runner didn't retry it; it passes alone every time (19/19, ~22 s). Its screen is
 opened in a second browser with the page clock installed (rw.py open_broken_app). A third failure → a proper look in the
 test (what the click waits on under load), not another rerun.
+**Third failure 2026-12-29 (the 7.39.0 merge) → looked at:** the app never disables the button before a click and builds
+it once, so the stall is Playwright's "stable" wait (the page's animation frames, under the test's clock and load —
+likeliest, not proven). The test now checks the button is shown and enabled, then clicks without that wait; the save's
+outcome is still checked in full. A failure after this → the open_broken_app clock itself.
 
 ### Tool tests that failed once each under load: RUN-047 (a lock freed late), COPY-002 (a file still open), MERGE-005
 <!-- id 20261206-1655 -->
@@ -6745,3 +6726,11 @@ It's enforcement code (`.claude/` hooks): look and change only with Ron's word.
 _Why it matters:_ Ron, 2026-12-29, after reading of another poisoned code repository: "It is fairly high now but we
 should re-evaluate if it needs to be higher… It may be dependent on migrating to Cloudflare?" The details are in the
 task's own grooming note. A pointer for the next grooming (rule 1) — placed or dropped there.
+
+### The icon generator: keep a picture whose new drawing differs only invisibly
+<!-- id 20261229-1400 -->
+
+_Why it matters:_ tools/logo/make_icons.py draws the same vector picture every run, but Chrome's smoothing of edges
+comes out a shade different from run to run, so each rebuild rewrites a few PNG files (3–4 at the 7.39.0 merge) with no
+visible change — noise in every diff and every commit. Keep the old file when the new one differs only by a few shades
+(a small pixel-difference threshold), and record that in tools/logo/built.json.
