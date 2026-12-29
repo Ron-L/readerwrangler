@@ -168,7 +168,7 @@
         // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
         // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
         const POSITION_HINT = 'e.g., 3 or 2.5';
-        const ORGANIZER_VERSION = "7.38.1";  // Build version for this file
+        const ORGANIZER_VERSION = "7.39.0-alpha.1";  // Build version for this file
         // 7.37.0 (TODO #043 step 4) - THE version stamp of what the app sends to the cloud library's Fetched Copy (a Restore's
         // reset run, a permanent delete's letter) — its own, never a backup file's (relay-client.js composeCanonical: the same)
         const FETCHED_COPY_VERSION = '2.3';
@@ -191,7 +191,7 @@
         // to point a dev app at the production worker deliberately.
         // v7.21.0 - CONTRIBUTOR-based, not "localhost": a self-hoster (local server, no contributor flag) reads the
         // PRODUCTION relay like any user — they used to land on the dev relay. Asks the environment answers defined once in
-        // readerwrangler.html (isContributor / isDevSite); the dev site keeps the dev relay as before.
+        // environment.js since 7.39.0 (isContributor / isDevSite); the dev site keeps the dev relay as before.
         (() => {
             if ((isContributor() || isDevSite()) && window._RW_RELAY_WORKER_URL === undefined) {
                 window._RW_RELAY_WORKER_URL = 'https://readerwrangler-relay-dev.readerwrangler.workers.dev';
@@ -273,11 +273,19 @@
         // v7.4.0 - Badge local instances (tab title + header chip): two identical-looking tabs,
         // one production and one localhost, is how restores land on the wrong instance. Subtle
         // by intent — users legitimately run local clones; this is a label, not a warning.
-        // v7.21.0 - asks the environment answers (readerwrangler.html): any LOCAL SERVER gets the label (home network too);
+        // v7.21.0 - asks the environment answers (environment.js since 7.39.0): any LOCAL SERVER gets the label (home network too);
         // a CONTRIBUTOR's label says so — the contributor-mode fail-safe (spec): impossible to miss, no pop-ups.
-        const IS_LOCAL_HOST = isLocalServer();
-        const IS_CONTRIBUTOR = isContributor();
-        document.title = IS_CONTRIBUTOR ? "ReaderWrangler (local · contributor)" : IS_LOCAL_HOST ? "ReaderWrangler (local)" : "ReaderWrangler";
+        // 7.39.0 (the logo task, decided items 5-6) - the label is the LOOK's (environment.js, one table for every page): the
+        // tab title's prefix ("DEV · ", "LOCAL · ", "DEV LOCAL · " — was "(local)" / "(local · contributor)" after the
+        // name) and the header's mark (LOCAL, LOCAL · CONTRIBUTOR, and now DEV on the dev site, which had neither).
+        const LOOK = environmentLook();
+        document.title = environmentTitle("ReaderWrangler");
+        // The header mark's tip, per look (the mark itself: LOOK.chip; orange on the two dev looks).
+        const LOOK_MARK_TIPS = {
+            'local': 'This is a local copy — not readerwrangler.com. It uses the normal (production) relay.',
+            'dev-local': 'Contributor mode: this local copy uses the DEV relay and shows developer checks. To turn it off, open the app once with ?contributor=off',
+            'dev': 'This is the dev site — test builds, not readerwrangler.com. It uses the DEV relay.'
+        };
         // Constants and helper functions moved to uiHelpers.js and storage.js (v5.0.0)
         // saveBooksToIndexedDB, saveBooksIfChanged, loadBooksFromIndexedDB, deleteBookStore, onBookStoreGone - see storage.js
         // normalizeBook, parsePrice, getAmazonUrl, getAmazonShareUrl, calculateFreshness, daysAgoWords, readSaved - see uiHelpers.js
@@ -9977,7 +9985,9 @@
                     <div style={{
                         height: '32px',
                         background: 'linear-gradient(to bottom, var(--gradient-chrome-from), var(--gradient-chrome-to))',
-                        borderBottom: '1px solid var(--border-default)',
+                        // 7.39.0 (decided item 6) - the two dev looks draw a thin orange line along the bottom (a border,
+                        // never an orange fill); the others the plain one
+                        borderBottom: LOOK.dev ? `2px solid ${ENVIRONMENT_COLOURS.orange}` : '1px solid var(--border-default)',
                         display: 'flex',
                         alignItems: 'center',
                         padding: '0 8px',
@@ -9990,17 +10000,17 @@
                                 ReaderWrangler<span style={{ fontSize: '9px', verticalAlign: 'super', color: 'var(--text-muted)' }}>™</span>
                             </span>
                             {/* v7.21.0 - the contributor-mode FAIL-SAFE: "LOCAL · CONTRIBUTOR" in orange when the flag is on;
-                                plain "LOCAL" (accent) when it's off. If a contributor ever sees plain LOCAL, the flag is lost. */}
-                            {IS_LOCAL_HOST && (
-                                <span title={IS_CONTRIBUTOR
-                                        ? 'Contributor mode: this local copy uses the DEV relay and shows developer checks. To turn it off, open the app once with ?contributor=off'
-                                        : 'This is a local copy — not readerwrangler.com. It uses the normal (production) relay.'}
+                                plain "LOCAL" (accent) when it's off. If a contributor ever sees plain LOCAL, the flag is lost.
+                                7.39.0 (decided item 5) - the mark is the look's (environment.js): DEV on the dev site too, in
+                                the same style — orange, like every dev look's mark; none on production. */}
+                            {LOOK.chip && (
+                                <span title={LOOK_MARK_TIPS[LOOK.name]}
                                     style={{
                                     fontSize: '9px', fontWeight: 700, letterSpacing: '0.06em', padding: '1px 6px',
                                     borderRadius: '8px', marginLeft: '2px',
-                                    border: `1px solid ${IS_CONTRIBUTOR ? '#ea580c' : 'var(--text-accent-strong, #4f46e5)'}`,
-                                    color: IS_CONTRIBUTOR ? '#ea580c' : 'var(--text-accent-strong, #4f46e5)'
-                                }}>{IS_CONTRIBUTOR ? 'LOCAL · CONTRIBUTOR' : 'LOCAL'}</span>
+                                    border: `1px solid ${LOOK.dev ? ENVIRONMENT_COLOURS.orange : 'var(--text-accent-strong, #4f46e5)'}`,
+                                    color: LOOK.dev ? ENVIRONMENT_COLOURS.orange : 'var(--text-accent-strong, #4f46e5)'
+                                }}>{LOOK.chip}</span>
                             )}
                         </a>
                         {/* v5.0.0-alpha.175.2 - File/View/Help menus */}

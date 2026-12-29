@@ -6,29 +6,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ReaderWrangler</title>
 
-    <!-- Favicons (v4.6.0) -->
-    <link rel="icon" type="image/x-icon" href="icons/favicon.ico">
-    <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
-    <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png">
-    <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
-    <link rel="manifest" href="manifest.json">
-    <meta name="theme-color" content="#dbeafe">
-    <!-- Apple PWA meta tags -->
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <meta name="apple-mobile-web-app-title" content="ReaderWrangler">
-    <!-- 7.34.0 - tells the bookmarklet's menu it was opened on ReaderWrangler itself (any address: here, dev, a file) -->
-    <meta name="readerwrangler-page" content="app">
-    <!-- Google Fonts - Libre Baskerville for title -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
     <!-- 7.35.0 (TODO 20261125-1431) - THE load's record, the page's first script so it sees every script after it (it was
          after the libraries, so a React that never downloaded showed up only as the app's "React is not defined"):
          _failedScripts — the scripts that didn't download (an error event on a script: refused, cut, blocked, missing);
          _loadErrors — how many errors code that DID arrive threw; _lastLoadError — the first of either, in words (v7.4.0:
          the screen below shows it on a local server, and the diagnostics carry it). The usage-statistics script is no
-         part of the app (an ad blocker often stops it), so it's never counted. Read by whyAppDidntStart(), below. -->
+         part of the app (an ad blocker often stops it), so it's never counted. Read by whyAppDidntStart(), below.
+         7.39.0 - moved up, above the icon block, so it sees environment.js too (the environment answers live there now). -->
     <script>
         window._failedScripts = [];
         window._loadErrors = 0;
@@ -45,6 +29,29 @@
             }
         }, true);
     </script>
+    <!-- The install file (production's — web.dev: never move or rename it), the title bar's colour (pale blue — decided
+         item 2, Ron 2026-12-29) and the home-screen name: production's here, swapped by environment.js below for the dev
+         site and local copies (it must come after these to find them). -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#dbeafe">
+    <!-- Apple PWA meta tags -->
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="ReaderWrangler">
+    <!-- The icons (7.39.0): production's, here; environment.js swaps them - with the install file, the title-bar colour
+         and the tab title - for the dev site and local copies (one look per copy, its table). The same block on every
+         page (test/test_icons.py ICON-007); the pictures are made by tools/logo/make_icons.py. -->
+    <link rel="icon" type="image/x-icon" href="icons/favicon.ico?v=7.39.0-alpha.1">
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=7.39.0-alpha.1">
+    <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=7.39.0-alpha.1">
+    <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=7.39.0-alpha.1">
+    <script src="environment.js?v=7.39.0-alpha.1"></script>
+    <!-- 7.34.0 - tells the bookmarklet's menu it was opened on ReaderWrangler itself (any address: here, dev, a file) -->
+    <meta name="readerwrangler-page" content="app">
+    <!-- Google Fonts - Libre Baskerville for title -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
     <!-- v5.5.7 - Theme detection (runs before paint to prevent flash) -->
     <script>
         (function() {
@@ -161,7 +168,7 @@
     <!-- 7.26.0 - THE logging module (window.rwLog; docs/design/LOGGING.md §6) — first of our scripts, so its handlers
          catch an error in anything after it -->
     <!-- 7.28.0 - the module moved into logkit/ ("Logging as its own module"); RW's settings for it load just before it -->
-    <script src="logkit-settings.js?v=7.31.0"></script>
+    <script src="logkit-settings.js?v=7.39.0-alpha.1"></script>
     <script src="logkit/logger.js?v=7.38.1"></script>
     <!-- 7.29.0 - THE "report a problem" helper (window.RWReport): copy the diagnostics, then Email us / Report on GitHub.
          Plain script, right after the logger, so the "Something went wrong" screen below can use it when the app didn't
@@ -178,7 +185,7 @@
     <script src="backupWriter.js?v=7.38.0"></script>
     <!-- v7.17.0 - Book-merge implementation (reads the table above); node-unit-tested; loads before storage.js -->
     <script src="bookMerge.js?v=7.31.1"></script>
-    <script src="storage.js?v=7.37.0"></script>
+    <script src="storage.js?v=7.39.0-alpha.1"></script>
     <!-- v7.18.0 - Overlay layer registry (pure JS; the ordered dialog/popover stack); node-unit-tested; loads before the app script -->
     <script src="overlayRegistry.js?v=7.19.0"></script>
     <!-- v6.3.0 - Data integrity checks -->
@@ -210,26 +217,12 @@
         // changes shipped code in a year that isn't the LAST one listed — append it (", 2027") in that commit.
         const COPYRIGHT_YEARS = "2025, 2026";
 
-        // v7.21.0 - THE environment answers (contributor mode — spec in TODO.md, Ron 2026-10-06). Defined ONCE, here,
-        // before ANY app code loads (desktop app, mobile.js, storage.js all run after this); everything else ASKS these —
-        // nothing re-reads the address bar or the flag. Two kinds of local-server users: SELF-HOSTERS get production
-        // behavior, silently; CONTRIBUTORS (local server AND this browser's flag) get all dev behavior. The badge
-        // ("LOCAL · CONTRIBUTOR" vs "LOCAL") is the fail-safe that shows which you are.
-        //   isLocalServer()    — this PC or a phone on the home network hitting it (localhost / 127.0.0.1 / 10.x / 192.168.x)
-        //   isDevSite()        — the readerwranglerdev GitHub Pages site
-        //   isContributor()    — local server AND readerwrangler-contributor = on (always false elsewhere)
-        //   isTestingTraffic() — contributor OR dev site: labels usage statistics "dev-" instead of "prod-"
+        // v7.21.0 - THE environment answers (contributor mode — spec in TODO.md, Ron 2026-10-06): isLocalServer(),
+        // isDevSite(), isContributor(), isTestingTraffic() and CONTRIBUTOR_KEY — since 7.39.0 in environment.js (loaded in
+        // the head, before any app code), so every page can ask them; everything else ASKS them. Here, the app's own:
         //   isAffiliateTagOff() — testing traffic OR this browser's readerwrangler-remove-affiliate-tag = on (7.35.0): the
         //                         Amazon links the person opens carry no affiliate tag (uiHelpers.js getAmazonUrl asks it at
         //                         every link); links shared or copied for someone else keep it (getAmazonShareUrl)
-        const CONTRIBUTOR_KEY = 'readerwrangler-contributor';
-        function isLocalServer() { var h = location.hostname; return h === 'localhost' || h === '127.0.0.1' || /^(10|192\.168)\./.test(h); }
-        function isDevSite() { return location.hostname === 'ron-l.github.io' && location.pathname.indexOf('/readerwranglerdev') === 0; }
-        function isContributor() {
-            if (!isLocalServer()) return false;
-            try { return localStorage.getItem(CONTRIBUTOR_KEY) === 'on'; } catch (e) { return false; }
-        }
-        function isTestingTraffic() { return isContributor() || isDevSite(); }
         // 7.35.0 (TODO 20261021-1401, decided Ron + Claude 2026-10-21, widened 2026-11-20) - no affiliate tag on the test
         // rig (testing traffic; a plain local server is a self-hoster and keeps the tag) NOR in a browser whose owner
         // turned it off with the switch below — Ron's own computer and phone, so his own clicks and purchases never go
@@ -308,6 +301,9 @@
                     u.searchParams.delete(name);
                 });
                 if (seen) history.replaceState(null, '', u.pathname + u.search + u.hash);
+                // 7.39.0 - the contributor switch changes the look (its icons, install file, tab title): put it on now, so
+                // the very load that turned it on already wears it (environment.js)
+                if (seen) applyEnvironmentLook();
             } catch (e) { /* storage blocked: the badge will show plain LOCAL — the fail-safe; the tag stays on */ }
         })();
 

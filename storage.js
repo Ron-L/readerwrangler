@@ -345,7 +345,7 @@ const loadBooksFromIndexedDB = async () => {
             // Dev/local only so production is never affected; first run on a real library also calibrates the
             // allow-list (a warn = add the field to KNOWN_BOOK_FIELDS if legit, else a real phantom to fix).
             try {
-                // v7.21.0 - asks the environment answers (readerwrangler.html): the check runs for a CONTRIBUTOR or on the
+                // v7.21.0 - asks the environment answers (environment.js since 7.39.0): the check runs for a CONTRIBUTOR or on the
                 // dev site; a self-hoster on localhost is a real user → silent, like production. (typeof guards: Node/tests.)
                 const _contributor = typeof isContributor === 'function' && isContributor();
                 const isDevEnv = _contributor || (typeof isDevSite === 'function' && isDevSite());
