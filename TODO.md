@@ -5,7 +5,7 @@
   - [Before launch](#before-launch)
     - [Restore, made whole: one safe path, from a file or from the cloud](#restore-made-whole-one-safe-path-from-a-file-or-from-the-cloud)
       - [Restore checks every book, folder and list inside a backup — skip a bad one and say so](#restore-checks-every-book-folder-and-list-inside-a-backup--skip-a-bad-one-and-say-so)
-      - [Restore Backup asks whenever there's an organization, and shows what it will replace](#restore-backup-asks-whenever-theres-an-organization-and-shows-what-it-will-replace)
+      - [✅ Restore Backup asks whenever there's an organization, and shows what it will replace](#restore-backup-asks-whenever-theres-an-organization-and-shows-what-it-will-replace)
       - [Restore from Cloud Sync: your books and organization back from your cloud library, no backup file needed](#restore-from-cloud-sync-your-books-and-organization-back-from-your-cloud-library-no-backup-file-needed)
     - [Restore folders before the books: the library check keeps entries for books not here yet](#restore-folders-before-the-books-the-library-check-keeps-entries-for-books-not-here-yet)
     - [Keep your tabs and browsers in step: catch up quietly, never overwrite newer changes](#keep-your-tabs-and-browsers-in-step-catch-up-quietly-never-overwrite-newer-changes)
@@ -58,6 +58,7 @@
     - [Move to Cloudflare's $5/month plan around launch](#move-to-cloudflares-5month-plan-around-launch)
     - [Pay the readerwrangler.com domain 10 years ahead, before launch](#pay-the-readerwranglercom-domain-10-years-ahead-before-launch)
   - [Before launch, if it fits](#before-launch-if-it-fits)
+    - [Keep one automatic copy of what a Restore replaces](#keep-one-automatic-copy-of-what-a-restore-replaces)
     - [Decide whether the dev site moves too](#decide-whether-the-dev-site-moves-too)
     - [Lock the Cloud Sync Key in backups with an optional key password](#lock-the-cloud-sync-key-in-backups-with-an-optional-key-password)
     - [Relay Setup: disconnect, or reset credentials](#relay-setup-disconnect-or-reset-credentials)
@@ -311,7 +312,7 @@ it"). The skipped items go in the log (BACKUP area), so support can see them.
 **How:** the same one checking function as the parts check (backupCheck.js, 7.26.0), extended to the items, with its
 function tests written first.
 
-#### Restore Backup asks whenever there's an organization, and shows what it will replace
+#### ✅ Restore Backup asks whenever there's an organization, and shows what it will replace
 <!-- id 20261125-1434 -->
 <!-- review #021 | group=Recovery & data safety | test=a | size=M | reason=Restore replaces more than its question shows. -->
 
@@ -325,7 +326,8 @@ reviewer's finding — not re-checked by me).
 **Decided** (Ron + Claude, 2026-11-22, outside review 3 — agreed that day, filed 2026-11-25)
 1. **Ask whenever an organization exists**, not only when books do.
 2. **Show the counts** — now and in the backup: books, folders, Book Lists, Searches — so the person sees what changes.
-3. **Later:** keep one automatic copy of what a Restore replaces (until the next Restore).
+3. **Moved to its own task** (Ron, 2026-12-29, the "Restore, made whole" check-in): "Keep one automatic copy of what a
+   Restore replaces", in Before launch, if it fits.
 4. Before launch for the question and counts; the automatic copy can follow. Wording is Ron's.
 5. **The question also shows what the file is** (2026-12-09, with "One backup writer" items 6–13): complete or partial
    (and what's missing), shareable, the demo — read from the file's own markers.
@@ -341,8 +343,8 @@ sending fails — with a table on a click, like the Backup light's. No extra cop
 **In the launch gate (Ron, 2026-11-19):** a stranger who clears their browser data, or loses a computer with no recent backup, would otherwise lose all their organizing — while a full copy sits in the cloud.
 
 _Why it matters:_ The worst case — a lost or wiped computer and no recent backup file — already has its cure sitting in
-the cloud. With Cloud Sync on, the computer sends the relay the phone's copy (the code's "device-state") a few seconds
-after each change: the whole library AND the organization (folders, Book Lists, Searches, tags), in a backup's shape. But
+the cloud. With Cloud Sync on, the computer sends the relay the phone's copy (the code's "device-state") 60 seconds
+after the last change, or when you leave the tab (readerwrangler.js ~5490, since 6.12.0 — corrected 2026-12-29): the whole library AND the organization (folders, Book Lists, Searches, tags), in a backup's shape. But
 nothing on the computer reads it back; Import from Relay merges only the books the fetcher sent.
 
 **Decided** (Ron + Claude, 2026-11-09)
@@ -397,9 +399,9 @@ nothing on the computer reads it back; Import from Relay merges only the books t
       itself. Arriving through the bookmarklet's "open ReaderWrangler" button brings the breadcrumb mark → the app
       KNOWS; arriving any other way, the empty screen ASKS: *"Used ReaderWrangler before? If you have its bookmarklet,
       click it now — it can bring back your Cloud Sync Key."*
-   2. **The bookmarklet gets a ReaderWrangler-page case** — today its menu changes by page (bookmarklet-nav-hub.js ~63-71:
-      Amazon's library, collections, book, series, author pages) but has none for a ReaderWrangler page (Ron: the menu
-      "currently nothing on the menu relates to this scenario"). Clicked on a ReaderWrangler page, it runs inside that
+   2. **The bookmarklet's ReaderWrangler-page case hands the key back** — since v2.3.0 it has a case for a ReaderWrangler
+      page (bookmarklet-nav-hub.js ~217: a "You're in ReaderWrangler" notice and the waiting books' button — corrected
+      2026-12-29), but nothing about the key (Ron: the menu "currently nothing on the menu relates to this scenario"). Clicked on a ReaderWrangler page, it runs inside that
       page, so the two talk directly: the app announces "ReaderWrangler, no key / no library"; the bookmarklet then
       shows **no menu** and hands the key straight to the app — one click. A page that already has its key: "already
       connected" (or the usual menu), nothing handed over. A test/dev bookmarklet on the live site (or the reverse):
@@ -551,6 +553,11 @@ and "Warn when another browser has newer changes"; both earlier designs re-read 
 _Why it matters:_ If writing the books fails part-way (a bad record), what was written so far is kept — part of the
 library, and those books' places in folders, lost; the two boxes shown don't say anything was lost. Outside review 3,
 ranked item 7 (the reviewer's finding — not re-checked by me).
+
+**Its likely real trigger (found planning "Restore, made whole", 2026-12-29):** a backup holding one book with no ID —
+Restore accepts it today, and the save then stops part-way (storage.js ~285–288), keeping part of the library. "Restore
+checks every book, folder and list inside a backup" (#042) stops that book at the door; this task still makes any
+part-way save undo itself.
 
 **Decided** (Ron + Claude, 2026-11-22, outside review 3 — agreed that day, filed 2026-11-25)
 1. **In the one save** (`storage.js` ~264-270), cancel the whole write on any error while adding books.
@@ -2700,6 +2707,16 @@ nightly table confirmed (12-04 to 12-06). CHANGELOG 7.31.3, "Behind the scenes";
 ## Before launch, if it fits
 
 Wanted before launch, if there's room; the launch doesn't wait for them.
+
+### Keep one automatic copy of what a Restore replaces
+<!-- id 20261229-1630 -->
+
+_Why it matters:_ Restore replaces your library as the backup has it; today the way back is "Save a backup first — then
+this restore is fully reversible" (the Restore window says so), and once "Restore, made whole" ships, the cloud copy is a
+second way back. Kept automatically, the replaced library would make every Restore undoable without a step to remember.
+Moved here whole from "Restore Backup asks whenever there's an organization…" (its old item 3, "later" — Ron + Claude,
+2026-11-22), at the "Restore, made whole" check-in (Ron, 2026-12-29). Until the next Restore; where it's kept and how
+it's offered back are to be designed (the browser's space — see "Keeping your library in the browser").
 
 ### Decide whether the dev site moves too
 <!-- id 20261207-1151d -->
