@@ -119,8 +119,6 @@ details.fold ul { margin: 4px 0 0; padding-left: 1.2em; display: grid; gap: 3px;
 .item { display: grid; grid-template-columns: auto auto 3.4em 1fr; gap: 8px; align-items: start; }
 .item input[type=checkbox] { margin-top: 4px; width: 16px; height: 16px; }
 .hidden { display: none !important; }
-.allctl { position: fixed; z-index: 7; bottom: 12px; left: 12px; display: flex; gap: 6px; }
-.allctl button { font-size: 12px; padding: 6px 8px; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
 .readonly .handle, .readonly .donebox, .readonly .meta select, .readonly .note { display: none; }
 dialog { border: 1px solid var(--rule); border-radius: 10px; background: var(--panel); color: var(--ink); padding: 18px;
   width: min(720px, calc(100vw - 48px)); }
@@ -157,7 +155,7 @@ dialog .said.bad { color: var(--bad); }
     <li>Type a note on any task; it's saved when you pause.</li>
     <li>Undo takes back the page's own last change. If TODO.md changed in the meantime (in VS Code, or by Claude), the page says so and changes nothing.</li>
     <li>“Commit…” writes the commit message from what you did here; edit it if you like, then Commit saves TODO.md in git and copies it to dev.</li>
-    <li>The page checks TODO.md every 2 seconds and shows changes made anywhere else. Fold a card to its title with ▾, or all of them at the bottom left; this browser remembers which.</li>
+    <li>The page checks TODO.md every 2 seconds and shows changes made anywhere else. Fold a card to its title with ▾, or all of them with Collapse all in the toolbar; this browser remembers which.</li>
   </ol>
   <div class="legend">
     <span><b>The four tests:</b></span>
@@ -173,6 +171,9 @@ dialog .said.bad { color: var(--bad); }
   <details class="multi" id="m-group"><summary id="s-group">Groups: all</summary><div class="box" id="b-group"></div></details>
   <details class="multi" id="m-test"><summary id="s-test">Tests: all</summary><div class="box" id="b-test"></div></details>
   <details class="multi" id="m-kind"><summary id="s-kind">Kinds: all</summary><div class="box" id="b-kind"></div></details>
+  <!-- 2026-12-29 (Ron): here beside the filters, where he looked for them — they used to sit alone in the bottom-left corner -->
+  <button type="button" id="collapse-all">Collapse all</button>
+  <button type="button" id="expand-all">Expand all</button>
   <span class="shown" id="shown" aria-live="polite"></span>
   <button type="button" id="undo" disabled>Undo</button>
   <button type="button" id="commit">Commit…</button>
@@ -181,10 +182,6 @@ dialog .said.bad { color: var(--bad); }
 <p class="problem refusal" id="refusal" role="alert" hidden></p>
 
 <div id="sections" style="display:grid;gap:24px"></div>
-<div class="allctl" role="group" aria-label="All cards">
-  <button type="button" id="collapse-all">Collapse all</button>
-  <button type="button" id="expand-all">Expand all</button>
-</div>
 
 <dialog id="commit-box" aria-labelledby="commit-title">
   <form method="dialog" id="commit-form">
