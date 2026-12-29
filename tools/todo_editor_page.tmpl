@@ -45,6 +45,17 @@ button { cursor: pointer; }
 button:disabled { cursor: default; opacity: .5; }
 .schip { border-radius: 999px; padding: 3px 11px; }
 .schip[aria-pressed="false"] { opacity: .45; text-decoration: line-through; }
+/* each section's button in its section's own colour (Ron, 2026-12-29) — the same pair its cards and heading use */
+.schip[data-colour="sprint"] { background: var(--sprint-bg); border-color: var(--sprint); }
+.schip[data-colour="must"] { background: var(--must-bg); border-color: var(--must); }
+.schip[data-colour="should"] { background: var(--should-bg); border-color: var(--should); }
+.schip[data-colour="after"] { background: var(--after-bg); border-color: var(--after); }
+.schip[data-colour="watching"] { background: var(--watching-bg); border-color: var(--watching); }
+.schip[data-colour="someday"] { background: var(--someday-bg); border-color: var(--someday); }
+.schip[data-colour="backlog"] { background: var(--backlog-bg); border-color: var(--backlog); }
+.schip[data-colour="other"] { background: var(--other-bg); border-color: var(--other); }
+/* the dividers between the toolbar's groups: sections | filters | fold | changes */
+.tsep { align-self: stretch; width: 1px; background: var(--rule); margin-inline: 2px; }
 .multi { position: relative; }
 .multi > summary { list-style: none; cursor: pointer; font-size: 13px; border: 1px solid var(--rule); border-radius: 6px;
   padding: 3px 10px; background: var(--panel); }
@@ -168,13 +179,16 @@ dialog .said.bad { color: var(--bad); }
 
 <div class="toolbar" role="group" aria-label="Show">
   <span id="chips"></span>
+  <span class="tsep" aria-hidden="true"></span>
   <details class="multi" id="m-group"><summary id="s-group">Groups: all</summary><div class="box" id="b-group"></div></details>
   <details class="multi" id="m-test"><summary id="s-test">Tests: all</summary><div class="box" id="b-test"></div></details>
   <details class="multi" id="m-kind"><summary id="s-kind">Kinds: all</summary><div class="box" id="b-kind"></div></details>
+  <span class="shown" id="shown" aria-live="polite"></span>
+  <span class="tsep" aria-hidden="true"></span>
   <!-- 2026-12-29 (Ron): here beside the filters, where he looked for them — they used to sit alone in the bottom-left corner -->
   <button type="button" id="collapse-all">Collapse all</button>
   <button type="button" id="expand-all">Expand all</button>
-  <span class="shown" id="shown" aria-live="polite"></span>
+  <span class="tsep" aria-hidden="true"></span>
   <button type="button" id="undo" disabled>Undo</button>
   <button type="button" id="commit">Commit…</button>
   <span class="status" id="status" aria-live="polite"></span>
@@ -538,6 +552,7 @@ dialog .said.bad { color: var(--bad); }
     var chips = $('chips'); chips.textContent = '';
     S.sections.forEach(function (s) {
       var c = el('button', 'schip', s.name); c.type = 'button'; c.setAttribute('aria-pressed', String(!hidden[s.name]));
+      c.dataset.colour = s.colour;   // its section's own colour (Ron, 2026-12-29)
       c.title = hidden[s.name] ? 'Show ' + s.name : 'Hide ' + s.name;
       c.addEventListener('click', function () { if (hidden[s.name]) delete hidden[s.name]; else hidden[s.name] = 1; store('todo-editor-hidden', Object.keys(hidden)); render(); });
       chips.appendChild(c); chips.appendChild(document.createTextNode(' '));
