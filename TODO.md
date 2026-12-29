@@ -211,6 +211,7 @@
     - ["Target: January 2027" in Before launch — keep it, or say what, never when?](#target-january-2027-in-before-launch--keep-it-or-say-what-never-when)
     - [The computer's cover view isn't measured for readability](#the-computers-cover-view-isnt-measured-for-readability)
     - [The safety checklist didn't stop app edits made by scripts in a working copy](#the-safety-checklist-didnt-stop-app-edits-made-by-scripts-in-a-working-copy)
+    - [Grooming question: does "Outside code libraries" (#060) go higher?](#grooming-question-does-outside-code-libraries-060-go-higher)
 
 <!-- /TOC -->
 
@@ -1213,6 +1214,12 @@ code… I trust you" — the fresh reviewer replaces it).
 _Why it matters:_ Every outside script runs inside the page that holds your Cloud Sync Key — the key that, since
 7.25.0, protects your cloud library. An unannounced update could break the app overnight; a tampered or malicious copy
 could read the key and send it away.
+
+**For the next grooming (Ron, 2026-12-29):** after reading of another poisoned code repository, re-evaluate whether this
+task goes higher than its place in Before launch. On the Cloudflare question: serving our own copies of every library
+(item 6) doesn't need the move — GitHub Pages can host them; but the strong form of the page's policy needs real response
+headers, which GitHub Pages can't send and Cloudflare can (see "Move the site to Cloudflare's page hosting — before
+launch"). So the two may be ordered together.
 
 **What's loaded today** (checked 2026-11-01 — six of nine unpinned)
 | Library | Where | Pinned? |
@@ -6731,3 +6738,10 @@ _Why it matters:_ The builder of #138's second half (2026-12-28) changed app cod
 working copy, and the pre-build gate never stopped it — CLAUDE.md says the gate covers changes made by typing a command
 too (Ron, 2026-11-16). Find out whether the gate misses script-made edits, misses them only in a copy, or never ran there.
 It's enforcement code (`.claude/` hooks): look and change only with Ron's word.
+
+### Grooming question: does "Outside code libraries" (#060) go higher?
+<!-- id 20261229-1030 -->
+
+_Why it matters:_ Ron, 2026-12-29, after reading of another poisoned code repository: "It is fairly high now but we
+should re-evaluate if it needs to be higher… It may be dependent on migrating to Cloudflare?" The details are in the
+task's own grooming note. A pointer for the next grooming (rule 1) — placed or dropped there.
