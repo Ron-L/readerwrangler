@@ -2,6 +2,7 @@
 
 - [TODO](#todo)
   - [Current sprint](#current-sprint)
+    - [A new logo that reads at icon size](#a-new-logo-that-reads-at-icon-size)
   - [Before launch](#before-launch)
     - [Restore, made whole: one safe path, from a file or from the cloud](#restore-made-whole-one-safe-path-from-a-file-or-from-the-cloud)
       - [Restore checks every book, folder and list inside a backup — skip a bad one and say so](#restore-checks-every-book-folder-and-list-inside-a-backup--skip-a-bad-one-and-say-so)
@@ -187,6 +188,7 @@
     - [Books just bought weren't at the top of All Books sorted by Date Added — once, not reproduced](#books-just-bought-werent-at-the-top-of-all-books-sorted-by-date-added--once-not-reproduced)
     - [Resend's email limits](#resends-email-limits)
     - [If a volunteer ever tries ReaderWrangler while Ron watches](#if-a-volunteer-ever-tries-readerwrangler-while-ron-watches)
+    - [A screen test that failed twice in a day under load: EMERG-012 (Save, reset and restore… never clickable)](#a-screen-test-that-failed-twice-in-a-day-under-load-emerg-012-save-reset-and-restore-never-clickable)
     - [Tool tests that failed once each under load: RUN-047 (a lock freed late), COPY-002 (a file still open), MERGE-005](#tool-tests-that-failed-once-each-under-load-run-047-a-lock-freed-late-copy-002-a-file-still-open-merge-005)
   - [🧊 Someday](#someday)
     - [Formats other than Kindle: undo my Kindle-only preference](#formats-other-than-kindle-undo-my-kindle-only-preference)
@@ -209,7 +211,7 @@
     - ["Target: January 2027" in Before launch — keep it, or say what, never when?](#target-january-2027-in-before-launch--keep-it-or-say-what-never-when)
     - [The computer's cover view isn't measured for readability](#the-computers-cover-view-isnt-measured-for-readability)
     - [The safety checklist didn't stop app edits made by scripts in a working copy](#the-safety-checklist-didnt-stop-app-edits-made-by-scripts-in-a-working-copy)
-    - [A new logo that reads at icon size](#a-new-logo-that-reads-at-icon-size)
+    - [Grooming question: does "Outside code libraries" (#060) go higher?](#grooming-question-does-outside-code-libraries-060-go-higher)
 
 <!-- /TOC -->
 
@@ -245,6 +247,33 @@ order; a separate "order of work" list drifted). To change the order, move the t
 (`tools/todo_editor.py`) or here.
 
 ---
+
+### A new logo that reads at icon size
+<!-- id 20261228-2010 -->
+
+_Why it matters:_ Today's logo (an open book inside a lasso, made with Canva AI) breaks down small: at 32 px and above
+the thin, V-shaped open book reads as snake eyes or a bra (Ron, 2026-12-28). A logo is costly to change after launch, so
+this is high priority before launch (Ron). The rope is the asset — its texture and honda say "wrangling".
+
+**Where it stands (2026-12-28, worked through in the session):**
+1. A claude.ai design round on vacation (canvas "ReaderWrangler logo concepts", 10 designs) — Ron liked none outright.
+2. Here: Ron's ORIGINAL rope, from Canva's SVG (Canva's paid plan, a free month's trial) — loop and honda exactly his,
+   recoloured to hemp (tan body, dark brown outline and striations); the open book replaced by tall standing books that
+   hide the back of the loop (one leaning; bands and title lines on the spines); the tail compressed vertically and
+   stretched sideways, with a blunt rounded end. **Favourite: version E (six books)** — Ron to ponder overnight.
+3. The files (git-ignored): `temp/logo-work/canva/` — `index.html` (every size, navy and pale tiles), the SVGs,
+   `make.py` (builds them from `rope-paths.json`, the two rope paths taken from Ron's Canva SVG,
+   `temp/logo-work/ReaderWranglerWordless (500 x 500 px).svg`).
+
+**Two notes from claude.ai's review (Ron and Claude agreed, 2026-12-28):**
+1. **Android:** manifest.json declares both icons `"purpose": "any maskable"`, so Android may mask them to its own shape;
+   a maskable icon's artwork must sit inside the central circle, 80 % of the tile's width, and our loop spans ~88 %.
+   Declare "any" (the design as seen, rounded tile) and "maskable" (a full-bleed navy square, artwork inside the safe
+   circle) as separate icons. Android builds the home-screen icon from the 192 and 512 files, so those carry it.
+2. **Rope colour on navy:** the dark outline is nearly as dark as navy, so below ~64 px only the tan middle shows. Test a
+   lighter hemp with a mid-brown outline side by side — keep the outline (it's the rope's texture at large sizes).
+**Left to do:** Ron's choice; the wordmark beside it (if any); then every place the logo lives (icons/ICONS.md lists them:
+favicons, the phone app's icons, the transparent logo, the social-sharing picture) and the pages that show it.
 
 ## Before launch
 
@@ -1185,6 +1214,12 @@ code… I trust you" — the fresh reviewer replaces it).
 _Why it matters:_ Every outside script runs inside the page that holds your Cloud Sync Key — the key that, since
 7.25.0, protects your cloud library. An unannounced update could break the app overnight; a tampered or malicious copy
 could read the key and send it away.
+
+**For the next grooming (Ron, 2026-12-29):** after reading of another poisoned code repository, re-evaluate whether this
+task goes higher than its place in Before launch. On the Cloudflare question: serving our own copies of every library
+(item 6) doesn't need the move — GitHub Pages can host them; but the strong form of the page's policy needs real response
+headers, which GitHub Pages can't send and Cloudflare can (see "Move the site to Cloudflare's page hosting — before
+launch"). So the two may be ordered together.
 
 **What's loaded today** (checked 2026-11-01 — six of nine unpinned)
 | Library | Where | Pinned? |
@@ -6401,6 +6436,16 @@ turns up, this is how.
 3. **Watching rules:** say "use it as if I weren't here" at the start; never help unless they are truly stuck; note
    where they stop, what they say, what they click. Their own Kindle library and their own computer.
 
+### A screen test that failed twice in a day under load: EMERG-012 (Save, reset and restore… never clickable)
+<!-- id 20261229-0830 -->
+
+_Why it matters:_ test_emergency.py's EMERG-012 (a browser with nothing saved, the save makes no book store) timed out
+twice on 2026-12-28 — the 17:05 merge and the 7.38.1 release run — waiting for "Save, reset and restore…" to become
+"visible, enabled and stable". The app never disables it before a click (backupWriter.js addEmergencySave), and no
+download failure was recorded, so the runner didn't retry it; it passes alone every time (19/19, ~22 s). Its screen is
+opened in a second browser with the page clock installed (rw.py open_broken_app). A third failure → a proper look in the
+test (what the click waits on under load), not another rerun.
+
 ### Tool tests that failed once each under load: RUN-047 (a lock freed late), COPY-002 (a file still open), MERGE-005
 <!-- id 20261206-1655 -->
 <!-- review #195 -->
@@ -6694,22 +6739,9 @@ working copy, and the pre-build gate never stopped it — CLAUDE.md says the gat
 too (Ron, 2026-11-16). Find out whether the gate misses script-made edits, misses them only in a copy, or never ran there.
 It's enforcement code (`.claude/` hooks): look and change only with Ron's word.
 
-### A new logo that reads at icon size
-<!-- id 20261228-2010 -->
+### Grooming question: does "Outside code libraries" (#060) go higher?
+<!-- id 20261229-1030 -->
 
-_Why it matters:_ Today's logo (an open book inside a lasso, made with Canva AI) breaks down small: at 32 px and above
-the thin, V-shaped open book reads as snake eyes or a bra (Ron, 2026-12-28). A logo is costly to change after launch, so
-this is high priority before launch (Ron). The rope is the asset — its texture and honda say "wrangling".
-
-**Where it stands (2026-12-28, worked through in the session):**
-1. A claude.ai design round on vacation (canvas "ReaderWrangler logo concepts", 10 designs) — Ron liked none outright.
-2. Here: Ron's ORIGINAL rope, from Canva's SVG (Canva's paid plan, a free month's trial) — loop and honda exactly his,
-   recoloured to hemp (tan body, dark brown outline and striations); the open book replaced by tall standing books that
-   hide the back of the loop (one leaning; bands and title lines on the spines); the tail compressed vertically and
-   stretched sideways, with a blunt rounded end. **Favourite: version E (six books)** — Ron to ponder overnight.
-3. The files (git-ignored): `temp/logo-work/canva/` — `index.html` (every size, navy and pale tiles), the SVGs,
-   `make.py` (builds them from `rope-paths.json`, the two rope paths taken from Ron's Canva SVG,
-   `temp/logo-work/ReaderWranglerWordless (500 x 500 px).svg`).
-
-**Left to do:** Ron's choice; the wordmark beside it (if any); then every place the logo lives (icons/ICONS.md lists them:
-favicons, the phone app's icons, the transparent logo, the social-sharing picture) and the pages that show it.
+_Why it matters:_ Ron, 2026-12-29, after reading of another poisoned code repository: "It is fairly high now but we
+should re-evaluate if it needs to be higher… It may be dependent on migrating to Cloudflare?" The details are in the
+task's own grooming note. A pointer for the next grooming (rule 1) — placed or dropped there.
