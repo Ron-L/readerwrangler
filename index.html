@@ -81,6 +81,16 @@
         })();
     </script>
     <style>
+        /* 7.38.1 (#063 Decided 4) - the shadow levels, the app's own (readerwrangler.css), once per theme in this page's
+           own rules: raised = a card or a button · popup = a floating picture · modal = a box · strip = a bar along an edge */
+        :root { --shadow-raised: 0 1px 3px 0 rgba(0,0,0,0.1), 0 1px 2px -1px rgba(0,0,0,0.1); --shadow-popup: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1);
+            --shadow-modal: 0 25px 50px -12px rgba(0,0,0,0.25); --shadow-strip: 0 2px 6px rgba(0,0,0,0.12); }
+        [data-theme="dark"] { --shadow-raised: 0 1px 3px rgba(0,0,0,0.4), 0 1px 2px rgba(0,0,0,0.3); --shadow-popup: 0 10px 15px -3px rgba(0,0,0,0.5), 0 4px 6px -2px rgba(0,0,0,0.3);
+            --shadow-modal: 0 25px 50px -12px rgba(0,0,0,0.5); --shadow-strip: 0 2px 6px rgba(0,0,0,0.4); }
+        [data-theme="hc-light"] { --shadow-raised: 0 1px 3px 0 rgba(0,0,0,0.1), 0 1px 2px -1px rgba(0,0,0,0.1); --shadow-popup: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1);
+            --shadow-modal: 0 25px 50px -12px rgba(0,0,0,0.35); --shadow-strip: 0 2px 6px rgba(0,0,0,0.15); }
+        [data-theme="hc-dark"] { --shadow-raised: 0 1px 3px rgba(0,0,0,0.6), 0 1px 2px rgba(0,0,0,0.4); --shadow-popup: 0 10px 15px -3px rgba(0,0,0,0.7), 0 4px 6px -2px rgba(0,0,0,0.4);
+            --shadow-modal: 0 25px 50px -12px rgba(0,0,0,0.7); --shadow-strip: 0 2px 6px rgba(0,0,0,0.6); }
         html {
             scroll-behavior: smooth;
         }
@@ -160,7 +170,7 @@
             font-size: 1.1em;
             font-weight: 600;
             transition: all 0.3s ease;
-            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            box-shadow: var(--shadow-raised);
         }
 
         .btn-primary {
@@ -242,7 +252,7 @@
             margin: 28px auto 0;
             border-radius: 8px;
             border: 1px solid #e2e8f0;
-            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+            box-shadow: var(--shadow-popup);
         }
 
         /* ===== Sticky Nav Bar ===== */
@@ -260,7 +270,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+            box-shadow: var(--shadow-strip);
         }
 
         .nav-bar-brand {
@@ -380,7 +390,7 @@
             background: white;
             padding: 32px 28px;
             border-radius: 8px;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            box-shadow: var(--shadow-raised);
             text-align: center;
         }
 
@@ -488,7 +498,7 @@
             width: 100%;
             margin: 0 auto;
             border-radius: 8px;
-            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
+            box-shadow: var(--shadow-popup);
             --divider-width: 4px;
             --divider-color: #2563eb;
             --default-handle-opacity: 1;
@@ -511,12 +521,12 @@
             height: 48px;
             background: white;
             border: 3px solid var(--divider-color);
-            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            box-shadow: var(--shadow-raised);
         }
 
         img-comparison-slider::part(handle):hover {
             transform: scale(1.1);
-            box-shadow: 0 6px 16px rgba(0,0,0,0.4);
+            box-shadow: var(--shadow-popup);
         }
 
         .media-overlay-wrapper {
@@ -547,7 +557,7 @@
             font-weight: 600;
             text-align: center;
             line-height: 1.5;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            box-shadow: var(--shadow-raised);
         }
 
         /* ===== Demo Library Callout ===== */
@@ -862,7 +872,7 @@
         [data-theme="dark"] .nav-bar {
             background: rgba(15, 23, 42, 0.97);
             border-bottom-color: #334155;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+            box-shadow: var(--shadow-strip);
         }
 
         [data-theme="dark"] .nav-bar-brand span {
@@ -892,7 +902,7 @@
         }
 
         [data-theme="dark"] .btn {
-            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
+            box-shadow: var(--shadow-raised);
         }
 
         [data-theme="dark"] .btn-primary:hover {
@@ -912,7 +922,7 @@
 
         [data-theme="dark"] .value-prop {
             background: #1e293b;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+            box-shadow: var(--shadow-raised);
         }
 
         [data-theme="dark"] .value-prop h3 {
@@ -971,7 +981,7 @@
         }
 
         [data-theme="dark"] img-comparison-slider {
-            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.4);
+            box-shadow: var(--shadow-popup);
         }
 
         [data-theme="dark"] img-comparison-slider::part(handle) {
@@ -1188,7 +1198,7 @@
         [data-theme="hc-dark"] .nav-bar {
             background: rgba(0, 0, 0, 0.97);
             border-bottom: 2px solid #666666;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+            box-shadow: var(--shadow-strip);
         }
 
         [data-theme="hc-dark"] .nav-bar-brand span {
@@ -1222,7 +1232,7 @@
         }
 
         [data-theme="hc-dark"] .btn {
-            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+            box-shadow: var(--shadow-raised);
         }
 
         [data-theme="hc-dark"] .container > h2,
@@ -1240,7 +1250,7 @@
         [data-theme="hc-dark"] .value-prop {
             background: #1a1a1a;
             border: 1px solid #666666;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.5);
+            box-shadow: var(--shadow-raised);
         }
 
         [data-theme="hc-dark"] .value-prop h3 {
@@ -1324,7 +1334,7 @@
         }
 
         [data-theme="hc-dark"] img-comparison-slider {
-            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.6);
+            box-shadow: var(--shadow-popup);
         }
 
         [data-theme="hc-dark"] img-comparison-slider::part(handle) {

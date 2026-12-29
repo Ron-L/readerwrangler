@@ -26,7 +26,7 @@
     --bg-accent: #2563eb;
     --bg-accent-hover: #1d4ed8;
     --bg-danger-hover: #fef2f2;
-    --bg-book-placeholder: #d4c5a9;
+    --bg-book-placeholder: #d4c5a9; --bg-book-placeholder-faded: #eee8dd;   /* 7.38.1: at 40% on the page (.rw-cover-faded) */
     /* 7.38.0 (TODO #063) - names the screens used but no theme defined (a fallback showed Light's colour in Dark, or
        nothing was painted at all): the app's own background (was a fixed light gradient in every theme — the light strip
        under "Active: Search"), a quiet panel, a window's header strip, and the info / success / danger panels. */
@@ -48,6 +48,9 @@
     --text-accent: #1d4ed8;
     --text-accent-strong: #1e3a8a;
     --text-on-accent: #ffffff;
+    /* 7.38.1 (#138) - a cover's ownership badge, the price tag, View on Amazon: white words, 4.5:1 or more */
+    --badge-sample: #b45309; --badge-loan: #0f766e; --badge-subscription: #7e22ce; --badge-unknown: #4b5563;
+    --badge-goal-met: #15803d; --badge-wishlist: #be185d; --badge-amazon: #c2410c; --text-on-badge: #ffffff;
     --text-danger: #b91c1c;
     /* 7.38.0 - Tailwind's green / amber / orange text and the greyed-out grey, named (tailwind.config.js) */
     --text-success: #166534;
@@ -109,9 +112,13 @@
     --star-color: #eab308;
 
     /* Shadows */
-    --shadow-card: 0 4px 6px -1px rgba(0,0,0,0.1);
-    --shadow-elevated: 0 10px 15px -3px rgba(0,0,0,0.1);
+    /* 7.38.1 (#063 Decided 4) - THE shadow levels, each once per theme (the dark ones as strong as before):
+       raised = a card, a cover, a chip · popup = a menu, a hover card, a note, the phone's drawer ·
+       modal = a window, a box · strip = a bar along an edge (for #139's shared strip) */
+    --shadow-raised: 0 1px 3px 0 rgba(0,0,0,0.1), 0 1px 2px -1px rgba(0,0,0,0.1);
+    --shadow-popup: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1);
     --shadow-modal: 0 25px 50px -12px rgba(0,0,0,0.25);
+    --shadow-strip: 0 2px 6px rgba(0,0,0,0.12);
 
     /* Typography */
     --font-heading: 'Libre Baskerville', Georgia, serif;
@@ -123,10 +130,11 @@
 [data-theme="dark"] {
     --bg-page: #0f172a;
     --bg-surface: #1e293b;
-    /* v6.12.0 - stronger/lighter tints so they're visible on the dark bg */
-    --section-tint-search: rgba(96, 165, 250, 0.20);
-    --section-tint-booklist: rgba(52, 211, 153, 0.20);
-    --section-tint-folder: rgba(251, 191, 36, 0.22);
+    /* v6.12.0 - stronger/lighter tints so they're visible on the dark bg; 7.38.1 (#138) - lighter again (0.20 → 0.12):
+       the phone drawer's headings, the theme's muted words, read 3.97 on them */
+    --section-tint-search: rgba(96, 165, 250, 0.12);
+    --section-tint-booklist: rgba(52, 211, 153, 0.12);
+    --section-tint-folder: rgba(251, 191, 36, 0.13);
     --section-heading-bg: #334155;
     /* muted accents that align with the dark tints (not the bold light-mode hues) */
     --section-accent-search: #5a86bd;
@@ -142,7 +150,7 @@
     --bg-accent: #2563eb;
     --bg-accent-hover: #1d4ed8;
     --bg-danger-hover: #3b1c1c;
-    --bg-book-placeholder: #5c4f3a;
+    --bg-book-placeholder: #5c4f3a; --bg-book-placeholder-faded: #2e2d30;   /* 7.38.1: at 40% on the page (.rw-cover-faded) */
     --bg-app: #0f172a;
     --bg-muted: #273548;
     --bg-chrome: #334155;
@@ -159,6 +167,9 @@
     --text-accent-strong: #93c5fd;
     --text-on-accent: #ffffff;
     /* 7.38.0 - was #f87171: 3.74 on the menus' background (test_palette_pairs.py) */
+    /* 7.38.1 (#138) - a cover's ownership badge, the price tag, View on Amazon: white words, 4.5:1 or more */
+    --badge-sample: #b45309; --badge-loan: #0f766e; --badge-subscription: #7e22ce; --badge-unknown: #4b5563;
+    --badge-goal-met: #15803d; --badge-wishlist: #be185d; --badge-amazon: #c2410c; --text-on-badge: #ffffff;
     --text-danger: #fca5a5;
     --text-success: #4ade80;
     --text-warning: #fbbf24;
@@ -204,9 +215,10 @@
 
     --star-color: #facc15;
 
-    --shadow-card: 0 4px 6px -1px rgba(0,0,0,0.3);
-    --shadow-elevated: 0 10px 15px -3px rgba(0,0,0,0.4);
+    --shadow-raised: 0 1px 3px rgba(0,0,0,0.4), 0 1px 2px rgba(0,0,0,0.3);
+    --shadow-popup: 0 10px 15px -3px rgba(0,0,0,0.5), 0 4px 6px -2px rgba(0,0,0,0.3);
     --shadow-modal: 0 25px 50px -12px rgba(0,0,0,0.5);
+    --shadow-strip: 0 2px 6px rgba(0,0,0,0.4);
 }
 
 /* ===== Dark Theme — CSS class overrides ===== */
@@ -237,11 +249,6 @@
 /* ===== Dark Theme — Tailwind class overrides: one table for the three themes, pointed at names — see "Tailwind's
    colour classes, at names" after the High Contrast Dark theme ===== */
 
-/* Shadows (stronger for dark backgrounds) */
-[data-theme="dark"] .shadow { box-shadow: 0 1px 3px rgba(0,0,0,0.4), 0 1px 2px rgba(0,0,0,0.3) !important; }
-[data-theme="dark"] .shadow-lg { box-shadow: 0 10px 15px -3px rgba(0,0,0,0.5), 0 4px 6px -2px rgba(0,0,0,0.3) !important; }
-[data-theme="dark"] .shadow-xl { box-shadow: 0 20px 25px -5px rgba(0,0,0,0.5), 0 10px 10px -5px rgba(0,0,0,0.3) !important; }
-[data-theme="dark"] .shadow-2xl { box-shadow: 0 25px 50px -12px rgba(0,0,0,0.6) !important; }
 
 /* Selection (placeholders: one rule for every theme — ":root ::placeholder", after the theme blocks) */
 [data-theme="dark"] ::selection { background: var(--bg-selected); color: var(--text-primary); }
@@ -271,7 +278,7 @@
     --bg-accent: #0044cc;
     --bg-accent-hover: #003399;
     --bg-danger-hover: #ffe0e0;
-    --bg-book-placeholder: #c4b896;
+    --bg-book-placeholder: #c4b896; --bg-book-placeholder-faded: #e7e3d5;   /* 7.38.1: at 40% on the page (.rw-cover-faded) */
     --bg-app: linear-gradient(to bottom right, #eff6ff, #dbeafe);
     --bg-muted: #f3f4f6;
     --bg-chrome: #e5e7eb;
@@ -294,6 +301,9 @@
     --text-accent-strong: #002288;
     --text-on-accent: #ffffff;
     /* 7.38.0 - was #cc0000: 4.05 on the hover grey, 3.86 on the selected blue (test_palette_pairs.py) */
+    /* 7.38.1 (#138) - a cover's ownership badge, the price tag, View on Amazon: white words, 4.5:1 or more */
+    --badge-sample: #92400e; --badge-loan: #115e59; --badge-subscription: #6b21a8; --badge-unknown: #374151;
+    --badge-goal-met: #166534; --badge-wishlist: #9d174d; --badge-amazon: #9a3412; --text-on-badge: #ffffff;
     --text-danger: #a30000;
     --text-success: #00632a;
     --text-warning: #7a4100;
@@ -338,9 +348,10 @@
 
     --star-color: #b8860b;
 
-    --shadow-card: 0 4px 6px -1px rgba(0,0,0,0.15);
-    --shadow-elevated: 0 10px 15px -3px rgba(0,0,0,0.15);
+    --shadow-raised: 0 1px 3px 0 rgba(0,0,0,0.1), 0 1px 2px -1px rgba(0,0,0,0.1);
+    --shadow-popup: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1);
     --shadow-modal: 0 25px 50px -12px rgba(0,0,0,0.35);
+    --shadow-strip: 0 2px 6px rgba(0,0,0,0.15);
 }
 
 /* HC Light — CSS class overrides */
@@ -363,7 +374,7 @@
     --bg-accent: #4da6ff;
     --bg-accent-hover: #3399ff;
     --bg-danger-hover: #4a0000;
-    --bg-book-placeholder: #4a3d28;
+    --bg-book-placeholder: #4a3d28; --bg-book-placeholder-faded: #1e1810;   /* 7.38.1: at 40% on the page (.rw-cover-faded) */
     --bg-app: #000000;
     --bg-muted: #141414;
     --bg-chrome: #1a1a1a;
@@ -386,6 +397,9 @@
     --text-accent: #66bbff;
     --text-accent-strong: #99ccff;
     --text-on-accent: #000000;
+    /* 7.38.1 (#138) - a cover's ownership badge, the price tag, View on Amazon: white words, 4.5:1 or more */
+    --badge-sample: #b45309; --badge-loan: #0f766e; --badge-subscription: #7e22ce; --badge-unknown: #4b5563;
+    --badge-goal-met: #15803d; --badge-wishlist: #be185d; --badge-amazon: #c2410c; --text-on-badge: #ffffff;
     --text-danger: #ff8080;
     --text-success: #44dd66;
     --text-warning: #ffcc33;
@@ -429,9 +443,10 @@
 
     --star-color: #ffdd33;
 
-    --shadow-card: 0 4px 6px -1px rgba(0,0,0,0.5);
-    --shadow-elevated: 0 10px 15px -3px rgba(0,0,0,0.6);
+    --shadow-raised: 0 1px 3px rgba(0,0,0,0.6), 0 1px 2px rgba(0,0,0,0.4);
+    --shadow-popup: 0 10px 15px -3px rgba(0,0,0,0.7), 0 4px 6px -2px rgba(0,0,0,0.4);
     --shadow-modal: 0 25px 50px -12px rgba(0,0,0,0.7);
+    --shadow-strip: 0 2px 6px rgba(0,0,0,0.6);
 }
 
 /* HC Dark — CSS class overrides */
@@ -468,11 +483,6 @@
 [data-theme="hc-dark"] .bg-green-500.text-white,
 [data-theme="hc-dark"] .bg-green-600.text-white { color: var(--text-on-accent) !important; }
 
-/* Shadows */
-[data-theme="hc-dark"] .shadow { box-shadow: 0 1px 3px rgba(0,0,0,0.6), 0 1px 2px rgba(0,0,0,0.4) !important; }
-[data-theme="hc-dark"] .shadow-lg { box-shadow: 0 10px 15px -3px rgba(0,0,0,0.7), 0 4px 6px -2px rgba(0,0,0,0.4) !important; }
-[data-theme="hc-dark"] .shadow-xl { box-shadow: 0 20px 25px -5px rgba(0,0,0,0.7), 0 10px 10px -5px rgba(0,0,0,0.4) !important; }
-[data-theme="hc-dark"] .shadow-2xl { box-shadow: 0 25px 50px -12px rgba(0,0,0,0.8) !important; }
 
 /* Selection (placeholders: one rule for every theme — ":root ::placeholder", after the theme blocks) */
 [data-theme="hc-dark"] ::selection { background: var(--bg-selected); color: var(--text-primary); }
@@ -581,7 +591,7 @@ body { margin: 0; padding: 0; overflow: hidden; }
 /* v3.14.0.l - Drag ghost border - bottom/side glow only (no top edge that looks like drop indicator) */
 .drag-ghost-border {
     box-shadow:
-        0 4px 6px -1px rgba(0, 0, 0, 0.3),
+        var(--shadow-popup),
         0 8px 15px -3px rgba(37, 99, 235, 0.4),
         3px 0 0 0 rgba(37, 99, 235, 0.5),
         -3px 0 0 0 rgba(37, 99, 235, 0.5),
@@ -731,7 +741,7 @@ body { margin: 0; padding: 0; overflow: hidden; }
     padding: 3px 8px;
     transform: rotate(-45deg) translateX(25%) translateY(-25%);
     transform-origin: bottom right;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+    box-shadow: var(--shadow-raised);
     letter-spacing: 0.5px;
     z-index: 10;
 }
@@ -801,7 +811,7 @@ body { margin: 0; padding: 0; overflow: hidden; }
     height: 16px;
     background: radial-gradient(circle, #dc143c 0%, #8b0000 100%);
     border-radius: 50%;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+    box-shadow: var(--shadow-raised);
 }
 
 /* Pin shadow/attachment point for 3D effect */
@@ -1049,3 +1059,16 @@ tr.rw-selected:not(.rw-cut-pending) { outline: 2px solid var(--border-mark); out
    (e.g. a book title you click to open) opts back in with .rw-text-button. */
 [role="dialog"] button:not(.rw-text-button),
 .rw-imperative-overlay button:not(.rw-text-button) { -webkit-user-select: none; user-select: none; }
+
+/* 7.38.1 (TODO #138, sprint 16's second half) - a wishlisted (or hidden) book's placeholder cover is paler, as its picture
+   would be at 40%: the tint fades, not the words — its title stays readable (faded with it, it read 1.9). */
+.rw-cover-faded { background-color: var(--bg-book-placeholder-faded) !important; }
+/* the phone's folder drawer and ⋮ menu show where they end: the theme's overlay edge, as every popup (it read 1.60 in
+   Dark) */
+.rw-phone-overlay { border-color: var(--border-overlay) !important; }
+
+/* 7.38.1 (#063 Decided 4) - Tailwind's shadow classes, ONE rule each for every theme, at the levels (Dark and
+   High-contrast dark used to copy four of them by hand, stronger; the levels carry that strength now) */
+.shadow-sm, .shadow, .shadow-md { box-shadow: var(--shadow-raised) !important; }
+.shadow-lg { box-shadow: var(--shadow-popup) !important; }
+.shadow-xl, .shadow-2xl { box-shadow: var(--shadow-modal) !important; }

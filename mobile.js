@@ -1,6 +1,6 @@
 // mobile.js — ReaderWrangler Mobile Viewer
 // MOBILE_VERSION tracks mobile-specific iterations
-const MOBILE_VERSION = '1.16.0'; // suffix mirrors ORGANIZER_VERSION's -alpha.N in any alpha commit touching this file (Ron, 2026-08-30: invisible changes + no build marker = guaranteed mystery)
+const MOBILE_VERSION = '1.16.1-alpha.2'; // suffix mirrors ORGANIZER_VERSION's -alpha.N in any alpha commit touching this file (Ron, 2026-08-30: invisible changes + no build marker = guaranteed mystery)
 rwLog.log('info', 'BOOT', `Phone app ${MOBILE_VERSION} running (page ${APP_VERSION})`);
 
 // 1.12.3 (TODO 20261201-1205) - how long the phone waits for the cloud before saying so (a test may shorten it), and
@@ -521,7 +521,7 @@ function FolderTile({ folder, onTap }) {
                 display: 'flex', flexDirection: 'column',
                 alignItems: 'center', justifyContent: 'center',
                 padding: '8px', gap: '4px',
-                boxShadow: '4px 4px 8px 2px rgba(128,128,128,0.5)',
+                boxShadow: 'var(--shadow-raised)',
                 containerType: 'inline-size'
             }}>
                 <span style={{ fontSize: '50cqw', lineHeight: 1 }}>📁</span>
@@ -661,7 +661,7 @@ function Header({ currentNav, navStack, folders, books, tagRegistry, bookLists, 
                         fontSize: '9px', fontWeight: 700, letterSpacing: '0.5px',
                         padding: '1px 5px', borderRadius: '4px', marginRight: '6px',
                         // v1.10.0 - contributor mode in ORANGE, matching the desktop badge (the fail-safe color)
-                        background: isContributor() ? '#ea580c' : '#6366f1', color: '#ffffff', verticalAlign: 'middle'
+                        background: isContributor() ? '#c2410c' : '#4f46e5', color: '#ffffff', verticalAlign: 'middle'
                     }}>{SERVER_ENV.chip}</span>
                 )}
                 {centerText}
@@ -774,7 +774,7 @@ function FolderDrawer({ folders, books, pinnedTagFolders, tagRegistry, bookLists
     };
 
     return (
-        <div className="fixed top-0 left-0 h-full z-50 flex flex-col overflow-y-auto"
+        <div className="fixed top-0 left-0 h-full z-50 flex flex-col overflow-y-auto rw-phone-overlay"
             style={{
                 width: '250px',
                 background: 'var(--bg-surface, #ffffff)',
@@ -938,7 +938,7 @@ function AppMenu({ themePreference, viewMode, showDealsOnly, showHidden, onApply
     const [credsCopied, copyCreds] = useCopyResult();   // 7.29.1 - the credentials' Copy says what happened too
 
     return (
-        <div className="fixed top-0 right-0 h-full z-50 flex flex-col overflow-y-auto"
+        <div className="fixed top-0 right-0 h-full z-50 flex flex-col overflow-y-auto rw-phone-overlay"
             style={{
                 width: '250px',
                 background: 'var(--bg-surface, #ffffff)',
@@ -1004,7 +1004,7 @@ function AppMenu({ themePreference, viewMode, showDealsOnly, showHidden, onApply
                     {relayCreds ? (
                         <div>
                             <div className="flex items-center mb-2" style={{ color: 'var(--text-secondary, #475569)', fontSize: '0.85em' }}>
-                                <span style={{ color: '#16a34a', marginRight: '6px' }}>●</span>
+                                <span style={{ color: 'var(--text-success)', marginRight: '6px' }}>●</span>
                                 Paired with desktop
                             </div>
                             <button onClick={() => setShowCreds(prev => !prev)}
@@ -1043,8 +1043,8 @@ function AppMenu({ themePreference, viewMode, showDealsOnly, showHidden, onApply
                             <button onClick={() => { onClose(); onUnpair(); }}
                                 style={{
                                     width: '100%', padding: '8px', fontSize: '0.85em',
-                                    background: 'none', border: '1px solid #dc2626', borderRadius: '6px',
-                                    color: '#dc2626', cursor: 'pointer', touchAction: 'manipulation'
+                                    background: 'none', border: '1px solid var(--text-danger)', borderRadius: '6px',
+                                    color: 'var(--text-danger)', cursor: 'pointer', touchAction: 'manipulation'
                                 }}>
                                 Unpair
                             </button>
@@ -1058,7 +1058,7 @@ function AppMenu({ themePreference, viewMode, showDealsOnly, showHidden, onApply
                                 style={{
                                     width: '100%', padding: '8px', fontSize: '0.85em',
                                     background: 'var(--bg-accent, #3b82f6)', border: 'none', borderRadius: '6px',
-                                    color: '#ffffff', cursor: 'pointer', touchAction: 'manipulation'
+                                    color: 'var(--text-on-accent)', cursor: 'pointer', touchAction: 'manipulation'
                                 }}>
                                 Pair with Desktop
                             </button>
@@ -1081,7 +1081,7 @@ function AppMenu({ themePreference, viewMode, showDealsOnly, showHidden, onApply
                 {/* Reset App */}
                 <button onClick={() => { onClose(); onReset(); }}
                     className="w-full text-left py-3 px-4 text-sm"
-                    style={{ color: '#dc2626', touchAction: 'manipulation' }}>
+                    style={{ color: 'var(--text-danger)', touchAction: 'manipulation' }}>
                     Reset App
                 </button>
 
@@ -1121,7 +1121,7 @@ function CoverCard({ book, coverUrlMap, blankImageBooks, setBlankImageBooks, onT
                 aspectRatio: '2/3',
                 borderRadius: '4px',
                 overflow: 'hidden',
-                boxShadow: '4px 4px 8px 2px rgba(128,128,128,0.5)',
+                boxShadow: 'var(--shadow-raised)',
                 border: 'var(--cover-border, none)'
             }}>
                 {isBlank || !book.coverUrl ? (
@@ -1129,9 +1129,8 @@ function CoverCard({ book, coverUrlMap, blankImageBooks, setBlankImageBooks, onT
                         width: '100%', height: '100%',
                         backgroundColor: 'var(--bg-book-placeholder, #d4c5a9)',
                         display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        padding: '8px',
-                        opacity: (isWishlisted(book) || book.isHidden) ? 0.4 : 1
-                    }}>
+                        padding: '8px'
+                    }} className={(isWishlisted(book) || book.isHidden) ? 'rw-cover-faded' : undefined}>
                         <div style={{
                             textAlign: 'center',
                             fontFamily: 'var(--font-heading)',
@@ -1208,9 +1207,9 @@ function CoverCard({ book, coverUrlMap, blankImageBooks, setBlankImageBooks, onT
                 ) : isWishlisted(book) && (
                     <div style={{
                         position: 'absolute', top: '3px', left: '3px',
-                        backgroundColor: 'rgba(219,39,119,0.85)', borderRadius: '3px',
+                        backgroundColor: 'var(--badge-wishlist)', borderRadius: '3px',
                         padding: '1px 5px', fontSize: '10px', fontWeight: 700,
-                        color: 'white', letterSpacing: '1px', whiteSpace: 'nowrap'
+                        color: 'var(--text-on-badge)', letterSpacing: '1px', whiteSpace: 'nowrap'
                     }}>
                         ♡+
                     </div>
@@ -1219,8 +1218,8 @@ function CoverCard({ book, coverUrlMap, blankImageBooks, setBlankImageBooks, onT
                 {isWishlisted(book) && book.currentPrice != null ? (
                     <div style={{
                         position: 'absolute', bottom: '3px', left: '3px',
-                        backgroundColor: book.priceTrigger && book.currentPrice <= book.priceTrigger ? '#22c55e' : '#6b7280',
-                        opacity: 0.9, borderRadius: '3px',
+                        backgroundColor: book.priceTrigger && book.currentPrice <= book.priceTrigger ? 'var(--badge-goal-met)' : 'var(--badge-unknown)',
+                        borderRadius: '3px',
                         padding: '1px 5px', fontSize: '10px', fontWeight: 700,
                         color: 'white', whiteSpace: 'nowrap'
                     }}
@@ -1229,25 +1228,15 @@ function CoverCard({ book, coverUrlMap, blankImageBooks, setBlankImageBooks, onT
                         ${book.currentPrice.toFixed(2)}
                     </div>
                 ) : book.ownershipType && book.ownershipType !== 'purchased' && (() => {
-                    const badgeConfig = {
-                        sample: { bg: '#f59e0b', text: 'SAMPLE' },
-                        borrowed: { bg: '#14b8a6', text: 'BORROWED' },
-                        prime: { bg: '#a855f7', text: 'PRIME' },
-                        kindleUnlimited: { bg: '#a855f7', text: 'KU' },
-                        koll: { bg: '#a855f7', text: 'KOLL' },
-                        comixology: { bg: '#a855f7', text: 'COMIX' },
-                        insideAmazon: { bg: '#a855f7', text: 'INSIDER' },
-                        publicLibraryLending: { bg: '#14b8a6', text: 'LIBRARY' }, // v1.8.0-alpha.4 - field telemetry 2026-09-03
-                        audiblePlus: { bg: '#a855f7', text: 'AUDIBLE+' },
-                        unknown: { bg: '#6b7280', text: '?' }
-                    };
-                    const config = badgeConfig[book.ownershipType];
+                    // 1.16.1 (#138, sprint 16's second half) - uiHelpers.js OWNERSHIP_BADGES: one table with the computer's
+                    // (its white on amber read 2.0 — the badges now take the theme's named badge colours, solid)
+                    const config = OWNERSHIP_BADGES[book.ownershipType];
                     return config ? (
                         <div style={{
                             position: 'absolute', bottom: '3px', left: '3px',
-                            backgroundColor: config.bg, opacity: 0.9, borderRadius: '3px',
+                            backgroundColor: config.bg, borderRadius: '3px',
                             padding: '1px 5px', fontSize: '10px', fontWeight: 700,
-                            color: 'white', whiteSpace: 'nowrap'
+                            color: 'var(--text-on-badge)', whiteSpace: 'nowrap'
                         }}>
                             {config.text}
                         </div>
@@ -2042,7 +2031,7 @@ function FolderView({ folderId, books, folders, pinnedTagFolders, tagRegistry, b
                                     <div style={{
                                         width: '40px', flexShrink: 0,
                                         aspectRatio: '2/3', borderRadius: '3px', overflow: 'hidden',
-                                        boxShadow: '2px 2px 4px 1px rgba(128,128,128,0.4)',
+                                        boxShadow: 'var(--shadow-raised)',
                                         opacity: isWishlisted(book) ? 0.4 : 1
                                     }}>
                                         {isBlank || !book.coverUrl ? (
@@ -2136,7 +2125,7 @@ function BookDetailView({ bookId, books, coverUrlMap, blankImageBooks, setBlankI
                         width: '180px', aspectRatio: '2/3', borderRadius: '6px',
                         backgroundColor: 'var(--bg-book-placeholder, #d4c5a9)',
                         display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px',
-                        boxShadow: '0 4px 12px rgba(0,0,0,0.15)'
+                        boxShadow: 'var(--shadow-raised)'
                     }}>
                         <div style={{ textAlign: 'center', fontFamily: 'var(--font-heading)',
                             fontWeight: 700, fontSize: '14px', lineHeight: 1.3, color: 'var(--text-primary)' }}>
@@ -2146,7 +2135,7 @@ function BookDetailView({ bookId, books, coverUrlMap, blankImageBooks, setBlankI
                 ) : (
                     <img src={imgSrc} alt="" loading="lazy"
                         style={{ width: '180px', aspectRatio: '2/3', objectFit: 'cover',
-                            borderRadius: '6px', boxShadow: '0 4px 12px rgba(0,0,0,0.15)' }}
+                            borderRadius: '6px', boxShadow: 'var(--shadow-raised)' }}
                         onError={() => setBlankImageBooks(prev => new Set([...prev, book.id]))}
                         onLoad={(e) => checkIfBlankImage(e.target, book.id, setBlankImageBooks)}
                     />
@@ -2179,8 +2168,8 @@ function BookDetailView({ bookId, books, coverUrlMap, blankImageBooks, setBlankI
                     return (
                         <a href={getAmazonUrl(book.asin)} target="_blank" rel="noopener noreferrer"
                             style={{ display: 'inline-block', padding: '4px 12px', borderRadius: '6px',
-                                fontSize: '12px', fontWeight: 600, textDecoration: 'none', color: 'white',
-                                backgroundColor: atGoal ? '#22c55e' : '#f97316' }}>
+                                fontSize: '12px', fontWeight: 600, textDecoration: 'none', color: 'var(--text-on-badge)',
+                                backgroundColor: atGoal ? 'var(--badge-goal-met)' : 'var(--badge-amazon)' }}>
                             View on Amazon {atGoal ? `— $${book.currentPrice.toFixed(2)}` : '→'}
                         </a>
                     );
@@ -2383,7 +2372,7 @@ function SearchView({ books, folders, folderId, showDealsOnly, showHidden, sortO
                                 <div style={{
                                     width: '48px', flexShrink: 0,
                                     aspectRatio: '2/3', borderRadius: '3px', overflow: 'hidden',
-                                    boxShadow: '2px 2px 4px 1px rgba(128,128,128,0.4)',
+                                    boxShadow: 'var(--shadow-raised)',
                                     opacity: isWishlisted(book) ? 0.4 : 1
                                 }}>
                                     {isBlank || !book.coverUrl ? (
@@ -3081,7 +3070,7 @@ function MobileApp() {
                         </div>
                         <div id="qr-reader" style={{ width: '100%', borderRadius: '12px', overflow: 'hidden' }}></div>
                         {pairingError && (
-                            <div style={{ color: '#dc2626', fontSize: '0.85em', textAlign: 'center', marginTop: '12px' }}>{pairingError}</div>
+                            <div style={{ color: 'var(--text-danger)', fontSize: '0.85em', textAlign: 'center', marginTop: '12px' }}>{pairingError}</div>
                         )}
                         <button onClick={stopQRScanner} style={{
                             display: 'block', width: '100%', marginTop: '16px', padding: '14px',
@@ -3132,7 +3121,7 @@ function MobileApp() {
                         }}>Import Credentials from File</button>
 
                         {pairingError && (
-                            <div style={{ color: '#dc2626', fontSize: '0.85em', textAlign: 'center', marginTop: '4px', marginBottom: '4px' }}>{pairingError}</div>
+                            <div style={{ color: 'var(--text-danger)', fontSize: '0.85em', textAlign: 'center', marginTop: '4px', marginBottom: '4px' }}>{pairingError}</div>
                         )}
 
                         {/* Credential fields — populated by scan, file import, or manual typing */}
@@ -3144,7 +3133,7 @@ function MobileApp() {
                             <button onClick={handleManualPairing} disabled={!pairChannel.trim() || !pairPassphrase.trim()} style={{
                                 display: 'block', width: '100%', padding: '14px',
                                 background: (!pairChannel.trim() || !pairPassphrase.trim()) ? 'var(--bg-muted, #e2e8f0)' : 'var(--bg-accent, #3b82f6)',
-                                color: (!pairChannel.trim() || !pairPassphrase.trim()) ? 'var(--text-muted, #94a3b8)' : '#ffffff',
+                                color: (!pairChannel.trim() || !pairPassphrase.trim()) ? 'var(--text-muted, #94a3b8)' : 'var(--text-on-accent)',
                                 border: 'none', borderRadius: '12px',
                                 fontSize: '1em', fontWeight: 600, cursor: (!pairChannel.trim() || !pairPassphrase.trim()) ? 'default' : 'pointer'
                             }}>Pair using these credentials</button>
@@ -3343,8 +3332,8 @@ function MobileApp() {
 
                         <button
                             onClick={() => setPairingScreen('prompt')}
-                            className="w-full max-w-sm py-3 px-4 rounded-lg text-white font-semibold text-base"
-                            style={{ background: 'var(--bg-accent, #3b82f6)' }}
+                            className="w-full max-w-sm py-3 px-4 rounded-lg font-semibold text-base"
+                            style={{ background: 'var(--bg-accent, #3b82f6)', color: 'var(--text-on-accent)' }}
                         >
                             Pair with Desktop
                         </button>
@@ -3403,7 +3392,7 @@ function MobileApp() {
                     position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 8000,
                     background: 'var(--bg-card, #f0f7ff)', borderTop: '1px solid var(--border-default)',
                     padding: '12px 16px', display: 'flex', alignItems: 'center', gap: '12px',
-                    boxShadow: '0 -2px 8px rgba(0,0,0,0.1)'
+                    boxShadow: 'var(--shadow-strip)'
                 }}>
                     <div style={{ flex: 1, fontSize: '0.85em', lineHeight: 1.4, color: 'var(--text-primary, #1e293b)' }}>
                         <strong>Add to Home Screen</strong> for a full-screen app experience.

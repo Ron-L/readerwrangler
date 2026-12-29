@@ -98,7 +98,7 @@ function showReportBox(opts, firstCopy) {
         + 'justify-content:center;z-index:10002;');
     ov.id = 'rwReportBox';
     const panel = el('div', 'background:var(--bg-surface,#fff);color:var(--text-primary,#1e293b);border-radius:12px;'
-        + 'box-shadow:0 20px 60px rgba(0,0,0,.3);padding:22px 26px;max-width:440px;width:90%;text-align:left;'
+        + 'box-shadow:var(--shadow-modal,0 20px 60px rgba(0,0,0,.3));padding:22px 26px;max-width:440px;width:90%;text-align:left;'
         + 'font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;font-size:15px;line-height:1.5;');
     panel.setAttribute('role', 'dialog');
     panel.setAttribute('aria-modal', 'true');

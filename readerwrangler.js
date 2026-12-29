@@ -168,7 +168,7 @@
         // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
         // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
         const POSITION_HINT = 'e.g., 3 or 2.5';
-        const ORGANIZER_VERSION = "7.38.0";  // Build version for this file
+        const ORGANIZER_VERSION = "7.38.1-alpha.2";  // Build version for this file
         // 7.37.0 (TODO #043 step 4) - THE version stamp of what the app sends to the cloud library's Fetched Copy (a Restore's
         // reset run, a permanent delete's letter) — its own, never a backup file's (relay-client.js composeCanonical: the same)
         const FETCHED_COPY_VERSION = '2.3';
@@ -1300,7 +1300,7 @@
                             style={{
                             marginTop: '4px',
                             background: 'var(--bg-elevated)', border: '1px solid var(--border-strong)',
-                            borderRadius: '4px', boxShadow: '0 4px 6px rgba(0,0,0,0.1)',
+                            borderRadius: '4px', boxShadow: 'var(--shadow-popup)',
                             zIndex: 1000, maxHeight: '240px', overflowY: 'auto'
                         }}>
                             <div style={{ padding: '4px 12px', fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Recent searches</div>
@@ -9943,7 +9943,7 @@
                             border-radius: 8px;
                             font-size: 14px;
                             font-weight: 500;
-                            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+                            box-shadow: var(--shadow-popup);
                             z-index: 9999;
                             transition: all 1.0s ease-in;
                             /* 7.31.0 - a message never takes a click: it appears just above the last click, where the next
@@ -10040,7 +10040,7 @@
                                         background: 'var(--bg-elevated)',
                                         border: '1px solid var(--border-strong)',
                                         borderRadius: '6px',
-                                        boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+                                        boxShadow: 'var(--shadow-popup)',
                                         zIndex: 1000,
                                         padding: '4px 0'
                                     }}>
@@ -10127,7 +10127,7 @@
                                                         <div role="menu" aria-label="Theme" style={{
                                                             position: 'absolute', left: '100%', top: 0,
                                                             background: 'var(--bg-elevated)', border: '1px solid var(--border-strong)',
-                                                            borderRadius: '4px', boxShadow: '0 4px 6px rgba(0,0,0,0.1)',
+                                                            borderRadius: '4px', boxShadow: 'var(--shadow-popup)',
                                                             minWidth: '160px', zIndex: 1001, padding: '4px 0'
                                                         }}>
                                                             {[
@@ -10465,7 +10465,7 @@
                                     background: 'var(--bg-elevated)',
                                     border: '1px solid var(--border-strong)',
                                     borderRadius: '4px',
-                                    boxShadow: '0 4px 6px rgba(0,0,0,0.1)',
+                                    boxShadow: 'var(--shadow-popup)',
                                     zIndex: 1000,
                                 }}>
                                     <div
@@ -10552,7 +10552,7 @@
                                     background: 'var(--bg-elevated)',
                                     border: '1px solid var(--border-strong)',
                                     borderRadius: '4px',
-                                    boxShadow: '0 4px 6px rgba(0,0,0,0.1)',
+                                    boxShadow: 'var(--shadow-popup)',
                                     zIndex: 1000,
                                     maxHeight: '300px',
                                     overflowY: 'auto'
@@ -10710,7 +10710,7 @@
                                     background: 'var(--bg-elevated)',
                                     border: '1px solid var(--border-strong)',
                                     borderRadius: '4px',
-                                    boxShadow: '0 4px 6px rgba(0,0,0,0.1)',
+                                    boxShadow: 'var(--shadow-popup)',
                                     zIndex: 1000,
                                 }}>
                                     <div
@@ -10978,7 +10978,7 @@
                                 background: 'var(--bg-elevated)',
                                 border: '1px solid var(--border-strong)',
                                 borderRadius: '6px',
-                                boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+                                boxShadow: 'var(--shadow-popup)',
                                 padding: '16px',
                                 zIndex: 1000
                             }}>
@@ -11017,7 +11017,7 @@
                                                 background: 'var(--bg-elevated)',
                                                 border: '1px solid var(--border-strong)',
                                                 borderRadius: '4px',
-                                                boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                                                boxShadow: 'var(--shadow-popup)',
                                                 padding: '8px',
                                                 zIndex: 1001
                                             }}>
@@ -11109,7 +11109,7 @@
                                                 background: 'var(--bg-elevated)',
                                                 border: '1px solid var(--border-strong)',
                                                 borderRadius: '4px',
-                                                boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                                                boxShadow: 'var(--shadow-popup)',
                                                 padding: '4px',
                                                 zIndex: 1001
                                             }}>
@@ -11154,7 +11154,7 @@
                                                 background: 'var(--bg-elevated)',
                                                 border: '1px solid var(--border-strong)',
                                                 borderRadius: '4px',
-                                                boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                                                boxShadow: 'var(--shadow-popup)',
                                                 padding: '4px',
                                                 zIndex: 1001
                                             }}>
@@ -11221,7 +11221,7 @@
                                                 background: 'var(--bg-elevated)',
                                                 border: '1px solid var(--border-strong)',
                                                 borderRadius: '4px',
-                                                boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                                                boxShadow: 'var(--shadow-popup)',
                                                 padding: '8px',
                                                 zIndex: 1001
                                             }}>
@@ -11316,7 +11316,7 @@
                                                 background: 'var(--bg-elevated)',
                                                 border: '1px solid var(--border-strong)',
                                                 borderRadius: '4px',
-                                                boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                                                boxShadow: 'var(--shadow-popup)',
                                                 padding: '8px',
                                                 zIndex: 1001
                                             }}>
@@ -13098,9 +13098,9 @@
                                 onMouseMove={(e) => previewTip.show(e.currentTarget, b.id, e.clientX, e.clientY)}
                                 onMouseLeave={previewTip.leave}>
                                 {b.coverUrl
-                                    ? <img src={b.coverUrl} alt="" style={{ width: '46px', height: '69px', objectFit: 'cover', borderRadius: '3px', boxShadow: '0 1px 3px rgba(0,0,0,0.2)' }} />
+                                    ? <img src={b.coverUrl} alt="" style={{ width: '46px', height: '69px', objectFit: 'cover', borderRadius: '3px', boxShadow: 'var(--shadow-raised)' }} />
                                     : <div style={{ width: '46px', height: '69px', borderRadius: '3px', background: 'var(--bg-hover, #e5e7eb)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '8px', lineHeight: 1.1, textAlign: 'center', padding: '3px', overflow: 'hidden', color: 'var(--text-secondary, #6b7280)' }}>{b.title || 'Untitled'}</div>}
-                                {sel && <div style={{ position: 'absolute', top: '-6px', right: '-6px', width: '16px', height: '16px', borderRadius: '50%', background: 'var(--bg-accent)', color: 'var(--text-on-accent)', fontSize: '10px', lineHeight: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 1px 2px rgba(0,0,0,0.3)' }}>✓</div>}
+                                {sel && <div style={{ position: 'absolute', top: '-6px', right: '-6px', width: '16px', height: '16px', borderRadius: '50%', background: 'var(--bg-accent)', color: 'var(--text-on-accent)', fontSize: '10px', lineHeight: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: 'var(--shadow-raised)' }}>✓</div>}
                             </div>
                             );
                         };
@@ -13142,7 +13142,7 @@
                                 {b.coverUrl
                                     ? <img src={b.coverUrl} alt="" style={{ width: '38px', height: '57px', objectFit: 'cover', borderRadius: '3px' }} />
                                     : <div style={{ width: '38px', height: '57px', borderRadius: '3px', background: 'var(--bg-chrome)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '7px', lineHeight: 1.1, textAlign: 'center', padding: '2px', overflow: 'hidden', color: 'var(--text-muted)' }}>{b.title || 'Untitled'}</div>}
-                                {sel && <div style={{ position: 'absolute', top: '-5px', right: '-5px', width: '14px', height: '14px', borderRadius: '50%', background: 'var(--bg-accent)', color: 'var(--text-on-accent)', fontSize: '9px', lineHeight: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 1px 2px rgba(0,0,0,0.3)' }}>✓</div>}
+                                {sel && <div style={{ position: 'absolute', top: '-5px', right: '-5px', width: '14px', height: '14px', borderRadius: '50%', background: 'var(--bg-accent)', color: 'var(--text-on-accent)', fontSize: '9px', lineHeight: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: 'var(--shadow-raised)' }}>✓</div>}
                             </div>
                             );
                         };
@@ -16666,7 +16666,7 @@
                                                         role="menu" ariaLabel="Sort" style={{
                                                         marginTop: '4px',
                                                         background: 'var(--bg-elevated)', border: '1px solid var(--border-strong)',
-                                                        borderRadius: '4px', boxShadow: '0 4px 6px rgba(0,0,0,0.1)',
+                                                        borderRadius: '4px', boxShadow: 'var(--shadow-popup)',
                                                         zIndex: 1000, whiteSpace: 'nowrap'
                                                     }}>
                                                         {sortOptions.map(opt => {
@@ -17712,7 +17712,7 @@
                                                             <td className="p-2">
                                                                 <div className="relative" style={{ minWidth: '32px', maxWidth: '48px' }}>
                                                                     {blankImageBooks.has(book.id) ? (
-                                                                        <div className={`h-12 w-8 rounded flex items-center justify-center ${isWishlisted(book) ? 'opacity-40' : ''}`}
+                                                                        <div className={`h-12 w-8 rounded flex items-center justify-center ${isWishlisted(book) ? 'rw-cover-faded' : ''}`}
                                                                              style={{ backgroundColor: 'var(--bg-book-placeholder)' }}>
                                                                             <span style={{ fontSize: '6px', color: 'var(--text-primary)', textAlign: 'center', lineHeight: 1.1, overflow: 'hidden' }}>
                                                                                 {book.title?.substring(0, 20)}
@@ -18299,7 +18299,7 @@
                                                         onDoubleClick={() => openBookModal(book, null)}>
                                                         <div className="relative">
                                                             {blankImageBooks.has(book.id) ? (
-                                                                <div className={`w-full rounded shadow overflow-hidden flex flex-col ${isWishlisted(book) ? 'opacity-40' : ''}`}
+                                                                <div className={`w-full rounded shadow overflow-hidden flex flex-col ${isWishlisted(book) ? 'rw-cover-faded' : ''}`}
                                                                      style={{ backgroundColor: 'var(--bg-book-placeholder)', aspectRatio: '2/3' }}>
                                                                     <div className="flex-1 flex items-center justify-center px-2">
                                                                         <div className="text-center">
@@ -18351,7 +18351,7 @@
                                                                     📁 {book.collections.length}
                                                                 </div>
                                                             ) : isWishlisted(book) && (
-                                                                <div className="absolute top-1 left-1 bg-pink-600 bg-opacity-85 rounded px-1.5 py-0.5 text-xs font-bold text-white" style={{ letterSpacing: '1px' }}>
+                                                                <div className="absolute top-1 left-1 rounded px-1.5 py-0.5 text-xs font-bold" style={{ letterSpacing: '1px', background: 'var(--badge-wishlist)', color: 'var(--text-on-badge)' }}>
                                                                     ♡+
                                                                 </div>
                                                             )}
@@ -18368,21 +18368,11 @@
                                                                     <span className={priceIsStale(book) ? 'italic opacity-50' : ''}>${book.currentPrice.toFixed(2)}</span>
                                                                 </div>
                                                             ) : book.ownershipType && book.ownershipType !== 'purchased' && (() => {
-                                                                const badgeConfig = {
-                                                                    sample: { bg: 'bg-amber-500', text: 'SAMPLE' },
-                                                                    borrowed: { bg: 'bg-teal-500', text: 'BORROWED' },
-                                                                    prime: { bg: 'bg-purple-500', text: 'PRIME' },
-                                                                    kindleUnlimited: { bg: 'bg-purple-500', text: 'KU' },
-                                                                    koll: { bg: 'bg-purple-500', text: 'KOLL' },
-                                                                    comixology: { bg: 'bg-purple-500', text: 'COMIX' },
-                                                                    insideAmazon: { bg: 'bg-purple-500', text: 'INSIDER' },
-                                                                    publicLibraryLending: { bg: 'bg-teal-500', text: 'LIBRARY' },
-                                                                    audiblePlus: { bg: 'bg-purple-500', text: 'AUDIBLE+' },
-                                                                    unknown: { bg: 'bg-gray-500', text: '?' }
-                                                                };
-                                                                const config = badgeConfig[book.ownershipType];
+                                                                // 7.38.1 (#138) - the one table, shared with the phone (uiHelpers.js OWNERSHIP_BADGES)
+                                                                const config = OWNERSHIP_BADGES[book.ownershipType];
                                                                 return config ? (
-                                                                    <div className={`absolute bottom-1 left-1 ${config.bg} bg-opacity-90 rounded px-1.5 py-0.5 text-xs font-bold text-white`}>
+                                                                    <div className="absolute bottom-1 left-1 rounded px-1.5 py-0.5 text-xs font-bold"
+                                                                         style={{ background: config.bg, color: 'var(--text-on-badge)' }}>
                                                                         {config.text}
                                                                     </div>
                                                                 ) : null;
