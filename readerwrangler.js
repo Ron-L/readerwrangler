@@ -168,7 +168,21 @@
         // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
         // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
         const POSITION_HINT = 'e.g., 3 or 2.5';
-        const ORGANIZER_VERSION = "7.40.0-alpha.1";  // Build version for this file
+        const ORGANIZER_VERSION = "7.40.0-alpha.2";  // Build version for this file
+        // 7.40.0 (TODO #044 "Restore from Cloud Sync") - the words of a restore from the cloud library that aren't the
+        // Restore question's (those are backupCheck.js RESTORE_WORDS.cloud): its windows, its menu item's hint, its refusals.
+        // GLOSSARY.md lists them. "Relay" stays on screen until the Cloud Sync rename (its list has these).
+        const CLOUD_RESTORE_WORDS = Object.freeze({
+            title: 'Restore from Relay',
+            reading: 'Reading your cloud library…',
+            restoring: 'Bringing your library back from your cloud library…\nThis can take a little while for a large library.',
+            done: 'Library Restored',
+            none: "Your cloud library doesn't have a copy of your library to restore yet. A backup file can bring it back.",
+            unreadable: "Your cloud library couldn't be read, so nothing was changed. Check your internet connection and try again — or restore a backup file.",
+            menuHint: 'Brings back your books, folders, Book Lists, Searches and tags from your cloud library — no backup file needed',
+        });
+        // the reason a Cloud Sync item is greyed out (Law 16) — Import from Relay and Restore from Relay
+        const NO_CLOUD_SYNC_YET = 'Set up cloud sync first — File > Relay Setup';
         // 7.37.0 (TODO #043 step 4) - THE version stamp of what the app sends to the cloud library's Fetched Copy (a Restore's
         // reset run, a permanent delete's letter) — its own, never a backup file's (relay-client.js composeCanonical: the same)
         const FETCHED_COPY_VERSION = '2.3';
@@ -6574,8 +6588,9 @@
                 // never silently overwrite existing creds; on a DIFFERENT channel, ask once (mismatch
                 // only), keeping current by default. Decided here so the confirm isn't stacked on progress.
                 // 7.36.0 (TODO #140) - a key in a demo file is never taken: the demo is shareable, it carries none.
+                const fromCloud = !!(restoreOpts && restoreOpts.from && restoreOpts.from.source === 'cloud');
                 let adoptBackupCreds = false;
-                if (parsedData.relay && parsedData.relay.channelId && !markers.demo) {
+                if (!fromCloud && parsedData.relay && parsedData.relay.channelId && !markers.demo) {
                     const currentCreds = readSaved(RELAY_KEY, null, 'object');
                     const haveCurrent = currentCreds && currentCreds.channelId;
                     if (!haveCurrent || currentCreds.channelId === parsedData.relay.channelId) {
@@ -6591,7 +6606,8 @@
                 }
                 // v7.4.0 - Visible progress: restoring a large library takes seconds, and a
                 // dismissed dialog with nothing on screen reads as "done" or "dead".
-                const progress = showProgressDialog('BACKUP', 'Restoring Backup', 'Taking your library back to the backup’s state…\nThis can take a little while for a large library.');
+                const progress = fromCloud ? showProgressDialog('BACKUP', CLOUD_RESTORE_WORDS.title, CLOUD_RESTORE_WORDS.restoring)
+                    : showProgressDialog('BACKUP', 'Restoring Backup', 'Taking your library back to the backup’s state…\nThis can take a little while for a large library.');
                 try {
                     // 7.36.0 (TODO #140) - the demo file marks this browser's library as the demo; any other file clears it
                     markLibrary(markers.demo ? 'demo' : 'own');
@@ -6652,11 +6668,13 @@
                         clearTimeout(timeoutId);
                         progress.close(); // the "Backup Restored" dialog takes over from here
                     }, organizationFromFile, (msg) => progress.update(msg),
-                    { receiptLines, skipped: (restoreOpts && restoreOpts.skipped) || [] });
+                    { receiptLines, skipped: (restoreOpts && restoreOpts.skipped) || [], from: restoreOpts && restoreOpts.from });
                     setIntegrityCheckPending(true); // 7.26.0-alpha.10 - a library loaded: arm the after-check (not on failure)
 
-                    // v6.19.0 - Push the restore to the relay as a reset run (background)
-                    sendRestoreToRelay(parsedData);
+                    // v6.19.0 - Push the restore to the relay as a reset run (background). 7.40.0 (TODO #044) - never for a
+                    // restore FROM the cloud: its Fetched Copy keeps whatever was fetched since (the next Import merges it, as
+                    // for any library) — a reset batch would roll those books back to the Complete Copy's
+                    if (!fromCloud) sendRestoreToRelay(parsedData);
 
                     trackEvent('file-imported'); // v7.21.0 - labeled prod-/dev- (readerwrangler.html)
                 } catch (error) {
@@ -6712,7 +6730,7 @@
                 // table, its lines and the receipt's
                 const preview = restorePreview(backup,
                     { books, folders, bookLists, savedSearches, tagRegistry, keyHere: !!(readSaved(RELAY_KEY, null, 'object') || {}).channelId },
-                    unpackBook, { skipped: items.skipped });
+                    unpackBook, { skipped: items.skipped, source: from.source });
                 // A backup with no books, into a browser with none: refused until the library check keeps folder
                 // entries for books not here yet (TODO #149 "Restore folders before the books…") — today restoring it
                 // first would leave every folder empty (BACKUP-MARKERS.md §4, B.5). (7.40.0 - what was skipped, said first)
@@ -6729,7 +6747,9 @@
                 const includePresentation = books.length === 0;
                 const hasOrganization = books.length > 0 || countFolders(folders) > 0 || bookLists.length > 0
                     || savedSearches.length > 0 || Object.keys(tagRegistry || {}).length > 0;
-                if (!hasOrganization && preview.markers.complete && !preview.markers.demo) {
+                // 7.40.0 (TODO #044, decided item 3) - a restore from the cloud library always asks, even into an empty
+                // browser: it's a copy the person has never seen, and may be older than they think
+                if (!hasOrganization && preview.markers.complete && !preview.markers.demo && from.source !== 'cloud') {
                     await performRestore(backup, { includePresentation, preview, from, skipped: items.skipped });
                     return;
                 }
@@ -6772,6 +6792,43 @@
                     }
                 };
                 input.click();
+            };
+
+            // The cloud reader (7.40.0 — TODO #044 "Restore from Cloud Sync: your books and organization back from your cloud
+            // library, no backup file needed"; plan-restore-whole.md step 2): File → Restore from Relay… reads the cloud
+            // library's Complete Copy — a backup, made by the one writer ("3.0"; "2.4" from 7.37.0 and older) — and hands it
+            // to the one path. Reading costs KV reads, never a write. The copy carries no key; the one here opened it.
+            const restoreFromCloud = async () => {
+                setStatusModalOpen(false);
+                if (!(window.RWRelay && window.RWRelay.isConfigured())) return;   // (the menu item is greyed out then)
+                const progress = showProgressDialog('BACKUP', CLOUD_RESTORE_WORDS.title, CLOUD_RESTORE_WORDS.reading);
+                let text = null;
+                let failed = null;
+                try { text = await window.RWRelay.getDeviceState(); } catch (err) { failed = err; }
+                progress.close();
+                let parsed = null;
+                if (!failed && text) {
+                    try { parsed = JSON.parse(text); } catch (err) { failed = err; }
+                    if (!failed && !(parsed && parsed.isBackup === true)) failed = new Error('the copy is not a backup');
+                }
+                if (failed) {
+                    rwLog.log('warning', 'SYNC-18', `Couldn't read your cloud library's copy to restore it — nothing was changed: ${failed.message || failed}`);
+                    showInfoDialog('BACKUP', CLOUD_RESTORE_WORDS.title, CLOUD_RESTORE_WORDS.unreadable);
+                    return;
+                }
+                if (!parsed) {
+                    // none sent yet, or none for 90 days (the relay keeps it 90 days after the last send): offer the file
+                    rwLog.log('info', 'BACKUP', 'Restore from the cloud library: it has no copy of the library — the backup file offered');
+                    const choice = await showChoiceDialog('BACKUP', CLOUD_RESTORE_WORDS.title, CLOUD_RESTORE_WORDS.none, [
+                        { label: 'Cancel', value: 'cancel' },
+                        { label: 'Restore Backup…', value: 'file', primary: true },
+                    ]);
+                    if (choice === 'file') restoreBackup();
+                    return;
+                }
+                const gen = window.RWRelay.lastDeviceStateGen();
+                rwLog.log('info', 'BACKUP', `Read the cloud library's copy to restore it: version ${gen || '(the old single copy)'}, made ${(parsed.organization && parsed.organization.exportDate) || 'at an unknown time'}`);
+                await offerRestore(parsed, { source: 'cloud', gen });
             };
 
             // v5.2.0-alpha.4 - Phase 1.3: Get unique series names with book counts
@@ -7137,6 +7194,7 @@
                 // 7.40.0 (TODO #042) - items skipped from the backup leave books in no folder and entries for books that
                 // aren't there: fitting the folders to the books is then expected, said in the receipt — not a repair
                 const itemsSkipped = (restoreInfo.skipped || []).length > 0;
+                const fromCloud = !!(restoreInfo.from && restoreInfo.from.source === 'cloud');   // 7.40.0 (TODO #044)
                 // v6.3.0 - a backup restore replaces; everything else (an Import) merges
                 const isBackupRestore = organizationFromFile !== null;
                 // 7.37.0 (TODO #043 build step 4 — best effort, BACKUP-MARKERS.md §4): what each section of a backup is,
@@ -7590,7 +7648,18 @@
                     const demoLoaded = isBackupRestore && isDemoLibrary();
                     // (#019 - and never while saving is still held: the cloud's copy is a save of the organization too)
                     const stillHeld = isHeld(orgSaveRef.current);
-                    if (organizationFromFile !== null && !demoLoaded && !stillHeld && window.RWRelay && window.RWRelay.isConfigured()) {
+                    if (fromCloud) {
+                        // 7.40.0 (TODO #044; plan-restore-whole.md step 2, risk 1) - a restore FROM the cloud library sends
+                        // nothing back: what's here now IS the cloud's copy. The restore's own wave of changes must not arm the
+                        // send (7.6.2, 7.7.0 and #206 each met it): the marks a successful send clears are cleared here —
+                        // the settle window, "waiting to send", the start's first-wave flag — and the light says synced.
+                        deviceStateSettleUntilRef.current = Date.now() + 5000;
+                        deviceStatePendingRef.current = false;
+                        deviceStateBootBaselineRef.current = false;
+                        await relayOp('pushOk');
+                        rwLog.log('info', 'SYNC', `Restored from the cloud library's copy (version ${(restoreInfo.from && restoreInfo.from.gen) || '(the old single copy)'}) — nothing was sent back to it`);
+                        showInfoDialog('BACKUP', CLOUD_RESTORE_WORDS.done, `${restoreWordsFor('cloud').receipt(mergedBooks.length)}${receiptMore}`);
+                    } else if (organizationFromFile !== null && !demoLoaded && !stillHeld && window.RWRelay && window.RWRelay.isConfigured()) {
                         let cloudSent = false;
                         try {
                             phase('Preparing cloud sync…');
@@ -10101,7 +10170,7 @@
                                                     const relayReady = window.RWRelay && window.RWRelay.isConfigured();
                                                     return (
                                                         <MenuBarItem onClick={menuAction(importFromRelay)} disabled={!relayReady || relayImporting}
-                                                            title={!relayReady ? 'Set up cloud sync first — File > Relay Setup' : ''}>
+                                                            title={!relayReady ? NO_CLOUD_SYNC_YET : ''}>
                                                             📡 Import from Relay
                                                         </MenuBarItem>
                                                     );
@@ -10113,6 +10182,18 @@
                                                 </MenuBarItem>
                                                 <MenuDivider />
                                                 <MenuBarItem onClick={menuAction(restoreBackup)}>📂 Restore Backup…</MenuBarItem>
+                                                {/* 7.40.0 (TODO #044; Ron, 2026-12-29, decided item 2) - beside Restore Backup…, greyed out with its
+                                                    reason where Cloud Sync isn't set up (Law 16). Its word becomes "Restore from Cloud Sync…" with
+                                                    the rename (on its list). */}
+                                                {(() => {
+                                                    const relayReady = window.RWRelay && window.RWRelay.isConfigured();
+                                                    return (
+                                                        <MenuBarItem onClick={menuAction(restoreFromCloud)} disabled={!relayReady}
+                                                            title={relayReady ? CLOUD_RESTORE_WORDS.menuHint : NO_CLOUD_SYNC_YET}>
+                                                            📡 Restore from Relay…
+                                                        </MenuBarItem>
+                                                    );
+                                                })()}
                                                 {/* 7.29.0 (Law 16) - greyed out with an empty library, each says why */}
                                                 <MenuBarItem onClick={menuAction(exportBackup)} disabled={nothingToBackUp}
                                                     title={nothingToBackUp ? NO_BOOKS_TO_BACK_UP : undefined}>💾 Save Backup…</MenuBarItem>
@@ -13002,7 +13083,10 @@
                         // 7.37.0 (TODO #043 build step 4; #021 items 1, 2, 5) - Ron's table (2026-12-22, decided item 6): one row per
                         // part, Now · After restoring · Removed · Added · What happens — replacing "exactly as they were then" and
                         // the two "Not in this backup" lines. Every word comes from backupCheck.js RESTORE_WORDS / restorePreview.
-                        const W = RESTORE_WORDS;
+                        // 7.40.0 (TODO #044, decided item 3) - a restore from the cloud library: the cloud's words (backupCheck.js
+                        // restoreWordsFor), handed over by the preview — and its date at the top
+                        const W = preview.words || RESTORE_WORDS;
+                        const fromCloud = preview.source === 'cloud';
                         const num = (n) => (typeof n === 'number' ? n.toLocaleString() : '');
                         const gone = preview.removedNames;
                         const removedLines = [
@@ -13012,15 +13096,19 @@
                         ].filter(Boolean);
                         const changesLost = preview.undone.length > 0 || removedLines.length > 0 || preview.removedBooks.length > 0;
                         return (
-                        <Dialog ariaLabel="Restore backup?" onClose={() => { rwLog.log('debug', 'BACKUP', 'Restore cancelled'); setRestoreConfirm(null); setRestoreShowRemoved(false); }}
+                        <Dialog ariaLabel={fromCloud ? W.title : 'Restore backup?'} onClose={() => { rwLog.log('debug', 'BACKUP', 'Restore cancelled'); setRestoreConfirm(null); setRestoreShowRemoved(false); }}
                             showClose={false} closeButton zIndexClass="z-[100]" panelClassName="bg-white rounded-lg shadow-2xl w-full" panelStyle={{ maxWidth: '760px' }}>
                                 <div className="p-4 bg-amber-100 rounded-t-lg border-b border-amber-300">
-                                    <h2 data-select-text className="text-lg font-bold text-gray-900">Restore backup?</h2>
+                                    <h2 data-select-text className="text-lg font-bold text-gray-900">{fromCloud ? W.title : 'Restore backup?'}</h2>
                                 </div>
                                 <div data-select-text data-dialog-body className="p-4" style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                                    {fromCloud ? (
+                                        <p data-restore-as-of className="text-sm text-gray-700 mb-2"><strong>{W.asOf(backupDate)}</strong></p>
+                                    ) : (
                                     <p className="text-sm text-gray-700 mb-2">
                                         This backup is from <strong>{backupDate ? new Date(backupDate).toLocaleString() : 'an unknown date'}</strong>{ageLabel ? ` — ${ageLabel}` : ''}.
                                     </p>
+                                    )}
                                     {preview.lines.map((line, i) => (
                                         <p key={i} data-restore-kind className="text-sm text-gray-700 mb-2">
                                             {line.strong && <strong>{line.strong} </strong>}{line.text}

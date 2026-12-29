@@ -629,4 +629,61 @@ t('BCHK-042', 'a backup with nothing wrong comes back the same, nothing skipped 
     assert.deepStrictEqual(items(readJson('readerwrangler-demo-library.json')).skipped, []);
 });
 
+// TODO #044 "Restore from Cloud Sync" (Ron, 2026-12-29, decided item 3): the question and the receipt for a restore from
+// the cloud library, in the cloud's words — "your cloud library" where a file's say "the backup", dated at the top, and
+// never the line about Cloud Sync credentials (the key in this browser is the one that opened it).
+const cloud = (file, h) => restorePreview(file, h, unpackBook, { source: 'cloud' });
+
+t('BCHK-043', "a restore from the cloud: every row says \"your cloud library\", never \"the backup\"; no line about the key", () => {
+    const p = cloud(fixture(), here(h => { h.keyHere = true; }));
+    const C = RESTORE_WORDS.cloud;
+    assert.deepStrictEqual(table(p).map(r => r[5]), Array(6).fill("Replaced by your cloud library's"));
+    assert.strictEqual(p.keyLine, null, 'no credentials line for the cloud');
+    assert.deepStrictEqual(p.lines, [], 'no "complete backup" line: the date line says what it is');
+    assert.strictEqual(C.undone(p.undone),
+        "Changes made since then to what's replaced — folder moves, Book List contents, tags, notes — are undone.");
+    const e = cloud(fixture(), { books: [] });
+    assert.deepStrictEqual(table(e).map(r => r[5]), Array(6).fill('Added from your cloud library'));
+    // the file's own words are unchanged
+    assert.strictEqual(preview(fixture(), here()).rows[0].says, "Replaced by the backup's");
+});
+
+t('BCHK-044', 'the cloud\'s counted rows and removals: "your cloud library\'s details", "aren\'t in your cloud library"', () => {
+    const p = cloud(fixture(), here(h => {
+        h.books[0].userNote = 'written since';
+        h.books.push({ ...h.books[0], id: 'TSTHERE01', asin: 'TSTHERE01', title: 'Bought Since' });
+        h.folders.push({ id: 'f-new', name: 'Made Since', bookIds: [], parentId: null });
+    }));
+    const C = RESTORE_WORDS.cloud;
+    assert.strictEqual(rowOf(p, 'changedBooks').label, "Books you've changed since then (tags, notes, rating)");
+    assert.strictEqual(rowOf(p, 'changedBooks').says, "Your cloud library's details replace yours for this book");
+    assert.strictEqual(C.removedLead, "Restoring removes these — they aren't in your cloud library:");
+    assert.strictEqual(C.removedBooks(1), "1 book you have now isn't in your cloud library.");
+    assert.strictEqual(C.removedBooks(3), "3 books you have now aren't in your cloud library.");
+    assert.strictEqual(p.words.removedLead, C.removedLead, 'the preview hands the dialog its words');
+    assert.strictEqual(preview(fixture(), here()).words.removedLead, RESTORE_WORDS.removedLead);
+});
+
+t('BCHK-045', 'the date at the top: "Your cloud library, as of today 4:12 PM" (yesterday; a date; a year when not this one)', () => {
+    const now = new Date(2026, 11, 29, 18, 0);
+    const C = RESTORE_WORDS.cloud;
+    assert.strictEqual(C.asOf(new Date(2026, 11, 29, 16, 12), now), 'Your cloud library, as of today 4:12 PM');
+    assert.strictEqual(C.asOf(new Date(2026, 11, 28, 9, 5), now), 'Your cloud library, as of yesterday 9:05 AM');
+    assert.strictEqual(C.asOf(new Date(2026, 11, 27, 21, 30), now), 'Your cloud library, as of Dec 27, 9:30 PM');
+    assert.strictEqual(C.asOf(new Date(2025, 5, 2, 8, 0), now), 'Your cloud library, as of Jun 2, 2025, 8:00 AM');
+    assert.strictEqual(C.asOf(null, now), 'Your cloud library');
+    assert.strictEqual(C.title, 'Restore your cloud library?');
+});
+
+t('BCHK-046', 'the receipt from the cloud: "N books restored from your cloud library." — and nothing about sending it back', () => {
+    const C = RESTORE_WORDS.cloud;
+    assert.strictEqual(C.receipt(3295), '3,295 books restored from your cloud library.');
+    assert.strictEqual(C.receipt(1), '1 book restored from your cloud library.');
+    // a part the cloud copy didn't bring (an older copy's), kept: the cloud's words
+    const f = fixture();
+    delete f.organization.savedSearches;
+    assert.deepStrictEqual(restoreReceiptLines(cloud(f, here())),
+        ["Restored, except your Searches — they aren't in your cloud library, so you have the ones from before."]);
+});
+
 done();

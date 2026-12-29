@@ -340,20 +340,64 @@ const RESTORE_WORDS = Object.freeze({
     keptExcept: (nouns, reason) => `Restored, except your ${_listWords(nouns)} — ${({
         marked: "the backup's couldn't be read", damaged: 'that part of the file is damaged', absent: "they aren't in this backup",
     })[reason]}, so you have the ones from before.`,
+    // 7.40.0 (TODO #044 "Restore from Cloud Sync"; Ron, 2026-12-29, decided item 3) - a restore from the cloud library: the
+    // same question and receipt, in the cloud's words — "your cloud library" where a file's say "the backup" — dated at the
+    // top, and never the line about the key (the one in this browser opened it). Only what differs is here; restoreWordsFor
+    // lays it over the file's.
+    cloud: Object.freeze({
+        title: 'Restore your cloud library?',
+        asOf: (date, now = new Date()) => (_dayAndTime(date, now) ? `Your cloud library, as of ${_dayAndTime(date, now)}` : 'Your cloud library'),
+        rows: Object.freeze({ changedBooks: "Books you've changed since then (tags, notes, rating)" }),
+        happens: Object.freeze({
+            replaced: "Replaced by your cloud library's", added: 'Added from your cloud library', absent: 'Unchanged — not in your cloud library',
+            marked: "Unchanged — couldn't be read when your cloud library was saved", damaged: 'Unchanged — this part of your cloud library is damaged',
+        }),
+        changedBooks: (n) => (n === 1 ? "Your cloud library's details replace yours for this book" : `Your cloud library's details replace yours for these ${_n(n)} books`),
+        complete: null,
+        undone: (parts) => `Changes made since then to what's replaced — ${parts.join(', ')} — are undone.`,
+        removedLead: "Restoring removes these — they aren't in your cloud library:",
+        removedBooks: (n) => `${_n(n)} book${n === 1 ? '' : 's'} you have now ${n === 1 ? "isn't" : "aren't"} in your cloud library.`,
+        receipt: (n) => `${_n(n)} book${n === 1 ? '' : 's'} restored from your cloud library.`,
+        keptExcept: (nouns, reason) => `Restored, except your ${_listWords(nouns)} — ${({
+            marked: "your cloud library's couldn't be read", damaged: 'that part of your cloud library is damaged', absent: "they aren't in your cloud library",
+        })[reason]}, so you have the ones from before.`,
+    }),
 });
+// The words for a restore from `source` ('file' — the default — or 'cloud'): the file's, with the cloud's laid over them
+const restoreWordsFor = (source) => {
+    if (source !== 'cloud') return RESTORE_WORDS;
+    const C = RESTORE_WORDS.cloud;
+    return { ...RESTORE_WORDS, ...C, rows: { ...RESTORE_WORDS.rows, ...C.rows }, happens: { ...RESTORE_WORDS.happens, ...C.happens } };
+};
+// "today 4:12 PM" · "yesterday 9:05 AM" · "Dec 27, 9:30 PM" · "Jun 2, 2025, 8:00 AM" ('' for no date) — calendar days in
+// local time, the one count (uiHelpers.js calendarDaysBetween)
+const _calendarDays = (typeof module !== 'undefined' && module.exports) ? require('./uiHelpers.js').calendarDaysBetween
+    : calendarDaysBetween;   // eslint-disable-line no-undef
+const _dayAndTime = (date, now) => {
+    const d = date == null ? null : new Date(date);
+    if (!d || isNaN(d.getTime())) return '';
+    const time = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    const days = _calendarDays(d, now);
+    if (days <= 0) return `today ${time}`;
+    if (days === 1) return `yesterday ${time}`;
+    const day = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(d.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}) });
+    return `${day}, ${time}`;
+};
 
 // What a Restore of `file` would do to this browser's library — the question's table, its lines and the receipt's, worked
 // out once (pure; tested in Node). here: { books (the app's books), folders, bookLists, savedSearches, tagRegistry, keyHere };
 // unpack: the one book unpacker (bookFields.js unpackBook). Returns { markers, noBooks, rows, lines, keyLine, undone,
 // removedNames, removedBooks, waiting, kept }.
 // opts.skipped: what backupItemProblems took out of the file (its lines go above the table and into the receipt).
+// opts.source: 'cloud' for a restore from the cloud library (its words — restoreWordsFor); the preview hands the dialog
+// the words it used (`words`).
 const restorePreview = (file, here, unpack, opts = {}) => {
     const f = _isTable(file) ? file : {};
     const h = here || {};
     const skippedLines = W_skipped(opts.skipped);
     const m = backupMarkers(f);
     const S = m.sections;
-    const W = RESTORE_WORDS;
+    const W = restoreWordsFor(opts.source);
     const org = _org(f);
     const active = (list) => (list || []).filter(b => b && !b.isDeleted);
     const ids = (list) => new Set(list.map(x => x.id));
@@ -435,7 +479,7 @@ const restorePreview = (file, here, unpack, opts = {}) => {
     const marked = m.missing.filter(x => x.how === 'marked');
     const damaged = m.missing.filter(x => x.how === 'damaged');
     if (m.demo) lines.push({ text: W.demo });
-    else if (m.complete) lines.push({ text: W.complete });
+    else if (m.complete && W.complete) lines.push({ text: W.complete });
     if (marked.length) lines.push(W.incomplete(marked.map(x => x.noun), marked.length === 1 && _part(marked[0].section).one));
     if (damaged.length) lines.push(W.damaged(damaged.map(x => x.noun)));
     if (noBooks && hereAll.size > 0) lines.push(W.noBooks(hereAll.size, S.folders === 'present'));
@@ -454,8 +498,8 @@ const restorePreview = (file, here, unpack, opts = {}) => {
     }
 
     return {
-        markers: m, noBooks, rows, lines, undone, kept, skippedLines,
-        keyLine: !m.demo && m.keyLeftOut ? W.keyLeftOut(!!h.keyHere) : null,
+        markers: m, noBooks, rows, lines, undone, kept, skippedLines, words: W, source: opts.source === 'cloud' ? 'cloud' : 'file',
+        keyLine: opts.source !== 'cloud' && !m.demo && m.keyLeftOut ? W.keyLeftOut(!!h.keyHere) : null,
         removedNames: { folders: removedFolders.map(x => x.name), bookLists: removedLists.map(x => x.name),
                         searches: removedSearches.map(x => x.name) },
         removedBooks: booksReplaced ? hereBooks.filter(b => b && !fileAll.has(b.id))
@@ -468,7 +512,7 @@ const restorePreview = (file, here, unpack, opts = {}) => {
 // The receipt's lines ("Backup Restored"): what was kept, one line per reason — on screen after the question has closed.
 const W_skipped = (list) => RESTORE_WORDS.skipped(list || []);
 const restoreReceiptLines = (preview) => {
-    const W = RESTORE_WORDS;
+    const W = preview.words || RESTORE_WORDS;
     const out = [...(preview.skippedLines || [])];
     if (preview.noBooks && preview.keptBooks > 0) out.push(W.keptBooks(preview.keptBooks, preview.foldersRestored));
     for (const reason of ['marked', 'damaged', 'absent']) {
@@ -482,5 +526,5 @@ const restoreReceiptLines = (preview) => {
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = { BACKUP_PARTS, BACKUP_READS_UP_TO, BACKUP_NEWER_TEXT, RESTORE_WORDS, backupProblems, backupOrganization,
         backupRefusalText, backupMarkers, backupVersionReadable, savedIncompleteText, countFolders, restorePreview,
-        restoreReceiptLines, backupItemProblems, backupNothingUsableText, BACKUP_ITEMS };
+        restoreReceiptLines, backupItemProblems, backupNothingUsableText, BACKUP_ITEMS, restoreWordsFor };
 }

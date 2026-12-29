@@ -153,6 +153,22 @@ credentials" when that section is damaged._
 | — a folder, Book List or Search with no name | restored as **(unnamed)** — the question's own word for a nameless one in its "Removed" names | **Proposed** (Claude, 2026-12-29 — "a missing optional detail takes its normal empty value") |
 | Retired from the question | _Restoring takes your library and organization back **exactly** as they were then. Anything changed since — folder moves, Book List contents, tags, notes — will be undone._ · _Not in this backup — restoring removes:_ · _✓ No Book Lists or Searches will be removed — all that exist now are also in this backup._ (the table's Removed column says it) | Gone in 7.37.0 (item 6) |
 
+### Restore from Cloud Sync (7.40.0 — TODO #044; the question's words live in `backupCheck.js` RESTORE_WORDS.cloud, the rest in `readerwrangler.js` CLOUD_RESTORE_WORDS)
+
+_Every "Relay" here goes on the Cloud Sync rename's list (Ron, 2026-12-29, decided item 2: "Restore from Relay…" becomes
+"Restore from Cloud Sync…" with the rename)._
+
+| Where | Words | Status |
+| --- | --- | --- |
+| The File menu, beside Restore Backup… | **📡 Restore from Relay…** — on hover: _Brings back your books, folders, Book Lists, Searches and tags from your cloud library — no backup file needed_; greyed out without Cloud Sync: _Set up cloud sync first — File > Relay Setup_ (Import from Relay's own reason, now one word list for both) | The item decided (decided item 2); **the hover line Proposed** (Claude, 2026-12-29) |
+| The question — its title and date line | **Restore your cloud library?** · **Your cloud library, as of today 4:12 PM** (_as of yesterday 9:05 AM_ · _as of Dec 27, 9:30 PM_ · _as of Jun 2, 2025, 8:00 AM_) | The date line decided (decided item 3); **the title Proposed** (Claude) |
+| — the table's What happens | _Replaced by your cloud library's_ · _Added from your cloud library_ · _Unchanged — not in your cloud library_ (and, never met while the cloud copy is always complete: _Unchanged — couldn't be read when your cloud library was saved_ · _Unchanged — this part of your cloud library is damaged_) | "your cloud library" where a file's say "the backup" decided (decided item 3); **the exact words Proposed** (Claude) |
+| — the rows and lines that differ | _Books you've changed since then (tags, notes, rating)_ · _Your cloud library's details replace yours for these N books_ / _…for this book_ · _Changes made since then to what's replaced — folder moves, Book List contents, tags, notes — are undone._ · _Restoring removes these — they aren't in your cloud library:_ · _N books you have now aren't in your cloud library._ — no "It's a complete backup." line (the date line says what it is) and **no Cloud Sync credentials line** | No credentials line decided (decided item 3); **the words Proposed** (Claude) |
+| The progress window | title **Restore from Relay** · _Reading your cloud library…_ then _Bringing your library back from your cloud library… This can take a little while for a large library._ | **Proposed** (Claude) |
+| The receipt | title **Library Restored** · _3,295 books restored from your cloud library._ (and the kept / skipped lines, as for a file: _Restored, except your Searches — they aren't in your cloud library, so you have the ones from before._) — never "synced to the cloud" (nothing is sent back) | "N books restored from your cloud library" from the plan (step 3); **the title Proposed** (Claude) |
+| No copy in the cloud library | _Your cloud library doesn't have a copy of your library to restore yet. A backup file can bring it back._ **[Cancel] [Restore Backup…]** | **Proposed** (Claude) |
+| The cloud library can't be read | _Your cloud library couldn't be read, so nothing was changed. Check your internet connection and try again — or restore a backup file._ (SYNC-18) | **Proposed** (Claude) |
+
 ## In the app
 
 | Term | Meaning | Status |

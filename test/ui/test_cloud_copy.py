@@ -18,7 +18,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from harness import check, done, test   # noqa: E402
-from rw import AFTER_CHECK, APP_TIMEOUT_MS, FIXTURE, LIMIT_S, App   # noqa: E402
+from rw import AFTER_CHECK, APP_TIMEOUT_MS, FIXTURE, LEAVE_JS, LIMIT_S, TOGGLE_FOLDER_JS, App   # noqa: E402
 
 # every Complete Copy the page sends, as sent; `fail` makes the next sends fail (as the relay refusing them would)
 RECORD_JS = """() => {
@@ -34,10 +34,6 @@ VIEW_SETTINGS = ['selectedFolderId', 'explorerView', 'explorerSort', 'explorerCo
                  'folderSortSettings', 'folderListSort', 'visibleColumns', 'columnWidths', 'columnOrder', 'explorerGroupOn',
                  'sectionsCollapsed']
 SAVED = "() => JSON.parse(localStorage.getItem('readerwrangler-state'))"
-TOGGLE_FOLDER_JS = """() => {
-    const a = [...document.querySelectorAll('span.cursor-pointer.w-4')].find(s => /^[▼▶]$/.test(s.textContent.trim()));
-    if (a) a.click(); return !!a; }"""
-LEAVE_JS = "() => window.dispatchEvent(new Event('blur'))"   # the person leaves the tab: what's pending is sent at once
 
 
 def shape(folders):
