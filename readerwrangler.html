@@ -58,7 +58,7 @@
             }
         })();
     </script>
-    <link rel="stylesheet" href="readerwrangler.css?v=7.38.1-alpha.2">
+    <link rel="stylesheet" href="readerwrangler.css?v=7.38.1">
     <!-- v5.5.11 - Splash screen styles (no Tailwind dependency) -->
     <style>
         @keyframes splash-spin {
@@ -155,22 +155,22 @@
     <!-- 7.27.0 - the styles built ahead of time (tools/build.py → dist/tailwind.css, Tailwind 3.4.17 — what the in-browser
          builder cdn.tailwindcss.com served). Here, as the builder's styles were: after every style in the head, and the
          splash above paints first. -->
-    <link rel="stylesheet" href="dist/tailwind.css?v=7.38.1-alpha.2">
+    <link rel="stylesheet" href="dist/tailwind.css?v=7.38.1">
 
     <!-- Shared modules (pure JS, no Babel needed) -->
     <!-- 7.26.0 - THE logging module (window.rwLog; docs/design/LOGGING.md §6) — first of our scripts, so its handlers
          catch an error in anything after it -->
     <!-- 7.28.0 - the module moved into logkit/ ("Logging as its own module"); RW's settings for it load just before it -->
     <script src="logkit-settings.js?v=7.31.0"></script>
-    <script src="logkit/logger.js?v=7.38.1-alpha.2"></script>
+    <script src="logkit/logger.js?v=7.38.1"></script>
     <!-- 7.29.0 - THE "report a problem" helper (window.RWReport): copy the diagnostics, then Email us / Report on GitHub.
          Plain script, right after the logger, so the "Something went wrong" screen below can use it when the app didn't
          load; the app's Help → Report a problem… uses it too -->
-    <script src="reportProblem.js?v=7.38.1-alpha.2"></script>
+    <script src="reportProblem.js?v=7.38.1"></script>
     <!-- 7.28.0 - the logging kit's Diagnostics window (JSX, built ahead of time like the app: tools/build.py) — before
          the app, which shows it -->
     <script src="dist/logkit/diagnostics-window.js?v=7.29.1"></script>
-    <script src="uiHelpers.js?v=7.38.1-alpha.2"></script>
+    <script src="uiHelpers.js?v=7.38.1"></script>
     <script src="sendToComputer.js?v=7.36.0"></script> <!-- 7.32.0 - "Send this link to my computer" on the phone's first screen (one implementation with the landing page); 7.36.0 - the words too (SEND_TO_COMPUTER_WORDS, every send button — Q-063) -->
     <!-- v7.17.0 - The ONE book-field table (merge classes + wire mapping) + serialize/deserialize; node-unit-tested; loads before bookMerge/storage -->
     <script src="bookFields.js?v=7.19.0"></script>
@@ -202,7 +202,7 @@
     <script>
         // APP_VERSION - Single source of truth for cache busting
         // Update this on each release to force browsers to fetch new code
-        const APP_VERSION = "7.38.0";
+        const APP_VERSION = "7.38.1";
 
         // v7.21.2 - Every year the code actually changed, listed — About shows "Copyright © ‹this›". A list, not a range:
         // a year with no changes is skipped (a range like 2025–2030 would claim the gap years too), and nothing is
