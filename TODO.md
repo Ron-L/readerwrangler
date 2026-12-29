@@ -2,6 +2,7 @@
 
 - [TODO](#todo)
   - [Current sprint](#current-sprint)
+    - [A new logo that reads at icon size](#a-new-logo-that-reads-at-icon-size)
   - [Before launch](#before-launch)
     - [Restore, made whole: one safe path, from a file or from the cloud](#restore-made-whole-one-safe-path-from-a-file-or-from-the-cloud)
       - [Restore checks every book, folder and list inside a backup — skip a bad one and say so](#restore-checks-every-book-folder-and-list-inside-a-backup--skip-a-bad-one-and-say-so)
@@ -210,7 +211,6 @@
     - ["Target: January 2027" in Before launch — keep it, or say what, never when?](#target-january-2027-in-before-launch--keep-it-or-say-what-never-when)
     - [The computer's cover view isn't measured for readability](#the-computers-cover-view-isnt-measured-for-readability)
     - [The safety checklist didn't stop app edits made by scripts in a working copy](#the-safety-checklist-didnt-stop-app-edits-made-by-scripts-in-a-working-copy)
-    - [A new logo that reads at icon size](#a-new-logo-that-reads-at-icon-size)
 
 <!-- /TOC -->
 
@@ -246,6 +246,33 @@ order; a separate "order of work" list drifted). To change the order, move the t
 (`tools/todo_editor.py`) or here.
 
 ---
+
+### A new logo that reads at icon size
+<!-- id 20261228-2010 -->
+
+_Why it matters:_ Today's logo (an open book inside a lasso, made with Canva AI) breaks down small: at 32 px and above
+the thin, V-shaped open book reads as snake eyes or a bra (Ron, 2026-12-28). A logo is costly to change after launch, so
+this is high priority before launch (Ron). The rope is the asset — its texture and honda say "wrangling".
+
+**Where it stands (2026-12-28, worked through in the session):**
+1. A claude.ai design round on vacation (canvas "ReaderWrangler logo concepts", 10 designs) — Ron liked none outright.
+2. Here: Ron's ORIGINAL rope, from Canva's SVG (Canva's paid plan, a free month's trial) — loop and honda exactly his,
+   recoloured to hemp (tan body, dark brown outline and striations); the open book replaced by tall standing books that
+   hide the back of the loop (one leaning; bands and title lines on the spines); the tail compressed vertically and
+   stretched sideways, with a blunt rounded end. **Favourite: version E (six books)** — Ron to ponder overnight.
+3. The files (git-ignored): `temp/logo-work/canva/` — `index.html` (every size, navy and pale tiles), the SVGs,
+   `make.py` (builds them from `rope-paths.json`, the two rope paths taken from Ron's Canva SVG,
+   `temp/logo-work/ReaderWranglerWordless (500 x 500 px).svg`).
+
+**Two notes from claude.ai's review (Ron and Claude agreed, 2026-12-28):**
+1. **Android:** manifest.json declares both icons `"purpose": "any maskable"`, so Android may mask them to its own shape;
+   a maskable icon's artwork must sit inside the central circle, 80 % of the tile's width, and our loop spans ~88 %.
+   Declare "any" (the design as seen, rounded tile) and "maskable" (a full-bleed navy square, artwork inside the safe
+   circle) as separate icons. Android builds the home-screen icon from the 192 and 512 files, so those carry it.
+2. **Rope colour on navy:** the dark outline is nearly as dark as navy, so below ~64 px only the tan middle shows. Test a
+   lighter hemp with a mid-brown outline side by side — keep the outline (it's the rope's texture at large sizes).
+**Left to do:** Ron's choice; the wordmark beside it (if any); then every place the logo lives (icons/ICONS.md lists them:
+favicons, the phone app's icons, the transparent logo, the social-sharing picture) and the pages that show it.
 
 ## Before launch
 
@@ -6704,30 +6731,3 @@ _Why it matters:_ The builder of #138's second half (2026-12-28) changed app cod
 working copy, and the pre-build gate never stopped it — CLAUDE.md says the gate covers changes made by typing a command
 too (Ron, 2026-11-16). Find out whether the gate misses script-made edits, misses them only in a copy, or never ran there.
 It's enforcement code (`.claude/` hooks): look and change only with Ron's word.
-
-### A new logo that reads at icon size
-<!-- id 20261228-2010 -->
-
-_Why it matters:_ Today's logo (an open book inside a lasso, made with Canva AI) breaks down small: at 32 px and above
-the thin, V-shaped open book reads as snake eyes or a bra (Ron, 2026-12-28). A logo is costly to change after launch, so
-this is high priority before launch (Ron). The rope is the asset — its texture and honda say "wrangling".
-
-**Where it stands (2026-12-28, worked through in the session):**
-1. A claude.ai design round on vacation (canvas "ReaderWrangler logo concepts", 10 designs) — Ron liked none outright.
-2. Here: Ron's ORIGINAL rope, from Canva's SVG (Canva's paid plan, a free month's trial) — loop and honda exactly his,
-   recoloured to hemp (tan body, dark brown outline and striations); the open book replaced by tall standing books that
-   hide the back of the loop (one leaning; bands and title lines on the spines); the tail compressed vertically and
-   stretched sideways, with a blunt rounded end. **Favourite: version E (six books)** — Ron to ponder overnight.
-3. The files (git-ignored): `temp/logo-work/canva/` — `index.html` (every size, navy and pale tiles), the SVGs,
-   `make.py` (builds them from `rope-paths.json`, the two rope paths taken from Ron's Canva SVG,
-   `temp/logo-work/ReaderWranglerWordless (500 x 500 px).svg`).
-
-**Two notes from claude.ai's review (Ron and Claude agreed, 2026-12-28):**
-1. **Android:** manifest.json declares both icons `"purpose": "any maskable"`, so Android may mask them to its own shape;
-   a maskable icon's artwork must sit inside the central circle, 80 % of the tile's width, and our loop spans ~88 %.
-   Declare "any" (the design as seen, rounded tile) and "maskable" (a full-bleed navy square, artwork inside the safe
-   circle) as separate icons. Android builds the home-screen icon from the 192 and 512 files, so those carry it.
-2. **Rope colour on navy:** the dark outline is nearly as dark as navy, so below ~64 px only the tan middle shows. Test a
-   lighter hemp with a mid-brown outline side by side — keep the outline (it's the rope's texture at large sizes).
-**Left to do:** Ron's choice; the wordmark beside it (if any); then every place the logo lives (icons/ICONS.md lists them:
-favicons, the phone app's icons, the transparent logo, the social-sharing picture) and the pages that show it.
