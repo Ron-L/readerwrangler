@@ -17,7 +17,7 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from harness import check, done, test   # noqa: E402
-from rw import AFTER_CHECK, FIXTURE, LEAVE_JS, LIMIT_S, ROOT, TOGGLE_FOLDER_JS, App   # noqa: E402
+from rw import AFTER_CHECK, FIXTURE, LEAVE_JS, LIMIT_S, ROOT, SENDS_JS, TOGGLE_FOLDER_JS, App   # noqa: E402
 
 RECORD_JS = """() => {
     window._runs = [];
@@ -102,22 +102,17 @@ with App(relay=True) as app:
     # One restore, two readers: File → Restore from Relay… reads the Complete Copy and restores it by the file's own code.
     # It sends nothing back — no reset batch to the Fetched Copy (that would roll back what was fetched since), no new
     # Complete Copy (it IS the cloud's copy) — and the question is always asked, in the cloud's words, dated at the top.
-    SENDS_JS = """() => {
-        window._sends = [];
-        for (const name of ['writeRun', 'putDeviceState', 'commitGeneration']) {
-            const real = window.RWRelay[name];
-            window.RWRelay[name] = function () { window._sends.push(name); return real.apply(this, arguments); };
-        }
-    }"""
     STATE_JS = """() => new Promise((resolve, reject) => {
         const o = (JSON.parse(localStorage.getItem('readerwrangler-state') || '{}').organization) || {};
         const r = indexedDB.open('ReaderWranglerDB');
         r.onerror = () => reject(r.error);
         r.onsuccess = () => { const q = r.result.transaction(['books']).objectStore('books').getAll();
             q.onsuccess = () => { r.result.close();
-                resolve({ books: Object.fromEntries(q.result.map(b => [b.id, { tags: b.tags, note: b.userNote, rating: b.myRating }])),
+                resolve({ books: Object.fromEntries(q.result.map(b => [b.id,
+                                                                      { tags: b.tags, note: b.userNote, rating: b.myRating }])),
                           folders: (window.folders || []).filter(f => f.id !== '__inbox__').map(f => f.name).sort(),
-                          lists: (o.bookLists || []).map(l => l.name).sort(), searches: (o.savedSearches || []).map(s => s.name).sort(),
+                          lists: (o.bookLists || []).map(l => l.name).sort(),
+                          searches: (o.savedSearches || []).map(s => s.name).sort(),
                           tags: Object.keys(o.tagRegistry || {}).sort(),
                           kind: JSON.parse(localStorage.getItem('readerwrangler-library-kind') || '"own"') }); };
             q.onerror = () => reject(q.error); };
@@ -157,6 +152,10 @@ with App(relay=True) as app:
         try:
             app.wait_loaded(p)
             p.evaluate(SENDS_JS)
+            # (7.40.0 step 5: it opens held — an empty library, a key, a copy in the cloud; its box is closed, the hold kept,
+            # and File → Restore from Relay… is the other way in — test_cloud_hold.py tests the box)
+            p.get_by_role("dialog", name="Bring your library back?").wait_for(timeout=LIMIT_S * 1000)
+            p.keyboard.press("Escape")
             question, receipt = from_cloud(p)
             check("Your cloud library, as of today" in question, "the question isn't dated at the top: " + question[:300])
             check("Added from your cloud library" in question and "the backup" not in question,
@@ -169,7 +168,8 @@ with App(relay=True) as app:
             check(len(got["books"]) == 23, f"{len(got['books'])} books, not 23")
             check(got["folders"] == FIX_FOLDERS, f"the folders: {got['folders']}")
             check(got["lists"] == sorted(x["name"] for x in FIX["organization"]["bookLists"]), f"the Book Lists: {got['lists']}")
-            check(got["searches"] == sorted(x["name"] for x in FIX["organization"]["savedSearches"]), f"the Searches: {got['searches']}")
+            check(got["searches"] == sorted(x["name"] for x in FIX["organization"]["savedSearches"]),
+                  f"the Searches: {got['searches']}")
             check(got["tags"] == sorted(FIX["organization"]["tagRegistry"]), f"the tags: {got['tags']}")
             for b in FIX["books"]["items"]:
                 mine = got["books"].get(b["asin"]) or {}

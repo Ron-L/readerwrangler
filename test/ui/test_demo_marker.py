@@ -254,6 +254,16 @@ with App(relay=True) as app:
     test("DMARK-008", "a normal Restore over the demo clears the mark (and is sent to the cloud as always)",
          normal_restore_clears)
 
+    # 7.40.0 (TODO #044 decided item 6): Reset App with a copy in the cloud library (an earlier Restore here sent one) now asks
+    # "Bring your library back?" — these tests aren't about it: they close it (the hold stays; a Restore or a new key ends it)
+    def close_hold_box(n0):
+        app.wait_console(r"^info · SYNC · (The cloud library has no copy of a library|This browser's library is empty and "
+                         r"your cloud library has a copy)", LIMIT_S, since=n0)
+        hold = page.get_by_role("dialog", name="Bring your library back?")
+        if hold.count():
+            page.keyboard.press("Escape")
+            hold.wait_for(state="detached", timeout=LIMIT_MS)
+
     def reset_clears():
         restore_demo()
         n0 = len(app.console)
@@ -261,6 +271,7 @@ with App(relay=True) as app:
         page.get_by_role("button", name="Reset App", exact=True).last.click()
         app.wait_console(CLEARED, LIMIT_S, since=n0)
         check(mark() is None and strip.count() == 0, "Reset App left the demo's mark")
+        close_hold_box(n0)
     test("DMARK-009", "Reset App clears the mark", reset_clears)
 
     def phone_with_key_gets_the_cloud_copy():
@@ -282,9 +293,11 @@ with App(relay=True) as app:
          phone_with_key_gets_the_cloud_copy)
 
     def making_a_key_clears_first():
+        n0 = len(app.console)
         app.menu("Tools", "Reset App").click()
         page.get_by_role("button", name="Reset App", exact=True).last.click()
         page.get_by_text("Welcome to ReaderWrangler").wait_for(timeout=LIMIT_MS)
+        close_hold_box(n0)
         restore_demo()
         open_setup()
         page.get_by_role("button", name="Regenerate credentials").click()

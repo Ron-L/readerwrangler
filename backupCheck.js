@@ -358,6 +358,15 @@ const RESTORE_WORDS = Object.freeze({
         removedLead: "Restoring removes these — they aren't in your cloud library:",
         removedBooks: (n) => `${_n(n)} book${n === 1 ? '' : 's'} you have now ${n === 1 ? "isn't" : "aren't"} in your cloud library.`,
         receipt: (n) => `${_n(n)} book${n === 1 ? '' : 's'} restored from your cloud library.`,
+        // the hold after an empty start (Ron, 2026-12-29, decided item 4): an empty library, a key and a copy in the cloud —
+        // nothing is sent until the person chooses (readerwrangler.js, the hold's <Dialog>)
+        hold: Object.freeze({
+            title: 'Bring your library back?',
+            line: (date, books, folders, now = new Date()) => `Your cloud library has your library from ${_day(date, now) || 'before'} — `
+                + `${_n(books)} book${books === 1 ? '' : 's'}${folders > 0 ? `, ${_n(folders)} folder${folders === 1 ? '' : 's'}` : ''}. Bring it back?`,
+            notSent: "Until you choose, changes stay in this browser and aren't sent to your cloud library.",
+            restore: 'Restore from Cloud Sync', file: 'Restore backup file…', fresh: 'Start fresh',
+        }),
         keptExcept: (nouns, reason) => `Restored, except your ${_listWords(nouns)} — ${({
             marked: "your cloud library's couldn't be read", damaged: 'that part of your cloud library is damaged', absent: "they aren't in your cloud library",
         })[reason]}, so you have the ones from before.`,
@@ -373,15 +382,20 @@ const restoreWordsFor = (source) => {
 // local time, the one count (uiHelpers.js calendarDaysBetween)
 const _calendarDays = (typeof module !== 'undefined' && module.exports) ? require('./uiHelpers.js').calendarDaysBetween
     : calendarDaysBetween;   // eslint-disable-line no-undef
-const _dayAndTime = (date, now) => {
+// "today" · "yesterday" · "Dec 27" · "Jun 2, 2025" ('' for no date)
+const _day = (date, now) => {
     const d = date == null ? null : new Date(date);
     if (!d || isNaN(d.getTime())) return '';
-    const time = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
     const days = _calendarDays(d, now);
-    if (days <= 0) return `today ${time}`;
-    if (days === 1) return `yesterday ${time}`;
-    const day = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(d.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}) });
-    return `${day}, ${time}`;
+    if (days <= 0) return 'today';
+    if (days === 1) return 'yesterday';
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(d.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}) });
+};
+const _dayAndTime = (date, now) => {
+    const day = _day(date, now);
+    if (!day) return '';
+    const time = new Date(date).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    return day === 'today' || day === 'yesterday' ? `${day} ${time}` : `${day}, ${time}`;
 };
 
 // What a Restore of `file` would do to this browser's library — the question's table, its lines and the receipt's, worked

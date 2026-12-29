@@ -717,6 +717,19 @@ def _cloud_restore_question(app, ctx):
     return _side_window(p, "Restore your cloud library?")
 
 
+def _cloud_hold_window(app, ctx):
+    """Bring your library back? — the app opened in an empty browser with a key, and the cloud library has a copy (the
+    test's backup, as a stand-in for the Complete Copy): the hold's box (7.40.0, TODO #044 decided item 6)."""
+    import json
+    copy = json.load(open(ctx.fixture, encoding="utf-8"))
+    copy.pop("relay", None)
+    patch = ("{ initFromStorage() {}, isConfigured() { return true; }, checkForUpdates() { return Promise.resolve(null); }, "
+             f"getDeviceState() {{ return Promise.resolve({json.dumps(json.dumps(copy))}); }}, "
+             "lastDeviceStateGen() { return null; } }")
+    p = _side_app(app, ctx, copy=False, init=KEY_INIT + f"window._RW_RELAY_WORKER_URL = {DEAD_RELAY!r};" + RELAY_PATCH % patch)
+    return _side_window(p, "Bring your library back?")
+
+
 def _leave_demo_window(app, ctx):
     """Start with my own books — the Demo Library loaded, its strip's way out."""
     p = _side_app(app, ctx, init="try { localStorage.setItem('readerwrangler-library-kind', JSON.stringify('demo')); } "
@@ -1118,6 +1131,8 @@ CATALOGUE = [
             after=_close_sides, group="states"),
     Surface("File ▸ Restore from Relay ▸ the question", "window", "Restore your cloud library?", _cloud_restore_question,
             again=True, written=RESTORE_TITLE, after=_close_sides, group="states"),
+    Surface("an empty start with a copy in the cloud library (the hold)", "window", "Bring your library back?", _cloud_hold_window,
+            written="{H.title}", after=_close_sides, group="states"),
     Surface("a new folder while a search hides it", "window", "New folder is hidden", _hidden_folder_window,
             after=_close_sides, group="states"),
     Surface("the app reopened after Save, reset and restore…", "window", "Restore your data", _restore_saved_window,

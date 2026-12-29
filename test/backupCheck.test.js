@@ -686,4 +686,21 @@ t('BCHK-046', 'the receipt from the cloud: "N books restored from your cloud lib
         ["Restored, except your Searches — they aren't in your cloud library, so you have the ones from before."]);
 });
 
+// TODO #044 decided item 6, with Ron's trigger (2026-12-29, decided item 4): an empty library, a key and a copy in the
+// cloud → nothing is sent until the person chooses, in a box with the copy's date and counts.
+t('BCHK-047', 'the hold\'s box: "Your cloud library has your library from Dec 27 — 3,295 books, 41 folders. Bring it back?"', () => {
+    const H = RESTORE_WORDS.cloud.hold;
+    const now = new Date(2026, 11, 29, 18, 0);
+    assert.strictEqual(H.line(new Date(2026, 11, 27, 21, 30), 3295, 41, now),
+        'Your cloud library has your library from Dec 27 — 3,295 books, 41 folders. Bring it back?');
+    assert.strictEqual(H.line(new Date(2026, 11, 29, 9, 0), 1, 1, now),
+        'Your cloud library has your library from today — 1 book, 1 folder. Bring it back?');
+    assert.strictEqual(H.line(new Date(2026, 11, 28, 9, 0), 23, 0, now),
+        'Your cloud library has your library from yesterday — 23 books. Bring it back?');
+    assert.strictEqual(H.line(new Date(2025, 5, 2), 23, 7, now),
+        'Your cloud library has your library from Jun 2, 2025 — 23 books, 7 folders. Bring it back?');
+    assert.deepStrictEqual([H.restore, H.file, H.fresh], ['Restore from Cloud Sync', 'Restore backup file…', 'Start fresh']);
+    assert.strictEqual(H.notSent, "Until you choose, changes stay in this browser and aren't sent to your cloud library.");
+});
+
 done();

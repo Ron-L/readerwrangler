@@ -168,7 +168,7 @@ var TRI_RIGHT = String.fromCharCode(0x25B6, 0xFE0E);
 // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
 // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
 var POSITION_HINT = 'e.g., 3 or 2.5';
-var ORGANIZER_VERSION = "7.40.0-alpha.3"; // Build version for this file
+var ORGANIZER_VERSION = "7.40.0-alpha.4"; // Build version for this file
 // 7.40.0 (TODO #044 "Restore from Cloud Sync") - the words of a restore from the cloud library that aren't the
 // Restore question's (those are backupCheck.js RESTORE_WORDS.cloud): its windows, its menu item's hint, its refusals.
 // GLOSSARY.md lists them. "Relay" stays on screen until the Cloud Sync rename (its list has these).
@@ -184,6 +184,9 @@ var CLOUD_RESTORE_WORDS = Object.freeze({
 });
 // the reason a Cloud Sync item is greyed out (Law 16) — Import from Relay and Restore from Relay
 var NO_CLOUD_SYNC_YET = 'Set up cloud sync first — File > Relay Setup';
+// 7.40.0 (TODO #044 decided item 6; Ron, 2026-12-29, decided item 4) - the hold after an empty start, saved in this
+// browser while it lasts: { since } — nothing is sent to the cloud library's Complete Copy until the person chooses
+var CLOUD_HOLD_KEY = 'readerwrangler-cloud-hold';
 // 7.37.0 (TODO #043 step 4) - THE version stamp of what the app sends to the cloud library's Fetched Copy (a Restore's
 // reset run, a permanent delete's letter) — its own, never a backup file's (relay-client.js composeCanonical: the same)
 var FETCHED_COPY_VERSION = '2.3';
@@ -2042,6 +2045,13 @@ function ReaderWrangler() {
   var [restoreForGood, setRestoreForGood] = useState(null);
   // #018 - the start after an emergency reset asks for the file just saved: null | { name } (name null: not known)
   var [restoreSavedAsk, setRestoreSavedAsk] = useState(null);
+  // 7.40.0 (TODO #044 decided item 6; Ron, 2026-12-29, decided item 4) - THE hold: the app opened (or was reset) with
+  // an empty library, a key, and a copy in the cloud library — so nothing is sent to that copy until the person
+  // chooses, or a later Import plus one change would replace the copy that has their folders (TODO #044 item 6).
+  // Two legal states, 'none' | 'held', saved while held (CLOUD_HOLD_KEY) so closing the box — or a reload — keeps it.
+  // The box: cloudHoldAsk = { copy, gen, at, books, folders } (the copy already read, so Restore needs no second read).
+  var cloudHoldRef = useRef(readSaved(CLOUD_HOLD_KEY, null, 'object') ? 'held' : 'none');
+  var [cloudHoldAsk, setCloudHoldAsk] = useState(null);
   var deviceStateBootBaselineRef = useRef(false); // v7.7.0-alpha.3 - Set at load end, consumed by the device-state effect's first unguarded run: the boot render is a baseline, not a change (each boot was pushing a full identical gen on first blur)
   var blobSaveFailWarnedRef = useRef(false); // v7.7.0-alpha.1 - One loud toast per session on organization save failure
 
@@ -2072,6 +2082,8 @@ function ReaderWrangler() {
     switch (op) {
       case 'generate':{
           // data = { channelId, passphrase } — freshly generated, known-good
+          // 7.40.0 (TODO #044 decided item 6) - a new key opens a new, empty cloud library: nothing there to hold for
+          if (cloudHoldRef.current === 'held') endCloudHold('a new key');
           // Footer = green (keys will work), but Test button = untested (no relay contact yet)
           localStorage.setItem(RELAY_KEY, JSON.stringify(data));
           if (window.RWRelay) window.RWRelay.initFromStorage();
@@ -2095,6 +2107,7 @@ function ReaderWrangler() {
         }
       case 'clearKeys':{
           // After revoke — keys already removed by RWRelay.revokeChannel()
+          if (cloudHoldRef.current === 'held') endCloudHold('the key was removed'); // 7.40.0 - nothing is sent now
           setRelayKeyed(false); // 7.33.1 - the watch stops with the key
           localStorage.removeItem(RELAY_STATUS_KEY);
           setRelayTestStatus(null);
@@ -5222,6 +5235,7 @@ function ReaderWrangler() {
         var loadedFolders = savedOrg.folders;
         var foundFolderList = loadedFolders.length > 0; // (7.38.0 - the saved organization's only: no old format)
         var loadedBookLists = savedOrg.bookLists;
+        var loadedViewsForHold = [];
 
         // v6.0.0-alpha.53 - Ensure Inbox exists for fresh installs (memory only — the
         // guarded blob save persists it once the load completes and the gate opens)
@@ -5256,6 +5270,7 @@ function ReaderWrangler() {
             }
           }
           setSavedSearches(loadedViews);
+          loadedViewsForHold = loadedViews; // (7.40.0 - the hold's "empty library", at the start's end)
           setDataSource(org.dataSource || 'enriched');
         } else {
           setDataSource('enriched');
@@ -5388,6 +5403,15 @@ function ReaderWrangler() {
         // for the file it saved — the file window needs one more click (a browser opens one only from a click)
         if (loadedBooks.length > 0) emergencyRestore.clear();else
         if (emergencyRestore.at() !== null) setRestoreSavedAsk({ name: savedFileToRestore() });
+        // 7.40.0 (TODO #044 decided item 6; Ron, 2026-12-29, decided item 4) - an empty library (or one held
+        // before): does the cloud library have a copy? Not while "Restore your data" asks for the file just
+        // saved (that IS the choice — plan risk 4), nor over the "folders couldn't be loaded" window
+        // (an empty library = no books AND no organization: with folders, Book Lists or Searches still here —
+        // the book store alone emptied — an Import files the books into them and the next send carries them,
+        // so there is nothing to hold for)
+        var emptyLibrary = loadedBooks.length === 0 && !organizationHere(loadedFolders, loadedBookLists, loadedViewsForHold);
+        if ((emptyLibrary || cloudHoldRef.current === 'held') && !holdSaving && !savedOrg.problem &&
+        !(loadedBooks.length === 0 && emergencyRestore.at() !== null)) checkCloudHold();
         // (Ron, 2026-12-27, plan-019 decided items 6 and 9) ONE window for both cases, in his words (uiHelpers.js
         // foldersNotLoadedText): with books saving is paused (STORE-01 — was the critical box); without, the copy
         // was kept aside and saving goes on (STORE-14). Logged as warnings: the window is what the person sees.
@@ -5535,6 +5559,9 @@ function ReaderWrangler() {
     // A real change occurred → mark pending + show unsynced.
     deviceStatePendingRef.current = true;
     relayOp('markUnsynced');
+    // 7.40.0 (TODO #044 decided item 6) - held after an empty start: the change waits here, never sent, until the
+    // person chooses (a restore ends the hold; Start fresh does too, and the next change is sent)
+    if (cloudHoldRef.current === 'held') return;
 
     // The actual push (guarded). Defined inside the effect so it closes over CURRENT state.
     var pushNow = async () => {
@@ -6832,6 +6859,49 @@ function ReaderWrangler() {
     await offerRestore(parsed, { source: 'cloud', gen });
   };
 
+  // THE hold's two moves (7.40.0 — TODO #044 decided item 6; Ron, 2026-12-29, decided item 4: "started by what's
+  // there, not by marks"). checkCloudHold: with a key, one read of the cloud library — a copy there (with books) →
+  // held, and the box asks; none → not held (a newcomer is never held); the read failed → held, no box (fail safe:
+  // asked at the next start — plan risk 5). Run at an empty start (or one held before) and after Reset App.
+  // an organization here: a folder (the Inbox not counted), a Book List or a Search
+  var organizationHere = (fs, ls, ss) => countFolders(fs || []) > 0 || (ls || []).length > 0 || (ss || []).length > 0;
+  var holdCloud = (state) => {
+    cloudHoldRef.current = state;
+    try {
+      if (state === 'held') {if (!localStorage.getItem(CLOUD_HOLD_KEY)) localStorage.setItem(CLOUD_HOLD_KEY, JSON.stringify({ since: Date.now() }));} else
+      localStorage.removeItem(CLOUD_HOLD_KEY);
+    } catch (e) {/* refused: the hold lasts this session (cloudHoldRef) */}
+  };
+  var endCloudHold = (why) => {
+    holdCloud('none');
+    setCloudHoldAsk(null);
+    rwLog.log('info', 'SYNC', `The hold after an empty start ended (${why}) — changes are sent to your cloud library again`);
+  };
+  var checkCloudHold = async () => {
+    if (!(window.RWRelay && window.RWRelay.isConfigured())) {if (cloudHoldRef.current === 'held') holdCloud('none');return;}
+    if (isDemoLibrary()) return; // (the demo is never sent: nothing to hold)
+    var text = null;
+    try {text = await window.RWRelay.getDeviceState();} catch (err) {
+      holdCloud('held');
+      rwLog.log('warning', 'SYNC-19', `Couldn't check your cloud library for a copy of your library — nothing is sent to it until it can be checked (at the next start): ${err && err.message}`);
+      return;
+    }
+    var copy = null;
+    try {copy = text ? JSON.parse(text) : null;} catch (e) {copy = null;}
+    var m = copy && copy.isBackup === true ? backupMarkers(copy) : null;
+    if (!m || !(m.counts.books > 0)) {
+      rwLog.log('info', 'SYNC', cloudHoldRef.current === 'held' ? 'The cloud library has no copy of a library — the hold ended' :
+      'The cloud library has no copy of a library — nothing to hold (a newcomer)');
+      holdCloud('none');
+      return;
+    }
+    holdCloud('held');
+    var at = copy.organization && copy.organization.exportDate || null;
+    rwLog.log('info', 'SYNC', `This browser's library is empty and your cloud library has a copy (${m.counts.books} books, made ${at || 'at an unknown time'}) — nothing is sent to it until you choose`);
+    if (dataOpInProgressRef.current) return; // (a Restore or an Import already running: it is the choice, or asks again)
+    setCloudHoldAsk({ copy, gen: window.RWRelay.lastDeviceStateGen(), at, books: m.counts.books, folders: m.counts.folders || 0 });
+  };
+
   // v5.2.0-alpha.4 - Phase 1.3: Get unique series names with book counts
   var getUniqueSeriesList = () => {
     var seriesCounts = {};
@@ -7113,6 +7183,9 @@ function ReaderWrangler() {
       moveOrgSave('cleared'); // #019 - a held organization is gone now: saving reopens (the empty one is saved)
 
       rwLog.log('info', 'STORE', why === 'demo' ? 'The Demo Library was cleared from this browser' : 'Reset App: the library was cleared');
+      // 7.40.0 (TODO #044 decided item 6) - Reset App left an empty library: does the cloud library have a copy? (Not on
+      // leaving the Demo Library: no reset, and not one of the decided triggers — Ron, 2026-12-29, decided item 4)
+      if (why === 'reset') checkCloudHold();
       return true;
     } catch (error) {
       rwLog.log('error', 'STORE-03', `${what === 'Reset App' ? 'Reset App' : 'Clearing the Demo Library'} failed: ${error && error.message}`, { error: String(error) });
@@ -7647,6 +7720,9 @@ function ReaderWrangler() {
       // 7.36.0 (TODO #140) - the Demo Library is never sent, and its box says nothing about the cloud (#068
       // item 4: no "Set up cloud sync…" for the demo) — the strip under the menus shows the way on
       var demoLoaded = isBackupRestore && isDemoLibrary();
+      // 7.40.0 (TODO #044 decided item 6) - a Restore is the person's choice: the hold ends (a file's own send then
+      // replaces the cloud's copy knowingly; one from the cloud sends nothing). The demo isn't a choice of library.
+      if (isBackupRestore && !demoLoaded && cloudHoldRef.current === 'held') endCloudHold('a Restore');
       // (#019 - and never while saving is still held: the cloud's copy is a save of the organization too)
       var stillHeld = isHeld(orgSaveRef.current);
       if (fromCloud) {
@@ -9459,7 +9535,8 @@ function ReaderWrangler() {
 
   // 7.34.0 - is the "books are ready" window asking about the upload waiting NOW? (One answer for the window and the
   // strip: the strip hides its buttons while the window asks — alpha.3, Ron 2026-12-04.)
-  var waitingAskShowing = !!relayManifest && !relayImporting && askingAbout === relayManifest.timestamp;
+  // (7.40.0 - one window at a time: it waits while the hold's box asks — restore first, then Import merges)
+  var waitingAskShowing = !!relayManifest && !relayImporting && askingAbout === relayManifest.timestamp && !cloudHoldAsk;
 
   // Calculate combined urgency from Library and Collections status
   // v6.10.0-alpha.29: Two-level freshness — relay data trumps age-based when newer data exists
@@ -10384,6 +10461,30 @@ function ReaderWrangler() {
     )
     ),
 
+
+
+
+    cloudHoldAsk && (() => {
+      var H = RESTORE_WORDS.cloud.hold;
+      var a = cloudHoldAsk;
+      return (/*#__PURE__*/
+        React.createElement(Dialog, { onClose: () => {rwLog.log('debug', 'SYNC', "The hold's box was closed — still held; asked again at the next start");setCloudHoldAsk(null);},
+          title: H.title, maxWidthClassName: "max-w-lg" }, /*#__PURE__*/
+        React.createElement("div", { "data-dialog-body": true, "data-cloud-hold": true, className: "p-4 text-sm text-gray-700 space-y-3" }, /*#__PURE__*/
+        React.createElement("p", null, H.line(a.at, a.books, a.folders)), /*#__PURE__*/
+        React.createElement("p", { className: "text-xs text-gray-500" }, H.notSent)
+        ), /*#__PURE__*/
+        React.createElement("div", { className: "flex justify-end gap-2 p-4 border-t border-gray-200" }, /*#__PURE__*/
+        React.createElement("button", { onClick: () => endCloudHold('Start fresh'),
+          className: "px-4 py-2 text-sm text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-100" }, H.fresh), /*#__PURE__*/
+        React.createElement("button", { onClick: () => {setCloudHoldAsk(null);restoreBackup();},
+          className: "px-4 py-2 text-sm text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-100" }, H.file), /*#__PURE__*/
+        React.createElement("button", { autoFocus: true, onClick: () => {setCloudHoldAsk(null);offerRestore(a.copy, { source: 'cloud', gen: a.gen });},
+          className: "px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium" }, H.restore)
+        )
+        ));
+
+    })(),
     leavingDemo && /*#__PURE__*/
     React.createElement(Dialog, { onClose: () => setLeavingDemo(false), title: "Start with my own books", maxWidthClassName: "max-w-md" }, /*#__PURE__*/
     React.createElement("p", { "data-dialog-body": true, className: "p-4 text-sm text-gray-700" }, "This clears the Demo Library from this browser, then sets you up with your own: Cloud Sync, the bookmarklet, and your books from Amazon."

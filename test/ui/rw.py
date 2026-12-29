@@ -90,9 +90,10 @@ KNOWN_NOISE = [
     (r"\[BABEL\] Note: The code generator has deoptimised the styling",
      "Babel's note on a file over 500 KB — leaves with the precompile"),
     (r"goatcounter: not counting because of: localhost", "GoatCounter declining localhost"),
-    (r"status of 404 \(Not Found\) \[http://127\.0\.0\.1:\d+/(pointer|status)/",
+    (r"status of 404 \(Not Found\) \[http://127\.0\.0\.1:\d+/(pointer|status|dstate-pointer|device-state)/",
      "a new, empty channel has no saved copy or status yet — the relay answers 404 and the browser itself prints it "
-     "(not our code; every new user sees it today)"),
+     "(not our code; every new user sees it today — since 7.40.0 also at an empty start with a key, which asks the "
+     "cloud library for its Complete Copy: the hold, TODO #044 decided item 6)"),
 ]
 # The status bar, found by its own words (the full-width box around "As an Amazon Associate…") — not by its classes, so
 # a layout test reads the same before and after a change to how the bar is placed. Opens a JS function body; callers
@@ -125,10 +126,22 @@ BROWSER = os.environ.get("RW_BROWSER", "chrome")
 # A change a person makes to the organization: open or close the first folder that has an arrow (its "collapsed" is saved
 # — a change the Complete Copy's send picks up). True when there was one. (7.38.0: ▶ may carry the text-style marker.)
 TOGGLE_FOLDER_JS = r"""() => {
-    const a = [...document.querySelectorAll('span.cursor-pointer.w-4')].find(s => /^[▼▶]︎?$/.test(s.textContent.trim()));
+    const a = [...document.querySelectorAll('span.cursor-pointer.w-4')]
+        .find(s => /^[▼▶]︎?$/.test(s.textContent.trim()));
     if (a) a.click(); return !!a; }"""
 # The person leaves the tab: what's waiting to be sent to the cloud library is sent at once (readerwrangler.js onLeave)
 LEAVE_JS = "() => window.dispatchEvent(new Event('blur'))"
+# Every write the page makes to the cloud library from now on, by name, in window._sends (each still made): a batch of books
+# (writeRun), the Fetched Copy combined (commitGeneration), the Complete Copy (putDeviceState). Run it again to start over.
+SENDS_JS = """() => {
+    window._sends = [];
+    if (window._sendsWrapped) return;
+    window._sendsWrapped = true;
+    for (const name of ['writeRun', 'putDeviceState', 'commitGeneration']) {
+        const real = window.RWRelay[name];
+        window.RWRelay[name] = function () { window._sends.push(name); return real.apply(this, arguments); };
+    }
+}"""
 
 # The local relay's test channel: made up, existing only in the run's throwaway store. Credentials are planted at run
 # time, never in a data file (test data never carries a key).
