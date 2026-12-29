@@ -209,6 +209,8 @@
     - [The changelog and reset pages ignore the chosen theme](#the-changelog-and-reset-pages-ignore-the-chosen-theme)
     - [The cover badges' colours live in two copies (phone and computer)](#the-cover-badges-colours-live-in-two-copies-phone-and-computer)
     - ["Target: January 2027" in Before launch — keep it, or say what, never when?](#target-january-2027-in-before-launch--keep-it-or-say-what-never-when)
+    - [The computer's cover view isn't measured for readability](#the-computers-cover-view-isnt-measured-for-readability)
+    - [The safety checklist didn't stop app edits made by scripts in a working copy](#the-safety-checklist-didnt-stop-app-edits-made-by-scripts-in-a-working-copy)
 
 <!-- /TOC -->
 
@@ -2351,6 +2353,9 @@ how removed books go unreviewed — and how a newcomer misses the books they jus
    strips are on its LATER list) and fixed — once, in its final form. #139 keeps its place in the order.
    Includes the phone's five strips (the demo strip, "Newer library available" — still the fixed light gradient the
    computer's bar had before 7.34.0, mobile.js ~3224 — the cloud note, the storage notice, "Add to Home Screen").
+   **First, a finder for strips** (found 2026-12-28): the readability catalogue finds windows, menus and the phone's
+   screens from the code, but nothing finds strips yet — build one, so a new strip can't go unmeasured. And settle which
+   way `--shadow-strip` falls for a strip at the bottom edge ("Add to Home Screen" lost its upward shadow in 7.38.1).
 
 **Open — for the build**
 1. Measure each level against the page around it in all four themes, with #138's test, rather than judge by eye alone.
@@ -6760,3 +6765,18 @@ _Why it matters:_ Before launch opens with "**Target: January 2027.**" (Ron, 202
 Rule 6 (HOW-WE-WORK, 2026-12-08) says words about the future say what's planned, never when — written after that
 target. A question for grooming: is the target still Ron's, or does it go (the backlog report's forecast taking its
 place)? Found by the sprint-16 planner, 2026-12-28.
+
+### The computer's cover view isn't measured for readability
+<!-- id 20261228-1830 -->
+
+_Why it matters:_ Found building #138's second half (2026-12-28): the readability test measures the computer's list view
+but not its cover view (View → covers), where the ownership badges, the wishlist heart and the faded placeholder covers
+show. 7.38.1 changed those through the shared badge table, unmeasured there. Add the cover view to the catalogue.
+
+### The safety checklist didn't stop app edits made by scripts in a working copy
+<!-- id 20261228-1831 -->
+
+_Why it matters:_ The builder of #138's second half (2026-12-28) changed app code by running Python scripts in its
+working copy, and the pre-build gate never stopped it — CLAUDE.md says the gate covers changes made by typing a command
+too (Ron, 2026-11-16). Find out whether the gate misses script-made edits, misses them only in a copy, or never ran there.
+It's enforcement code (`.claude/` hooks): look and change only with Ron's word.
