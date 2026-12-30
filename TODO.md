@@ -214,6 +214,8 @@
     - [Restore's item check doesn't cover the collections part, or wrong-kind fields inside a book](#restores-item-check-doesnt-cover-the-collections-part-or-wrong-kind-fields-inside-a-book)
     - [A real change within 5 seconds of a Restore isn't sent until the next change](#a-real-change-within-5-seconds-of-a-restore-isnt-sent-until-the-next-change)
     - [Relay Setup's "Test Connection" always asks the production cloud server](#relay-setups-test-connection-always-asks-the-production-cloud-server)
+    - [Task labels for order and grouping: "after", "batch" and "when" replace the free-text "waits"](#task-labels-for-order-and-grouping-after-batch-and-when-replace-the-free-text-waits)
+    - [Test runs use up Windows' connection ports](#test-runs-use-up-windows-connection-ports)
 
 <!-- /TOC -->
 
@@ -268,6 +270,14 @@ Ron's call, for the timing of his own income that year.)
 color check, a build-stamp check, an unpinned-script check, a guide-name check…). None is built unless its task first
 states Law 23's three numbers — how often the failure happened, what it cost, what the check will cost to keep. (The
 one with an earned case — a name used before it is defined — uses ESLint's ready-made rule, not a hand-written one.)
+
+**One new bookmarklet, not several** (Ron, 2026-12-30): replacing the bookmarklet costs every user a re-drag, so the
+tasks that change the bookmarklet link itself (which holds your key and the menu's address) are grouped to ship in one
+release: "Cloud Sync: rename Relay, show one Cloud Sync Key…" (#047, the release that asks for the drag), "A Cloud Sync
+Key never changes hands without asking" (#023), "What can reach production…" (#027, if its design is ready), with "The
+Security & Privacy page made specific…" (#058) riding along. Each names the others. They will carry
+`batch=new-bookmarklet` once the labels exist (Backlog: "Task labels for order and grouping…"). Everything else
+the bookmarklet runs (the menu, the fetchers) loads fresh from the site at each click and never needs a new one.
 
 **Ron's hands are the scarce resource:** the fetcher work needs his Amazon account for testing, every relay deploy
 needs his yes, the sizzle reel needs his taste, the outside reviews need his judgment — plan those into one or two
@@ -401,6 +411,13 @@ and "Warn when another browser has newer changes"; both earlier designs re-read 
 - Model the four states as one state machine, not flags.
 - Design: docs/design/MULTI-INSTANCE.md §4 (rewritten 2026-11-02; the old §6 folded into it).
 
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "Show how much your last backup is missing…" (#067) — the
+cloud library isn't a full backup until this ships; "Relay worker…" (#046) — the relay's pointer keeper (the review's
+choice 4) is built here; "An open tab learns that a new version of ReaderWrangler is out…" (#007) — not the same — this
+task is about your data's version, that one the app's; "Edits travel between computers…" (#164) — per-field newest-wins
+is weighed against this task's whole-copy catch-up; "Two-pane split view" (#170) — two windows side by side come nearly
+free once this ships; "One app, two layouts…" (#176) — its data half is this task's Complete Copy.
+
 ### A save that fails part-way is undone, not kept — a failed Restore leaves no fragment
 <!-- id 20261125-1433 -->
 <!-- review #020 | group=Recovery & data safety | test=a | size=M | reason=A failed save keeps a fragment and says nothing. -->
@@ -495,6 +512,10 @@ Decided:
 - Step 2: rating / price goal / tags join `editBookFields` as staged fields; Save folds them into the one `EDIT_BOOK`
   undo step. Completes the edit-in-place pattern in OWNERSHIP-MODEL §4. Rationale and Ron's context-keying principle:
   UNDO-MODEL.md, section "fully transactional".
+
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "An open tab learns that a new version of ReaderWrangler
+is out…" (#007) — Reload asks first while this window has unsaved changes; "Tooltips where they help…" (#111) — this
+window's tooltips are a column in this task's step 2.
 
 ### Keeping your library in the browser: the browser's promise, backups, Safari, the long absence
 <!-- id 20261207-1301 -->
@@ -606,6 +627,10 @@ happens most likely while ReaderWrangler is closed, so it must never sound like 
 5. **No "release" action** — none is possible; Reset App clears the data, which is the release.
 6. **After "Restore from Cloud Sync"** — the empty-library screen's restore (item 6) offers the cloud first.
 Item 3 (no blocking; the Save Backup reminder) stands. Size about M.
+
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "A one-day truth-and-safety release…" (#028) — this task
+was moved out of it (Ron: "a BIG DANGER"); "Offer "Install as an app" on the computer and Android…" (#155) — installing
+may become advice in this task.
 
 #### Show how much your last backup is missing — by what's changed, not just how old it is
 <!-- id 20261104-1024a -->
@@ -736,6 +761,11 @@ launch.
   so. A fetcher change: Ron's live Amazon test.
 - Stays elsewhere: "Bookmarklet: when your key no longer works…" (After launch).
 
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "Wishlist: record the real format when a book is added"
+(#037) — it is step 4 of this build order; "Fetcher: refresh ratings with the price check (books you might buy)" (#036)
+— it is step 4 of this build order; "Fetcher: give the library filter one name, in one place" (#035) — it is step 4 of
+this build order.
+
 #### When Amazon stops a fetch: tell Ron, and show people it's a known problem
 <!-- id 20261120-1700 -->
 <!-- review #032 | group=Fetcher | test=c | size=M | reason=If Amazon changes something at launch, everyone fails at once and you'd hear last. -->
@@ -817,6 +847,9 @@ doesn't reach that.
    that first fetch were Dana's, the library would adopt Dana and then refuse its real owner. So when a library that
    already has books gets its owner set for the first time, ask once: *"This library will be marked as belonging to
    Dana — is that you?"* One question per library, ever.
+
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "Share Library…" (#126) — a shared library says whose it
+is, from this task's account name.
 
 ### All the pre-launch data tests pass
 <!-- id 20260904-0000 -->
@@ -909,6 +942,9 @@ website. A site that shows ReaderWrangler within its own page could trick your c
 Open readerwrangler.com directly."* — with a link that opens it in its own tab (wording Ron's, GLOSSARY first). (The
 known trick around such a guard, a "sandboxed" frame, also cuts the page off from the stored library.)
 
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "Decide whether the dev site moves too" (#133) — it was
+split out of this task.
+
 #### Copy the domain's records to Cloudflare exactly, and check email both ways
 <!-- id 20261207-1151a -->
 <!-- review #130 | group=Hosting & operations | test=b | size=S+ | waits=with #26 | reason=Email is the move's real risk; a careful hour. -->
@@ -978,6 +1014,12 @@ visitor reaches Cloudflare, GitHub's copy only causes confusion.
 <!-- id 20261126-1135 -->
 <!-- review #027 | group=Security | test=b | size=L | reason=Nine files run in every user's signed-in Amazon page; who can change them must be guarded. -->
 
+**One new bookmarklet** (Ron, 2026-12-30 — Before launch's opening): ships with "Cloud Sync: rename Relay, show one
+Cloud Sync Key…" (#047), "A Cloud Sync Key never changes hands without asking" (#023), "The Security & Privacy page made
+specific…" (#058) — changing the bookmarklet link makes every user drag a new one, so these go in one release. This
+task's part: signed scripts put the signing check into the bookmarklet (only if its design is ready by then — otherwise
+a second drag later).
+
 _Why it matters:_ Nine files run inside every user's signed-in Amazon page — the bookmarklet's menu
 (`bookmarklet-nav-hub.js`), the five fetchers, and three sync files (`relay-client.js`, `relay-crypto.js`,
 `relay-compress.js`) — plus the one line in the app that writes the bookmarklet (`readerwrangler.js` ~6163). A change to
@@ -1040,6 +1082,9 @@ nothing reviews what changes in those nine files before they go live.
    `tools/sync_remotes.py` and the session-start hook are enforcement code — this is Ron's word for them.
 Dropped: an email on every push to production (Ron: noise he'd ignore); Ron reading diffs himself ("You write the
 code… I trust you" — the fresh reviewer replaces it).
+
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "The server keeps only half of each write key…" (#159) —
+the same idea as signed code for the bookmarklet.
 
 ### Outside code libraries: exact versions, integrity checks, and a policy that keeps the page from sending your key anywhere
 <!-- id 20261014-1030ai -->
@@ -1123,6 +1168,12 @@ is served from our own site. Ron asked (2026-11-25) whether a rebuild fetches th
   GoatCounter (its script + endpoint), Amazon's image hosts (covers) — list them from the code when building, not from
   memory.
 
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "A Cloud Sync Key never changes hands without asking…"
+(#023) — weighed together at grooming — both are about what can reach your key on a page; "The Security & Privacy page
+made specific, and a terms page…" (#058) — the Security page's address row changes when every script comes from our own
+site (this task's item 6); "User Guide: rewrite it around Searches, Book Lists and Folders, as a page you can reach from
+Help" (#065) — the guide page's Markdown library follows this task's rules.
+
 ### Words from outside never become code on Amazon's page: the fetchers' message boxes, and the key's shape
 <!-- id 20261125-1600 -->
 <!-- review #022 | group=Security | test=b | size=M | reason=Outside words could become code on your signed-in Amazon page. -->
@@ -1147,6 +1198,9 @@ there is.
    Backup, the phone link. (Escaping isn't enough: the browser undoes it before running a bookmarklet.)
 4. **Then correct `SECURITY.md`**: "a taken-over relay sees only encrypted blobs" becomes true only once (1) is fixed.
 5. Tests first: a relay reply, a series name and a key value each carrying markup or a quote mark; nothing runs.
+
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "A Cloud Sync Key never changes hands without asking…"
+(#023) — it shares this task's key-shape check (item 3).
 
 ### Relay worker: one release of changes (backup alerter, clearer daily email, strict ID check)
 <!-- id 20261024-1045 -->
@@ -1418,9 +1472,24 @@ the big targets are locked down, people with ready-made attack scripts go after 
   8 only — relay-worker.js ~1383, ~1400); the app's log and Relay Setup now show the first 8 … last 4 characters (`xxxxxxxx...xxxx`,
   logger.js `shortChannelId`, Ron) so old and new keys read differently. The emails should match.
 
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "Fetcher work, in build order" (#202) — the long fetch's
+request note is this task's item 8; "Cloud Sync: rename Relay, show one Cloud Sync Key, and 'make a new key' retires the
+old one" (#047) — the nightly email's 6-character support code is done here; "The Welcome screen and the setup window,
+redesigned in the rename's one pass…" (#049) — the "are you human" check (this task's item 11) opens at its Make-a-key
+click; "A one-day truth-and-safety release…" (#028) — the relay's reminder email (this task's item 14) keeps
+security.txt current; "The Security & Privacy page made specific, and a terms page…" (#058) — the "are you human" check
+at setup is this task's item 11; "Move to Cloudflare's $5/month plan around launch" (#061) — the limit on opening new
+cloud libraries is this task's items 10–12; "Refresh all books from Amazon…" (#039) — its small note route ships early,
+in this task.
+
 ### A Cloud Sync Key never changes hands without asking: the bookmarklet stays on Amazon, keys arrive only when you say so
 <!-- id 20261125-1620 -->
 <!-- review #023 | group=Security | test=b | size=L | reason=Your key can change hands without asking. -->
+
+**One new bookmarklet** (Ron, 2026-12-30 — Before launch's opening): ships with "Cloud Sync: rename Relay, show one
+Cloud Sync Key…" (#047), "What can reach production…" (#027), "The Security & Privacy page made specific…" (#058) —
+changing the bookmarklet link makes every user drag a new one, so these go in one release. This task's part: its address
+check and handing the key straight to our code change the bookmarklet link itself.
 
 _Why it matters:_ The Cloud Sync Key opens your cloud library — whoever has it can read and change your books and
 organization. Outside review 2, item 3 (all checked in our code 2026-11-25): (1) **taking yours** — the bookmarklet's
@@ -1560,6 +1629,10 @@ Ron deferring the words to it)
    address.
 5. **Cost:** a few tiny requests per hour per open tab, to the web host only.
 
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "Move the site to Cloudflare's page hosting…" (#026) —
+this task's reload test depends on Cloudflare's caching, so it comes after the move; "A public demo library from
+Amazon's best-seller lists…" (#068) — the demo's way-out strip uses this task's one-strip-at-a-time notice.
+
 ### Tests find what they click and type into by a hidden test name — never by the words on screen
 <!-- id 20261208-1708 -->
 <!-- review #142 | group=Process | test=- | kind=Upkeep | size=M+ | reason=Before the Cloud Sync rename changes the words the tests look for. -->
@@ -1586,6 +1659,11 @@ Kind: Upkeep. Size: about M+.
 ### Cloud Sync: rename Relay, show one Cloud Sync Key, and 'make a new key' retires the old one
 <!-- id 20260828-0000a -->
 <!-- review #047 | group=Cloud Sync rename & setup | test=c | size=L+ | reason=Engineering words on every newcomer's first screen; old keys aren't retired. -->
+
+**One new bookmarklet** (Ron, 2026-12-30 — Before launch's opening): ships with "A Cloud Sync Key never changes hands
+without asking" (#023), "What can reach production…" (#027), "The Security & Privacy page made specific…" (#058) —
+changing the bookmarklet link makes every user drag a new one, so these go in one release. This task's part: the release
+that asks everyone to drag a new bookmarklet.
 
 **Also in the rename (Ron, 2026-12-24):** the Cloud Sync indicator's radio-tower icon (`icons/sync-tower-*.svg`) becomes
 a cloud — the tower pictures "Relay", the word this task retires; with the Import tray and the Backup floppy disk it
@@ -1838,6 +1916,9 @@ library. Found or confirmed by the cold review of this TODO (2026-11-19), every 
     (2026-12-08), so the hint would mislead until well after it. **Confirmed by Ron, 2026-12-08** ("the facts are now
     altered") — built that day on its own branch, to ship with the first fix release.
 
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "A hand-over guide…" (#177) — the LICENSE's continuity
+exception is this task's item 13.
+
 ### "Coming Soon" becomes "Planned" — what's planned, never when
 <!-- id 20261208-1709 -->
 <!-- review #143 | group=Truth & words | test=b | kind=Fix | size=S | reason=Public words; a time promise can slip. -->
@@ -1888,9 +1969,19 @@ _Why it matters:_ Assumptions baked into the product are nowhere stated — a UK
 
 Ron's word on the wording first.
 
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "A one-day truth-and-safety release…" (#028) — it says
+what's true now; this task does the full pass later; ""Read in Kindle"…" (#166) — ReaderWrangler being US-store only is
+said here; "Test on Safari and iPhone" (#179) — its iPhone answer sets this task's honest line; "Support stores besides
+Amazon" (#198) — the plain statement of what ReaderWrangler works with is here.
+
 ### The Security & Privacy page made specific, and a terms page: what we send where, what we promise
 <!-- id 20261119-1548a -->
 <!-- review #058 | group=Truth & words | test=b | size=L | reason=What leaves people's computers must be said plainly before strangers come. -->
+
+**One new bookmarklet** (Ron, 2026-12-30 — Before launch's opening): ships with "Cloud Sync: rename Relay, show one
+Cloud Sync Key…" (#047), "A Cloud Sync Key never changes hands without asking" (#023), "What can reach production…"
+(#027) — changing the bookmarklet link makes every user drag a new one, so these go in one release. This task's part:
+rides along: it moves a label off Amazon's storage when the new bookmarklet is built.
 
 _Why it matters:_ People's libraries are personal. Before launch the site must say plainly what leaves their computer:
 today the security page discloses the visit counter (GoatCounter) but nothing says the app loads its fonts from Google
@@ -2180,6 +2271,11 @@ put it first — so the button you reach for moves from place to place.
    other order, and a test that every row ends with its accent button. Its cost is small: the yes/no boxes already
    share one builder.
 
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "Every strip that asks for your attention gets noticed…"
+(#139) — the strips' button order is checked with this task; "The bookmarklet's panels on Amazon's page…" (#006) — the
+same panels — check button order in the same pass; "Finish keyboard accessibility" (#104) — which button is the default
+is this task's Enter rule.
+
 ### Tooltips where they help: icon-only, disabled, non-obvious, cut-off
 <!-- id 20261021-1608; merged 20261014-1030az -->
 <!-- review #111 | group=Dialogs & buttons | test=d | size=S | reason=Polish. -->
@@ -2205,6 +2301,10 @@ Everything else: no tooltip, deliberately.
   itself"); that window's new tooltips (the ↻ / ✓ legend) are also written in its round 2. The book details window's
   tooltips are a column in "Book details window: one Save…" step 2.
 
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "Tests find what they click and type into by a hidden test
+name…" (#142) — screen-reader names for labels belong here, not there; "Finish keyboard accessibility" (#104) —
+screen-reader labels for icon-only buttons come with this task.
+
 ### Menus keep their items in place: disable, don't hide
 <!-- id 20261021-1131 -->
 <!-- review #112 | group=Dialogs & buttons | test=d | size=S | reason=Law 16 polish. -->
@@ -2223,6 +2323,10 @@ confusing. Often I go by position almost as much as the word").
 **To do:** check every menu (the menu bar's menus, every right-click menu, dropdowns) for items that come and go by
 the current situation; make each one stay and disable instead. Publish the list of places first (two independent
 searches, plus a walk of every menu). New items follow the rule from now on (e.g. "More by ‹author›" on a folder).
+
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "Search everywhere without leaving the current folder"
+(#081) — its disabled "More by this author" follows this task's menu rule; ""Bake this order into Manual" for a folder's
+books and a Book List, from the Sort menu" (#106) — its menu item follows this task's rule (disabled, with a tooltip).
 
 ### A public demo library from Amazon's best-seller lists (nothing personal)
 <!-- id 20261104-1613; merged 20261209-1910 -->
@@ -2383,6 +2487,9 @@ were deleted as out of date): one stray `git add` must never be able to commit t
 **Tool survey 2026-11-03** (docs/design/TOOL-SURVEY.md): takes with Playwright for Python's `page.screencast` (chapter cards, a visible
 cursor, drives the installed Edge); assembly with FFmpeg or Remotion (free for individuals; render from the command
 line — browser-side rendering reports usage); Earshot only after vetting and pinning a commit.
+
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "The 40 MB walk-through video…" (#131) — it is the old
+walkthrough video this task already decided to remove (item 4).
 
 ### The Features page rebuilt around what ReaderWrangler does — Recent Features as short "go try this" lines
 <!-- id 20261206-1732 -->
@@ -2642,6 +2749,11 @@ member forwarding a file is far likelier than any attacker.
    backup-shaped file (a locked one holds only scrambled text). **Then update the Security & Privacy page:** the key
    row says "inside your backup files — locked with your key password, if you set one".
 
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "The Security & Privacy page made specific, and a terms
+page…" (#058) — the Security page's key row changes once keys in backups can be locked; "Relay Setup: disconnect, or
+reset credentials" (#051) — this is the lock for the key that backups carry; "Share a filtered, read-only copy of your
+library" (#201) — it came from exploring how a key could leak, here.
+
 ### Relay Setup: disconnect, or reset credentials
 <!-- id 20261014-1030am -->
 <!-- review #051 | group=Cloud Sync rename & setup | test=d | size=M | waits=with #47 | reason=Same window, same pass. -->
@@ -2852,6 +2964,9 @@ Changelog shows no picture. Every site page gets them, written once with the res
    preview), with the deliberate exceptions listed in the test (the reset page). It replaces the one-off analysis
    above — the pages can't drift again. (`test/test_site_contact.py` grows into it, or a new `test_site_shared_parts.py`.)
 
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "The Features page rebuilt around what ReaderWrangler
+does…" (#012) — Recent Features is generated by the same build stamping as the shared footer.
+
 ### Landing page: "Open My Library" for returning users, and "Always free · No ads · No account needed" under the start button
 <!-- id 20261030-1036 -->
 <!-- review #057 | group=Site pages | test=c | size=S | reason=The line under the button is settled; 'Open My Library' for returning users is what's left. -->
@@ -2976,6 +3091,9 @@ the named colors are chosen. (7.33.1 fixed the two buttons that were blue on blu
   Claude, the outside reviewers and any future contributor. Keep it in step with the named colors (the commit check
   that verifies every name is defined in all four themes can verify DESIGN.md lists them too).
 
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "User Guide: rewrite it around Searches, Book Lists and
+Folders, as a page you can reach from Help" (#065) — the guide page uses the site pages' shared named colors.
+
 ### Import says what changed — and nothing asks when nothing changed
 <!-- id 20261204-1640; merged 20260904-0000b -->
 <!-- review #003 | group=Notices & reports | test=c | size=M | waits=decide with #4 | reason=A window asking about books that aren't new teaches people to ignore it. -->
@@ -3059,6 +3177,9 @@ _Why it matters:_ Today it shows confusing errors instead of saying what to do.
 
 **How (technical)**
 - In `amazonFetch`, recognize check-shaped answers: HTML where JSON was expected, a validate-captcha redirect, a robot-check 503.
+
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "When Amazon stops a fetch…" (#032) — built together — the
+same stop.
 
 ### A long fetch resumes after an interruption (a first fetch, or a full refresh)
 <!-- id 20260821-0000 -->
@@ -3185,6 +3306,9 @@ _Why it matters:_ Each is small and real; none was in its task's scope (2026-12-
 9. **A slow Import's books land on top of organizing done meanwhile**, and the steps after a late result use functions
    from the moment the Import began (Clear goals, Review) — as an on-time result window left open already does.
 
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "A book added back here is removed again at the next
+Import…" (#145) — it was split out of this task's item 4 as a possible loss.
+
 ### The pre-build gate didn't stop an agent's first app edits in its working copy
 <!-- id 20261208-2100 -->
 <!-- review #144 | group=Process | test=- | kind=Upkeep | size=S | reason=Enforcement code, Ron's word; three of seven agents weren't stopped. -->
@@ -3285,6 +3409,9 @@ _Why it matters:_ Handy for checking whether one specific book is in your librar
 - Copies: readerwrangler.js ~10020 (live filter), `bookMatchesFilters` ~2269 (saved Searches), mobile.js ~343 (`bookMatchesFilters`, saved Searches), mobile.js ~2287 (search box).
 - One `bookMatchesText(book, term, tagLabel)` in uiHelpers (tag names need the tag list — pass a lookup); ASIN = exact match of a 10-character term, case-insensitive.
 
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "One shared tag picker…" (#101) — the same kind of problem
+— one control copied and drifting (the three copies of the search rule).
+
 #### Search everywhere without leaving the current folder
 <!-- id 20260829-0000a; merged 20261014-1030an -->
 <!-- review #081 | group=Organizing | test=d | kind=Feature | size=M | reason=A feature. -->
@@ -3372,6 +3499,9 @@ _Why it matters:_ Three menu items do nearly the same job under different names 
 - Generalized: `seriesMemberships: [{series, positions:[…]}]` — a normal book is one entry with one position (uniform data; the UI compacts it).
 - Ratified direction 2026-09-15.
 
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "Bulk Edit hints that read like "you can type several
+values"" (#117) — a book has one position until this is built.
+
 ### Know when you finished a book
 <!-- id 20261222-1043 -->
 <!-- review #154 | group=Organizing | test=d | kind=Feature | size=M | reason=Leans on the phone making changes (after launch). -->
@@ -3403,6 +3533,9 @@ decides).
    statistics" (books read per year).
 7. **Nothing public** (no "Coming Soon" line) until it's built.
 
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "Find out whether reading progress can be fetched from
+Amazon" (#197) — it doesn't wait on that one.
+
 ### Share Library: a copy of your library for a friend, without your Cloud Sync Key
 <!-- id 20261122-1440 -->
 <!-- review #126 | group=Security | test=d | kind=Feature | size=M | reason=A feature; pairs with #45. -->
@@ -3425,6 +3558,9 @@ swap libraries ("Books I Want To Borrow From Ron"); a rule people must remember 
 4. **The friend opens it with Restore, in a browser profile of their own** (help notes, with pictures) — until "Several
    people on one installation" is weighed again. The later, fuller version is "Share a filtered, read-only copy of
    your library" (Someday).
+
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "Several people on one installation" (#199) — weighed
+again together (outside review 3).
 
 ### A shareable copy of any backup file — without loading it
 <!-- id 20261210-1416 -->
@@ -3678,6 +3814,10 @@ _The foundation — the summaries below depend on it._
 - amazon-library-fetcher.js (~1422–1425 when filed): `seenASINs` is seeded with every known ASIN, so known records are dup-skipped.
 - Fields: `ownershipType`, `acquisitionDate`, binding; respect `userEdited`. The watermark re-walk quirk heals with the date refresh. `pastPurchase` demoted to backstop.
 
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "Import says what changed…" (#003) — built after this
+task; "Buying a book that's in the Trash should bring it back" (#072) — built right after this task, on the same path;
+"Fetch summary should report books you bought" (#073) — built after this task.
+
 ### Honest ownership changes: buying, samples, loans
 <!-- id 20261014-1700 -->
 <!-- review #071 | group=Notices & reports | test=d | kind=Fix | size=S | reason=Container for #72–#74. -->
@@ -3700,6 +3840,10 @@ _Why it matters:_ When a book changes kind — bought, a sample, a loan, a book 
 - 7.10.0: Save as Spreadsheet (CSV) — the user who asked for it was sent a reply (no response).
 - 7.11.0: item 11. (Item 12 was made unnecessary by the Auto-Organize rework.)
 
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "Fetcher work, in build order" (#202) — this task is that
+build order's step 5, which can follow launch; "Faster fetches that report exactly how your library compares with
+Amazon" (#034) — its "Fetch summary should report books you bought" piece is built with it — the same completion window.
+
 #### Buying a book that's in the Trash should bring it back
 <!-- id 20261014-1030j -->
 <!-- review #072 | group=Notices & reports | test=d | kind=Fix | size=S | reason=A just-bought book stays in the Trash; nothing lost. -->
@@ -3721,6 +3865,9 @@ _Why it matters:_ A book you just bought shouldn't stay hidden in the Trash.
 
 **How (technical)**
 - Lives in storage.js (the Import merge), via the one ownership function.
+
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "Fetcher odds and ends…" (#029) — un-trash on upgrade
+moved here from it.
 
 #### Fetch summary should report books you bought
 <!-- id 20261014-1030t -->
@@ -3944,6 +4091,9 @@ later; both added an interruption around a rule that shouldn't apply — Law 18)
 - Keep a "just created" id set that the filtered folder / Book List lists always include; clear it when the filters
   change.
 
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "With a filter on, the right pane still shows subfolders
+with no matching books" (#118) — built together — once the right pane hides empty folders, a new folder hides there too.
+
 ### Open one book's details without losing a multi-selection
 <!-- id 20261014-1030ah -->
 <!-- review #097 | group=Organizing | test=d | kind=Fix | size=S | reason=A feature. -->
@@ -4069,6 +4219,9 @@ _Why it matters:_ Shift-click selects by a hidden internal order that can differ
 - **One shared rule, not an Auto-Organize-only fix** (Ron + UX, 2026-10-22): "a Shift-click range = what's between
   your two clicks on screen" for every list with Shift-click — the main view, Tag from Collections, Removed books.
   When building, check they all use the same on-screen-order helper, so this bug can't live in one list but not another.
+
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "Honest ownership changes…" (#071) — deferred on purpose
+from 7.9.0's Auto-Organize, listed there.
 
 ### Removing a recent search should offer Undo
 <!-- id 20261007-0000b -->
@@ -4296,6 +4449,9 @@ built and maintained twice (Law 5); done first, once, for everything. And every 
 **How (technical)**
 - `showInfoDialog`, `showConfirmDialog`, `showInputDialog`, `showProgressDialog`, `showChoiceDialog`, `showDeleteWarningDialog`, rendered as `<Dialog>`s by a React "dialog service"; callers keep `await showConfirmDialog(…)`.
 
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "Finish keyboard accessibility" (#104) — the keyboard
+focus trap is one change after this rebuild.
+
 ### Finish keyboard accessibility
 <!-- id 20261014-1030v -->
 <!-- review #104 | group=Dialogs & buttons | test=b | size=M | waits=#76 | reason=Waits on #076 (the old message boxes as standard dialogs), which is after launch (Ron, 2026-12-22). -->
@@ -4334,6 +4490,10 @@ behind it, you can't see where the keyboard is, and right-click menus have no ar
   `<Dialog>` only — so build this after it.
 - Tool survey 2026-11-03 (docs/design/TOOL-SURVEY.md): axe-core (`@axe-core/playwright`), run from the browser driver, checks contrast and
   labels automatically; focus order still needs scripted Tab walks.
+
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "An accessibility page…" (#059) — the accessibility page
+says what this task's keyboard work makes true; "The left pane, one release" (#204) — the left pane's keyboard part is
+this task's item 4.
 
 ### Relay Setup's Test connection always checks the production relay
 <!-- id 20261102-1503; merged 20261012-0000a -->
@@ -4453,6 +4613,9 @@ Amazon's site; "RW is not making this easier"). Law 20: hand them the action.
 3. **"Date Added" = the date it became what it is now** (wishlisted, sampled, or bought) — already true. A separate
    "First Added" (never changes) was discussed and set aside: the original dates of books already bought were
    overwritten, so it could only start from the day it's built — optional, not part of this task.
+
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "Books just bought weren't at the top of All Books sorted
+by Date Added…" (#192) — the import doesn't count samples (this task's item 1).
 
 ### Faster fetches that report exactly how your library compares with Amazon
 <!-- id 20260919-0000a; merged 20260903-0000 -->
@@ -4578,6 +4741,13 @@ the cloud library.)
 - Old review item 6g. The fetcher's incremental start: `loadKnownBooks` (relay-client.js); the automatic fuller pass
   when counts disagree: SUPPORT-KB §14 item 3.
 
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "Move to Cloudflare's $5/month plan around launch" (#061)
+— this task's long runs count as a heavy day in the plan's estimate; "Stop cleanly when Amazon asks for a human check
+mid-fetch" (#031) — this long run is the likeliest to trip Amazon's human check; "Fetcher odds and ends…" (#029) — "full
+fetch" words belong to this task, not the missed-books pass; "Book recommendations…" (#168) — filling in recommendations
+could ride on this run; "Capture book ideas from your phone…" (#173) — this task's request channel could fill in ideas
+captured on the phone.
+
 ### Drag any dialog out of the way
 <!-- id 20260928-0000 -->
 <!-- review #077 | group=Dialogs & buttons | test=d | kind=Feature | size=M | waits=#76 | reason=A feature. -->
@@ -4617,6 +4787,9 @@ every dialog (2026-11-02).
 - "Not selectable text" (point 6) reuses the 7.19 Ctrl+A area marks: `data-select-text` (text) and `data-select-items` (checklists) — readerwrangler.js ~55–60 — plus inputs, buttons, links, lists. No second list to keep in step.
 - New user feature, so it gets its own branch and release.
 
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "Relay Setup: smoother sections and clearer Esc / Help
+behavior" (#050) — Help opens offset until this task's full fix.
+
 ### Tag from Collections, round 2: clearer window, safer tags (decided 2026-10-20)
 <!-- id 20261020-1409 -->
 <!-- review #088 | group=Organizing | test=d | kind=Feature | size=M | reason=A feature. -->
@@ -4647,6 +4820,10 @@ before building; this task is the plan. One concern per alpha (Law 6), smallest 
    comb and publish the list first. **Built with "Tag lists and long lists, one release"** (Polish).
 5. **Retire the hidden "seen" field** (item 10) — moved 2026-10-20/21 into the Polish task "Retire two leftover book
    fields: the hidden 'seen' flag and the old price-goal field" (one data round for both).
+
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "Long lists keep their actions in view…" (#100) — its "No
+tags to remove…" note is handled here; "One shared tag picker…" (#101) — built with the shared tag picker; "Retire two
+leftover book fields…" (#094) — its step 5 was merged into it.
 
 ### Move and copy books anywhere — folders, Book Lists, All Books, Searches
 <!-- id 20261014-1030ad; merged 20260808-0000, 20260829-0000 -->
@@ -4918,6 +5095,9 @@ shipped; design of record docs/design/LOGGING.md §2b and §5 step 5.5)
 
 **When:** right after the shared Amazon request wrapper (this group's build order, step 1).
 
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "Bookmarklet: when your key no longer works, say so
+plainly — and never show the Channel ID in an error" (#163) — the same one function is used here.
+
 ### Fetcher: give the library filter one name, in one place
 <!-- id 20261014-1030u -->
 <!-- review #035 | group=Fetcher | test=d | kind=Upkeep | size=S | reason=Code tidiness. -->
@@ -5040,6 +5220,9 @@ _One data-layer round for both (Ron + UX, 2026-10-21) — the same mechanism and
    their next save — the app's clean-up ships first, the fetcher's `targetPrice` check is removed after.
 4. Its own test round (data layer).
 
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "Remove code left over from older versions…" (#095) — the
+same clean-up, at the book level.
+
 ### Remove code left over from older versions (hiding single copies, phone tag shelves, unused functions)
 <!-- id 20261108-1800 -->
 <!-- review #095 | group=Clean-up | test=d | kind=Upkeep | size=M | reason=Dead code. -->
@@ -5085,6 +5268,10 @@ are approximate (readerwrangler.js unless named).
    backup check, 7.26.0, already ignores parts it doesn't know).
 3. The test fixture (test/fixtures/make-small-fixture.js, small-fixture.json) mentions some of them — regenerate it.
 4. Beside "Retire two leftover book fields…" (just above): the same clean-up, at the book level.
+
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "A public demo library from Amazon's best-seller lists…"
+(#068) — the demo writes none of the obsolete parts this task removes; "Fetcher odds and ends…" (#029) — the unused old
+name (LIBRARY_FILENAME) goes with this clean-up.
 
 ### Rules that fire by themselves: retired claims, "which rule didn't fire?", a fresh reviewer for each change
 <!-- id 20261129-1530 -->
@@ -5207,6 +5394,9 @@ only if users ask for it after launch; Tag from Collections already brings colle
 
 **Spec:** docs/design/COLLECTION-EDITING.md (Amazon's side: see TODO notes).
 
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "Show who a book is shared with…" (#169) — the same big
+maybe — writing to your Amazon account.
+
 ### Smaller organization syncs (send only what changed in your folders, tags and lists)
 <!-- id 20261014-1030k -->
 <!-- review #161 -->
@@ -5237,6 +5427,9 @@ downloads the whole thing on every refresh.
 Complete Copy (books, organization and your own fields together), written only by the app and read only by the
 phone (RELAY-WRITE-REDESIGN.md §2b). Leaving the books out would break the phone. The real halving is "One copy
 instead of two", below.
+
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "Relay worker…" (#046) — its item is revisited after this
+task's item 4.
 
 ### One copy instead of two: the Fetched Copy and the Complete Copy as one
 <!-- id 20261122-1535 -->
@@ -5418,6 +5611,10 @@ _Why it matters:_ Jump straight from ReaderWrangler to reading the book — for 
 - One helper picks the link from the platform (`navigator.userAgentData` / user agent) and the book's ownership and
   format; the desktop, the right-click menu and the phone call it. The links and what we learned about them: see TODO
   notes.
+
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "Test on Safari and iPhone" (#179) — Cloud Reader for
+"Read in Kindle" is tested there; "Support stores besides Amazon" (#198) — "Read in Kindle" is part of what makes it a
+Kindle organizer.
 
 ### Amazon's official catalog API: prices, titles and covers without a bookmarklet, once eligible
 <!-- id 20261021-1349 -->
@@ -5685,6 +5882,9 @@ different" — the only real difference is room on the screen.
 **Placement:** after launch, after the big component is split along its seams (commit a03450e's map) — to be confirmed
 at "Re-review the TODO's order after the outside reviews". **v7's answer** shipped in 7.33.0 (2026-12-02): one function
 (`whichView()` in readerwrangler.html) picks the starting view; View / ⋮ switch both ways; your choice sticks.
+
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "A public demo library from Amazon's best-seller lists…"
+(#068) — one mechanism outright only with this task (v8).
 
 ### A hand-over guide: how anyone can run ReaderWrangler on their own accounts
 <!-- id 20261120-1700d -->
@@ -6402,6 +6602,9 @@ sort All Books by Format and scroll past Kindle; if that proves insufficient, a 
 - Format words seen: `kindle`, `paperback` (author filter); Amazon's library filter lists Kindle Edition, Paperback, Hardcover, Board Book, Audible Audiobook.
 - The series add asks Amazon for `binding=kindle_edition` (series-page-fetcher.js ~319).
 
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "Say plainly what ReaderWrangler works with…" (#055) —
+undoing the Kindle-only preference is this task.
+
 ### Find out whether reading progress can be fetched from Amazon
 <!-- id 20261014-1030aq -->
 <!-- review #197 -->
@@ -6423,6 +6626,9 @@ fetchers or our Amazon notes).
 **Checked 2026-12-22** (Ron ran it on one book): Amazon's library reply — the one the collections bookmarklet reads —
 has no reading position or finish date (see TODO notes). Amazon does track the furthest page somewhere (it offers to
 clear it), so the next place to look is elsewhere. "Know when you finished a book" (Backlog) doesn't wait on this.
+
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "Library statistics…" (#171) — there are no reading dates
+until this is found out.
 
 ### Support stores besides Amazon
 <!-- id 20261014-1030aw -->
@@ -6499,6 +6705,9 @@ how a key could leak — "Lock the Cloud Sync Key in backups…").
   backup in **a separate browser profile** (its own key, its own library), picks the ones to borrow, and emails you —
   never restoring someone else's backup into his own and then restoring his own back. (With the key password, even a
   restore can't take over your cloud library — he can't unlock your key.)
+
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "Share Library…" (#126) — this is the later, fuller
+version.
 
 ## 📥 Backlog
 
@@ -6656,3 +6865,42 @@ by time, not by what changed — so a real change made in those seconds isn't ma
 _Why it matters:_ relay-client.js `relayOp('test')` fetches the production relay's address directly, ignoring the cloud
 server the page uses — so on the dev site, a local copy and in tests it tests the wrong server. Found building "Restore,
 made whole" (2026-12-29).
+
+### Task labels for order and grouping: "after", "batch" and "when" replace the free-text "waits"
+<!-- id 20261230-1515 -->
+
+_Why it matters:_ The TODO's order is how work is chosen, but what must come first or ship together is written only in
+free text that nothing reads: 24 tasks carry a `waits=` label ("with #47", "before #69", "at launch", "speed check at
+3,000"), some already stale ("Keep your tabs and browsers in step" still says `waits=#44`, done in 7.40.0), and the
+bookmarklet grouping (Before launch's opening, "One new bookmarklet, not several") is in no label at all. A task moved
+above what it depends on goes unnoticed.
+
+**Decided** (Ron, 2026-12-30: "Your proposal. Yes please!" — to the Backlog for grooming):
+1. `waits=` splits in three: **`after=#NNN`** (must come later in the order), **`batch=<name>`** (ships in one release
+   with the others carrying it — first `batch=new-bookmarklet` on #047, #023, #027 and #058), **`when=<condition>`**
+   ("at launch" and the like).
+2. **The reverse is shown, not typed:** the TODO editor shows each card's "holds up: …" and "in batch with: …", so these
+   links run both ways by construction (the hand-written two-way links stay for the ones that are context only).
+3. **Checked:** the editor and a tier-1 test flag a task placed above what it must come after, and list each batch with
+   where its members sit.
+4. The 24 `waits=` labels are converted, the stale ones cleared.
+
+### Test runs use up Windows' connection ports
+<!-- id 20261230-1640 -->
+
+_Why it matters:_ Full test runs fail now and then on the PC's trouble, not the code's — and each one costs a 10–15
+minute rerun. Windows' own system log names the cause: "all such ports being in use" (Tcpip events 4231 for TCP on
+12-28 17:27 and 12-29 17:42; 4266 for UDP on 12-30 13:24 — inside the 7.40.0 release run, the moment ENV-006 failed on
+`ERR_NO_BUFFER_SPACE`, the error Windows gives when it runs out of ports). The same day the readability checks timed out
+twice in a row in their second browsers (READ-029, READ-030), and at 7.39.0 three of their cells starved under load.
+Microsoft's advice: connections opened and closed quickly each hold their port for minutes after closing; reuse them.
+Our local web server (`serve.py`) closes the connection after every file, so each page a test opens costs 30–40 fresh
+connections.
+
+**Decided** (Ron, 2026-12-30: "Agreed on filing and expediting" — the expedite lane, ahead of other work):
+1. **The web server keeps connections open and reuses them** (HTTP/1.1 keep-alive; every reply says its length). Test
+   first: count the new connections one page load opens, before and after.
+2. **Find what used up the UDP ports** — our web server uses only TCP; watch which programs hold UDP ports during a full
+   run.
+3. **Only then**, if failures remain: a retry with random, increasing delays as a backstop (the runner already reruns a
+   file once, alone, after the machine's trouble).

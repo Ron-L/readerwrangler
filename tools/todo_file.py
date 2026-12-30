@@ -451,3 +451,69 @@ def with_toc(text):
     """The text with its table of contents rebuilt — merge_branches' builder, the one the merge step uses."""
     new = merge_branches.rebuild_toc(text)
     return text if new is None else new
+
+
+# --- Links between tasks (Ron, 2026-12-30: "any links between tasks should be bidirectional so dependencies are not
+# missed even after re-ordering of tasks") — a task names another by its #number or by its quoted title. A sub-task
+# naming its own card (or a card its sub-task) moves with it, so it isn't a link; a Backlog entry is placed at grooming,
+# where its links are written both ways, so links FROM the Backlog aren't checked.
+NOT_LINKS = {   # a quoted name that reads like a task's title but is something on screen — (from id, to id): why
+    ("20260928-0000a", "20261129-1045"): 'Relay Setup\'s "Enter Credentials Manually" section, not the task',
+    ("20261014-1714", "20261014-1030d"): 'the menu item "✨ Auto-Organize…", not the task',
+}
+_QUOTE_RE = re.compile(r'["“]([^"”]{8,200})["”]')
+_NUM_RE = re.compile(r'(?<![\w&])#(\d{3})\b')
+
+
+def _norm(s):
+    return re.sub(r'[^a-z0-9 ]', '', s.lower().replace('’', "'")).strip()
+
+
+def _title_key(title):
+    """A title's name part — before its first ':', '—' or '(' — the words a quote of it starts with."""
+    return _norm(re.split(r'[:—(]', title)[0])
+
+
+def task_links(todo):
+    """[(from node, to node, how, from's section)] — every link one task makes to another in its own lines (not its
+    sub-tasks'), each pair once; `how` is the #number or the quote that makes it. A sub-task and its card don't link
+    each other."""
+    tasks, card, section_of = [], {}, {}
+
+    def walk(n, sec, top):
+        if n.level == 2:
+            sec = n
+        if n.level >= 3:
+            tasks.append(n)
+            top = n if n.level == 3 else top
+            card[id(n)], section_of[id(n)] = id(top), sec
+        for c in n.children:
+            walk(c, sec, top)
+    walk(todo.root, None, None)
+    by_num = {t.number: t for t in tasks if t.number is not None}
+    keys = [(k, t) for t in tasks for k in [_title_key(t.title)] if len(k) >= 12]
+    out, seen = [], set()
+    for a in tasks:
+        body = '\n'.join(a.lead[1:])
+        found = [(by_num[int(m.group(1))], m.group(0)) for m in _NUM_RE.finditer(body) if int(m.group(1)) in by_num]
+        for m in _QUOTE_RE.finditer(body):
+            q = _norm(m.group(1))
+            if len(q) >= 12:
+                found += [(t, f'"{m.group(1)[:60]}"') for k, t in keys
+                          if q.startswith(k[:max(12, min(len(k), 30))]) or (len(q) >= 15 and k.startswith(q[:30]))]
+        for b, how in found:
+            if b is a or card[id(a)] == card[id(b)] or (id(a), id(b)) in seen:
+                continue
+            seen.add((id(a), id(b)))
+            out.append((a, b, how, section_of[id(a)]))
+    return out
+
+
+def one_way_links(todo):
+    """[(from node, to node, how)] — the links with no link back, in file order. Links from the Backlog and NOT_LINKS'
+    pairs aren't counted (above)."""
+    links = task_links(todo)
+    back = {(id(a), id(b)) for a, b, _, _ in links}
+    return [(a, b, how) for a, b, how, sec in links
+            if (id(b), id(a)) not in back and not (sec is not None and section_name(sec) == 'Backlog')
+            and (a.id, b.id) not in NOT_LINKS]
