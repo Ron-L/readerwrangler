@@ -92,6 +92,16 @@ RETIRED_CLAIMS = [
     # screen test does — test/ui/test_cloud_copy.py CLOUDCOPY-004 (a failed send's receipt never says "synced").
     (r"Don't save a backup now", "Save Backup reads storage, not the screen — a backup after a failed start is whole "
                                  "(#206, 7.38)"),
+    # 2026-12-29 ("Restore, made whole", plan step 8): Restore from Cloud Sync takes the organization back from the cloud
+    # library — the sentences that said only a backup file could (GLOSSARY's "your cloud library", the help notes, the
+    # User Guide's FAQ) went false with it
+    (r"once the app can take it back", "Restore from Relay… takes your organization back from your cloud library (7.40.0)"),
+    (r"organization only from a backup file", "Restore from Relay… brings the organization back too (7.40.0)"),
+    (r"until then, Save Backup is your backup", "your cloud library is a backup of your books AND organization now (7.40.0)"),
+    (r"Bringing your organization back from your cloud library is planned", "it's built — File → Restore from Relay… (7.40.0)"),
+    # the cloud light's hover: the computer's copy goes to the cloud library (read by the phone and by Restore from Cloud
+    # Sync), and it said so even when a change had only been kept here
+    (r"synced to mobile", "say 'Every change has reached your cloud library' (7.40.0 — uiHelpers.js CLOUD_LIGHT)"),
 ]
 
 

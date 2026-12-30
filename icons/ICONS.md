@@ -64,7 +64,7 @@ Once, for all four looks (`icons/`):
 | `logo-transparent-32.png` | 32 × 32 | the art alone, clear background | the site pages' top bars (`index.html`, `features.html`, `tutorials.html`, `changelog.html`); the app's menu bar (`readerwrangler.js`, shown at 20 px) |
 | `og-image.png` | 1200 × 630 | the social picture: today's pale blue, today's words (cut pixel-exact from the old picture — `tools/logo/og-words.png`), the art on the left | the home page's `og:image` and `twitter:image` (`index.html`, absolute readerwrangler.com address with `?v=`) |
 
-Not the logo (not made by the generator): `sync-tower-green.svg`, `sync-tower-neutral.svg`, `sync-tower-red.svg` and
+Not the logo (not made by the generator): `sync-tower-green.svg`, `sync-tower-neutral.svg`, `sync-tower-amber.svg` (7.40.0 — changes waiting, or held), `sync-tower-red.svg` and
 `status-unknown.svg` — the Cloud Sync status lights.
 
 ## Retired

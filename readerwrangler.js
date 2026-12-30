@@ -168,7 +168,7 @@
         // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
         // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
         const POSITION_HINT = 'e.g., 3 or 2.5';
-        const ORGANIZER_VERSION = "7.40.0-alpha.5";  // Build version for this file
+        const ORGANIZER_VERSION = "7.40.0-alpha.6";  // Build version for this file
         // 7.40.0 (TODO #044 "Restore from Cloud Sync") - the words of a restore from the cloud library that aren't the
         // Restore question's (those are backupCheck.js RESTORE_WORDS.cloud): its windows, its menu item's hint, its refusals.
         // GLOSSARY.md lists them. "Relay" stays on screen until the Cloud Sync rename (its list has these).
@@ -187,6 +187,9 @@
             keyFoundNoCopy: (code) => `Found your Cloud Sync Key in your bookmarklet (support code …${code}). Your cloud library has no copy of your library yet. Use this key?`,
             emptyAsk: 'Used ReaderWrangler before? If you have its bookmarklet, click it now — it can bring back your Cloud Sync Key.',
             emptyFile: 'A backup file made since your key was created brings it back too:',
+            // the cloud light's window (decided item 5)
+            lightTitle: 'Your cloud library',
+            lightNoCopy: "It doesn't have a copy of your library yet.",
         });
         // the reason a Cloud Sync item is greyed out (Law 16) — Import from Relay and Restore from Relay
         const NO_CLOUD_SYNC_YET = 'Set up cloud sync first — File > Relay Setup';
@@ -2057,6 +2060,10 @@
             // Two legal states, 'none' | 'held', saved while held (CLOUD_HOLD_KEY) so closing the box — or a reload — keeps it.
             // The box: cloudHoldAsk = { copy, gen, at, books, folders } (the copy already read, so Restore needs no second read).
             const cloudHoldRef = useRef(readSaved(CLOUD_HOLD_KEY, null, 'object') ? 'held' : 'none');
+            const [cloudHoldShown, setCloudHoldShown] = useState(cloudHoldRef.current);   // (the light reads it; the send reads the ref)
+            // 7.40.0 (TODO #044, its light — decided item 5) - the light's window: { at } once the cloud library has said when its
+            // copy was last saved ('none': no copy; null: not known)
+            const [cloudLightOpen, setCloudLightOpen] = useState(null);
             const [cloudHoldAsk, setCloudHoldAsk] = useState(null);
             // 7.40.0 (TODO #044 item 7, plan step 6) - the bookmarklet handed its key over (window.ReaderWranglerApp.receiveKey):
             // { channelId, passphrase, code, copy, gen, at, read: 'copy' | 'none' | 'failed' } while its box asks; nothing kept
@@ -6876,6 +6883,7 @@
             const organizationHere = (fs, ls, ss) => countFolders(fs || []) > 0 || (ls || []).length > 0 || (ss || []).length > 0;
             const holdCloud = (state) => {
                 cloudHoldRef.current = state;
+                setCloudHoldShown(state);
                 try {
                     if (state === 'held') { if (!localStorage.getItem(CLOUD_HOLD_KEY)) localStorage.setItem(CLOUD_HOLD_KEY, JSON.stringify({ since: Date.now() })); }
                     else localStorage.removeItem(CLOUD_HOLD_KEY);
@@ -6909,6 +6917,15 @@
                 rwLog.log('info', 'SYNC', `This browser's library is empty and your cloud library has a copy (${m.counts.books} books, made ${at || 'at an unknown time'}) — nothing is sent to it until you choose`);
                 if (dataOpInProgressRef.current) return;   // (a Restore or an Import already running: it is the choice, or asks again)
                 setCloudHoldAsk({ copy, gen: window.RWRelay.lastDeviceStateGen(), at, books: m.counts.books, folders: m.counts.folders || 0 });
+            };
+            // The cloud light's window (7.40.0 — TODO #044, its light): what the light means now, when the cloud library's copy was
+            // last saved (one read of its pointer — the version's own time), and the two ways on: Relay Setup…, Restore from Relay…
+            const openCloudLight = async () => {
+                setCloudLightOpen({ at: null });
+                try {
+                    const gen = await window.RWRelay.getDeviceStatePointerGen();
+                    setCloudLightOpen(open => (open ? { at: gen ? window.RWRelay.versionTime(gen) || null : 'none' } : open));
+                } catch (e) { /* unknown: the window says what the light says, without a time */ }
             };
             // a key the person gave (typed, from a backup file, from the bookmarklet) into an empty library: the hold's question
             const aKeyArrived = () => { if (books.length === 0 && !organizationHere(folders, bookLists, savedSearches)) checkCloudHold(); };
@@ -10558,6 +10575,26 @@
                             </div>
                         </Dialog>
                     )}
+                    {/* 7.40.0 (TODO #044, its light — decided item 5) - the light, clicked: which it is, when the cloud library's
+                        copy was last saved, and the two ways on (Law 20: buttons, not directions) */}
+                    {cloudLightOpen && (() => {
+                        const light = cloudLight({ synced: deviceStateSynced, errorType: deviceStateErrorType, held: cloudHoldShown === 'held' });
+                        return (
+                        <Dialog onClose={() => setCloudLightOpen(null)} title={CLOUD_RESTORE_WORDS.lightTitle} maxWidthClassName="max-w-md">
+                            <div data-dialog-body data-cloud-light-window className="p-4 text-sm text-gray-700 space-y-3">
+                                <p>{light.title}.</p>
+                                {cloudLightOpen.at === 'none' ? <p>{CLOUD_RESTORE_WORDS.lightNoCopy}</p>
+                                    : cloudLightOpen.at ? <p>{RESTORE_WORDS.cloud.asOf(cloudLightOpen.at)}.</p> : null}
+                            </div>
+                            <div className="flex justify-end gap-2 p-4 border-t border-gray-200">
+                                <button onClick={() => { setCloudLightOpen(null); setRelaySetupOpen(true); }}
+                                    className="px-4 py-2 text-sm text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-100">Relay Setup…</button>
+                                <button onClick={() => { setCloudLightOpen(null); restoreFromCloud(); }}
+                                    className="px-4 py-2 text-sm text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-100">Restore from Relay…</button>
+                            </div>
+                        </Dialog>
+                        );
+                    })()}
                     {/* 7.40.0 (TODO #044 item 7.3, plan step 6) - the bookmarklet handed its key over: one box, the choices inside
                         (never adopted silently); the support code shows it's theirs; the way out first, the main action last */}
                     {keyOffer && (
@@ -21272,17 +21309,23 @@
                         </div>
                         {/* Right: Sync indicator + Build version */}
                         <div className="text-right flex items-center gap-2 justify-end pr-3">
-                            {window.RWRelay && window.RWRelay.isConfigured() && (
-                                <div
-                                    className={`sync-indicator ${deviceStateSynced ? 'sync-indicator-synced' : deviceStateErrorType === 'unverified' ? 'sync-indicator-unverified' : deviceStateErrorType ? 'sync-indicator-error' : 'sync-indicator-unsynced'}`}
-                                    title={deviceStateSynced ? 'All changes synced to mobile' : deviceStateErrorType === 'revoked' ? 'Relay error — credentials have been revoked. Open Relay Setup to generate new credentials.' : deviceStateErrorType === 'unverified' ? 'Relay credentials loaded — not yet verified. Use Test Connection or wait for first sync.' : deviceStateErrorType === 'error' ? 'Relay error — could not sync. Will retry on next change.' : 'Syncing changes...'}
-                                    onClick={() => setRelaySetupOpen(true)}
+                            {/* 7.40.0 (TODO #044, its light; Ron, 2026-12-29, decided item 5) - one reading of its legal states
+                                (uiHelpers.js cloudLight): green / amber while waiting or held / red only when sending failed /
+                                grey; true words on hover; a click says which, and offers Restore from Relay… */}
+                            {window.RWRelay && window.RWRelay.isConfigured() && (() => {
+                                const light = cloudLight({ synced: deviceStateSynced, errorType: deviceStateErrorType, held: cloudHoldShown === 'held' });
+                                return (
+                                <div data-cloud-light={light.state}
+                                    className={`sync-indicator sync-indicator-${light.state}`}
+                                    title={light.title}
+                                    onClick={openCloudLight}
                                 >
-                                    <img className="sync-tower" src={`icons/sync-tower-${deviceStateSynced ? 'green' : deviceStateErrorType === 'unverified' ? 'neutral' : 'red'}.svg`} alt="" />
+                                    <img className="sync-tower" src={`icons/sync-tower-${light.colour}.svg`} alt="" />
                                     <div className="sync-arc sync-arc-1"></div>
                                     <div className="sync-arc sync-arc-2"></div>
                                 </div>
-                            )}
+                                );
+                            })()}
                             Build v{ORGANIZER_VERSION}
                         </div>
                     </div>

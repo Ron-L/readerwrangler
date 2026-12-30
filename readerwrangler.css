@@ -900,24 +900,24 @@ body { margin: 0; padding: 0; overflow: hidden; }
 .sync-arc-1 { width: 14px; height: 14px; }
 .sync-arc-2 { width: 22px; height: 22px; }
 
-/* Synced: static green tower, no arcs */
-.sync-indicator-synced .sync-arc { display: none; }
-
-/* Error/revoked: solid red tower, no arcs */
-.sync-indicator-error .sync-arc { display: none; }
-
-/* Unverified: gray tower, no arcs — keys loaded but not yet confirmed */
+/* 7.40.0 (TODO #044 — uiHelpers.js cloudLight, its six states): green when every change has reached the cloud library,
+   amber while changes wait (pulsing: they're on their way) or are held (still: nothing goes until the person chooses), red
+   only when sending failed or the key no longer works, grey for a key not yet checked. (Waiting was red.) */
+.sync-indicator-synced .sync-arc,
+.sync-indicator-held .sync-arc,
+.sync-indicator-failed .sync-arc,
+.sync-indicator-revoked .sync-arc,
 .sync-indicator-unverified .sync-arc { display: none; }
 
-/* Unsynced: red tower with pulsing arcs */
-.sync-indicator-unsynced .sync-arc {
-    border-top-color: #dc2626;
-    border-left-color: #dc2626;
-    border-right-color: #dc2626;
+/* Waiting: amber tower with pulsing arcs */
+.sync-indicator-waiting .sync-arc {
+    border-top-color: #d97706;
+    border-left-color: #d97706;
+    border-right-color: #d97706;
     animation: sync-pulse 1.5s ease-out infinite;
 }
 
-.sync-indicator-unsynced .sync-arc-2 {
+.sync-indicator-waiting .sync-arc-2 {
     animation-delay: 0.3s;
 }
 

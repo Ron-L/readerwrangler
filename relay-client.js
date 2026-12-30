@@ -1393,6 +1393,7 @@
     cleanup: cleanup,
     getDeviceState: getDeviceState,
     getDeviceStatePointerGen: getDeviceStatePointerGen, // v7.6.0 - mobile freshness nudge
+    versionTime: idTimestamp, // 7.40.0 - when a version was made (its id's prefix) — the cloud light's window
     lastDeviceStateGen: () => _lastDstateGen, // v7.6.1 - which gen getDeviceState served (freshness identity)
     genTimestamp: idTimestamp, // v7.6.0 - commit time embedded in a minted id
     putDeviceState: putDeviceState,

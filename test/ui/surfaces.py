@@ -747,6 +747,17 @@ def _key_offer_window(app, ctx):
     return _side_window(p, "Cloud Sync Key found")
 
 
+def _cloud_light_window(app, ctx):
+    """Your cloud library — the bottom bar's cloud light, clicked (7.40.0, TODO #044's light): a key here, a stand-in cloud
+    client whose copy was last saved an hour ago."""
+    patch = ("{ initFromStorage() {}, isConfigured() { return true; }, checkForUpdates() { return Promise.resolve(null); }, "
+             "getDeviceStatePointerGen() { return Promise.resolve((Date.now() - 3600000) + '-screen-test'); }, "
+             "versionTime(g) { return parseInt(String(g).split('-')[0], 10) || 0; } }")
+    p = _side_app(app, ctx, init=KEY_INIT + f"window._RW_RELAY_WORKER_URL = {DEAD_RELAY!r};" + RELAY_PATCH % patch)
+    p.locator(".sync-indicator").first.click()
+    return _side_window(p, "Your cloud library")
+
+
 def _leave_demo_window(app, ctx):
     """Start with my own books — the Demo Library loaded, its strip's way out."""
     p = _side_app(app, ctx, init="try { localStorage.setItem('readerwrangler-library-kind', JSON.stringify('demo')); } "
@@ -1152,6 +1163,8 @@ CATALOGUE = [
             written="{H.title}", after=_close_sides, group="states"),
     Surface("the bookmarklet clicked on an empty page with no key", "window", "Cloud Sync Key found", _key_offer_window,
             written="{CLOUD_RESTORE_WORDS.keyTitle}", after=_close_sides, group="states"),
+    Surface("the cloud light, clicked", "window", "Your cloud library", _cloud_light_window,
+            written="{CLOUD_RESTORE_WORDS.lightTitle}", after=_close_sides, group="states"),
     Surface("a new folder while a search hides it", "window", "New folder is hidden", _hidden_folder_window,
             after=_close_sides, group="states"),
     Surface("the app reopened after Save, reset and restore…", "window", "Restore your data", _restore_saved_window,
