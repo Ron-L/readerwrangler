@@ -630,6 +630,34 @@ done()
         and p2 is True and "RW_BROWSER=msedge" in why2 and p3 is True,
         f"{p}: {why} | {p2}: {why2} | {p3}: {why3}")
 
+    # A commit that changes only files the app doesn't use (Ron, 2026-12-30: "If it doesn't affect the app, we don't
+    # need to run a test after changing it") is proven by the proven commit before it — TODO.md, CLAUDE.md, docs/,
+    # post-mortems/; the tier 1 tests that read those files still run at its commit (--changed, their covers lines).
+    C = "c" * 40
+    changes = {B: ["TODO.md", "docs/design/HOW-WE-WORK.md"], C: ["TODO.md", "readerwrangler.js"]}
+
+    def judged_docs(records, commit, ancestors):
+        try:
+            proven, lines = rt.judge_docs_only(records, commit, ancestors, lambda a: changes[a])
+            return proven, "\n".join(lines)
+        except Exception as e:      # noqa: BLE001 — not built yet: the row fails, naming why
+            return None, f"{type(e).__name__}: {e}"
+    p, why = judged_docs([rec(commit=B)], A, [B])
+    p2, why2 = judged_docs([rec(commit=C)], A, [C])
+    p3, why3 = judged_docs([rec(commit=C)], A, [B, C])
+    p4, why4 = judged_docs([rec(commit=B, files=bad)], A, [B])
+    row("RUN-107", "--stamp: a commit whose only changes since a PROVEN commit are in files the app doesn't use (TODO.md, "
+        "CLAUDE.md, docs/, post-mortems/) → PROVEN, naming that commit and the files; an app file changed since → NOT "
+        "PROVEN (also when it changed further back); the earlier commit NOT PROVEN → NOT PROVEN",
+        p is True and B[:12] in why and "HOW-WE-WORK.md" in why and p2 is False and p3 is False and p4 is False,
+        f"{p}: {why} | {p2}: {why2} | {p3}: {why3} | {p4}: {why4}")
+    row("RUN-108", "the files the app doesn't use: TODO.md, CLAUDE.md, docs/…, post-mortems/… — never a page, a script, "
+        "a test, the CHANGELOG or the README (a page shows them)",
+        all(rt.app_unused(f) for f in ["TODO.md", "CLAUDE.md", "docs/design/GLOSSARY.md", "post-mortems/v7.40.0.md"])
+        and not any(rt.app_unused(f) for f in ["readerwrangler.js", "security.html", "test/test_x.py", "CHANGELOG.md",
+                                                 "README.md", "docs.html", "tools/run_tests.py"])
+        if hasattr(rt, "app_unused") else False, "app_unused missing" if not hasattr(rt, "app_unused") else "")
+
     head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     rdir = os.path.join(d, "results")
     os.makedirs(rdir)

@@ -373,6 +373,13 @@ merged result, and the target moves only when its stamp is PROVEN — two change
       PROVEN — tier 1 and tier 2 passed in full on exactly this commit, with nothing uncommitted.
 
   The tier 3 line starts with `·`, never `✗` — `tools/copies.py` lists a NOT PROVEN stamp's `✗` lines as its why.
+  **A commit that changes only files the app doesn't use is proven by the proven commit before it** (Ron, 2026-12-30:
+  "If it doesn't affect the app, we don't need to run a test after changing it") — `app_unused()`: TODO.md, CLAUDE.md,
+  `docs/`, `post-mortems/`; never a page, a script, a test, the CHANGELOG or the README (site pages show those two). The
+  stamp walks back (first parent, at most 50 commits) to the newest proven commit whose difference holds only such
+  files, and says so on its first line: `✓ proved by <commit>: since then only files the app doesn't use changed — …`.
+  The tier 1 tests that read those files (the TODO's shape, the How-we-work rules, the Glossary) name them in their
+  covers line, so they still run at the commit (`--changed`). Tests: `RUN-107`, `RUN-108`.
   Tests: `RUN-070`, `071`.
   **A narrowing variable counts like `--id`** (2026-11-16: a run with `RW_CELLS` set ran a few cells and the stamp said
   PROVEN): `RW_CELLS` (test_cells.py runs only the cells it names) makes the whole run narrowed — it counts for neither
