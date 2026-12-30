@@ -4,8 +4,8 @@
 // 2026-12-10: "refuse just the section. Best effort"): a Restore loads what it can and says what it couldn't. Only the
 // version stamp refuses the file (it says how to read the rest); a section that isn't there — an older backup never had
 // it, it says it's missing in its own place, or it's damaged — is left out, and this browser KEEPS its own (Ron's §10.13
-// reversed 2026-11-08's "a missing part restores as EMPTY"). Checks the sections, not the items inside them (TODO
-// "Restore checks every book, folder and list inside a backup…"). Pure: loaded as a classic <script> (functions become
+// reversed 2026-11-08's "a missing part restores as EMPTY"). 7.40.0 (TODO #042): the items inside the sections too —
+// backupItemProblems, below: a bad one is skipped and named. Pure: loaded as a classic <script> (functions become
 // global, like uiHelpers.js) and require()-able in Node for unit tests (test/backupCheck.test.js).
 
 const _isTable = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -145,6 +145,140 @@ const backupMarkers = (file) => {
     };
 };
 
+// ===== The items inside a backup (7.40.0 — TODO #042 "Restore checks every book, folder and list inside a backup — skip a
+// bad one and say so"; Ron, 2026-12-29, "Restore, made whole" decided item 1) =====
+// The parts check above looks at the sections; this looks inside the ones that are THERE (a section absent, marked or
+// damaged is the parts check's, and left as it is). The rule for whole parts, one level down: only what can't be used is
+// skipped (an item that isn't one, one with no ID, a second with the same ID, a list of books that isn't a list); what can
+// be mended without guessing is mended (a Search with no position goes to the end; a folder whose parent is gone goes to
+// the top level); a missing optional detail takes its normal empty value (no list of books → an empty one, no parent →
+// the top level, no name → "(unnamed)", the Restore question's own word for a nameless one). Nothing usable left → the
+// file is refused, as today. The same list-driven style as BACKUP_PARTS: one row per kind of item. Each `mend` returns
+// the item itself when there's nothing to mend.
+const _hasId = (v) => typeof v === 'string' && v !== '';
+const _absentOr = (v, ok) => _absent(v) || ok(v);
+const UNNAMED = '(unnamed)';
+const _bookIds = (x) => (_absent(x.bookIds) ? { ...x, bookIds: [] } : x);
+const _named = (x) => (typeof x.name === 'string' ? x : { ...x, name: UNNAMED });
+const BACKUP_ITEMS = [
+    { part: 'books', one: 'book', many: 'books', put: (f, v) => ({ ...f, books: { ...f.books, items: v } }),
+      id: x => x.asin, name: x => x.title },
+    { part: 'folders', one: 'folder', many: 'folders', id: x => x.id, name: x => x.name,
+      usable: x => _absentOr(x.bookIds, Array.isArray),
+      mend: x => { const y = _named(_bookIds(x)); return y.parentId === undefined ? { ...y, parentId: null } : y; } },
+    { part: 'bookLists', one: 'Book List', many: 'Book Lists', id: x => x.id, name: x => x.name,
+      usable: x => _absentOr(x.bookIds, Array.isArray), mend: x => _named(_bookIds(x)) },
+    { part: 'savedSearches', one: 'Search', many: 'Searches', id: x => x.id, name: x => x.name,
+      usable: x => _absentOr(x.filters, _isTable), mend: x => _named(_absent(x.filters) ? { ...x, filters: {} } : x) },
+    // the tag list is a table (tag → its entry), not a list: an entry's ID is its tag, and it needs a name (its label)
+    { part: 'tagRegistry', one: 'tag', many: 'tags', table: true,
+      usable: x => typeof x.label === 'string' && x.label !== '', unusable: 'noName' },
+];
+const _itemPart = (part) => BACKUP_ITEMS.find(p => p.part === part);
+const _finite = (v) => typeof v === 'number' && Number.isFinite(v);
+
+// { file, skipped, mended, usable } — the file with what can't be used taken out and what can be mended mended (a new
+// object; the file given is never changed); what was skipped [{ part, reason: 'unreadable' | 'noId' | 'duplicate' |
+// 'noName', name }] and what was mended [{ part, what: 'position' | 'parent' | 'name', name }], in the file's order;
+// usable: false when items were skipped and nothing is left to restore (no book, folder, Book List, Search or tag).
+const backupItemProblems = (file) => {
+    const f0 = _isTable(file) ? file : {};
+    const skipped = [];
+    const mended = [];
+    const out = {};                       // part → its new list (or table), for the parts that changed
+    for (const P of BACKUP_ITEMS) {
+        const part = _part(P.part);
+        if (_sectionState(part, f0) !== 'present') continue;
+        const nameOf = (x) => (typeof (P.name && P.name(x)) === 'string' && P.name(x) ? P.name(x) : null);
+        let changed = false;
+        const skip = (reason, name) => { skipped.push({ part: P.part, reason, name }); changed = true; };
+        if (P.table) {
+            const kept = {};
+            for (const [key, x] of Object.entries(_value(part, f0))) {
+                if (!_isTable(x)) skip('unreadable', key);
+                else if (!P.usable(x)) skip(P.unusable, key);
+                else kept[key] = x;
+            }
+            if (changed) out[P.part] = kept;
+            continue;
+        }
+        const seen = new Set();
+        let kept = [];
+        for (const x of _value(part, f0)) {
+            if (!_isTable(x)) { skip('unreadable', null); continue; }
+            const id = P.id(x);
+            if (!_hasId(id)) { skip('noId', nameOf(x)); continue; }
+            if (seen.has(id)) { skip('duplicate', nameOf(x)); continue; }
+            if (P.usable && !P.usable(x)) { skip('unreadable', nameOf(x)); continue; }
+            seen.add(id);
+            const m = P.mend ? P.mend(x) : x;
+            if (m !== x) {
+                changed = true;
+                if (m.name !== x.name) mended.push({ part: P.part, what: 'name', name: m.name });
+            }
+            kept.push(m);
+        }
+        const mend = (what, bad, fix) => {
+            kept = kept.map(x => {
+                if (!bad(x)) return x;
+                mended.push({ part: P.part, what, name: x.name });
+                changed = true;
+                return fix(x);
+            });
+        };
+        if (P.part === 'savedSearches') {
+            // a Search with no number position goes to the end, in the file's order (never NaN: the load takes the largest
+            // position — readerwrangler.js loadLibrary)
+            let next = Math.max(-1, ...kept.filter(s => _finite(s.position)).map(s => s.position)) + 1;
+            mend('position', s => !_finite(s.position), s => ({ ...s, position: next++ }));
+        }
+        if (P.part === 'folders') {
+            // a folder whose parent isn't among the folders kept goes to the top level (else it hangs from nothing, unseen)
+            const ids = new Set(kept.map(x => x.id));
+            mend('parent', x => x.parentId !== null && !ids.has(x.parentId), x => ({ ...x, parentId: null }));
+        }
+        if (changed) out[P.part] = kept;
+    }
+    let f = f0;
+    for (const P of BACKUP_ITEMS) {
+        if (!(P.part in out)) continue;
+        f = P.put ? P.put(f, out[P.part]) : { ...f, organization: { ..._org(f), [_part(P.part).orgKey]: out[P.part] } };
+    }
+    const fm = backupMarkers(f);
+    const o = _org(f);
+    const some = (id, n) => fm.sections[id] === 'present' && n() > 0;
+    const anything = (fm.counts.books || 0) > 0 || (fm.counts.folders || 0) > 0 || (fm.counts.bookLists || 0) > 0
+        || (fm.counts.searches || 0) > 0 || some('tagRegistry', () => Object.keys(o.tagRegistry).length);
+    return { file: f, skipped, mended, usable: skipped.length === 0 || anything };
+};
+
+// The lines that say what was skipped — one per kind of item and reason, the first three by name; past three in all,
+// where to see every one. Shown above the Restore question's table and in its receipt (RESTORE_WORDS.skipped).
+const SKIPPED_SHOWN = 3;
+const _skippedReason = { unreadable: () => "that couldn't be read", noId: () => 'that had no ID',
+    duplicate: (P) => `that had the same ID as another ${P.one}`, noName: () => 'that had no name' };
+const _skippedLines = (skipped) => {
+    const groups = [];
+    for (const s of skipped || []) {
+        let g = groups.find(x => x.part === s.part && x.reason === s.reason);
+        if (!g) groups.push(g = { part: s.part, reason: s.reason, items: [] });
+        g.items.push(s);
+    }
+    const lines = groups.map(g => {
+        const P = _itemPart(g.part);
+        const n = g.items.length;
+        const names = g.items.filter(s => s.name).slice(0, SKIPPED_SHOWN).map(s => `“${s.name}”`);
+        const more = n - names.length;
+        const named = names.length ? `: ${names.join(', ')}${more > 0 ? ` and ${_n(more)} more` : ''}` : '';
+        return `Skipped ${_n(n)} ${n === 1 ? P.one : P.many} ${_skippedReason[g.reason](P)}${named}.`;
+    });
+    if ((skipped || []).length > SKIPPED_SHOWN) lines.push('Help → Diagnostics lists every one.');
+    return lines;
+};
+// The refusal when nothing usable is left: what was skipped, then the refusal's usual ending (as backupRefusalText's)
+const backupNothingUsableText = (skipped) => "This backup can't be restored: nothing in it could be used. "
+    + `${_skippedLines(skipped).filter(l => l.startsWith('Skipped')).join(' ')} Nothing was changed.\n\nChoose a backup made with File → Save Backup.`;
+
 // (7.36.0's withBackupMarkers — a Save Backup of the demo marked "demo": true, its key left out — went in #206 step B: Save
 // Backup is built by the one writer, backupWriter.js, which has the rule; BWRITE-004.)
 
@@ -200,21 +334,85 @@ const RESTORE_WORDS = Object.freeze({
     // the receipt ("Backup Restored"), after the question has closed
     keptBooks: (n, withFolders) => `Your ${_n(n)} book${n === 1 ? ' is' : 's are'} kept — the backup has none.`
         + (withFolders ? " They're in the backup's folders where they match; the others are in the Inbox." : ''),
+    // 7.40.0 (TODO #042, decided item 1) - what was skipped inside the backup (backupItemProblems): above the table and in
+    // the receipt
+    skipped: (list) => _skippedLines(list),
     keptExcept: (nouns, reason) => `Restored, except your ${_listWords(nouns)} — ${({
         marked: "the backup's couldn't be read", damaged: 'that part of the file is damaged', absent: "they aren't in this backup",
     })[reason]}, so you have the ones from before.`,
+    // 7.40.0 (TODO #044 "Restore from Cloud Sync"; Ron, 2026-12-29, decided item 3) - a restore from the cloud library: the
+    // same question and receipt, in the cloud's words — "your cloud library" where a file's say "the backup" — dated at the
+    // top, and never the line about the key (the one in this browser opened it). Only what differs is here; restoreWordsFor
+    // lays it over the file's.
+    cloud: Object.freeze({
+        title: 'Restore your cloud library?',
+        asOf: (date, now = new Date()) => (_dayAndTime(date, now) ? `Your cloud library, as of ${_dayAndTime(date, now)}` : 'Your cloud library'),
+        rows: Object.freeze({ changedBooks: "Books you've changed since then (tags, notes, rating)" }),
+        happens: Object.freeze({
+            replaced: "Replaced by your cloud library's", added: 'Added from your cloud library', absent: 'Unchanged — not in your cloud library',
+            marked: "Unchanged — couldn't be read when your cloud library was saved", damaged: 'Unchanged — this part of your cloud library is damaged',
+        }),
+        changedBooks: (n) => (n === 1 ? "Your cloud library's details replace yours for this book" : `Your cloud library's details replace yours for these ${_n(n)} books`),
+        complete: null,
+        undone: (parts) => `Changes made since then to what's replaced — ${parts.join(', ')} — are undone.`,
+        removedLead: "Restoring removes these — they aren't in your cloud library:",
+        removedBooks: (n) => `${_n(n)} book${n === 1 ? '' : 's'} you have now ${n === 1 ? "isn't" : "aren't"} in your cloud library.`,
+        receipt: (n) => `${_n(n)} book${n === 1 ? '' : 's'} restored from your cloud library.`,
+        // the hold after an empty start (Ron, 2026-12-29, decided item 4): an empty library, a key and a copy in the cloud —
+        // nothing is sent until the person chooses (readerwrangler.js, the hold's <Dialog>)
+        hold: Object.freeze({
+            title: 'Bring your library back?',
+            line: (date, books, folders, now = new Date()) => `Your cloud library has your library from ${_day(date, now) || 'before'} — `
+                + `${_n(books)} book${books === 1 ? '' : 's'}${folders > 0 ? `, ${_n(folders)} folder${folders === 1 ? '' : 's'}` : ''}. Bring it back?`,
+            notSent: "Until you choose, changes stay in this browser and aren't sent to your cloud library.",
+            // (Ron, 2026-12-30: "Restore from Relay" until the Cloud Sync rename changes every place at once — on its list)
+            restore: 'Restore from Relay', file: 'Restore backup file…', fresh: 'Start fresh',
+        }),
+        keptExcept: (nouns, reason) => `Restored, except your ${_listWords(nouns)} — ${({
+            marked: "your cloud library's couldn't be read", damaged: 'that part of your cloud library is damaged', absent: "they aren't in your cloud library",
+        })[reason]}, so you have the ones from before.`,
+    }),
 });
+// The words for a restore from `source` ('file' — the default — or 'cloud'): the file's, with the cloud's laid over them
+const restoreWordsFor = (source) => {
+    if (source !== 'cloud') return RESTORE_WORDS;
+    const C = RESTORE_WORDS.cloud;
+    return { ...RESTORE_WORDS, ...C, rows: { ...RESTORE_WORDS.rows, ...C.rows }, happens: { ...RESTORE_WORDS.happens, ...C.happens } };
+};
+// "today 4:12 PM" · "yesterday 9:05 AM" · "Dec 27, 9:30 PM" · "Jun 2, 2025, 8:00 AM" ('' for no date) — calendar days in
+// local time, the one count (uiHelpers.js calendarDaysBetween)
+const _calendarDays = (typeof module !== 'undefined' && module.exports) ? require('./uiHelpers.js').calendarDaysBetween
+    : calendarDaysBetween;   // eslint-disable-line no-undef
+// "today" · "yesterday" · "Dec 27" · "Jun 2, 2025" ('' for no date)
+const _day = (date, now) => {
+    const d = date == null ? null : new Date(date);
+    if (!d || isNaN(d.getTime())) return '';
+    const days = _calendarDays(d, now);
+    if (days <= 0) return 'today';
+    if (days === 1) return 'yesterday';
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(d.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}) });
+};
+const _dayAndTime = (date, now) => {
+    const day = _day(date, now);
+    if (!day) return '';
+    const time = new Date(date).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    return day === 'today' || day === 'yesterday' ? `${day} ${time}` : `${day}, ${time}`;
+};
 
 // What a Restore of `file` would do to this browser's library — the question's table, its lines and the receipt's, worked
 // out once (pure; tested in Node). here: { books (the app's books), folders, bookLists, savedSearches, tagRegistry, keyHere };
 // unpack: the one book unpacker (bookFields.js unpackBook). Returns { markers, noBooks, rows, lines, keyLine, undone,
 // removedNames, removedBooks, waiting, kept }.
-const restorePreview = (file, here, unpack) => {
+// opts.skipped: what backupItemProblems took out of the file (its lines go above the table and into the receipt).
+// opts.source: 'cloud' for a restore from the cloud library (its words — restoreWordsFor); the preview hands the dialog
+// the words it used (`words`).
+const restorePreview = (file, here, unpack, opts = {}) => {
     const f = _isTable(file) ? file : {};
     const h = here || {};
+    const skippedLines = W_skipped(opts.skipped);
     const m = backupMarkers(f);
     const S = m.sections;
-    const W = RESTORE_WORDS;
+    const W = restoreWordsFor(opts.source);
     const org = _org(f);
     const active = (list) => (list || []).filter(b => b && !b.isDeleted);
     const ids = (list) => new Set(list.map(x => x.id));
@@ -296,10 +494,11 @@ const restorePreview = (file, here, unpack) => {
     const marked = m.missing.filter(x => x.how === 'marked');
     const damaged = m.missing.filter(x => x.how === 'damaged');
     if (m.demo) lines.push({ text: W.demo });
-    else if (m.complete) lines.push({ text: W.complete });
+    else if (m.complete && W.complete) lines.push({ text: W.complete });
     if (marked.length) lines.push(W.incomplete(marked.map(x => x.noun), marked.length === 1 && _part(marked[0].section).one));
     if (damaged.length) lines.push(W.damaged(damaged.map(x => x.noun)));
     if (noBooks && hereAll.size > 0) lines.push(W.noBooks(hereAll.size, S.folders === 'present'));
+    for (const text of skippedLines) lines.push({ text, skipped: true });
 
     const byPart = { folders: 'folder moves', bookLists: 'Book List contents' };
     const undone = [];
@@ -314,8 +513,8 @@ const restorePreview = (file, here, unpack) => {
     }
 
     return {
-        markers: m, noBooks, rows, lines, undone, kept,
-        keyLine: !m.demo && m.keyLeftOut ? W.keyLeftOut(!!h.keyHere) : null,
+        markers: m, noBooks, rows, lines, undone, kept, skippedLines, words: W, source: opts.source === 'cloud' ? 'cloud' : 'file',
+        keyLine: opts.source !== 'cloud' && !m.demo && m.keyLeftOut ? W.keyLeftOut(!!h.keyHere) : null,
         removedNames: { folders: removedFolders.map(x => x.name), bookLists: removedLists.map(x => x.name),
                         searches: removedSearches.map(x => x.name) },
         removedBooks: booksReplaced ? hereBooks.filter(b => b && !fileAll.has(b.id))
@@ -326,9 +525,10 @@ const restorePreview = (file, here, unpack) => {
 };
 
 // The receipt's lines ("Backup Restored"): what was kept, one line per reason — on screen after the question has closed.
+const W_skipped = (list) => RESTORE_WORDS.skipped(list || []);
 const restoreReceiptLines = (preview) => {
-    const W = RESTORE_WORDS;
-    const out = [];
+    const W = preview.words || RESTORE_WORDS;
+    const out = [...(preview.skippedLines || [])];
     if (preview.noBooks && preview.keptBooks > 0) out.push(W.keptBooks(preview.keptBooks, preview.foldersRestored));
     for (const reason of ['marked', 'damaged', 'absent']) {
         const nouns = preview.kept.filter(k => k.reason === reason).map(k => k.noun);
@@ -341,5 +541,5 @@ const restoreReceiptLines = (preview) => {
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = { BACKUP_PARTS, BACKUP_READS_UP_TO, BACKUP_NEWER_TEXT, RESTORE_WORDS, backupProblems, backupOrganization,
         backupRefusalText, backupMarkers, backupVersionReadable, savedIncompleteText, countFolders, restorePreview,
-        restoreReceiptLines };
+        restoreReceiptLines, backupItemProblems, backupNothingUsableText, BACKUP_ITEMS, restoreWordsFor };
 }

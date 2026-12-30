@@ -117,9 +117,22 @@ with sync_playwright() as p:
     # v2.3.0 (Ron, 2026-12-04): "after a fetch I go for the bookmarklet again, though Import is in File" — opened on
     # ReaderWrangler itself, the menu says where its menus are, greys out Launch App (why in its tip), and offers the
     # waiting books' Import them when the app shows one. A stand-in page carrying the app's marker, nothing loaded.
+    # v2.4.1 (the coordinator's review, 2026-12-29 — BLOCKING): the marker alone proves nothing (any site can carry it), so
+    # each stand-in is now served at a real ADDRESS — ReaderWrangler's own copies (readerwrangler.com, the dev site,
+    # localhost:8000) or a look-alike elsewhere — the rest of the network still refused.
     APP_PAGE = ('<html><head><meta name="readerwrangler-page" content="app"></head><body>{}'
                 '<script>window.appImports = 0;</script></body></html>')
     WAITING = '<button data-waiting-import onclick="window.appImports++">Import them</button>'
+    PROD_APP = "https://readerwrangler.com/readerwrangler.html"
+    DEV_APP = "https://ron-l.github.io/readerwranglerdev/readerwrangler.html"
+    LOOK_ALIKE = "https://readerwrangler.example.com/readerwrangler.html"
+
+    def show(url, html):
+        """`html` served at `url` (only that address answers), and the page opened there."""
+        page.unroute_all()
+        page.route("**/*", lambda route: route.abort())
+        page.route(url, lambda route: route.fulfill(status=200, content_type="text/html", body=html))
+        page.goto(url)
 
     def menu_facts(pg):
         return pg.evaluate("""() => {
@@ -131,7 +144,7 @@ with sync_playwright() as p:
         }""")
 
     def in_app_says_so():
-        page.set_content(APP_PAGE.format(""))
+        show(PROD_APP, APP_PAGE.format(""))
         run_menu(page, "PROD")
         f = menu_facts(page)
         check(f["notice"] and "You're in ReaderWrangler." in f["notice"] and "File, View, Tools, Help" in f["notice"],
@@ -147,7 +160,7 @@ with sync_playwright() as p:
          "with why", in_app_says_so)
 
     def waiting_books_offered():
-        page.set_content(APP_PAGE.format(WAITING))
+        show(PROD_APP, APP_PAGE.format(WAITING))
         run_menu(page, "PROD")
         check(menu_facts(page)["importWaiting"], "books waiting: the menu should offer Import them")
         page.click("#importWaiting")
@@ -155,6 +168,77 @@ with sync_playwright() as p:
         check(page.evaluate("() => !document.getElementById('readerwrangler-nav-dialog')"), "the menu should close")
     test("NAVHUB-007", "on ReaderWrangler with books waiting, the menu's Import them runs the app's own import",
          waiting_books_offered)
+
+    # v2.4.0 (TODO #044 item 7 "the key comes back first"; plan-restore-whole.md step 6): on ReaderWrangler, the menu hands
+    # its Cloud Sync Key to the app's one receiving function (window.ReaderWranglerApp.receiveKey), which answers 'asked'
+    # (no key there — the app asks; no menu here), 'already' (the usual menu) or 'otherSite' (said; nothing handed). A
+    # stand-in app answers as told and records what it was given. The page's own cloud server is left alone.
+    # v2.4.1 (BLOCKING review): ONLY at the bookmarklet's own copy's address — never on a page that merely claims to be
+    # ReaderWrangler.
+    RECEIVER = ('<script>window.handed = []; window._RW_RELAY_WORKER_URL = "http://the-app-s-own-server";'
+                'window.ReaderWranglerApp = { receiveKey(k) { window.handed.push(k); return "ANSWER"; } };</script>')
+    KEY = {"channelId": "44444444-5555-4666-8777-888888888888", "passphrase": "screen-test-passphrase"}
+    HANDED = "() => window.handed"
+
+    def with_key(pg, env):
+        pg.evaluate("""() => { window._RW_RELAY_CHANNEL = '44444444-5555-4666-8777-888888888888';
+                               window._RW_RELAY_PASSPHRASE = 'screen-test-passphrase'; }""")
+        return run_menu(pg, env)
+
+    def hands_the_key():
+        show(PROD_APP, APP_PAGE.format(RECEIVER.replace("ANSWER", "asked")))
+        got = with_key(page, "PROD")
+        handed = page.evaluate(HANDED)
+        check(handed == [dict(KEY, env="PROD")], f"what the app was handed: {handed}")
+        check(got["title"] is None, f"a menu was shown although the app asks: {got['title']!r}")
+        check(got["relay"] == "http://the-app-s-own-server", f"the page's cloud server was changed: {got['relay']!r}")
+        show(DEV_APP, APP_PAGE.format(RECEIVER.replace("ANSWER", "asked")))
+        with_key(page, "DEV")
+        check(page.evaluate(HANDED) == [dict(KEY, env="DEV")], "a DEV bookmarklet on the dev site: not handed")
+    test("NAVHUB-008", "on the bookmarklet's own copy of ReaderWrangler (its address) with no key there, the menu hands "
+         "its key to the app (which asks) and shows no menu; the page's cloud server is left alone", hands_the_key)
+
+    def already_has_one():
+        show(PROD_APP, APP_PAGE.format(RECEIVER.replace("ANSWER", "already")))
+        with_key(page, "PROD")
+        f = menu_facts(page)
+        check(f["notice"] and "You're in ReaderWrangler." in f["notice"], "the usual menu, with its notice, should show")
+        check(page.evaluate("() => !document.querySelector('[data-rw-other-copy]')"), "an 'another copy' line was shown")
+    test("NAVHUB-009", "on its own copy that has its key: the usual menu, nothing more", already_has_one)
+
+    def another_copy():
+        show(PROD_APP, APP_PAGE.format(RECEIVER.replace("ANSWER", "otherSite")))
+        got = with_key(page, "LOCAL")
+        line = page.evaluate("() => (document.querySelector('[data-rw-other-copy]') || {}).innerText || null")
+        check(line and "belongs to another copy of ReaderWrangler (LOCAL)" in line
+              and "doesn't give its Cloud Sync Key to this one" in line, f"the menu doesn't say so: {line!r}")
+        check(page.evaluate(HANDED) == [], "the key was handed to another copy (receiveKey was called)")
+        check(got["relay"] == "http://the-app-s-own-server", f"a LOCAL run moved the page to another server: {got['relay']!r}")
+    test("NAVHUB-010", "a bookmarklet of another copy (LOCAL) on readerwrangler.com: the menu says so; receiveKey is never "
+         "called, the page's server left alone", another_copy)
+
+    def no_key_no_handing():
+        show(PROD_APP, APP_PAGE.format(RECEIVER.replace("ANSWER", "asked")))
+        page.evaluate("() => { delete window._RW_RELAY_CHANNEL; delete window._RW_RELAY_PASSPHRASE; }")
+        run_menu(page, "PROD")
+        check(page.evaluate(HANDED) == [], "a bookmarklet without a key handed something")
+        check(menu_facts(page)["notice"], "the usual menu should show")
+    test("NAVHUB-011", "a bookmarklet without a key hands nothing (the usual menu)", no_key_no_handing)
+
+    def a_look_alike_gets_nothing():
+        # any site can carry the marker and define receiveKey: this one records whatever it is given
+        show(LOOK_ALIKE, APP_PAGE.format(RECEIVER.replace("ANSWER", "asked")))
+        with_key(page, "PROD")
+        check(page.evaluate(HANDED) == [], f"the look-alike was handed the key: {page.evaluate(HANDED)}")
+        f = menu_facts(page)
+        check(f["notice"] is None and not f["launchDisabled"], f"the look-alike was treated as ReaderWrangler: {f}")
+        check(page.evaluate("() => !document.querySelector('[data-rw-other-copy]')"), "the look-alike was called a copy")
+        # (the same page at no address at all — about:blank — gets nothing either)
+        page.set_content(APP_PAGE.format(RECEIVER.replace("ANSWER", "asked")))
+        with_key(page, "PROD")
+        check(page.evaluate(HANDED) == [], "a page at no address was handed the key")
+    test("NAVHUB-012", "a look-alike page — the marker and a receiveKey, at another address — is never handed the key and "
+         "is treated as any page", a_look_alike_gets_nothing)
 
     browser.close()
 

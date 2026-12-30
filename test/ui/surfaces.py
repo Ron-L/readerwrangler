@@ -698,6 +698,66 @@ def _corruption_window(app, ctx):
     return _side_window(p, "Sync data check failed")
 
 
+# 7.40.0 (TODO #044) - Restore's question is one window; a restore from the cloud library gives it the cloud's title
+RESTORE_TITLE = "{fromCloud ? W.title : 'Restore backup?'}"
+
+
+def _cloud_restore_question(app, ctx):
+    """Restore your cloud library? — File ▸ Restore from Relay…, the cloud library's copy read (the test's backup, as a
+    stand-in for the Complete Copy: a backup without a key)."""
+    import json
+    copy = json.load(open(ctx.fixture, encoding="utf-8"))
+    copy.pop("relay", None)
+    patch = ("{ initFromStorage() {}, isConfigured() { return true; }, checkForUpdates() { return Promise.resolve(null); }, "
+             f"getDeviceState() {{ return Promise.resolve({json.dumps(json.dumps(copy))}); }}, "
+             "lastDeviceStateGen() { return null; } }")
+    p = _side_app(app, ctx, init=f"window._RW_RELAY_WORKER_URL = {DEAD_RELAY!r};" + RELAY_PATCH % patch)
+    p.get_by_role("button", name=re.compile(r"^\s*File")).first.click()
+    p.locator('[role="menu"][aria-label="File"]').get_by_text("Restore from Relay").first.click()
+    return _side_window(p, "Restore your cloud library?")
+
+
+def _cloud_hold_window(app, ctx):
+    """Bring your library back? — the app opened in an empty browser with a key, and the cloud library has a copy (the
+    test's backup, as a stand-in for the Complete Copy): the hold's box (7.40.0, TODO #044 decided item 6)."""
+    import json
+    copy = json.load(open(ctx.fixture, encoding="utf-8"))
+    copy.pop("relay", None)
+    patch = ("{ initFromStorage() {}, isConfigured() { return true; }, checkForUpdates() { return Promise.resolve(null); }, "
+             f"getDeviceState() {{ return Promise.resolve({json.dumps(json.dumps(copy))}); }}, "
+             "lastDeviceStateGen() { return null; } }")
+    p = _side_app(app, ctx, copy=False, init=KEY_INIT + f"window._RW_RELAY_WORKER_URL = {DEAD_RELAY!r};" + RELAY_PATCH % patch)
+    return _side_window(p, "Bring your library back?")
+
+
+def _key_offer_window(app, ctx):
+    """Cloud Sync Key found — the bookmarklet's menu, clicked on an empty ReaderWrangler page with no key, handed its key
+    over (7.40.0, TODO #044 item 7): the app's one receiving function, called as the menu calls it; the cloud library read
+    with it is a stand-in (the test's backup)."""
+    import json
+    copy = json.load(open(ctx.fixture, encoding="utf-8"))
+    copy.pop("relay", None)
+    patch = ("{ initFromStorage() {}, initFromGlobals() {}, isConfigured() { return false; }, "
+             "checkForUpdates() { return Promise.resolve(null); }, "
+             f"getDeviceState() {{ return Promise.resolve({json.dumps(json.dumps(copy))}); }}, "
+             "lastDeviceStateGen() { return null; } }")
+    p = _side_app(app, ctx, copy=False, init=f"window._RW_RELAY_WORKER_URL = {DEAD_RELAY!r};" + RELAY_PATCH % patch)
+    p.evaluate("""() => { window._RW_RELAY_CHANNEL = 'rw-screen-test-channel'; window._RW_RELAY_PASSPHRASE = 'not a real key';
+        window.ReaderWranglerApp.receiveKey({ channelId: 'rw-screen-test-channel', passphrase: 'not a real key', env: 'PROD' }); }""")
+    return _side_window(p, "Cloud Sync Key found")
+
+
+def _cloud_light_window(app, ctx):
+    """Your cloud library — the bottom bar's cloud light, clicked (7.40.0, TODO #044's light): a key here, a stand-in cloud
+    client whose copy was last saved an hour ago."""
+    patch = ("{ initFromStorage() {}, isConfigured() { return true; }, checkForUpdates() { return Promise.resolve(null); }, "
+             "getDeviceStatePointerGen() { return Promise.resolve((Date.now() - 3600000) + '-screen-test'); }, "
+             "versionTime(g) { return parseInt(String(g).split('-')[0], 10) || 0; } }")
+    p = _side_app(app, ctx, init=KEY_INIT + f"window._RW_RELAY_WORKER_URL = {DEAD_RELAY!r};" + RELAY_PATCH % patch)
+    p.locator(".sync-indicator").first.click()
+    return _side_window(p, "Your cloud library")
+
+
 def _leave_demo_window(app, ctx):
     """Start with my own books — the Demo Library loaded, its strip's way out."""
     p = _side_app(app, ctx, init="try { localStorage.setItem('readerwrangler-library-kind', JSON.stringify('demo')); } "
@@ -1020,9 +1080,9 @@ CATALOGUE = [
     Surface("Relay Setup ▸ ? (its help)", "window", "Understanding Relay Setup",
             _then_button(_from_menu_bar("File", "Relay Setup", "Relay Setup"), 'button[title^="How"], button:has-text("?")',
                          "Understanding Relay Setup")),
-    Surface("File ▸ Restore Backup ▸ the question", "window", "Restore backup?", _restore_question()),
+    Surface("File ▸ Restore Backup ▸ the question", "window", "Restore backup?", _restore_question(), written=RESTORE_TITLE),
     Surface("File ▸ Restore Backup ▸ the question, with books it would remove", "window", "Restore backup?",
-            _restore_question(drop=3), again=True),
+            _restore_question(drop=3), again=True, written=RESTORE_TITLE),
     Surface("Tools ▸ Auto-Organize (choose authors)", "window", "Auto-Organize — Choose Authors",
             _from_menu_bar("Tools", "Auto-Organize", "Auto-Organize — Choose Authors")),
     Surface("Auto-Organize ▸ Show tips", "window", "Auto-Organize Tips",
@@ -1097,6 +1157,14 @@ CATALOGUE = [
             written="{BOOK_STORE_TEXT.goneTitle(bookStoreGone)}", after=_close_sides, group="states"),
     Surface("File ▸ Import from Relay, the cloud copy damaged", "window", "Sync data check failed", _corruption_window,
             after=_close_sides, group="states"),
+    Surface("File ▸ Restore from Relay ▸ the question", "window", "Restore your cloud library?", _cloud_restore_question,
+            again=True, written=RESTORE_TITLE, after=_close_sides, group="states"),
+    Surface("an empty start with a copy in the cloud library (the hold)", "window", "Bring your library back?", _cloud_hold_window,
+            written="{H.title}", after=_close_sides, group="states"),
+    Surface("the bookmarklet clicked on an empty page with no key", "window", "Cloud Sync Key found", _key_offer_window,
+            written="{CLOUD_RESTORE_WORDS.keyTitle}", after=_close_sides, group="states"),
+    Surface("the cloud light, clicked", "window", "Your cloud library", _cloud_light_window,
+            written="{CLOUD_RESTORE_WORDS.lightTitle}", after=_close_sides, group="states"),
     Surface("a new folder while a search hides it", "window", "New folder is hidden", _hidden_folder_window,
             after=_close_sides, group="states"),
     Surface("the app reopened after Save, reset and restore…", "window", "Restore your data", _restore_saved_window,

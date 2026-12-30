@@ -358,4 +358,50 @@ with App() as app:
     test("BACKUP-016", "a Book List kept over books the backup replaces: entries for books it didn't bring wait, not shown",
          kept_lists_wait_for_their_books)
 
+    # 7.40.0 (TODO #042 "Restore checks every book, folder and list inside a backup — skip a bad one and say so"; Ron,
+    # 2026-12-29, decided item 1). Measured before the fix (plan-restore-whole.md §2): a book with no ID went through the
+    # check and the one book save then stopped part-way — the books before it kept, the rest lost (TODO #020's bug).
+    STORE_IDS = """() => new Promise((resolve, reject) => {
+        const r = indexedDB.open('ReaderWranglerDB');
+        r.onerror = () => reject(r.error);
+        r.onsuccess = () => { const q = r.result.transaction(['books']).objectStore('books').getAll();
+            q.onsuccess = () => { r.result.close(); resolve(q.result.map(b => b.id)); }; q.onerror = () => reject(q.error); };
+    })"""
+
+    def a_book_with_no_id_is_skipped():
+        with open(FIXTURE, encoding="utf-8") as f:
+            title = json.load(f)["books"]["items"][9]["title"]
+        path = fixture_without(lambda d: d["books"]["items"][9].pop("asin"))
+        n0 = len(app.console)
+        text = app.restore(path)
+        check("22 books restored" in text, "the other 22 weren't restored: " + text)
+        check(f"Skipped 1 book that had no ID: “{title}”." in text, "the receipt doesn't name the skipped book: " + text)
+        app.wait_console(AFTER_CHECK, APP_TIMEOUT_MS // 1000, since=n0)
+        ids = app.page.evaluate(STORE_IDS)
+        check(len(ids) == 22 and all(ids), f"the book store holds {len(ids)} books (22 expected, each with its ID)")
+        check(app.console_matching(r"^warning · BACKUP-13 · Restore skipped 1 item inside the backup", n0),
+              "no BACKUP-13 line in the log (Help → Diagnostics)")
+        errors = [x for t, x in app.console[n0:] if t == "error"]
+        check(not errors, "the restore logged an error: " + str(errors))
+    test("BACKUP-017", "a backup with one book that has no ID: the other 22 are restored, the receipt names it, the book "
+         "store holds 22 (it stopped part-way before)", a_book_with_no_id_is_skipped)
+
+    def a_broken_list_and_search_dont_refuse_the_file():
+        def edit(d):
+            d["books"]["items"].insert(2, None)
+            d["organization"]["bookLists"][0]["bookIds"] = "not a list"
+            d["organization"]["savedSearches"][0].pop("position")
+        n0 = len(app.console)
+        text = app.restore(fixture_without(edit))
+        check("23 books restored" in text, "the backup was refused or cut short: " + text)
+        check("Skipped 1 Book List that couldn't be read: “Read Next”." in text and "Skipped 1 book that couldn't be read." in text,
+              "the receipt doesn't say what was skipped: " + text)
+        app.wait_console(AFTER_CHECK, APP_TIMEOUT_MS // 1000, since=n0)
+        positions = app.settled("""() => (JSON.parse(localStorage.getItem('readerwrangler-state')).organization.savedSearches || [])
+                                          .map(s => s.position)""")
+        check(len(positions) == 2 and all(isinstance(p, (int, float)) for p in positions),
+              f"a Search's position isn't a number: {positions}")
+    test("BACKUP-018", "a null book, a Book List whose list isn't a list and a Search with no position: the file restores "
+         "(it was refused, or every position became NaN), and says what it skipped", a_broken_list_and_search_dont_refuse_the_file)
+
 done()

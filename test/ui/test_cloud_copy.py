@@ -18,7 +18,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from harness import check, done, test   # noqa: E402
-from rw import AFTER_CHECK, APP_TIMEOUT_MS, FIXTURE, LIMIT_S, App   # noqa: E402
+from rw import AFTER_CHECK, APP_TIMEOUT_MS, FIXTURE, LEAVE_JS, LIMIT_S, TOGGLE_FOLDER_JS, App   # noqa: E402
 
 # every Complete Copy the page sends, as sent; `fail` makes the next sends fail (as the relay refusing them would)
 RECORD_JS = """() => {
@@ -34,10 +34,6 @@ VIEW_SETTINGS = ['selectedFolderId', 'explorerView', 'explorerSort', 'explorerCo
                  'folderSortSettings', 'folderListSort', 'visibleColumns', 'columnWidths', 'columnOrder', 'explorerGroupOn',
                  'sectionsCollapsed']
 SAVED = "() => JSON.parse(localStorage.getItem('readerwrangler-state'))"
-TOGGLE_FOLDER_JS = """() => {
-    const a = [...document.querySelectorAll('span.cursor-pointer.w-4')].find(s => /^[▼▶]$/.test(s.textContent.trim()));
-    if (a) a.click(); return !!a; }"""
-LEAVE_JS = "() => window.dispatchEvent(new Event('blur'))"   # the person leaves the tab: what's pending is sent at once
 
 
 def shape(folders):
@@ -152,6 +148,52 @@ with App(relay=True) as app:
         check(not app.crashes, f"an unhandled error: {app.crashes}")
     test("CLOUDCOPY-005", "a copy the writer refuses (a part unreadable) is a failed send — SYNC-04, nothing sent, no "
          "unhandled error", refused_copy_is_a_failed_send)
+
+    # 7.40.0 (TODO #044, its light; Ron, 2026-12-29, "Restore, made whole" decided item 5): the bottom bar's tower is amber
+    # while a change waits to be sent (it was red), red only when sending failed, green once every change has reached the
+    # cloud library — with true words on hover (it said "All changes synced to mobile"); a click says which, when the cloud
+    # library's copy was last saved, and offers Restore from Relay….
+    LIGHT = "() => { const l = document.querySelector('.sync-indicator'); return l && [l.dataset.cloudLight, l.title, " \
+            "l.querySelector('img').getAttribute('src')]; }"
+
+    def the_light():
+        page.evaluate("() => localStorage.setItem('readerwrangler-explorer', '{}')")   # (CLOUDCOPY-005's damage mended)
+        n0 = len(app.console)
+        app.restore(FIXTURE)                      # (sent: green)
+        app.wait_console(AFTER_CHECK, LIMIT_S, since=n0)
+        state, title, icon = page.evaluate(LIGHT)
+        check(state == "synced" and title == "Every change has reached your cloud library" and icon.endswith("green.svg"),
+              f"after a send: {state}, {title!r}, {icon}")
+        page.wait_for_timeout(5500)               # timed on purpose: the Restore's own 5 s echo window, never marked
+        check(page.evaluate(TOGGLE_FOLDER_JS), "no folder arrow to click")
+        app.caught_up()
+        state, title, icon = page.evaluate(LIGHT)
+        check(state == "waiting" and icon.endswith("amber.svg") and title.startswith("Changes are waiting to be sent"),
+              f"a change waiting: {state}, {title!r}, {icon} (it was red)")
+        page.evaluate("() => { window._failSends = true; }")
+        page.evaluate(LEAVE_JS)
+        app.until(lambda: page.evaluate(LIGHT)[0] == "failed")
+        state, title, icon = page.evaluate(LIGHT)
+        check(state == "failed" and icon.endswith("red.svg") and title.startswith("Sending to your cloud library didn't work"),
+              f"a failed send: {state}, {title!r}, {icon}")
+        # a click says which, when the copy was last saved, and offers Restore from Relay…
+        app.click_reachable(page.locator(".sync-indicator"))
+        w = page.get_by_role("dialog", name="Your cloud library")
+        w.wait_for(timeout=LIMIT_S * 1000)
+        app.until(lambda: "as of" in w.inner_text())
+        text = w.inner_text()
+        check("Sending to your cloud library didn't work" in text and "Your cloud library, as of today" in text, text)
+        names = [x.strip() for x in w.get_by_role("button").all_inner_texts() if x.strip() not in ("×", "✕", "")]
+        check(names == ["Relay Setup…", "Restore from Relay…"], f"its buttons: {names}")
+        w.get_by_role("button", name="Restore from Relay…").click()
+        page.get_by_role("heading", name="Restore your cloud library?").wait_for(timeout=LIMIT_S * 1000)
+        page.get_by_role("button", name="Cancel", exact=True).click()
+        page.evaluate("() => { window._failSends = false; }")
+        page.evaluate(LEAVE_JS)
+        app.until(lambda: page.evaluate(LIGHT)[0] == "synced")
+        check(page.evaluate(LIGHT)[0] == "synced", f"green again after a send that worked: {page.evaluate(LIGHT)}")
+    test("CLOUDCOPY-007", "the cloud light: green when sent, amber while a change waits (it was red), red only when the "
+         "send failed — true words on hover; a click says which and offers Restore from Relay…", the_light)
 
     test("CLOUDCOPY-006", "no unexpected console messages (the failed sends' SYNC-08 / SYNC-04 and the damaged setting's "
          "STORE-13 excepted)",

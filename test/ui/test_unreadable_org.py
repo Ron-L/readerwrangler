@@ -104,7 +104,9 @@ def not_loaded_window(app, code="STORE-14"):
     check("A backup saved now will be incomplete" not in text, "the old advice is still there")
     check(f"(code {code})" in text, f"the window doesn't show its code {code}: {text!r}")
     names = [b.inner_text().strip() for b in box.locator("button").all() if b.inner_text().strip() not in ("×", "✕", "")]
-    check(names == ["Restore Backup…", "Report a problem…"], f"the window's buttons: {names}")
+    # 7.40.0 (TODO #044, plan step 4): with Cloud Sync set up, the cloud library is offered too — never without it
+    want = (["Restore from Relay…"] if app.relay else []) + ["Restore Backup…", "Report a problem…"]
+    check(names == want, f"the window's buttons: {names}, should be {want}")
     check(app.page.locator(CRITICAL).count() == 0, "a critical box too")
     return box
 
@@ -504,6 +506,34 @@ with App(relay=True) as app:
         app.wait_console(r"Restore pushed to relay|relay push failed", LIMIT_MS // 1000, since=n0)   # (nothing left in flight)
     test("UNREAD-010", "with Cloud Sync set up, a Restore out of the paused state is sent to the cloud — no STORE-13, no "
          "failed send — and saving is back on", restore_with_cloud_sync)
+
+    # 7.40.0 (TODO #044 "Restore from Cloud Sync", plan-restore-whole.md step 4): the paused-saving strip and the "folders
+    # couldn't be loaded" window offer the cloud library too, with Cloud Sync set up — nothing is sent while saving is
+    # paused, so its copy still has the folders (UNREAD-010 just sent it).
+    def back_from_the_cloud():
+        good = page.evaluate(SAVED)
+        start_with(app, good[: len(good) * 9 // 10])
+        box = not_loaded_window(app, "STORE-01")            # (its buttons: Restore from Relay… first — checked there)
+        check(box.get_by_role("button", name="Restore from Relay…").get_attribute("title")
+              == "Your cloud library brings your folders back, and saving starts again", "the window's cloud button: its hover")
+        close_critical(app)
+        cloud = page.locator(STRIP).get_by_role("button", name="Restore from Relay…")
+        check(cloud.count() == 1, "the strip doesn't offer the cloud library")
+        n0 = len(app.console)
+        cloud.click()
+        page.get_by_role("heading", name="Restore your cloud library?").wait_for(timeout=LIMIT_MS)
+        page.get_by_role("button", name="Restore", exact=True).click()
+        done_box = page.get_by_text("Library Restored", exact=True)
+        done_box.wait_for(timeout=120_000)
+        box = done_box.locator("xpath=ancestor::*[.//button][1]")
+        text = box.inner_text()
+        box.get_by_role("button", name="OK").click()
+        check("23 books restored from your cloud library." in text and "Saving is back on." in text, f"the receipt: {text!r}")
+        page.wait_for_function(FOLDERS_SAVED, timeout=LIMIT_MS)
+        check(page.locator(STRIP).count() == 0, "the strip is still up: saving didn't open")
+        check(not since(app, n0, r"STORE-13|SYNC-0"), f"a warning: {since(app, n0, r'STORE-13|SYNC-0')}")
+    test("UNREAD-020", "with Cloud Sync, the window and the paused-saving strip offer Restore from Relay…: the cloud "
+         "library's copy brings the folders back and saving reopens", back_from_the_cloud)
 
     def the_phone_ignores_the_old_folders():
         # (decided item 7, the phone too) the phone's cached folders are the saved organization's, or none — never the

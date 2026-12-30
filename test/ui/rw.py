@@ -90,9 +90,10 @@ KNOWN_NOISE = [
     (r"\[BABEL\] Note: The code generator has deoptimised the styling",
      "Babel's note on a file over 500 KB — leaves with the precompile"),
     (r"goatcounter: not counting because of: localhost", "GoatCounter declining localhost"),
-    (r"status of 404 \(Not Found\) \[http://127\.0\.0\.1:\d+/(pointer|status)/",
+    (r"status of 404 \(Not Found\) \[http://127\.0\.0\.1:\d+/(pointer|status|dstate-pointer|device-state)/",
      "a new, empty channel has no saved copy or status yet — the relay answers 404 and the browser itself prints it "
-     "(not our code; every new user sees it today)"),
+     "(not our code; every new user sees it today — since 7.40.0 also at an empty start with a key, which asks the "
+     "cloud library for its Complete Copy: the hold, TODO #044 decided item 6)"),
 ]
 # The status bar, found by its own words (the full-width box around "As an Amazon Associate…") — not by its classes, so
 # a layout test reads the same before and after a change to how the bar is placed. Opens a JS function body; callers
@@ -122,6 +123,25 @@ AFTER_CHECK = r"^debug · INTEG · After-Import check sees "
 LIMIT_MS = 60_000
 LIMIT_S = LIMIT_MS // 1000
 BROWSER = os.environ.get("RW_BROWSER", "chrome")
+# A change a person makes to the organization: open or close the first folder that has an arrow (its "collapsed" is saved
+# — a change the Complete Copy's send picks up). True when there was one. (7.38.0: ▶ may carry the text-style marker.)
+TOGGLE_FOLDER_JS = r"""() => {
+    const a = [...document.querySelectorAll('span.cursor-pointer.w-4')]
+        .find(s => /^[▼▶]︎?$/.test(s.textContent.trim()));
+    if (a) a.click(); return !!a; }"""
+# The person leaves the tab: what's waiting to be sent to the cloud library is sent at once (readerwrangler.js onLeave)
+LEAVE_JS = "() => window.dispatchEvent(new Event('blur'))"
+# Every write the page makes to the cloud library from now on, by name, in window._sends (each still made): a batch of books
+# (writeRun), the Fetched Copy combined (commitGeneration), the Complete Copy (putDeviceState). Run it again to start over.
+SENDS_JS = """() => {
+    window._sends = [];
+    if (window._sendsWrapped) return;
+    window._sendsWrapped = true;
+    for (const name of ['writeRun', 'putDeviceState', 'commitGeneration']) {
+        const real = window.RWRelay[name];
+        window.RWRelay[name] = function () { window._sends.push(name); return real.apply(this, arguments); };
+    }
+}"""
 
 # The local relay's test channel: made up, existing only in the run's throwaway store. Credentials are planted at run
 # time, never in a data file (test data never carries a key).
@@ -215,27 +235,7 @@ class App:
         except PlaywrightError as e:
             raise harness.EnvironmentTrouble(f"the browser didn't start: {str(e).splitlines()[0]}") from e
         self.browser.on("disconnected", self._disconnected)
-        w, h = self.size
-        self.ctx = self.browser.new_context(viewport={"width": round(w / self.zoom), "height": round(h / self.zoom)},
-                                            device_scale_factor=self.zoom, is_mobile=self.touch, has_touch=self.touch)
-        self.ctx.route(lambda u: "goatcounter" in u or "gc.zgo.at" in u,
-                       lambda r: r.fulfill(status=204, body=""))
-        # Ron's rule — screen tests never touch Amazon or a real relay — is ENFORCED here, not just recorded
-        # (2026-11-10: a real library's cover addresses were fetched from Amazon's image server during load timing).
-        # A cover gets a small stand-in image (so the cover cache fills as it does for a person); anything else to those
-        # hosts is refused. The request is still recorded (violations), so a test that asserts "no requests" still sees it.
-        self.ctx.route(lambda u: bool(FORBIDDEN_HOSTS.search(u.split("/")[2] if "://" in u else "")), self._block)
-        if self.log_switches:
-            self.ctx.add_init_script("""try { if (!localStorage.getItem('rw-test-log-switches-set')) {
-                localStorage.setItem('readerwrangler-log-banner', 'on'); localStorage.setItem('readerwrangler-log-detail', 'on');
-                localStorage.setItem('rw-test-log-switches-set', '1'); } } catch (e) {}""")
-        if self.relay:
-            # Before the app's own scripts on every load: point it at the local relay, and give a fresh profile the test
-            # channel (only when none is set, so a reload keeps whatever the app has done since).
-            creds = json.dumps({"channelId": TEST_CHANNEL, "passphrase": TEST_PASSPHRASE})
-            self.ctx.add_init_script(f"""window._RW_RELAY_WORKER_URL = {json.dumps(self.relay.url)};
-                try {{ if (!localStorage.getItem('readerwrangler-relay'))
-                           localStorage.setItem('readerwrangler-relay', {json.dumps(creds)}); }} catch (e) {{}}""")
+        self.ctx = self._new_context()
         self.ctx.on("requestfailed", self._request_failed)
         self.ctx.on("request", self._note_library_request)
         self.ctx.on("response", self._library_response)
@@ -249,6 +249,51 @@ class App:
         self._off_failure = harness.on_failure(self._failure_shot)
         self._open(self.page, f"http://localhost:{self.port}/readerwrangler.html")
         return self
+
+    def _new_context(self, channel=TEST_CHANNEL, passphrase=TEST_PASSPHRASE):
+        """A browser profile of this session's, under its rules: the counter answered, Amazon and real relays refused, the
+        logging switches on, and — with the local relay — the app pointed at it and given the key (channel, passphrase) in a
+        fresh profile. The session's own (self.ctx), or another computer's (second_computer)."""
+        w, h = self.size
+        ctx = self.browser.new_context(viewport={"width": round(w / self.zoom), "height": round(h / self.zoom)},
+                                       device_scale_factor=self.zoom, is_mobile=self.touch, has_touch=self.touch)
+        ctx.route(lambda u: "goatcounter" in u or "gc.zgo.at" in u,
+                  lambda r: r.fulfill(status=204, body=""))
+        # Ron's rule — screen tests never touch Amazon or a real relay — is ENFORCED here, not just recorded
+        # (2026-11-10: a real library's cover addresses were fetched from Amazon's image server during load timing).
+        # A cover gets a small stand-in image (so the cover cache fills as it does for a person); anything else to those
+        # hosts is refused. The request is still recorded (violations), so a test that asserts "no requests" still sees it.
+        ctx.route(lambda u: bool(FORBIDDEN_HOSTS.search(u.split("/")[2] if "://" in u else "")), self._block)
+        if self.log_switches:
+            ctx.add_init_script("""try { if (!localStorage.getItem('rw-test-log-switches-set')) {
+                localStorage.setItem('readerwrangler-log-banner', 'on'); localStorage.setItem('readerwrangler-log-detail', 'on');
+                localStorage.setItem('rw-test-log-switches-set', '1'); } } catch (e) {}""")
+        if self.relay:
+            # Before the app's own scripts on every load: point it at the local relay, and give a fresh profile the test
+            # channel (only when none is set, so a reload keeps whatever the app has done since). channel=None: no key — a
+            # browser that lost it (second_computer).
+            creds = json.dumps({"channelId": channel, "passphrase": passphrase})
+            give = "" if channel is None else (f"""try {{ if (!localStorage.getItem('readerwrangler-relay'))
+                           localStorage.setItem('readerwrangler-relay', {json.dumps(creds)}); }} catch (e) {{}}""")
+            ctx.add_init_script(f"window._RW_RELAY_WORKER_URL = {json.dumps(self.relay.url)};" + give)
+        return ctx
+
+    def second_computer(self, channel=TEST_CHANNEL, passphrase=TEST_PASSPHRASE):
+        """Another computer (a browser profile with nothing saved in it) given a Cloud Sync Key — this session's by default,
+        another one's with `channel`, none with channel=None — with the app open on it. Returns (context, page, its console lines); the caller
+        closes the context. Its own messages are recorded apart (the session's end-of-file log check reads the first
+        page's)."""
+        if not self.relay:
+            raise RuntimeError("second_computer needs App(relay=True)")
+        ctx = self._new_context(channel, passphrase)
+        ctx.on("requestfailed", self._request_failed)
+        page = ctx.new_page()
+        self._watch_page(page)
+        log = []
+        page.on("console", lambda m: log.append((m.type, m.text)))
+        page.on("pageerror", lambda e: log.append(("crash", str(e))))
+        self._open(page, f"http://localhost:{self.port}/readerwrangler.html")
+        return ctx, page, log
 
     # --- the machine's or the browser's trouble, told from the app's (2026-11-17, TODO tooling item 9) ---------------
     def _open(self, page, url=None, reload=False):
@@ -489,13 +534,15 @@ class App:
             self.violations.append(req.url.split("?")[0])
 
     # --- actions ------------------------------------------------------------------------------------------------
-    def menu(self, top, item):
+    def menu(self, top, item, page=None):
         """Click a menu-bar menu, then one of its items (by the start of its words). The app's tab is brought to the front
         first, as a person switches to it: with a second tab open (open_tab), Chrome slows the tabs behind — under load
-        the Tools click on the tab behind took 122-222 s, 0.1 s in front (2026-11-17, test_reset.py)."""
-        self.page.bring_to_front()
-        self.page.get_by_role("button", name=re.compile(r"^\s*" + re.escape(top))).first.click()
-        return self.page.get_by_role("button", name=re.compile(re.escape(item))).first
+        the Tools click on the tab behind took 122-222 s, 0.1 s in front (2026-11-17, test_reset.py). page: another
+        tab or computer's (second_computer) — the session's by default."""
+        page = page or self.page
+        page.bring_to_front()
+        page.get_by_role("button", name=re.compile(r"^\s*" + re.escape(top))).first.click()
+        return page.get_by_role("button", name=re.compile(re.escape(item))).first
 
     def restore(self, path, expect="Backup Restored", via=None):
         """File → Restore Backup… with this file, through the real menu and file box. Refuses a file carrying a key.

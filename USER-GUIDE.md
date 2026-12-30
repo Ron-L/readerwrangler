@@ -222,7 +222,8 @@ In cover grid view, books display visual indicators:
 
 - **File > Save Backup**: Saves a complete snapshot of your library and organization as a file. Includes books, folders, tags, settings, and relay credentials. It works at any moment, even while your library is still loading.
 - **"… (incomplete).json"**: If part of your library couldn't be read when you saved, the file's name says "(incomplete)", and the message after saving says exactly what's missing. Everything else is in it. Keep your last complete backup too.
-- **File > Restore Backup**: Puts your library back as the backup has it. When a backup is damaged or doesn't have part of your library — an older one made before Book Lists, say — Restore keeps what you have for that part instead of refusing the whole file, and before it changes anything it shows you what it will replace, keep and add.
+- **File > Restore Backup**: Puts your library back as the backup has it. When a backup is damaged or doesn't have part of your library — an older one made before Book Lists, say — Restore keeps what you have for that part instead of refusing the whole file, and before it changes anything it shows you what it will replace, keep and add. Inside the backup, a book, folder, Book List, Search or tag it can't use (a book with no ID, say) is left out and named — everything else is restored.
+- **File > Restore from Relay…**: Brings your library back from your cloud library — books, folders, Book Lists, Searches and tags — with no backup file. It always shows what it will do first, dated with when your cloud library last saved your library, and it sends nothing back. Greyed out until Cloud Sync is set up.
 
 Keep backups in cloud storage (Google Drive, Dropbox, OneDrive) for safekeeping. Backups include your relay credentials, so they double as disaster recovery.
 
@@ -456,7 +457,11 @@ A browser can also be asked to keep a site's data for good. Then it never clears
 Safari is stricter: it deletes a site's data after 7 days of using Safari without visiting that site. Use Chrome or Edge.
 
 **Q: My library is gone. How do I get it back?**
-A: Restore your backup file: **File > Restore Backup**. With Cloud Sync set up, **File > Import from Relay** brings your books back; your folders, Book Lists and tags come back from a backup file. (Bringing your organization back from your cloud library is planned.)
+A: With Cloud Sync set up, **File > Restore from Relay…** brings back your books, folders, Book Lists, Searches and tags from your cloud library — no backup file needed. Before it changes anything it shows what it will replace and add, and when your cloud library last saved them. Or restore your backup file: **File > Restore Backup**.
+
+When ReaderWrangler opens with an empty library (after a reset, a cleared browser, or leaving the Demo Library) and your cloud library has a copy, it asks first: **Restore from Relay**, **Restore backup file…** or **Start fresh** — and until you choose, nothing is sent to your cloud library, so the copy with your folders is kept.
+
+If the browser lost your Cloud Sync credentials too, the empty screen asks: click your bookmarklet on the ReaderWrangler page and it hands them back — ReaderWrangler asks before keeping them. A backup file made since your credentials were created brings them back too: **Load credentials from backup file…**.
 
 **Q: How do I clear ReaderWrangler out of this browser?**
 A: **Tools > Reset App.** It removes your books, your folders, Book Lists and tags, and your filters from this browser. Your saved backup files aren't touched, and neither is your cloud library. Save a backup first if you may want it back. If the app won't open at all, the **Emergency Reset** page (its link is at the foot of readerwrangler.com) clears your library from this browser so the app can start fresh — press **Save my data to a file first** before you reset.
@@ -466,7 +471,7 @@ A site can't give back "keep my data for good" once a browser has agreed to it; 
 **Q: What if I don't use ReaderWrangler for a long time?**
 A: Keep a backup file somewhere safe, such as a cloud drive. Two things can happen while you're away:
 1. **Your browser** may clear ReaderWrangler's data to free space (see above).
-2. **Cloud Sync** isn't long-term storage: books you sent from Amazon wait 90 days to be imported, and a cloud library nobody uses for a year will be deleted (this cleanup is planned).
+2. **Cloud Sync** isn't long-term storage: books you sent from Amazon wait 90 days to be imported; the copy of your library that **Restore from Relay…** brings back is kept 90 days after your last change; and a cloud library nobody uses for a year will be deleted (this cleanup is planned).
 
 A backup file is the one copy only you control.
 
