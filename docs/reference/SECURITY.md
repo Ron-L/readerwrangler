@@ -176,7 +176,7 @@ Self-service credential revocation is available in the app:
 **After revocation**, the user must:
 
 - Re-install the bookmarklet (new credentials are baked in)
-- Re-pair the mobile viewer (scan new QR code)
+- Pair the phone again (scan the new QR code)
 - Run a full library fetch (the next fetch starts from scratch since there is no relay data to delta against)
 
 ---

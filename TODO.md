@@ -214,6 +214,10 @@
     - [The safety checklist didn't stop app edits made by scripts in a working copy](#the-safety-checklist-didnt-stop-app-edits-made-by-scripts-in-a-working-copy)
     - [Grooming question: does "Outside code libraries" (#060) go higher?](#grooming-question-does-outside-code-libraries-060-go-higher)
     - [The icon generator: keep a picture whose new drawing differs only invisibly](#the-icon-generator-keep-a-picture-whose-new-drawing-differs-only-invisibly)
+    - [Grooming question: does "A Cloud Sync Key never changes hands without asking" (#023) go higher?](#grooming-question-does-a-cloud-sync-key-never-changes-hands-without-asking-023-go-higher)
+    - [Restore's item check doesn't cover the collections part, or wrong-kind fields inside a book](#restores-item-check-doesnt-cover-the-collections-part-or-wrong-kind-fields-inside-a-book)
+    - [A real change within 5 seconds of a Restore isn't sent until the next change](#a-real-change-within-5-seconds-of-a-restore-isnt-sent-until-the-next-change)
+    - [Relay Setup's "Test Connection" always asks the production cloud server](#relay-setups-test-connection-always-asks-the-production-cloud-server)
 
 <!-- /TOC -->
 
@@ -1576,6 +1580,13 @@ that has no key yet (with a different key already here it asks — since 7.14.3,
 credentials from backup file** (`:11829`, no question); **the phone pairing link** (`mobile.js` 2419-2435) — no
 question, and it REPLACES a key already there; the compact view also opens in a computer window under 768 pixels, so a
 link opened there swaps the computer's key, and the status light stays green.
+
+**Found 2026-12-29 (building "Restore, made whole"), for the next grooming:** the bookmarklet LINK itself (readerwrangler.js
+generateRelayBookmarklets, makeHref ~6521) sets `window._RW_RELAY_CHANNEL` and `window._RW_RELAY_PASSPHRASE` on EVERY page
+it's clicked on — any page's own scripts can read the key afterwards, and nothing clears them (since v6.0.0-alpha.1,
+2026-02-28). The same day, the menu script's new key hand-back (v2.4.0) trusted any page carrying the app's marker; fixed
+in v2.4.1 (only the bookmarklet's own copy's address). Ron is uneasy about outside code (poisoned repositories) — weigh
+this task's place at the grooming alongside "Outside code libraries" (#060).
 
 **Decided** (Ron, 2026-11-25, outside review 2 item 3):
 1. **The bookmarklet works only on Amazon's pages and ReaderWrangler's own** (the empty-page key hand-back needs
@@ -6762,3 +6773,30 @@ _Why it matters:_ tools/logo/make_icons.py draws the same vector picture every r
 comes out a shade different from run to run, so each rebuild rewrites a few PNG files (3–4 at the 7.39.0 merge) with no
 visible change — noise in every diff and every commit. Keep the old file when the new one differs only by a few shades
 (a small pixel-difference threshold), and record that in tools/logo/built.json.
+
+### Grooming question: does "A Cloud Sync Key never changes hands without asking" (#023) go higher?
+<!-- id 20261229-1840 -->
+
+_Why it matters:_ The bookmarklet puts the Cloud Sync Key on every page it's clicked on, readable by that page's scripts
+(the task's 2026-12-29 note). A pointer for the next grooming (rule 1), beside the one for "Outside code libraries".
+
+### Restore's item check doesn't cover the collections part, or wrong-kind fields inside a book
+<!-- id 20261229-1841 -->
+
+_Why it matters:_ "Restore checks every book, folder and list inside a backup" (7.40.0) skips and names a bad book,
+folder, list, Search or tag — but a broken entry in the collections part (Read Status, Collections) still stops the
+load, and a field of the wrong kind inside a book (tags that aren't a list) isn't checked. Found by its builder.
+
+### A real change within 5 seconds of a Restore isn't sent until the next change
+<!-- id 20261229-1842 -->
+
+_Why it matters:_ After a Restore sends its copy, the app ignores changes for 5 seconds as "the Restore's own echo" —
+by time, not by what changed — so a real change made in those seconds isn't marked waiting and waits for the next one
+(Law 12: say what a thing is by its identity, not its timing). Found building "Restore, made whole" (2026-12-29).
+
+### Relay Setup's "Test Connection" always asks the production cloud server
+<!-- id 20261229-1843 -->
+
+_Why it matters:_ relay-client.js `relayOp('test')` fetches the production relay's address directly, ignoring the cloud
+server the page uses — so on the dev site, a local copy and in tests it tests the wrong server. Found building "Restore,
+made whole" (2026-12-29).
