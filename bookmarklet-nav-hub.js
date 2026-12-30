@@ -15,7 +15,7 @@
 (function() {
     'use strict';
 
-    const NAV_HUB_VERSION = 'v2.4.0'; // v2.4.0 - the key comes back first (TODO #044 item 7): clicked on a ReaderWrangler page that has no Cloud Sync Key, it hands its key to the app (which asks before keeping it) and shows no menu; a bookmarklet of another copy says so and hands nothing; on ReaderWrangler it leaves the page's own cloud server alone; v2.3.1 - "How It Works" (was "Help & Tutorials" — there are no videos to watch); v2.3.0 - opened on ReaderWrangler itself: a notice pointing to its own menus, Launch App greyed out, an Import them button when books are waiting; v2.2.3 -the menu's first opening in a browser counted once; v2.2.2 - a PROD run clears a DEV run's dev-server note; the server named every run; DEV/LOCAL badge; v2.2.1 - production scripts always load from readerwrangler.com (was GitHub's address); v2.2.0 - author pages recognized on every tab (All Books / About drop the name from the address); v2.1.0 - logo (with emoji fallback) replaces the 📚 header; v2.1.1 - block+margin-auto centering (host pages that make img display:block — e.g. the app's own Tailwind preflight — defeated text-align)
+    const NAV_HUB_VERSION = 'v2.4.1'; // v2.4.1 - a page is ReaderWrangler only at one of its own copies' ADDRESSES (readerwrangler.com, the dev site, localhost:8000): the marker alone proved nothing — any site could carry it and define the receiving function, and a click there handed it the Cloud Sync Key (review, 2026-12-29); the key goes only to the bookmarklet's own copy; v2.4.0 - the key comes back first (TODO #044 item 7): clicked on a ReaderWrangler page that has no Cloud Sync Key, it hands its key to the app (which asks before keeping it) and shows no menu; a bookmarklet of another copy says so and hands nothing; on ReaderWrangler it leaves the page's own cloud server alone; v2.3.1 - "How It Works" (was "Help & Tutorials" — there are no videos to watch); v2.3.0 - opened on ReaderWrangler itself: a notice pointing to its own menus, Launch App greyed out, an Import them button when books are waiting; v2.2.3 -the menu's first opening in a browser counted once; v2.2.2 - a PROD run clears a DEV run's dev-server note; the server named every run; DEV/LOCAL badge; v2.2.1 - production scripts always load from readerwrangler.com (was GitHub's address); v2.2.0 - author pages recognized on every tab (All Books / About drop the name from the address); v2.1.0 - logo (with emoji fallback) replaces the 📚 header; v2.1.1 - block+margin-auto centering (host pages that make img display:block — e.g. the app's own Tailwind preflight — defeated text-align)
 
     // Read TARGET_ENV from window (injected by bookmarklet)
     // Default to 'PROD' for backwards compatibility with old bookmarklets
@@ -29,20 +29,26 @@
     }
 
     const currentUrl = window.location.href;
-    // v2.3.0 (Ron, 2026-12-04: "I, who know better, go for the bookmarklet again" after a fetch) - opened on ReaderWrangler
-    // itself, at any address: the app's page says so in a marker of its own (readerwrangler.html). (v2.4.0 - found first:
-    // the cloud server note below and the key's hand-back read it.)
-    const onAppPage = !!document.querySelector('meta[name="readerwrangler-page"][content="app"]');
 
     // Where the scripts this menu loads come from. v2.2.1 (2026-11-29, outside review 2 item 18): PROD is always the
     // domain — it used GitHub's own address (ron-l.github.io/readerwrangler/, from before the domain existed) unless the
     // page was already on readerwrangler.com, so every click on Amazon fetched through GitHub's redirect and a host
-    // move would have broken it. DEV has no domain of its own.
-    const finalBaseUrl = TARGET_ENV === 'LOCAL'
-        ? 'http://localhost:8000/'
-        : TARGET_ENV === 'DEV'
-            ? 'https://ron-l.github.io/readerwranglerdev/'
-            : 'https://readerwrangler.com/';
+    // move would have broken it. DEV has no domain of its own. (v2.4.1 - one table: the copies' addresses are also how a
+    // page is known to be ReaderWrangler, below.)
+    const COPY_ADDRESSES = { LOCAL: 'http://localhost:8000/', DEV: 'https://ron-l.github.io/readerwranglerdev/',
+                             PROD: 'https://readerwrangler.com/' };
+    const finalBaseUrl = TARGET_ENV === 'LOCAL' || TARGET_ENV === 'DEV' ? COPY_ADDRESSES[TARGET_ENV] : COPY_ADDRESSES.PROD;
+
+    // v2.3.0 (Ron, 2026-12-04: "I, who know better, go for the bookmarklet again" after a fetch) - opened on ReaderWrangler
+    // itself: the app's page says so in a marker of its own (readerwrangler.html). v2.4.1 (review, 2026-12-29 — the marker
+    // alone proves nothing: any site can carry it) - and only at one of ReaderWrangler's own addresses. This bookmarklet's
+    // own copy (onOwnCopy) is the only page its key may be handed to; another copy (onOtherCopy) is told it isn't; a page
+    // with the marker anywhere else is any page.
+    const hasAppMarker = !!document.querySelector('meta[name="readerwrangler-page"][content="app"]');
+    const onOwnCopy = hasAppMarker && currentUrl.indexOf(finalBaseUrl) === 0;
+    const onOtherCopy = hasAppMarker && !onOwnCopy
+        && Object.keys(COPY_ADDRESSES).some(env => currentUrl.indexOf(COPY_ADDRESSES[env]) === 0);
+    const onAppPage = onOwnCopy || onOtherCopy;
 
     // Cache-busting for non-PROD environments (developers get fresh code)
     const IS_DEV_MODE = TARGET_ENV !== 'PROD';
@@ -101,8 +107,9 @@
     // box: Restore / Just the key / Not now). Its answer: 'asked' (no key there: the app asks — no menu here), 'already'
     // (the page has its key: the usual menu), 'otherSite' (a bookmarklet of another copy — DEV or LOCAL — on this one, or
     // the reverse: said, nothing handed). Never through the address bar.
-    let keyAnswer = null;
-    if (onAppPage && window._RW_RELAY_CHANNEL && window.ReaderWranglerApp && typeof window.ReaderWranglerApp.receiveKey === 'function') {
+    // v2.4.1 - only on its OWN copy (its address, not the page's word); on another copy, said without asking the page
+    let keyAnswer = onOtherCopy && window._RW_RELAY_CHANNEL ? 'otherSite' : null;
+    if (onOwnCopy && window._RW_RELAY_CHANNEL && window.ReaderWranglerApp && typeof window.ReaderWranglerApp.receiveKey === 'function') {
         try {
             keyAnswer = window.ReaderWranglerApp.receiveKey({ channelId: window._RW_RELAY_CHANNEL,
                                                                passphrase: window._RW_RELAY_PASSPHRASE, env: TARGET_ENV });

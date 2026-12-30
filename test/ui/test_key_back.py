@@ -11,6 +11,11 @@
 # receiving function: one box, the choices inside — [Not now] keeps nothing, [Just the key] keeps it, [Restore] keeps it
 # and restores from the cloud library. Never adopted silently; never through the address bar. A bookmarklet of another copy
 # (a LOCAL one here) says so and hands nothing; a page with a key already shows the usual menu.
+# v2.4.1 (the coordinator's review, 2026-12-29 — BLOCKING): the menu hands the key only at its own copy's ADDRESS
+# (readerwrangler.com, the dev site, localhost:8000 — test_nav_hub_env.py NAVHUB-008…012 test the menu's side). This
+# test's app runs at another address (localhost, a free port), so here the app's side is reached as the menu reaches it
+# on its own copy — the one receiving function, window.ReaderWranglerApp.receiveKey — and KEY-007 checks that a click of
+# the bookmarklet at this address hands nothing.
 import json
 import os
 import sys
@@ -27,6 +32,13 @@ with open(FIXTURE, encoding="utf-8") as f:
 FIX_FOLDERS = sorted(x["name"] for x in FIX["organization"]["folders"] if x["id"] != "__inbox__")
 FOUND = ("Found your Cloud Sync Key in your bookmarklet (support code …888888). Restore your library from Cloud Sync — "
          "books, folders, tags and notes, last saved today?")
+
+
+def hand_over(p, env="PROD"):
+    """What the bookmarklet's menu does on its own copy: its key on the page (window._RW_RELAY_*), then the app's one
+    receiving function called with it. Returns the app's answer."""
+    return p.evaluate("""([env, ch, pp]) => { window._RW_RELAY_CHANNEL = ch; window._RW_RELAY_PASSPHRASE = pp;
+        return window.ReaderWranglerApp.receiveKey({ channelId: ch, passphrase: pp, env }); }""", [env, TEST_CHANNEL, TEST_PASSPHRASE])
 
 
 def bookmarklet(p, env="PROD"):
@@ -77,11 +89,10 @@ with App(relay=True) as app:
     def not_now_keeps_nothing():
         ctx, p = no_key_computer()
         try:
-            bookmarklet(p)
+            check(hand_over(p) == "asked", "the app didn't answer 'asked'")
             box = p.get_by_role("dialog", name="Cloud Sync Key found")
             box.wait_for(timeout=LIMIT_S * 1000)
             check(FOUND in box.inner_text(), "the box's words: " + box.inner_text())
-            check(p.locator("#readerwrangler-nav-dialog").count() == 0, "the bookmarklet's menu was shown too")
             names = [x.strip() for x in box.get_by_role("button").all_inner_texts() if x.strip() not in ("×", "✕", "")]
             check(names == ["Not now", "Just the key", "Restore"], f"its buttons: {names}")
             box.get_by_role("button", name="Not now").click()
@@ -90,13 +101,13 @@ with App(relay=True) as app:
             check(not p.evaluate("() => window.RWRelay.isConfigured()"), "the key is still in use after Not now")
         finally:
             ctx.close()
-    test("KEY-002", "the bookmarklet on an empty page with no key: no menu, one box with the support code and the copy's "
-         "date; Not now keeps nothing", not_now_keeps_nothing)
+    test("KEY-002", "a key handed over on an empty page with no key: one box with the support code and the copy's date; "
+         "Not now keeps nothing", not_now_keeps_nothing)
 
     def just_the_key():
         ctx, p = no_key_computer()
         try:
-            bookmarklet(p)
+            hand_over(p)
             box = p.get_by_role("dialog", name="Cloud Sync Key found")
             box.wait_for(timeout=LIMIT_S * 1000)
             box.get_by_role("button", name="Just the key").click()
@@ -112,7 +123,7 @@ with App(relay=True) as app:
     def restore_with_it():
         ctx, p = no_key_computer()
         try:
-            bookmarklet(p)
+            hand_over(p)
             box = p.get_by_role("dialog", name="Cloud Sync Key found")
             box.wait_for(timeout=LIMIT_S * 1000)
             box.get_by_role("button", name="Restore", exact=True).click()
@@ -132,26 +143,40 @@ with App(relay=True) as app:
          restore_with_it)
 
     def another_copy_hands_nothing():
+        # the app's own second guard: a LOCAL (dev-server) key offered to a copy that reads another cloud server
         ctx, p = no_key_computer()
         try:
-            bookmarklet(p, "LOCAL")
-            p.locator("#readerwrangler-nav-dialog").wait_for(timeout=LIMIT_S * 1000)
-            line = p.locator("[data-rw-other-copy]")
-            check(line.count() == 1 and "belongs to another copy of ReaderWrangler (LOCAL)" in line.inner_text(),
-                  "the menu doesn't say it's another copy's bookmarklet")
+            check(hand_over(p, "LOCAL") == "otherSite", "the app took another copy's key")
+            app.caught_up(p)
             check(p.get_by_role("dialog", name="Cloud Sync Key found").count() == 0, "the app asked about another copy's key")
             check(p.evaluate(KEY) is None, "another copy's key was kept")
         finally:
             ctx.close()
-    test("KEY-005", "a LOCAL bookmarklet on this copy: the menu says it belongs to another copy; nothing handed, nothing "
-         "kept", another_copy_hands_nothing)
+    test("KEY-005", "a LOCAL key offered to this copy (it reads another cloud server): 'otherSite' — no box, nothing kept",
+         another_copy_hands_nothing)
 
     def already_has_a_key():
-        bookmarklet(page)
-        page.locator("#readerwrangler-nav-dialog").wait_for(timeout=LIMIT_S * 1000)
-        check(page.locator("[data-rw-in-app]").count() == 1, "the usual menu (with its notice) isn't shown")
+        check(hand_over(page) == "already", "a browser with a key didn't answer 'already'")
+        app.caught_up()
         check(page.get_by_role("dialog", name="Cloud Sync Key found").count() == 0, "a browser with a key was asked")
-        page.locator("#readerwrangler-nav-dialog button").first.click()      # its ✕
-    test("KEY-006", "on a page that has its key, the bookmarklet shows its usual menu — nothing handed", already_has_a_key)
+    test("KEY-006", "a key offered to a page that has its own: 'already' — nothing asked, nothing taken", already_has_a_key)
+
+    def not_at_this_address():
+        # end to end: a real click of the bookmarklet on this copy, at an address that is none of ReaderWrangler's own —
+        # the menu treats it as any page (v2.4.1): no hand-over, no box, no key kept
+        ctx, p = no_key_computer()
+        try:
+            n0 = p.evaluate("() => window.rwLog.entries().length")
+            bookmarklet(p)
+            p.locator("#readerwrangler-nav-dialog").wait_for(timeout=LIMIT_S * 1000)
+            check(p.locator("[data-rw-in-app]").count() == 0, "the menu called a page at another address ReaderWrangler")
+            check(p.get_by_role("dialog", name="Cloud Sync Key found").count() == 0, "the key was handed over")
+            offered = p.evaluate("(n) => window.rwLog.entries().slice(n).some(e => /offered its/.test(e.text || ''))", n0)
+            check(not offered, "the app was offered the key")
+            check(p.evaluate(KEY) is None, "the key was kept")
+        finally:
+            ctx.close()
+    test("KEY-007", "the bookmarklet clicked on a copy at an address that isn't one of ReaderWrangler's own hands nothing",
+         not_at_this_address)
 
 done()
