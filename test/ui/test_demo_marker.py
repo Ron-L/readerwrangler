@@ -224,6 +224,16 @@ with App(relay=True) as app:
     test("DMARK-006", "Clear it and continue: the demo is cleared first, then the Import brings only the cloud's books",
          import_clears_then_brings_own)
 
+    # 7.40.0 (TODO #044 decided item 6): Reset App (or leaving the Demo Library) with a copy in the cloud library (an earlier Restore here sent one) now asks
+    # "Bring your library back?" — these tests aren't about it: they close it (the hold stays; a Restore or a new key ends it)
+    def close_hold_box(n0):
+        app.wait_console(r"^info · SYNC · (The cloud library has no copy of a library|This browser's library is empty and "
+                         r"your cloud library has a copy)", LIMIT_S, since=n0)
+        hold = page.get_by_role("dialog", name="Bring your library back?")
+        if hold.count():
+            page.keyboard.press("Escape")
+            hold.wait_for(state="detached", timeout=LIMIT_MS)
+
     def start_with_own_books():
         restore_demo()
         strip.get_by_role("button", name="Start with my own books").click()
@@ -234,6 +244,7 @@ with App(relay=True) as app:
         win.get_by_role("button", name="Keep looking").click()
         win.wait_for(state="detached", timeout=LIMIT_MS)
         check(strip.is_visible() and app.left_count("All Books") == 119, "Keep looking changed something")
+        n0 = len(app.console)
         strip.get_by_role("button", name="Start with my own books").click()
         win.get_by_role("button", name="Start with my own books").click()
         page.get_by_text("Welcome to ReaderWrangler").wait_for(timeout=LIMIT_MS)
@@ -241,6 +252,9 @@ with App(relay=True) as app:
         check(mark() is None and strip.count() == 0, "the demo's mark or strip survived")
         check(asins() == [], f"books are left in this browser: {len(asins())}")
         check(key() == TEST_CHANNEL, f"the Cloud Sync Key should be kept: {key()}")
+        # (Ron, 2026-12-30: leaving the demo is an empty start — with a copy in the cloud library, the hold asks over the
+        # setup; test_cloud_hold.py HOLD-010 tests it. Closed here: the hold stays, the next Restore ends it)
+        close_hold_box(n0)
         page.keyboard.press("Escape")
     test("DMARK-007", "[Start with my own books]: its window says what it does, Keep looking changes nothing; Start "
          "with my own books clears the demo (the key kept) and opens the setup", start_with_own_books)
@@ -253,16 +267,6 @@ with App(relay=True) as app:
         check(app.heard(r"Restore pushed to relay", n0), "a normal Restore should still reach the cloud library")
     test("DMARK-008", "a normal Restore over the demo clears the mark (and is sent to the cloud as always)",
          normal_restore_clears)
-
-    # 7.40.0 (TODO #044 decided item 6): Reset App with a copy in the cloud library (an earlier Restore here sent one) now asks
-    # "Bring your library back?" — these tests aren't about it: they close it (the hold stays; a Restore or a new key ends it)
-    def close_hold_box(n0):
-        app.wait_console(r"^info · SYNC · (The cloud library has no copy of a library|This browser's library is empty and "
-                         r"your cloud library has a copy)", LIMIT_S, since=n0)
-        hold = page.get_by_role("dialog", name="Bring your library back?")
-        if hold.count():
-            page.keyboard.press("Escape")
-            hold.wait_for(state="detached", timeout=LIMIT_MS)
 
     def reset_clears():
         restore_demo()

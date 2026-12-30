@@ -168,7 +168,7 @@
         // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
         // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
         const POSITION_HINT = 'e.g., 3 or 2.5';
-        const ORGANIZER_VERSION = "7.40.0-alpha.7";  // Build version for this file
+        const ORGANIZER_VERSION = "7.40.0-alpha.8";  // Build version for this file
         // 7.40.0 (TODO #044 "Restore from Cloud Sync") - the words of a restore from the cloud library that aren't the
         // Restore question's (those are backupCheck.js RESTORE_WORDS.cloud): its windows, its menu item's hint, its refusals.
         // GLOSSARY.md lists them. "Relay" stays on screen until the Cloud Sync rename (its list has these).
@@ -183,7 +183,8 @@
             heldHint: 'Your cloud library brings your folders back, and saving starts again',
             // the key comes back first (TODO #044 item 7; plan step 6): the bookmarklet's hand-back, and the empty screen
             keyTitle: 'Cloud Sync Key found',
-            keyFound: (code, lastSaved) => `Found your Cloud Sync Key in your bookmarklet (support code …${code}). Restore your library from Cloud Sync — books, folders, tags and notes${lastSaved ? `, last saved ${lastSaved}` : ''}?`,
+            // (Ron's words, 2026-12-30)
+            keyFound: (code, lastSaved) => `Found your Cloud Sync Key in your bookmarklet (support code …${code}). Restore your books, folders, tags and notes from your cloud library${lastSaved ? ` — last saved ${lastSaved}` : ''}?`,
             keyFoundNoCopy: (code) => `Found your Cloud Sync Key in your bookmarklet (support code …${code}). Your cloud library has no copy of your library yet. Use this key?`,
             emptyAsk: 'Used ReaderWrangler before? If you have its bookmarklet, click it now — it can bring back your Cloud Sync Key.',
             emptyFile: 'A backup file made since your key was created brings it back too:',
@@ -7297,9 +7298,9 @@
                     moveOrgSave('cleared');    // #019 - a held organization is gone now: saving reopens (the empty one is saved)
 
                     rwLog.log('info', 'STORE', why === 'demo' ? 'The Demo Library was cleared from this browser' : 'Reset App: the library was cleared');
-                    // 7.40.0 (TODO #044 decided item 6) - Reset App left an empty library: does the cloud library have a copy? (Not on
-                    // leaving the Demo Library: no reset, and not one of the decided triggers — Ron, 2026-12-29, decided item 4)
-                    if (why === 'reset') checkCloudHold();
+                    // 7.40.0 (TODO #044 decided item 6) - Reset App, or leaving the Demo Library (Ron, 2026-12-30: "it's an empty
+                    // start"), left an empty library: does the cloud library have a copy?
+                    checkCloudHold();
                     return true;
                 } catch (error) {
                     rwLog.log('error', 'STORE-03', `${what === 'Reset App' ? 'Reset App' : 'Clearing the Demo Library'} failed: ${error && error.message}`, { error: String(error) });

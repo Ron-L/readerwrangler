@@ -931,7 +931,7 @@ it off there, or with the bar's **Turn off this banner**, and it stays off.
    couldn't be read"** (SYNC-18): the connection, or the sync server — try again. Two computers on one key: it brings back
    whichever sent last.
    - **"Bring your library back?"** — the app opened with an empty library (a reset, a cleared browser, a new computer
-     given the key) and the cloud library has a copy. Until a choice is made, nothing is sent to the cloud library, so the
+     given the key, leaving the Demo Library) and the cloud library has a copy. Until a choice is made, nothing is sent to the cloud library, so the
      copy with the folders can't be replaced by books imported without them. **Start fresh** ends that; closing the box
      keeps it, and it asks again at the next start. A cloud library with no copy (a newcomer) never asks. If the cloud
      library couldn't be checked (offline — SYNC-19), nothing is sent and it asks at the next start.

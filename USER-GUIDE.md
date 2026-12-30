@@ -459,7 +459,7 @@ Safari is stricter: it deletes a site's data after 7 days of using Safari withou
 **Q: My library is gone. How do I get it back?**
 A: With Cloud Sync set up, **File > Restore from Relay…** brings back your books, folders, Book Lists, Searches and tags from your cloud library — no backup file needed. Before it changes anything it shows what it will replace and add, and when your cloud library last saved them. Or restore your backup file: **File > Restore Backup**.
 
-When ReaderWrangler opens with an empty library and your cloud library has a copy, it asks first: **Restore from Cloud Sync**, **Restore backup file…** or **Start fresh** — and until you choose, nothing is sent to your cloud library, so the copy with your folders is kept.
+When ReaderWrangler opens with an empty library (after a reset, a cleared browser, or leaving the Demo Library) and your cloud library has a copy, it asks first: **Restore from Relay**, **Restore backup file…** or **Start fresh** — and until you choose, nothing is sent to your cloud library, so the copy with your folders is kept.
 
 If the browser lost your Cloud Sync credentials too, the empty screen asks: click your bookmarklet on the ReaderWrangler page and it hands them back — ReaderWrangler asks before keeping them. A backup file made since your credentials were created brings them back too: **Load credentials from backup file…**.
 

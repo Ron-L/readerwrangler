@@ -30,8 +30,9 @@ FOLDER_NAMES = r"() => (window.folders || []).filter(f => f.id !== '__inbox__').
 with open(FIXTURE, encoding="utf-8") as f:
     FIX = json.load(f)
 FIX_FOLDERS = sorted(x["name"] for x in FIX["organization"]["folders"] if x["id"] != "__inbox__")
-FOUND = ("Found your Cloud Sync Key in your bookmarklet (support code …888888). Restore your library from Cloud Sync — "
-         "books, folders, tags and notes, last saved today?")
+# Ron's words (2026-12-30)
+FOUND = ("Found your Cloud Sync Key in your bookmarklet (support code …888888). Restore your books, folders, tags and notes "
+         "from your cloud library — last saved today?")
 
 
 def hand_over(p, env="PROD"):

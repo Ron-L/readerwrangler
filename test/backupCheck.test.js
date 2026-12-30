@@ -699,7 +699,8 @@ t('BCHK-047', 'the hold\'s box: "Your cloud library has your library from Dec 27
         'Your cloud library has your library from yesterday — 23 books. Bring it back?');
     assert.strictEqual(H.line(new Date(2025, 5, 2), 23, 7, now),
         'Your cloud library has your library from Jun 2, 2025 — 23 books, 7 folders. Bring it back?');
-    assert.deepStrictEqual([H.restore, H.file, H.fresh], ['Restore from Cloud Sync', 'Restore backup file…', 'Start fresh']);
+    // (Ron, 2026-12-30: "Restore from Relay" until the Cloud Sync rename changes every place at once — on its list)
+    assert.deepStrictEqual([H.restore, H.file, H.fresh], ['Restore from Relay', 'Restore backup file…', 'Start fresh']);
     assert.strictEqual(H.notSent, "Until you choose, changes stay in this browser and aren't sent to your cloud library.");
 });
 

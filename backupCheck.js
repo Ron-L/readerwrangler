@@ -365,7 +365,8 @@ const RESTORE_WORDS = Object.freeze({
             line: (date, books, folders, now = new Date()) => `Your cloud library has your library from ${_day(date, now) || 'before'} — `
                 + `${_n(books)} book${books === 1 ? '' : 's'}${folders > 0 ? `, ${_n(folders)} folder${folders === 1 ? '' : 's'}` : ''}. Bring it back?`,
             notSent: "Until you choose, changes stay in this browser and aren't sent to your cloud library.",
-            restore: 'Restore from Cloud Sync', file: 'Restore backup file…', fresh: 'Start fresh',
+            // (Ron, 2026-12-30: "Restore from Relay" until the Cloud Sync rename changes every place at once — on its list)
+            restore: 'Restore from Relay', file: 'Restore backup file…', fresh: 'Start fresh',
         }),
         keptExcept: (nouns, reason) => `Restored, except your ${_listWords(nouns)} — ${({
             marked: "your cloud library's couldn't be read", damaged: 'that part of your cloud library is damaged', absent: "they aren't in your cloud library",
