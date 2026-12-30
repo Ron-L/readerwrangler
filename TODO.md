@@ -1467,6 +1467,11 @@ this task's place at the grooming alongside "Outside code libraries" (#060).
       off from the page — but an install, store review and attention we don't want; it's also outside review 4's
       "extension vs bookmarklet" question); storing the key in Amazon's storage locked with the Amazon user ID (the
       ID is readable by the same page scripts, and the first copy still has to come from the bookmarklet).
+      **Also turned down (Ron and Claude, 2026-12-30):** a bookmarklet key that can only lock data, never unlock it,
+      so a stolen bookmarklet couldn't read the library. Once the check above is in, the gap it would close is small
+      (Amazon's own page, which we trust anyway — you sign in there), and it would be a big redesign: the fetcher reads
+      your books back from the cloud to fetch only what's new (amazon-library-fetcher.js ~1003), and the key hand-back
+      to an empty ReaderWrangler page (7.40.0) needs the whole key.
    **And page by page** (Ron, 2026-12-02, outside review 4 item 9): beyond the site check, **each script runs only on
    the page it's for** — your books, Collections, a product page, a series page, an author page — and anywhere else
    stops with a short note on how to use it. **Checked in both places:** the menu may open on any Amazon page (it offers

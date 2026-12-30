@@ -162,6 +162,7 @@ Credentials exist in these places:
 | Bookmarklet code inspected | Full compromise — credentials are visible in the bookmarklet URL | Bookmarklet is user-local (bookmarks bar). Don't share bookmarklet code. |
 | Browser profile accessed | Full compromise — localStorage is unencrypted | Standard browser security applies (OS-level access control). |
 | channelId leaked alone | Attacker can write/overwrite relay data (DoS) but **cannot decrypt** existing data | Rate limiting + revocation (see RELAY-SECURITY-PLAN.md) |
+| The bookmarklet clicked on a ReaderWrangler page (7.40.0) | The menu script (bookmarklet-nav-hub.js v2.4.1) offers its key to the app (`window.ReaderWranglerApp.receiveKey`) — only at its own copy's address (`COPY_ADDRESSES`), never on a page that merely carries the app's marker | Never kept silently: the app reads the cloud library with the key in memory only, then asks (Restore / Just the key / Not now); a browser that has a key already, or a bookmarklet of another copy, takes nothing. **Known gap:** the bookmarklet link sets the key as page-wide variables (`window._RW_RELAY_CHANNEL` / `_PASSPHRASE`) on ANY page it's clicked on, readable by that page's scripts until it's left — closed by TODO "A Cloud Sync Key never changes hands without asking" (#023, Before launch) |
 | Source code inspected | No risk — source contains no credentials. Algorithm is public; security rests on the passphrase. | By design. |
 
 ### Revocation (v6.9.0)
