@@ -63,7 +63,7 @@ All data that passes through the Cloudflare relay is encrypted **client-side** b
 | Data | Encrypted | Algorithm | Written by | Read by |
 |------|-----------|-----------|------------|---------|
 | Library chunks (books + metadata) | Yes | AES-256-GCM | Fetcher bookmarklet | Desktop app |
-| Device state (full library snapshot) | Yes | AES-256-GCM | Desktop app | Mobile viewer; the desktop app (Restore from Cloud Sync, and the check after an empty start — 7.40.0) |
+| Device state (full library snapshot) | Yes | AES-256-GCM | Desktop app | Mobile viewer; the desktop app (File → Restore from Relay…, and the check after an empty start — 7.40.0) |
 | Exclusion list (deleted ASINs) | Yes | AES-256-GCM | Desktop app | Fetcher bookmarklet |
 | Upload manifest (bookCount, timestamp) | **No** | Plaintext JSON | Fetcher bookmarklet | Desktop app |
 
