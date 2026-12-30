@@ -270,16 +270,17 @@ class App:
                 localStorage.setItem('rw-test-log-switches-set', '1'); } } catch (e) {}""")
         if self.relay:
             # Before the app's own scripts on every load: point it at the local relay, and give a fresh profile the test
-            # channel (only when none is set, so a reload keeps whatever the app has done since).
+            # channel (only when none is set, so a reload keeps whatever the app has done since). channel=None: no key — a
+            # browser that lost it (second_computer).
             creds = json.dumps({"channelId": channel, "passphrase": passphrase})
-            ctx.add_init_script(f"""window._RW_RELAY_WORKER_URL = {json.dumps(self.relay.url)};
-                try {{ if (!localStorage.getItem('readerwrangler-relay'))
+            give = "" if channel is None else (f"""try {{ if (!localStorage.getItem('readerwrangler-relay'))
                            localStorage.setItem('readerwrangler-relay', {json.dumps(creds)}); }} catch (e) {{}}""")
+            ctx.add_init_script(f"window._RW_RELAY_WORKER_URL = {json.dumps(self.relay.url)};" + give)
         return ctx
 
     def second_computer(self, channel=TEST_CHANNEL, passphrase=TEST_PASSPHRASE):
         """Another computer (a browser profile with nothing saved in it) given a Cloud Sync Key — this session's by default,
-        another one's with `channel` — with the app open on it. Returns (context, page, its console lines); the caller
+        another one's with `channel`, none with channel=None — with the app open on it. Returns (context, page, its console lines); the caller
         closes the context. Its own messages are recorded apart (the session's end-of-file log check reads the first
         page's)."""
         if not self.relay:

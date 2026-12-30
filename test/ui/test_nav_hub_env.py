@@ -156,6 +156,55 @@ with sync_playwright() as p:
     test("NAVHUB-007", "on ReaderWrangler with books waiting, the menu's Import them runs the app's own import",
          waiting_books_offered)
 
+    # v2.4.0 (TODO #044 item 7 "the key comes back first"; plan-restore-whole.md step 6): on ReaderWrangler, the menu hands
+    # its Cloud Sync Key to the app's one receiving function (window.ReaderWranglerApp.receiveKey), which answers 'asked'
+    # (no key there — the app asks; no menu here), 'already' (the usual menu) or 'otherSite' (said; nothing handed). A
+    # stand-in app answers as told and records what it was given. The page's own cloud server is left alone.
+    RECEIVER = ('<script>window.handed = []; window._RW_RELAY_WORKER_URL = "http://the-app-s-own-server";'
+                'window.ReaderWranglerApp = { receiveKey(k) { window.handed.push(k); return "ANSWER"; } };</script>')
+
+    def with_key(pg, env):
+        pg.evaluate("""() => { window._RW_RELAY_CHANNEL = '44444444-5555-4666-8777-888888888888';
+                               window._RW_RELAY_PASSPHRASE = 'screen-test-passphrase'; }""")
+        return run_menu(pg, env)
+
+    def hands_the_key():
+        page.set_content(APP_PAGE.format(RECEIVER.replace("ANSWER", "asked")))
+        got = with_key(page, "PROD")
+        handed = page.evaluate("() => window.handed")
+        check(handed == [{"channelId": "44444444-5555-4666-8777-888888888888", "passphrase": "screen-test-passphrase",
+                          "env": "PROD"}], f"what the app was handed: {handed}")
+        check(got["title"] is None, f"a menu was shown although the app asks: {got['title']!r}")
+        check(got["relay"] == "http://the-app-s-own-server", f"the page's cloud server was changed: {got['relay']!r}")
+    test("NAVHUB-008", "on a ReaderWrangler page with no key, the menu hands its key to the app (which asks) and shows no "
+         "menu; the page's cloud server is left alone", hands_the_key)
+
+    def already_has_one():
+        page.set_content(APP_PAGE.format(RECEIVER.replace("ANSWER", "already")))
+        with_key(page, "PROD")
+        f = menu_facts(page)
+        check(f["notice"] and "You're in ReaderWrangler." in f["notice"], "the usual menu, with its notice, should show")
+        check(page.evaluate("() => !document.querySelector('[data-rw-other-copy]')"), "an 'another copy' line was shown")
+    test("NAVHUB-009", "on a ReaderWrangler page that has its key: the usual menu, nothing more", already_has_one)
+
+    def another_copy():
+        page.set_content(APP_PAGE.format(RECEIVER.replace("ANSWER", "otherSite")))
+        got = with_key(page, "LOCAL")
+        line = page.evaluate("() => (document.querySelector('[data-rw-other-copy]') || {}).innerText || null")
+        check(line and "belongs to another copy of ReaderWrangler (LOCAL)" in line
+              and "doesn't give its Cloud Sync Key to this one" in line, f"the menu doesn't say so: {line!r}")
+        check(got["relay"] == "http://the-app-s-own-server", f"a LOCAL run moved the page to another server: {got['relay']!r}")
+    test("NAVHUB-010", "a bookmarklet of another copy (LOCAL) on ReaderWrangler: the menu says so; nothing handed, the "
+         "page's server left alone", another_copy)
+
+    def no_key_no_handing():
+        page.set_content(APP_PAGE.format(RECEIVER.replace("ANSWER", "asked")))
+        page.evaluate("() => { delete window._RW_RELAY_CHANNEL; delete window._RW_RELAY_PASSPHRASE; }")
+        run_menu(page, "PROD")
+        check(page.evaluate("() => window.handed") == [], "a bookmarklet without a key handed something")
+        check(menu_facts(page)["notice"], "the usual menu should show")
+    test("NAVHUB-011", "a bookmarklet without a key hands nothing (the usual menu)", no_key_no_handing)
+
     browser.close()
 
 done()

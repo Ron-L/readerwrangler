@@ -168,7 +168,7 @@
         // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
         // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
         const POSITION_HINT = 'e.g., 3 or 2.5';
-        const ORGANIZER_VERSION = "7.40.0-alpha.4";  // Build version for this file
+        const ORGANIZER_VERSION = "7.40.0-alpha.5";  // Build version for this file
         // 7.40.0 (TODO #044 "Restore from Cloud Sync") - the words of a restore from the cloud library that aren't the
         // Restore question's (those are backupCheck.js RESTORE_WORDS.cloud): its windows, its menu item's hint, its refusals.
         // GLOSSARY.md lists them. "Relay" stays on screen until the Cloud Sync rename (its list has these).
@@ -181,6 +181,12 @@
             unreadable: "Your cloud library couldn't be read, so nothing was changed. Check your internet connection and try again — or restore a backup file.",
             menuHint: 'Brings back your books, folders, Book Lists, Searches and tags from your cloud library — no backup file needed',
             heldHint: 'Your cloud library brings your folders back, and saving starts again',
+            // the key comes back first (TODO #044 item 7; plan step 6): the bookmarklet's hand-back, and the empty screen
+            keyTitle: 'Cloud Sync Key found',
+            keyFound: (code, lastSaved) => `Found your Cloud Sync Key in your bookmarklet (support code …${code}). Restore your library from Cloud Sync — books, folders, tags and notes${lastSaved ? `, last saved ${lastSaved}` : ''}?`,
+            keyFoundNoCopy: (code) => `Found your Cloud Sync Key in your bookmarklet (support code …${code}). Your cloud library has no copy of your library yet. Use this key?`,
+            emptyAsk: 'Used ReaderWrangler before? If you have its bookmarklet, click it now — it can bring back your Cloud Sync Key.',
+            emptyFile: 'A backup file made since your key was created brings it back too:',
         });
         // the reason a Cloud Sync item is greyed out (Law 16) — Import from Relay and Restore from Relay
         const NO_CLOUD_SYNC_YET = 'Set up cloud sync first — File > Relay Setup';
@@ -2052,6 +2058,9 @@
             // The box: cloudHoldAsk = { copy, gen, at, books, folders } (the copy already read, so Restore needs no second read).
             const cloudHoldRef = useRef(readSaved(CLOUD_HOLD_KEY, null, 'object') ? 'held' : 'none');
             const [cloudHoldAsk, setCloudHoldAsk] = useState(null);
+            // 7.40.0 (TODO #044 item 7, plan step 6) - the bookmarklet handed its key over (window.ReaderWranglerApp.receiveKey):
+            // { channelId, passphrase, code, copy, gen, at, read: 'copy' | 'none' | 'failed' } while its box asks; nothing kept
+            const [keyOffer, setKeyOffer] = useState(null);
             const deviceStateBootBaselineRef = useRef(false); // v7.7.0-alpha.3 - Set at load end, consumed by the device-state effect's first unguarded run: the boot render is a baseline, not a change (each boot was pushing a full identical gen on first blur)
             const blobSaveFailWarnedRef = useRef(false); // v7.7.0-alpha.1 - One loud toast per session on organization save failure
 
@@ -6901,6 +6910,94 @@
                 if (dataOpInProgressRef.current) return;   // (a Restore or an Import already running: it is the choice, or asks again)
                 setCloudHoldAsk({ copy, gen: window.RWRelay.lastDeviceStateGen(), at, books: m.counts.books, folders: m.counts.folders || 0 });
             };
+            // a key the person gave (typed, from a backup file, from the bookmarklet) into an empty library: the hold's question
+            const aKeyArrived = () => { if (books.length === 0 && !organizationHere(folders, bookLists, savedSearches)) checkCloudHold(); };
+
+            // Relay Setup's "Load credentials from backup file" — and the empty screen's (7.40.0: one function, two buttons)
+            const loadKeyFromBackupFile = () => {
+                const input = document.createElement('input');
+                input.type = 'file';
+                input.accept = '.json';
+                input.onchange = (e) => {
+                    const file = e.target.files[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = async (ev) => {
+                        let data;
+                        try { data = JSON.parse(ev.target.result); }
+                        catch { showInfoDialog('SYNC', 'Invalid file', 'Could not read file. Make sure it is a ReaderWrangler backup (.json).'); return; }
+                        if (data && data.relay && data.relay.channelId && data.relay.passphrase) {
+                            // 7.36.0 (TODO #140) - false: the Demo Library is loaded and they chose Keep looking
+                            if (!(await relayOp('setKeys', data.relay))) return;
+                            setRelayManualCreds(false);
+                            setRelaySetupOpen(false);
+                            setTimeout(() => { setRelaySetupOpen(true); setRelaySetupSection('credentials'); }, 100);
+                            aKeyArrived();
+                        } else {
+                            showInfoDialog('SYNC', 'No credentials found', 'No credentials found in this file.');
+                        }
+                    };
+                    reader.readAsText(file);
+                };
+                input.click();
+            };
+
+            // THE one receiving function for a key handed over on this page (7.40.0 — TODO #044 item 7 "the key comes back
+            // first"; plan step 6): the bookmarklet's menu (bookmarklet-nav-hub.js v2.4.0), clicked here, calls it. Never
+            // adopted silently: with no key here, the cloud library is read with it IN MEMORY (to say what it holds) and a box
+            // asks — Restore / Just the key / Not now; nothing is saved until then. A key here already → 'already'; a
+            // bookmarklet of another copy (a DEV or LOCAL one here, or the reverse: its key opens another cloud library) →
+            // 'otherSite', nothing taken. Never through the address bar.
+            const receiveKey = (k) => {
+                if (!k || typeof k.channelId !== 'string' || !k.channelId || typeof k.passphrase !== 'string' || !k.passphrase) return 'none';
+                if ((readSaved(RELAY_KEY, null, 'object') || {}).channelId) {
+                    rwLog.log('info', 'SYNC', 'The bookmarklet offered its key, but this browser has one already — nothing taken');
+                    return 'already';
+                }
+                if ((k.env !== 'PROD') !== RELAY_IS_DEV) {
+                    rwLog.log('info', 'SYNC', `A ${k.env} bookmarklet offered its key to a copy that reads the ${RELAY_IS_DEV ? 'dev' : 'production'} cloud server — nothing taken`);
+                    return 'otherSite';
+                }
+                offerKeyFromBookmarklet(k);
+                return 'asked';
+            };
+            const offerKeyFromBookmarklet = async (k) => {
+                const code = k.channelId.replace(/[^A-Za-z0-9]/g, '').slice(-6).toUpperCase();
+                rwLog.log('info', 'SYNC', `The bookmarklet offered its Cloud Sync Key (support code …${code}) — asking before keeping it`);
+                let copy = null;
+                let gen = null;
+                let read = 'none';
+                try {
+                    // the bookmarklet set window._RW_RELAY_* on this page: read with them, then back to this browser's (none)
+                    if (window._RW_RELAY_CHANNEL !== k.channelId || window._RW_RELAY_PASSPHRASE !== k.passphrase) throw new Error('not the key handed over');
+                    window.RWRelay.initFromGlobals();
+                    const text = await window.RWRelay.getDeviceState();
+                    gen = window.RWRelay.lastDeviceStateGen();
+                    copy = text ? JSON.parse(text) : null;
+                    read = copy && copy.isBackup === true ? 'copy' : 'none';
+                } catch (err) {
+                    read = 'failed';
+                    rwLog.log('info', 'SYNC', `Couldn't read the cloud library with the bookmarklet's key just now: ${err && err.message}`);
+                } finally {
+                    window.RWRelay.initFromStorage();
+                }
+                setKeyOffer({ channelId: k.channelId, passphrase: k.passphrase, code, copy: read === 'copy' ? copy : null, gen, read,
+                              at: read === 'copy' && copy.organization ? copy.organization.exportDate : null });
+            };
+            const takeOfferedKey = async (then) => {
+                const k = keyOffer;
+                setKeyOffer(null);
+                if (!k || !(await relayOp('setKeys', { channelId: k.channelId, passphrase: k.passphrase }))) return;
+                rwLog.log('info', 'SYNC', `The bookmarklet's Cloud Sync Key was kept (support code …${k.code})`);
+                if (then === 'restore') { if (k.copy) offerRestore(k.copy, { source: 'cloud', gen: k.gen }); else restoreFromCloud(); }
+                else aKeyArrived();
+            };
+            const receiveKeyRef = useRef(receiveKey);
+            receiveKeyRef.current = receiveKey;
+            useEffect(() => {
+                window.ReaderWranglerApp = Object.freeze({ receiveKey: (k) => receiveKeyRef.current(k) });
+                return () => { delete window.ReaderWranglerApp; };
+            }, []);
 
             // v5.2.0-alpha.4 - Phase 1.3: Get unique series names with book counts
             const getUniqueSeriesList = () => {
@@ -10461,6 +10558,30 @@
                             </div>
                         </Dialog>
                     )}
+                    {/* 7.40.0 (TODO #044 item 7.3, plan step 6) - the bookmarklet handed its key over: one box, the choices inside
+                        (never adopted silently); the support code shows it's theirs; the way out first, the main action last */}
+                    {keyOffer && (
+                        <Dialog onClose={() => { rwLog.log('debug', 'SYNC', "The bookmarklet's key: Not now — nothing kept"); setKeyOffer(null); }}
+                            title={CLOUD_RESTORE_WORDS.keyTitle} maxWidthClassName="max-w-md">
+                            <p data-dialog-body data-key-offer className="p-4 text-sm text-gray-700">
+                                {keyOffer.read === 'none' ? CLOUD_RESTORE_WORDS.keyFoundNoCopy(keyOffer.code)
+                                    : CLOUD_RESTORE_WORDS.keyFound(keyOffer.code, keyOffer.at ? daysAgoWords(keyOffer.at) : '')}
+                            </p>
+                            <div className="flex justify-end gap-2 p-4 border-t border-gray-200">
+                                <button onClick={() => { rwLog.log('debug', 'SYNC', "The bookmarklet's key: Not now — nothing kept"); setKeyOffer(null); }}
+                                    className="px-4 py-2 text-sm text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-100">Not now</button>
+                                {keyOffer.read === 'none' ? (
+                                    <button autoFocus onClick={() => takeOfferedKey('key')}
+                                        className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium">Use this key</button>
+                                ) : (<>
+                                    <button onClick={() => takeOfferedKey('key')}
+                                        className="px-4 py-2 text-sm text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-100">Just the key</button>
+                                    <button autoFocus onClick={() => takeOfferedKey('restore')}
+                                        className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium">Restore</button>
+                                </>)}
+                            </div>
+                        </Dialog>
+                    )}
                     {/* 7.40.0 (TODO #044 decided item 6; Ron's words, 2026-12-29, decided item 4) - the hold's box: an empty
                         library, a key and a copy in the cloud library. Closing it keeps the hold (asked again at the next start);
                         the way out first, the main action last (DIALOG-DISMISSAL-AUDIT.md "Button order") */}
@@ -10565,6 +10686,18 @@
                                 <img src="icons/logo-transparent.png" alt="ReaderWrangler" style={{ width: '80px', height: 'auto', display: 'block', margin: '0 auto 20px' }} />
                                 <h2 style={{ fontSize: '26px', fontWeight: '600', color: 'var(--text-primary)', marginBottom: '10px' }}>Welcome to ReaderWrangler</h2>
                                 <p style={{ fontSize: '15px', color: 'var(--text-secondary)', marginBottom: '16px' }}>Organize your Kindle library your way.</p>
+                                {/* 7.40.0 (TODO #044 item 7.1, plan step 6) - no key here: a page can't see bookmarks, so it asks — the
+                                    bookmarklet, clicked on this page, hands its key over; a backup file brings it back too (a button) */}
+                                {!relayKeyed && (
+                                    <div data-key-back style={{ fontSize: '13px', color: 'var(--text-secondary)', background: 'var(--bg-hover)',
+                                        borderRadius: '8px', padding: '10px 14px', marginBottom: '16px', textAlign: 'left', lineHeight: '1.6' }}>
+                                        <p style={{ margin: 0 }}>{CLOUD_RESTORE_WORDS.emptyAsk}</p>
+                                        <p style={{ margin: '6px 0 0' }}>{CLOUD_RESTORE_WORDS.emptyFile}{' '}
+                                            <button type="button" onClick={loadKeyFromBackupFile} className="text-blue-600 hover:text-blue-800 hover:underline"
+                                                title="Takes only the Cloud Sync Key from the file — your library isn't changed">Load credentials from backup file…</button>
+                                        </p>
+                                    </div>
+                                )}
                                 {/* v7.7.0-alpha.6/8 - Empty book database but organization present (cleared browser
                                     data, evicted IndexedDB, new machine): the screen was indistinguishable from a
                                     fresh install and read as total data loss — proven live in the F1 empty-DB test.
@@ -12378,6 +12511,7 @@
                                                                     if (!ch || !pp) { alert('Both Channel ID and Passphrase are required.'); return; }
                                                                     // 7.36.0 (TODO #140) - false: the Demo Library is loaded and they chose Keep looking
                                                                     if (!(await relayOp('setKeys', { channelId: ch, passphrase: pp }))) return;
+                                                                    aKeyArrived();   // 7.40.0 (TODO #044) - into an empty library: the hold's question
                                                                     setRelayManualCreds(false);
                                                                     // Close and reopen to refresh state, stay on section 1
                                                                     setRelaySetupOpen(false);
@@ -12468,32 +12602,7 @@
                                                                     title: 'Type in a channel ID and passphrase from another device or source'
                                                                 }, 'Enter credentials manually'),
                                                                 React.createElement('button', {
-                                                                    onClick: () => {
-                                                                        const input = document.createElement('input');
-                                                                        input.type = 'file';
-                                                                        input.accept = '.json';
-                                                                        input.onchange = (e) => {
-                                                                            const file = e.target.files[0];
-                                                                            if (!file) return;
-                                                                            const reader = new FileReader();
-                                                                            reader.onload = async (ev) => {
-                                                                                let data;
-                                                                                try { data = JSON.parse(ev.target.result); }
-                                                                                catch { showInfoDialog('SYNC', 'Invalid file', 'Could not read file. Make sure it is a ReaderWrangler backup (.json).'); return; }
-                                                                                if (data && data.relay && data.relay.channelId && data.relay.passphrase) {
-                                                                                    // 7.36.0 (TODO #140) - false: the Demo Library is loaded and they chose Keep looking
-                                                                                    if (!(await relayOp('setKeys', data.relay))) return;
-                                                                                    setRelayManualCreds(false);
-                                                                                    setRelaySetupOpen(false);
-                                                                                    setTimeout(() => { setRelaySetupOpen(true); setRelaySetupSection('credentials'); }, 100);
-                                                                                } else {
-                                                                                    showInfoDialog('SYNC', 'No credentials found', 'No credentials found in this file.');
-                                                                                }
-                                                                            };
-                                                                            reader.readAsText(file);
-                                                                        };
-                                                                        input.click();
-                                                                    },
+                                                                    onClick: loadKeyFromBackupFile,   // (7.40.0 - the one function, shared with the empty screen)
                                                                     className: 'px-3 py-1.5 rounded text-sm',
                                                                     style: { background: 'var(--bg-surface)', color: 'var(--text-primary)', border: '1px solid var(--border-default)', cursor: 'pointer', width: '100%' },
                                                                     title: 'Load credentials from a ReaderWrangler backup file — your library data is not affected'
