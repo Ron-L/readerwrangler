@@ -215,6 +215,7 @@
     - [A real change within 5 seconds of a Restore isn't sent until the next change](#a-real-change-within-5-seconds-of-a-restore-isnt-sent-until-the-next-change)
     - [Relay Setup's "Test Connection" always asks the production cloud server](#relay-setups-test-connection-always-asks-the-production-cloud-server)
     - [Task labels for order and grouping: "after", "batch" and "when" replace the free-text "waits"](#task-labels-for-order-and-grouping-after-batch-and-when-replace-the-free-text-waits)
+    - [Test runs use up Windows' connection ports](#test-runs-use-up-windows-connection-ports)
 
 <!-- /TOC -->
 
@@ -6883,3 +6884,23 @@ above what it depends on goes unnoticed.
 3. **Checked:** the editor and a tier-1 test flag a task placed above what it must come after, and list each batch with
    where its members sit.
 4. The 24 `waits=` labels are converted, the stale ones cleared.
+
+### Test runs use up Windows' connection ports
+<!-- id 20261230-1640 -->
+
+_Why it matters:_ Full test runs fail now and then on the PC's trouble, not the code's — and each one costs a 10–15
+minute rerun. Windows' own system log names the cause: "all such ports being in use" (Tcpip events 4231 for TCP on
+12-28 17:27 and 12-29 17:42; 4266 for UDP on 12-30 13:24 — inside the 7.40.0 release run, the moment ENV-006 failed on
+`ERR_NO_BUFFER_SPACE`, the error Windows gives when it runs out of ports). The same day the readability checks timed out
+twice in a row in their second browsers (READ-029, READ-030), and at 7.39.0 three of their cells starved under load.
+Microsoft's advice: connections opened and closed quickly each hold their port for minutes after closing; reuse them.
+Our local web server (`serve.py`) closes the connection after every file, so each page a test opens costs 30–40 fresh
+connections.
+
+**Decided** (Ron, 2026-12-30: "Agreed on filing and expediting" — the expedite lane, ahead of other work):
+1. **The web server keeps connections open and reuses them** (HTTP/1.1 keep-alive; every reply says its length). Test
+   first: count the new connections one page load opens, before and after.
+2. **Find what used up the UDP ports** — our web server uses only TCP; watch which programs hold UDP ports during a full
+   run.
+3. **Only then**, if failures remain: a retry with random, increasing delays as a backstop (the runner already reruns a
+   file once, alone, after the machine's trouble).
