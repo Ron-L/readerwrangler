@@ -110,6 +110,14 @@ class Server(http.server.ThreadingHTTPServer):
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
+    # Keep each connection open for the next file (2026-12-30, TODO "Test runs use up Windows' connection ports"):
+    # Python's server speaks HTTP/1.0 unless told otherwise and closes the connection after EVERY file — 30–40 new
+    # connections per page — and each closed one keeps its port for minutes; full test runs used up all of Windows'
+    # ports (its system log, Tcpip 4231/4266). HTTP/1.1 needs every reply to say its length: the files, the refusals
+    # and the redirects do (Python's own), and so do send_style_error / send_script_error below (SERVE-009).
+    protocol_version = "HTTP/1.1"
+    timeout = 60      # an idle open connection is closed after a minute, freeing its thread
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=ROOT, **kwargs)
 

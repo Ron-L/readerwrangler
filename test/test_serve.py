@@ -271,4 +271,41 @@ def busy_server_queues_instead_of_refusing():
 test("SERVE-008", "a busy server makes connections wait, not refuses them (Windows refuses past the queue's length)",
      busy_server_queues_instead_of_refusing)
 
+
+def one_connection_serves_many_files():
+    # 2026-12-30 (TODO "Test runs use up Windows' connection ports"): Windows' system log said "all such ports being in
+    # use" at the times full test runs failed on ERR_NO_BUFFER_SPACE. A connection that's closed keeps its port for
+    # minutes, and this server closed the connection after EVERY file (Python's server speaks HTTP/1.0 unless told
+    # otherwise) — 30–40 new connections per page a test opens. Now one connection carries many files: a page, a
+    # script, a refusal (404), a folder's redirect — each reply says its length, so the connection stays open.
+    serve = load_serve()
+    serve.Handler.log_message = lambda self, fmt, *a: None
+    server = serve.Server(("127.0.0.1", 0), serve.Handler)
+    accepted = []
+    original = server.process_request
+    server.process_request = lambda request, address: (accepted.append(address), original(request, address))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    c = http.client.HTTPConnection("127.0.0.1", server.server_address[1], timeout=30)
+    replies = []
+    try:
+        for path in ("/readerwrangler.html", "/uiHelpers.js", "/no-such-file.js", "/docs", "/readerwrangler.css"):
+            c.request("GET", path)
+            r = c.getresponse()
+            r.read()
+            replies.append((path, r.status, r.version, r.will_close))
+    finally:
+        c.close()
+        server.shutdown()
+        server.server_close()
+    check([s for _, s, _, _ in replies] == [200, 200, 404, 301, 200], f"the five replies: {replies}")
+    # Python closes the connection after an ERROR reply on purpose (part of the request may be unread); a page that
+    # loads normally gets none, so that rule stays: the refusal closes, every other reply keeps the connection open.
+    check(all(v == 11 and wc == (s == 404) for _, s, v, wc in replies),
+          f"each reply but the refusal keeps the connection open (HTTP/1.1): {replies}")
+    check(len(accepted) == 2, f"five files over TWO connections — one, then a new one after the refusal (the server "
+                              f"accepted {len(accepted)}; it was 5)")
+test("SERVE-009", "one connection carries many files — a page, a script, a folder's redirect (a refusal closes it, as "
+     "Python means it to) — so a page load doesn't use up Windows' connection ports (each closed connection keeps its "
+     "port for minutes)", one_connection_serves_many_files)
+
 done()
