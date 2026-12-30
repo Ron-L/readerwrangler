@@ -126,6 +126,7 @@ ReaderWrangler is made for **Amazon Kindle libraries**. Most ebook organizers wo
 <!-- SYNC: Keep "Recent Features" in sync with features.html -->
 ## Recent Features
 
+- **Restore from your cloud library (7.40)** — File → Restore from Relay… brings back your books, folders, Book Lists, Searches and tags from your cloud library — no backup file needed. If ReaderWrangler opens with an empty library and your cloud library has a copy, it asks first.
 - **When something goes wrong, your library stays safe and you're told what to do (7.38)** — A backup that's missing something says so in its name, "… (incomplete).json", and says exactly what's missing. When your saved folders can't be read, ReaderWrangler keeps them instead of replacing them, and a window says what happened, with Restore Backup and Report a problem. When the app won't start, its screen says why — part of it didn't arrive from the internet, or it stopped with an error — and one button, Save, reset and restore…, saves your data to a file before anything is erased. The reset page can save your data first, too. And every theme is easier to read: darker grey text, windows in the theme's colours, and what's chosen or pointed at marked in all four.
 - **Cut, Copy, Paste and drag work the same way everywhere (7.30)** — On books, folders, or both at once, from the keyboard, the right-click menu or a drag. Every move and copy says what happened — where from, where to, and which books were already there — and Undo puts back exactly what changed. Copying a book out of the Trash restores it, a Cut that can't be a move is done as a copy, and both say so in amber: warnings now stand out. Plus one right-click Delete for books and folders selected together, and a "Book 0" now sorts first in its series.
 - **Report a problem, wherever you are (7.29)** — Help → Report a problem… copies your diagnostics and lets you email us or open a report on GitHub; Help → Known problems lists the ones already reported. If ReaderWrangler can't open, the "Something went wrong" screen and the reset page offer the same, right there. And Reset App now has a Save Backup… button right in its box.
@@ -151,7 +152,6 @@ See [CHANGELOG.md](CHANGELOG.md) for complete version history.
 <!-- SYNC: Keep "Coming Soon" / "Future Features" in sync with features.html -->
 ## Coming Soon
 
-- **Restore from your cloud library** — Bring your books and your folders back from the cloud on a new computer, not only from a backup file
 - **Your tabs and computers in step** — Come back to a tab or a computer that's behind and it catches up on its own, instead of overwriting newer changes
 - **A calmer book editor** — In edit mode, nothing changes until you press Save — and one undo reverses the whole save
 - **Your browser asked to keep your library** — ReaderWrangler asks the browser not to clear its data to free space, and says whether it agreed

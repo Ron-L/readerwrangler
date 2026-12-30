@@ -3,10 +3,6 @@
 - [TODO](#todo)
   - [Current sprint](#current-sprint)
   - [Before launch](#before-launch)
-    - [Restore, made whole: one safe path, from a file or from the cloud](#restore-made-whole-one-safe-path-from-a-file-or-from-the-cloud)
-      - [Restore checks every book, folder and list inside a backup — skip a bad one and say so](#restore-checks-every-book-folder-and-list-inside-a-backup--skip-a-bad-one-and-say-so)
-      - [Restore Backup asks whenever there's an organization, and shows what it will replace](#restore-backup-asks-whenever-theres-an-organization-and-shows-what-it-will-replace)
-      - [Restore from Cloud Sync: your books and organization back from your cloud library, no backup file needed](#restore-from-cloud-sync-your-books-and-organization-back-from-your-cloud-library-no-backup-file-needed)
     - [Restore folders before the books: the library check keeps entries for books not here yet](#restore-folders-before-the-books-the-library-check-keeps-entries-for-books-not-here-yet)
     - [Keep your tabs and browsers in step: catch up quietly, never overwrite newer changes](#keep-your-tabs-and-browsers-in-step-catch-up-quietly-never-overwrite-newer-changes)
     - [A save that fails part-way is undone, not kept — a failed Restore leaves no fragment](#a-save-that-fails-part-way-is-undone-not-kept--a-failed-restore-leaves-no-fragment)
@@ -58,6 +54,7 @@
     - [Move to Cloudflare's $5/month plan around launch](#move-to-cloudflares-5month-plan-around-launch)
     - [Pay the readerwrangler.com domain 10 years ahead, before launch](#pay-the-readerwranglercom-domain-10-years-ahead-before-launch)
   - [Before launch, if it fits](#before-launch-if-it-fits)
+    - [Keep one automatic copy of what a Restore replaces](#keep-one-automatic-copy-of-what-a-restore-replaces)
     - [Decide whether the dev site moves too](#decide-whether-the-dev-site-moves-too)
     - [Lock the Cloud Sync Key in backups with an optional key password](#lock-the-cloud-sync-key-in-backups-with-an-optional-key-password)
     - [Relay Setup: disconnect, or reset credentials](#relay-setup-disconnect-or-reset-credentials)
@@ -213,6 +210,10 @@
     - [The safety checklist didn't stop app edits made by scripts in a working copy](#the-safety-checklist-didnt-stop-app-edits-made-by-scripts-in-a-working-copy)
     - [Grooming question: does "Outside code libraries" (#060) go higher?](#grooming-question-does-outside-code-libraries-060-go-higher)
     - [The icon generator: keep a picture whose new drawing differs only invisibly](#the-icon-generator-keep-a-picture-whose-new-drawing-differs-only-invisibly)
+    - [Grooming question: does "A Cloud Sync Key never changes hands without asking" (#023) go higher?](#grooming-question-does-a-cloud-sync-key-never-changes-hands-without-asking-023-go-higher)
+    - [Restore's item check doesn't cover the collections part, or wrong-kind fields inside a book](#restores-item-check-doesnt-cover-the-collections-part-or-wrong-kind-fields-inside-a-book)
+    - [A real change within 5 seconds of a Restore isn't sent until the next change](#a-real-change-within-5-seconds-of-a-restore-isnt-sent-until-the-next-change)
+    - [Relay Setup's "Test Connection" always asks the production cloud server](#relay-setups-test-connection-always-asks-the-production-cloud-server)
 
 <!-- /TOC -->
 
@@ -271,150 +272,6 @@ one with an earned case — a name used before it is defined — uses ESLint's r
 **Ron's hands are the scarce resource:** the fetcher work needs his Amazon account for testing, every relay deploy
 needs his yes, the sizzle reel needs his taste, the outside reviews need his judgment — plan those into one or two
 sprints rather than scatter them.
-
-### Restore, made whole: one safe path, from a file or from the cloud
-<!-- id 20261207-1300 -->
-<!-- review #136 | group=Recovery & data safety | test=a | size=S- | reason=The family of four Restore steps — one goal, the same restore code. -->
-
-_Why it matters:_ Restore is what a person in trouble reaches for. Today it can be fed a backup the app wrote in two
-different ways, can crash on one bad record inside, reaches further than its question shows, and can't bring a library
-back from the cloud at all — the cure for a lost computer already sits in the cloud library, unread. One goal, four
-steps, all in the same restore code (Ron + Claude, 2026-12-07, the TODO re-review: "As you recommend").
-
-**How, in plain words** (2026-12-07)
-1. One backup writer — Save Backup and the copy sent to the cloud built by the same code, so what's restored is what
-   was saved (sub-task: "One backup writer…").
-2. Restore checks every book, folder and list inside a backup — skip a bad one and say so.
-3. Restore asks whenever there's an organization, and shows what it will replace.
-4. Restore from Cloud Sync — the cloud library as a second source, through the same path.
-5. Then "Keep your tabs and browsers in step" reuses step 4's reader (its own task, right after).
-
-#### Restore checks every book, folder and list inside a backup — skip a bad one and say so
-<!-- id 20261108-1800a -->
-<!-- review #042 | group=Recovery & data safety | test=a | size=M | reason=One bad record can crash a Restore. -->
-
-_Why it matters:_ Since 7.26.0 Restore checks that a backup has every part it needs, each of the right kind — but not
-what's inside them. One book with no ID, a folder with no list of books, or a Search with no position can still crash
-the restore part-way or leave a broken library.
-
-**Found** (2026-11-08): each book needs an ID (its ASIN — the app's book ID is the ASIN; a book without one, or two
-with the same, break the folders that hold them); each folder an ID, a name, a parent and a list of books; each Book
-List an ID, a name and a list of books; each Search an ID and a number position (the restore computes
-`Math.max` over the positions — a missing one makes it NaN); each tag-list entry a name.
-
-**To decide first:** skip or refuse. Law 18 (don't block the user) says one bad book out of 3,000 shouldn't refuse
-the whole backup. Claude's verdict: restore everything else, skip the bad items and say so with their titles —
-*"Restored 3,295 books; skipped 1 that had no ID: 'Title'"* — and let the folders' integrity check tidy after it;
-refuse only when what's left is unusable (Ron's rule for the parts, 2026-11-08: "if that makes it unusable, we reject
-it"). The skipped items go in the log (BACKUP area), so support can see them.
-
-**How:** the same one checking function as the parts check (backupCheck.js, 7.26.0), extended to the items, with its
-function tests written first.
-
-#### Restore Backup asks whenever there's an organization, and shows what it will replace
-<!-- id 20261125-1434 -->
-<!-- review #021 | group=Recovery & data safety | test=a | size=M | reason=Restore replaces more than its question shows. -->
-
-_Items 1, 2 and 5 are built inside "One backup writer…" (#043), sprint 15 — Ron, 2026-12-22; item 3 stays here._
-
-_Why it matters:_ Restore Backup is what a person in trouble reaches for, and it reaches further than its question
-shows: it replaces whatever is newer than the backup, and on a second computer its reset can lead to books removed at
-the next Import (see "Import from Relay keeps the books the cloud doesn't have…"). Outside review 3, ranked item 9 (the
-reviewer's finding — not re-checked by me).
-
-**Decided** (Ron + Claude, 2026-11-22, outside review 3 — agreed that day, filed 2026-11-25)
-1. **Ask whenever an organization exists**, not only when books do.
-2. **Show the counts** — now and in the backup: books, folders, Book Lists, Searches — so the person sees what changes.
-3. **Later:** keep one automatic copy of what a Restore replaces (until the next Restore).
-4. Before launch for the question and counts; the automatic copy can follow. Wording is Ron's.
-5. **The question also shows what the file is** (2026-12-09, with "One backup writer" items 6–13): complete or partial
-   (and what's missing), shareable, the demo — read from the file's own markers.
-
-#### Restore from Cloud Sync: your books and organization back from your cloud library, no backup file needed
-<!-- id 20261109-1700 -->
-<!-- review #044 | group=Recovery & data safety | test=a | size=L | waits=#43 | reason=The cure for a lost computer is already in the cloud; nothing reads it back. -->
-
-**Its status light (Ron, 2026-12-24, with #067 point 8):** once this is built, today's Cloud Sync indicator in the
-bottom bar becomes the cloud-backup light — green when every change has reached the cloud, amber while waiting, red when
-sending fails — with a table on a click, like the Backup light's. No extra copy of the library is needed.
-
-**In the launch gate (Ron, 2026-11-19):** a stranger who clears their browser data, or loses a computer with no recent backup, would otherwise lose all their organizing — while a full copy sits in the cloud.
-
-_Why it matters:_ The worst case — a lost or wiped computer and no recent backup file — already has its cure sitting in
-the cloud. With Cloud Sync on, the computer sends the relay the phone's copy (the code's "device-state") a few seconds
-after each change: the whole library AND the organization (folders, Book Lists, Searches, tags), in a backup's shape. But
-nothing on the computer reads it back; Import from Relay merges only the books the fetcher sent.
-
-**Decided** (Ron + Claude, 2026-11-09)
-0. **Built before "Keep your tabs and browsers in step"**, which reuses this task's relay reader to catch a browser up
-   (Ron + Claude, 2026-12-07 — two tasks, side by side).
-1. **One restore, two readers.** A file reader and a relay reader each turn their source into the same backup-shaped
-   data; from there ONE path — the backup check (backupCheck.js), the "restore?" box, the restore itself
-   (performRestore / loadLibrary) — that can't tell where the data came from.
-2. **Credentials:** the Complete Copy carries none, and needs none — reaching the relay already took yours. The restore
-   keeps the current ones (as a backup file without credentials does).
-3. **The new computer:** once built, the app tells the person that any backup FILE made since their current credentials
-   were created brings them back — File → Relay Setup → Credentials → "Load credentials from backup file" (the label says
-   "backup file" since 7.26.0, so it can't be mistaken for this).
-4. **Two computers on one Cloud Sync:** the restore brings back whichever sent last — expected, no special handling
-   (Ron).
-5. **Until this is built, every recovery message offers only the backup file** (Ron: one option until then). When it's
-   built, "Reset App: one honest message in all four places" (the launch gate) offers it as the second way
-   back. The menu: one item, "Restore…", asking "from a backup file / from Cloud Sync" only when Cloud Sync is set up —
-   otherwise straight to the file box (Claude's UX verdict; Ron to confirm when it's built).
-- How current: as of the last send (seconds); a change made in the moments before a crash may be missing — say so in
-  the "restore?" box ("your cloud library from 2 minutes ago").
-6. **After a reset: one choice, and the cloud library held until it's made** (Ron + Claude, 2026-11-11, building
-   7.27.1's reset words). What happens today, checked in the code: the reset itself sends nothing, and nothing is sent
-   while the library is empty (the device-state push skips `books.length === 0`) — but as soon as books are back (a
-   fetch + Import from Relay, which brings books without folders) any change sends a **full** copy (no deltas: every
-   push is a whole new generation) that replaces the cloud's Complete Copy, the one with the folders; the relay keeps two, so one more
-   push and the old organization is gone from the cloud. Decided:
-   - **The first time the app opens after ANY reset** (Tools → Reset App, the emergency screen, the reset page, the
-     phone — each sets one "just reset" mark), it asks once: *"You've reset ReaderWrangler. Bring your library back?
-     [Restore from Cloud Sync] [Restore backup file…] [Start fresh]"* — the natural moment ("what next?"), part of the
-     person's own action; "Start fresh" covers the early-days restart.
-   - **Until a choice is made, nothing is sent to the cloud** — so the cloud library is guaranteed intact when they choose
-     to restore from it. Closing the box keeps the hold and asks again next time.
-   - **One case of a general rule** (Ron, 2026-11-22, outside review 3 item 10): the "just reset" mark is one case
-     of "never replace a version you haven't seen" ("Keep your tabs and browsers in step") — which also covers a
-     cleared browser, a new computer given the key by hand, and books brought back by a fetch without their folders.
-   - **Ships with this task**, not before (Ron): until a restore from the cloud exists, the cloud library isn't a way back,
-     so there's nothing to hold for — and a hold with no cloud restore to offer is a confusing mode. (The
-     backup-file-only version of the choice could ship earlier on its own — Ron: wait; logged here.)
-   - **Turned down:** a "last chance" prompt at the first push that would overwrite the cloud (it interrupts 60 s after
-     an unrelated change or on leaving the tab — "a stopping prompt is still a block", Law 18 — and asks about a reset
-     that may be an hour old).
-7. **After the browser deleted everything, the key must come back first** (Ron, 2026-11-24 — a gap: item 2 assumed the
-   key is still here). A browser that deletes a site to free space deletes the Cloud Sync Key with the library, so the
-   restore first gets the key back, three ways: **typed in**; **from a backup file** (Relay Setup's "Load credentials
-   from backup file" already does it); or **from the bookmarklet**, which holds it and survives in your bookmarks —
-   click it while the (empty) ReaderWrangler page is open and it hands the key straight to the app. **Never through
-   the address bar** (a link carrying the key lands in the browser's history, and its synced history on other
-   devices). The bookmarklet's breadcrumb mark (the "keep your library" task, item 7) tells the app to offer this.
-   **The plan, completed with Ron (2026-11-24):**
-   1. **A page can't see your bookmarks** (only browser extensions can), so the app can't find the bookmarklet by
-      itself. Arriving through the bookmarklet's "open ReaderWrangler" button brings the breadcrumb mark → the app
-      KNOWS; arriving any other way, the empty screen ASKS: *"Used ReaderWrangler before? If you have its bookmarklet,
-      click it now — it can bring back your Cloud Sync Key."*
-   2. **The bookmarklet gets a ReaderWrangler-page case** — today its menu changes by page (bookmarklet-nav-hub.js ~63-71:
-      Amazon's library, collections, book, series, author pages) but has none for a ReaderWrangler page (Ron: the menu
-      "currently nothing on the menu relates to this scenario"). Clicked on a ReaderWrangler page, it runs inside that
-      page, so the two talk directly: the app announces "ReaderWrangler, no key / no library"; the bookmarklet then
-      shows **no menu** and hands the key straight to the app — one click. A page that already has its key: "already
-      connected" (or the usual menu), nothing handed over. A test/dev bookmarklet on the live site (or the reverse):
-      says so, hands nothing.
-   3. **One box, the choices inside** (not two prompts): *"Found your Cloud Sync Key in your bookmarklet (support code
-      …7Q2K9). Restore your library from Cloud Sync — books, folders, tags and notes, last saved 2 days ago?"*
-      **[Restore] [Just the key] [Not now]** — never adopted silently, even from your own bookmarklet (outside review 2
-      warned Restore and the phone link adopt keys silently); the support code shows it's yours. Before Restore from
-      Cloud Sync exists, the box offers the key only: *"…Use this key? Then Import from Relay brings your books back;
-      Restore Backup brings back your folders."* Wording is Ron's at build time.
-
-**Found by the #140 build** (2026-12-09; joined from the Backlog at the 2026-12-22 grooming)
-1. **Restoring the demo over a real library replaces its folders on this computer** (Restore's normal behaviour, and its
-   box warns); the folders survive only in the cloud's Complete Copy, which the full view can't read back until "Restore
-   from Cloud Sync" (#044).
 
 ### Restore folders before the books: the library check keeps entries for books not here yet
 <!-- id 20261210-1417 -->
@@ -551,6 +408,11 @@ and "Warn when another browser has newer changes"; both earlier designs re-read 
 _Why it matters:_ If writing the books fails part-way (a bad record), what was written so far is kept — part of the
 library, and those books' places in folders, lost; the two boxes shown don't say anything was lost. Outside review 3,
 ranked item 7 (the reviewer's finding — not re-checked by me).
+
+**Its likely real trigger (found planning "Restore, made whole", 2026-12-29):** a backup holding one book with no ID —
+Restore accepts it today, and the save then stops part-way (storage.js ~285–288), keeping part of the library. "Restore
+checks every book, folder and list inside a backup" (#042) stops that book at the door; this task still makes any
+part-way save undo itself.
 
 **Decided** (Ron + Claude, 2026-11-22, outside review 3 — agreed that day, filed 2026-11-25)
 1. **In the one save** (`storage.js` ~264-270), cancel the whole write on any error while adding books.
@@ -1570,6 +1432,13 @@ credentials from backup file** (`:11829`, no question); **the phone pairing link
 question, and it REPLACES a key already there; the compact view also opens in a computer window under 768 pixels, so a
 link opened there swaps the computer's key, and the status light stays green.
 
+**Found 2026-12-29 (building "Restore, made whole"), for the next grooming:** the bookmarklet LINK itself (readerwrangler.js
+generateRelayBookmarklets, makeHref ~6521) sets `window._RW_RELAY_CHANNEL` and `window._RW_RELAY_PASSPHRASE` on EVERY page
+it's clicked on — any page's own scripts can read the key afterwards, and nothing clears them (since v6.0.0-alpha.1,
+2026-02-28). The same day, the menu script's new key hand-back (v2.4.0) trusted any page carrying the app's marker; fixed
+in v2.4.1 (only the bookmarklet's own copy's address). Ron is uneasy about outside code (poisoned repositories) — weigh
+this task's place at the grooming alongside "Outside code libraries" (#060).
+
 **Decided** (Ron, 2026-11-25, outside review 2 item 3):
 1. **The bookmarklet works only on Amazon's pages and ReaderWrangler's own** (the empty-page key hand-back needs
    ReaderWrangler's) — its very first statement checks; anywhere else it only offers to go to Amazon. **Built into the
@@ -1598,6 +1467,11 @@ link opened there swaps the computer's key, and the status light stays green.
       off from the page — but an install, store review and attention we don't want; it's also outside review 4's
       "extension vs bookmarklet" question); storing the key in Amazon's storage locked with the Amazon user ID (the
       ID is readable by the same page scripts, and the first copy still has to come from the bookmarklet).
+      **Also turned down (Ron and Claude, 2026-12-30):** a bookmarklet key that can only lock data, never unlock it,
+      so a stolen bookmarklet couldn't read the library. Once the check above is in, the gap it would close is small
+      (Amazon's own page, which we trust anyway — you sign in there), and it would be a big redesign: the fetcher reads
+      your books back from the cloud to fetch only what's new (amazon-library-fetcher.js ~1003), and the key hand-back
+      to an empty ReaderWrangler page (7.40.0) needs the whole key.
    **And page by page** (Ron, 2026-12-02, outside review 4 item 9): beyond the site check, **each script runs only on
    the page it's for** — your books, Collections, a product page, a series page, an author page — and anywhere else
    stops with a short note on how to use it. **Checked in both places:** the menu may open on any Amazon page (it offers
@@ -2700,6 +2574,16 @@ nightly table confirmed (12-04 to 12-06). CHANGELOG 7.31.3, "Behind the scenes";
 ## Before launch, if it fits
 
 Wanted before launch, if there's room; the launch doesn't wait for them.
+
+### Keep one automatic copy of what a Restore replaces
+<!-- id 20261229-1630 -->
+
+_Why it matters:_ Restore replaces your library as the backup has it; today the way back is "Save a backup first — then
+this restore is fully reversible" (the Restore window says so), and once "Restore, made whole" ships, the cloud copy is a
+second way back. Kept automatically, the replaced library would make every Restore undoable without a step to remember.
+Moved here whole from "Restore Backup asks whenever there's an organization…" (its old item 3, "later" — Ron + Claude,
+2026-11-22), at the "Restore, made whole" check-in (Ron, 2026-12-29). Until the next Restore; where it's kept and how
+it's offered back are to be designed (the browser's space — see "Keeping your library in the browser").
 
 ### Decide whether the dev site moves too
 <!-- id 20261207-1151d -->
@@ -6745,3 +6629,30 @@ _Why it matters:_ tools/logo/make_icons.py draws the same vector picture every r
 comes out a shade different from run to run, so each rebuild rewrites a few PNG files (3–4 at the 7.39.0 merge) with no
 visible change — noise in every diff and every commit. Keep the old file when the new one differs only by a few shades
 (a small pixel-difference threshold), and record that in tools/logo/built.json.
+
+### Grooming question: does "A Cloud Sync Key never changes hands without asking" (#023) go higher?
+<!-- id 20261229-1840 -->
+
+_Why it matters:_ The bookmarklet puts the Cloud Sync Key on every page it's clicked on, readable by that page's scripts
+(the task's 2026-12-29 note). A pointer for the next grooming (rule 1), beside the one for "Outside code libraries".
+
+### Restore's item check doesn't cover the collections part, or wrong-kind fields inside a book
+<!-- id 20261229-1841 -->
+
+_Why it matters:_ "Restore checks every book, folder and list inside a backup" (7.40.0) skips and names a bad book,
+folder, list, Search or tag — but a broken entry in the collections part (Read Status, Collections) still stops the
+load, and a field of the wrong kind inside a book (tags that aren't a list) isn't checked. Found by its builder.
+
+### A real change within 5 seconds of a Restore isn't sent until the next change
+<!-- id 20261229-1842 -->
+
+_Why it matters:_ After a Restore sends its copy, the app ignores changes for 5 seconds as "the Restore's own echo" —
+by time, not by what changed — so a real change made in those seconds isn't marked waiting and waits for the next one
+(Law 12: say what a thing is by its identity, not its timing). Found building "Restore, made whole" (2026-12-29).
+
+### Relay Setup's "Test Connection" always asks the production cloud server
+<!-- id 20261229-1843 -->
+
+_Why it matters:_ relay-client.js `relayOp('test')` fetches the production relay's address directly, ignoring the cloud
+server the page uses — so on the dev site, a local copy and in tests it tests the wrong server. Found building "Restore,
+made whole" (2026-12-29).

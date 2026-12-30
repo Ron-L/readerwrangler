@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [7.40.0] - 2026-12-30
+
+### Added
+- **Restore from your cloud library.** File → Restore from Relay… brings back your books, folders, Book Lists, Searches
+  and tags from your cloud library — no backup file needed. It shows what it will change first, dated with when your
+  cloud library last saved them, and changes nothing in the cloud.
+- **A safer start after a reset or a cleared browser.** If ReaderWrangler opens with an empty library and your cloud
+  library has a copy, it asks first: Start fresh, Restore backup file… or Restore from Relay. Until you choose, nothing is
+  sent, so the copy with your folders is kept.
+- **Your Cloud Sync Key comes back from your bookmarklet.** Click it on the empty ReaderWrangler page and it offers the
+  key; ReaderWrangler asks before keeping it. A backup file can bring the key back too.
+
+### Changed
+- **Restore checks every book, folder and list inside a backup.** One it can't use is left out and named; everything
+  else is restored. Before, one damaged book could refuse the whole file or stop the restore part-way.
+- **The cloud light tells the truth.** Green when every change has reached your cloud library, amber while changes wait
+  to be sent, red only when sending failed. Click it to see which.
+
 ## [7.39.0] - 2026-12-29
 
 ### Changed

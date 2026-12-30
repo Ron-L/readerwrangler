@@ -15,7 +15,7 @@
 (function() {
     'use strict';
 
-    const NAV_HUB_VERSION = 'v2.3.1'; // v2.3.1 - "How It Works" (was "Help & Tutorials" — there are no videos to watch); v2.3.0 - opened on ReaderWrangler itself: a notice pointing to its own menus, Launch App greyed out, an Import them button when books are waiting; v2.2.3 -the menu's first opening in a browser counted once; v2.2.2 - a PROD run clears a DEV run's dev-server note; the server named every run; DEV/LOCAL badge; v2.2.1 - production scripts always load from readerwrangler.com (was GitHub's address); v2.2.0 - author pages recognized on every tab (All Books / About drop the name from the address); v2.1.0 - logo (with emoji fallback) replaces the 📚 header; v2.1.1 - block+margin-auto centering (host pages that make img display:block — e.g. the app's own Tailwind preflight — defeated text-align)
+    const NAV_HUB_VERSION = 'v2.4.1'; // v2.4.1 - a page is ReaderWrangler only at one of its own copies' ADDRESSES (readerwrangler.com, the dev site, localhost:8000): the marker alone proved nothing — any site could carry it and define the receiving function, and a click there handed it the Cloud Sync Key (review, 2026-12-29); the key goes only to the bookmarklet's own copy; v2.4.0 - the key comes back first (TODO #044 item 7): clicked on a ReaderWrangler page that has no Cloud Sync Key, it hands its key to the app (which asks before keeping it) and shows no menu; a bookmarklet of another copy says so and hands nothing; on ReaderWrangler it leaves the page's own cloud server alone; v2.3.1 - "How It Works" (was "Help & Tutorials" — there are no videos to watch); v2.3.0 - opened on ReaderWrangler itself: a notice pointing to its own menus, Launch App greyed out, an Import them button when books are waiting; v2.2.3 -the menu's first opening in a browser counted once; v2.2.2 - a PROD run clears a DEV run's dev-server note; the server named every run; DEV/LOCAL badge; v2.2.1 - production scripts always load from readerwrangler.com (was GitHub's address); v2.2.0 - author pages recognized on every tab (All Books / About drop the name from the address); v2.1.0 - logo (with emoji fallback) replaces the 📚 header; v2.1.1 - block+margin-auto centering (host pages that make img display:block — e.g. the app's own Tailwind preflight — defeated text-align)
 
     // Read TARGET_ENV from window (injected by bookmarklet)
     // Default to 'PROD' for backwards compatibility with old bookmarklets
@@ -33,12 +33,22 @@
     // Where the scripts this menu loads come from. v2.2.1 (2026-11-29, outside review 2 item 18): PROD is always the
     // domain — it used GitHub's own address (ron-l.github.io/readerwrangler/, from before the domain existed) unless the
     // page was already on readerwrangler.com, so every click on Amazon fetched through GitHub's redirect and a host
-    // move would have broken it. DEV has no domain of its own.
-    const finalBaseUrl = TARGET_ENV === 'LOCAL'
-        ? 'http://localhost:8000/'
-        : TARGET_ENV === 'DEV'
-            ? 'https://ron-l.github.io/readerwranglerdev/'
-            : 'https://readerwrangler.com/';
+    // move would have broken it. DEV has no domain of its own. (v2.4.1 - one table: the copies' addresses are also how a
+    // page is known to be ReaderWrangler, below.)
+    const COPY_ADDRESSES = { LOCAL: 'http://localhost:8000/', DEV: 'https://ron-l.github.io/readerwranglerdev/',
+                             PROD: 'https://readerwrangler.com/' };
+    const finalBaseUrl = TARGET_ENV === 'LOCAL' || TARGET_ENV === 'DEV' ? COPY_ADDRESSES[TARGET_ENV] : COPY_ADDRESSES.PROD;
+
+    // v2.3.0 (Ron, 2026-12-04: "I, who know better, go for the bookmarklet again" after a fetch) - opened on ReaderWrangler
+    // itself: the app's page says so in a marker of its own (readerwrangler.html). v2.4.1 (review, 2026-12-29 — the marker
+    // alone proves nothing: any site can carry it) - and only at one of ReaderWrangler's own addresses. This bookmarklet's
+    // own copy (onOwnCopy) is the only page its key may be handed to; another copy (onOtherCopy) is told it isn't; a page
+    // with the marker anywhere else is any page.
+    const hasAppMarker = !!document.querySelector('meta[name="readerwrangler-page"][content="app"]');
+    const onOwnCopy = hasAppMarker && currentUrl.indexOf(finalBaseUrl) === 0;
+    const onOtherCopy = hasAppMarker && !onOwnCopy
+        && Object.keys(COPY_ADDRESSES).some(env => currentUrl.indexOf(COPY_ADDRESSES[env]) === 0);
+    const onAppPage = onOwnCopy || onOtherCopy;
 
     // Cache-busting for non-PROD environments (developers get fresh code)
     const IS_DEV_MODE = TARGET_ENV !== 'PROD';
@@ -48,7 +58,11 @@
     // override before falling back to its built-in production URL.
     // v2.2.2 (Ron, 2026-11-29) - and a PROD run REMOVES that note: it lasts until the page reloads, so a DEV click then
     // a PROD click in one Amazon tab sent production's fetch to the dev server (test/ui/test_nav_hub_env.py).
-    if (IS_DEV_MODE) {
+    // v2.4.0 - ...but never on ReaderWrangler itself: that page already talks to its own cloud library, and the note would
+    // move it to another one mid-session (the menu's own fetches don't run there)
+    if (onAppPage) {
+        // (the app's own setting stands)
+    } else if (IS_DEV_MODE) {
         window._RW_RELAY_WORKER_URL = 'https://readerwrangler-relay-dev.readerwrangler.workers.dev';
     } else {
         delete window._RW_RELAY_WORKER_URL;
@@ -83,11 +97,28 @@
     // (the All Books / About tabs drop the name) — the All Books tab used to leave the button greyed out
     const onAuthorPage = /\/stores\/(?:[^/]+\/)?author\/[A-Z0-9]{10}/i.test(currentUrl);
     const onWishlistPage = onProductPage || onSeriesPage || onAuthorPage;
-    // v2.3.0 (Ron, 2026-12-04: "I, who know better, go for the bookmarklet again" after a fetch) - opened on ReaderWrangler
-    // itself, at any address: the app's page says so in a marker of its own (readerwrangler.html). Books waiting show
-    // there as the strip's Import them button (data-waiting-import), which this menu then offers too.
-    const onAppPage = !!document.querySelector('meta[name="readerwrangler-page"][content="app"]');
+    // On ReaderWrangler (onAppPage, above), books waiting show as the strip's Import them button (data-waiting-import),
+    // which this menu then offers too.
     const appImportButton = onAppPage ? document.querySelector('[data-waiting-import]') : null;
+
+    // v2.4.0 (TODO #044 item 7 "the key comes back first"; plan-restore-whole.md step 6) - a browser that deleted its data
+    // took the Cloud Sync Key with it; the bookmarklet still holds it. Clicked on ReaderWrangler, the menu runs inside that
+    // page, so it hands the key to the app's one receiving function — which keeps nothing until the person says so (its
+    // box: Restore / Just the key / Not now). Its answer: 'asked' (no key there: the app asks — no menu here), 'already'
+    // (the page has its key: the usual menu), 'otherSite' (a bookmarklet of another copy — DEV or LOCAL — on this one, or
+    // the reverse: said, nothing handed). Never through the address bar.
+    // v2.4.1 - only on its OWN copy (its address, not the page's word); on another copy, said without asking the page
+    let keyAnswer = onOtherCopy && window._RW_RELAY_CHANNEL ? 'otherSite' : null;
+    if (onOwnCopy && window._RW_RELAY_CHANNEL && window.ReaderWranglerApp && typeof window.ReaderWranglerApp.receiveKey === 'function') {
+        try {
+            keyAnswer = window.ReaderWranglerApp.receiveKey({ channelId: window._RW_RELAY_CHANNEL,
+                                                               passphrase: window._RW_RELAY_PASSPHRASE, env: TARGET_ENV });
+        } catch (e) { keyAnswer = null; }
+        if (keyAnswer === 'asked') {
+            console.log('📚 ReaderWrangler: handed the Cloud Sync Key to the app — it asks before keeping it');
+            return;
+        }
+    }
 
     // Helper: custom error dialog with Retry + Close (replaces native alert for load failures) v1.7.0
     function showNavError(description, onRetry) {
@@ -223,6 +254,15 @@
                 own menus at the top: <strong>File, View, Tools, Help</strong>.
             </div>
         `;
+        // v2.4.0 - a bookmarklet of another copy of ReaderWrangler: its key opens another cloud library, so it isn't given
+        if (keyAnswer === 'otherSite') {
+            dialogContent += `
+                <div data-rw-other-copy style="font-size: 13px; line-height: 1.5; color: #374151; text-align: left; margin: -6px 0 16px;">
+                    This bookmarklet belongs to another copy of ReaderWrangler${badge ? ` (${badge.text})` : ''}, so it doesn't
+                    give its Cloud Sync Key to this one.
+                </div>
+            `;
+        }
         if (appImportButton) {
             dialogContent += `
                 <button id="importWaiting" style="${primaryButtonStyle} width: 100%; margin-bottom: 18px;"

@@ -34,6 +34,7 @@ This document covers: what data exists, where it lives, how it's protected, and 
 | The upload of waiting books last asked about, and the one last hidden (their times only) | localStorage (`readerwrangler-waiting-asked`, `readerwrangler-waiting-hidden`) | 7.34.0 — the "Your books from Amazon are ready" window asks once per upload; the strip's Hide lasts for that upload |
 | A saved organization that couldn't be used, kept aside as it was (its text, byte for byte) | localStorage (`readerwrangler-state-set-aside`) | 7.38.0 (#019) — written only when the saved folders, Book Lists and Searches couldn't be read, before anything is saved over them, so they can still be mended; never read by the app. Never leaves the browser except inside an incomplete backup the person saves (`organization.unreadableText`); erased by every reset (not by leaving the Demo Library) |
 | Whether an emergency restore just happened, as the time it was done — removed at the next normal start | localStorage (`readerwrangler-emergency-restore`) | 7.38.0 (#018) — set by the "Something went wrong" screen's Save, reset and restore… after it saved the backup and erased this browser; a start that still fails within about a day says the problem is probably in the data. Never leaves the browser |
+| Whether ReaderWrangler is waiting for your choice after an empty start — that it waits, and since when — removed when you choose | localStorage (`readerwrangler-cloud-hold`) | 7.40.0 (TODO #044) — set when the app opens (or is reset, or leaves the Demo Library) with an empty library, a Cloud Sync Key and a copy in the cloud library: until you choose (Restore from Relay, Restore backup file…, Start fresh), nothing is sent to the cloud library. No book data; never leaves the browser |
 | Whether this browser's library is the Demo Library (the word `"demo"`, or nothing) | localStorage (`readerwrangler-library-kind`) | 7.36.0 — set by restoring the Demo Library file (it carries `"demo": true` at its top); while set, nothing of the library is sent to the cloud library and no Import mixes with it. Never leaves the browser; cleared by any other library arriving and by every reset |
 
 This data leaves the browser only through the **encrypted relay** — Cloud Sync's server (see Section 2) — AES-256-GCM encrypted before it leaves; the server stores what it cannot read and keeps it as the user's cloud library (not a temporary pass-through). The app loads static files from GitHub Pages and runs entirely in the browser, with the relay as the sole network dependency for data transfer.
@@ -62,7 +63,7 @@ All data that passes through the Cloudflare relay is encrypted **client-side** b
 | Data | Encrypted | Algorithm | Written by | Read by |
 |------|-----------|-----------|------------|---------|
 | Library chunks (books + metadata) | Yes | AES-256-GCM | Fetcher bookmarklet | Desktop app |
-| Device state (full library snapshot) | Yes | AES-256-GCM | Desktop app | Mobile viewer |
+| Device state (full library snapshot) | Yes | AES-256-GCM | Desktop app | Mobile viewer; the desktop app (File → Restore from Relay…, and the check after an empty start — 7.40.0) |
 | Exclusion list (deleted ASINs) | Yes | AES-256-GCM | Desktop app | Fetcher bookmarklet |
 | Upload manifest (bookCount, timestamp) | **No** | Plaintext JSON | Fetcher bookmarklet | Desktop app |
 
@@ -161,6 +162,7 @@ Credentials exist in these places:
 | Bookmarklet code inspected | Full compromise — credentials are visible in the bookmarklet URL | Bookmarklet is user-local (bookmarks bar). Don't share bookmarklet code. |
 | Browser profile accessed | Full compromise — localStorage is unencrypted | Standard browser security applies (OS-level access control). |
 | channelId leaked alone | Attacker can write/overwrite relay data (DoS) but **cannot decrypt** existing data | Rate limiting + revocation (see RELAY-SECURITY-PLAN.md) |
+| The bookmarklet clicked on a ReaderWrangler page (7.40.0) | The menu script (bookmarklet-nav-hub.js v2.4.1) offers its key to the app (`window.ReaderWranglerApp.receiveKey`) — only at its own copy's address (`COPY_ADDRESSES`), never on a page that merely carries the app's marker | Never kept silently: the app reads the cloud library with the key in memory only, then asks (Restore / Just the key / Not now); a browser that has a key already, or a bookmarklet of another copy, takes nothing. **Known gap:** the bookmarklet link sets the key as page-wide variables (`window._RW_RELAY_CHANNEL` / `_PASSPHRASE`) on ANY page it's clicked on, readable by that page's scripts until it's left — closed by TODO "A Cloud Sync Key never changes hands without asking" (#023, Before launch) |
 | Source code inspected | No risk — source contains no credentials. Algorithm is public; security rests on the passphrase. | By design. |
 
 ### Revocation (v6.9.0)
@@ -176,7 +178,7 @@ Self-service credential revocation is available in the app:
 **After revocation**, the user must:
 
 - Re-install the bookmarklet (new credentials are baked in)
-- Re-pair the mobile viewer (scan new QR code)
+- Pair the phone again (scan the new QR code)
 - Run a full library fetch (the next fetch starts from scratch since there is no relay data to delta against)
 
 ---

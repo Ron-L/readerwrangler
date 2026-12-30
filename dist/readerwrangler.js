@@ -168,7 +168,35 @@ var TRI_RIGHT = String.fromCharCode(0x25B6, 0xFE0E);
 // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
 // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
 var POSITION_HINT = 'e.g., 3 or 2.5';
-var ORGANIZER_VERSION = "7.39.0"; // Build version for this file
+var ORGANIZER_VERSION = "7.40.0"; // Build version for this file
+// 7.40.0 (TODO #044 "Restore from Cloud Sync") - the words of a restore from the cloud library that aren't the
+// Restore question's (those are backupCheck.js RESTORE_WORDS.cloud): its windows, its menu item's hint, its refusals.
+// GLOSSARY.md lists them. "Relay" stays on screen until the Cloud Sync rename (its list has these).
+var CLOUD_RESTORE_WORDS = Object.freeze({
+  title: 'Restore from Relay',
+  reading: 'Reading your cloud library…',
+  restoring: 'Bringing your library back from your cloud library…\nThis can take a little while for a large library.',
+  done: 'Library Restored',
+  none: "Your cloud library doesn't have a copy of your library to restore yet. A backup file can bring it back.",
+  unreadable: "Your cloud library couldn't be read, so nothing was changed. Check your internet connection and try again — or restore a backup file.",
+  menuHint: 'Brings back your books, folders, Book Lists, Searches and tags from your cloud library — no backup file needed',
+  heldHint: 'Your cloud library brings your folders back, and saving starts again',
+  // the key comes back first (TODO #044 item 7; plan step 6): the bookmarklet's hand-back, and the empty screen
+  keyTitle: 'Cloud Sync Key found',
+  // (Ron's words, 2026-12-30)
+  keyFound: (code, lastSaved) => `Found your Cloud Sync Key in your bookmarklet (support code …${code}). Restore your books, folders, tags and notes from your cloud library${lastSaved ? ` — last saved ${lastSaved}` : ''}?`,
+  keyFoundNoCopy: (code) => `Found your Cloud Sync Key in your bookmarklet (support code …${code}). Your cloud library has no copy of your library yet. Use this key?`,
+  emptyAsk: 'Used ReaderWrangler before? If you have its bookmarklet, click it now — it can bring back your Cloud Sync Key.',
+  emptyFile: 'A backup file made since your key was created brings it back too:',
+  // the cloud light's window (decided item 5)
+  lightTitle: 'Your cloud library',
+  lightNoCopy: "It doesn't have a copy of your library yet."
+});
+// the reason a Cloud Sync item is greyed out (Law 16) — Import from Relay and Restore from Relay
+var NO_CLOUD_SYNC_YET = 'Set up cloud sync first — File > Relay Setup';
+// 7.40.0 (TODO #044 decided item 6; Ron, 2026-12-29, decided item 4) - the hold after an empty start, saved in this
+// browser while it lasts: { since } — nothing is sent to the cloud library's Complete Copy until the person chooses
+var CLOUD_HOLD_KEY = 'readerwrangler-cloud-hold';
 // 7.37.0 (TODO #043 step 4) - THE version stamp of what the app sends to the cloud library's Fetched Copy (a Restore's
 // reset run, a permanent delete's letter) — its own, never a backup file's (relay-client.js composeCanonical: the same)
 var FETCHED_COPY_VERSION = '2.3';
@@ -1460,7 +1488,7 @@ function ReaderWrangler() {
   var [autoOrgPreview, setAutoOrgPreview] = useState(null); // v6.13.0-alpha.7 - Right-click Auto-Organize confirm/preview: { mode, authorGroups, opts, label, dryPlan } or null
   var [autoOrgSel, setAutoOrgSel] = useState(new Set()); // v6.13.0-alpha.9 (D2) - selected cover ids within the preview
   var [corruptionRecovery, setCorruptionRecovery] = useState(false); // v6.17.1 - show the sync-corruption recovery dialog
-  var [restoreConfirm, setRestoreConfirm] = useState(null); // v7.4.0 - informed restore confirm { text, parsedData, preview, includePresentation, backupDate } (7.37.0: preview — backupCheck.js restorePreview)
+  var [restoreConfirm, setRestoreConfirm] = useState(null); // v7.4.0 - informed restore confirm { parsedData, preview, includePresentation, backupDate, from, skipped } (7.37.0: preview — backupCheck.js restorePreview; 7.40.0: offerRestore)
   var [restoreShowRemoved, setRestoreShowRemoved] = useState(false); // 7.37.0 - the question's [Show them] list of the books a Restore removes
   var [autoOrgExcludedMembers, setAutoOrgExcludedMembers] = useState(new Set()); // v6.17.0 (B) - consolidate: deselected "folderId::bookId" copies (default all-in) for a multi-folder book
   var [autoOrgAnchor, setAutoOrgAnchor] = useState(null); // v6.16.0 - shift-range pivot (last plain/ctrl-clicked cover) in the preview
@@ -2027,6 +2055,20 @@ function ReaderWrangler() {
   var [restoreForGood, setRestoreForGood] = useState(null);
   // #018 - the start after an emergency reset asks for the file just saved: null | { name } (name null: not known)
   var [restoreSavedAsk, setRestoreSavedAsk] = useState(null);
+  // 7.40.0 (TODO #044 decided item 6; Ron, 2026-12-29, decided item 4) - THE hold: the app opened (or was reset) with
+  // an empty library, a key, and a copy in the cloud library — so nothing is sent to that copy until the person
+  // chooses, or a later Import plus one change would replace the copy that has their folders (TODO #044 item 6).
+  // Two legal states, 'none' | 'held', saved while held (CLOUD_HOLD_KEY) so closing the box — or a reload — keeps it.
+  // The box: cloudHoldAsk = { copy, gen, at, books, folders } (the copy already read, so Restore needs no second read).
+  var cloudHoldRef = useRef(readSaved(CLOUD_HOLD_KEY, null, 'object') ? 'held' : 'none');
+  var [cloudHoldShown, setCloudHoldShown] = useState(cloudHoldRef.current); // (the light reads it; the send reads the ref)
+  // 7.40.0 (TODO #044, its light — decided item 5) - the light's window: { at } once the cloud library has said when its
+  // copy was last saved ('none': no copy; null: not known)
+  var [cloudLightOpen, setCloudLightOpen] = useState(null);
+  var [cloudHoldAsk, setCloudHoldAsk] = useState(null);
+  // 7.40.0 (TODO #044 item 7, plan step 6) - the bookmarklet handed its key over (window.ReaderWranglerApp.receiveKey):
+  // { channelId, passphrase, code, copy, gen, at, read: 'copy' | 'none' | 'failed' } while its box asks; nothing kept
+  var [keyOffer, setKeyOffer] = useState(null);
   var deviceStateBootBaselineRef = useRef(false); // v7.7.0-alpha.3 - Set at load end, consumed by the device-state effect's first unguarded run: the boot render is a baseline, not a change (each boot was pushing a full identical gen on first blur)
   var blobSaveFailWarnedRef = useRef(false); // v7.7.0-alpha.1 - One loud toast per session on organization save failure
 
@@ -2057,6 +2099,8 @@ function ReaderWrangler() {
     switch (op) {
       case 'generate':{
           // data = { channelId, passphrase } — freshly generated, known-good
+          // 7.40.0 (TODO #044 decided item 6) - a new key opens a new, empty cloud library: nothing there to hold for
+          if (cloudHoldRef.current === 'held') endCloudHold('a new key');
           // Footer = green (keys will work), but Test button = untested (no relay contact yet)
           localStorage.setItem(RELAY_KEY, JSON.stringify(data));
           if (window.RWRelay) window.RWRelay.initFromStorage();
@@ -2080,6 +2124,7 @@ function ReaderWrangler() {
         }
       case 'clearKeys':{
           // After revoke — keys already removed by RWRelay.revokeChannel()
+          if (cloudHoldRef.current === 'held') endCloudHold('the key was removed'); // 7.40.0 - nothing is sent now
           setRelayKeyed(false); // 7.33.1 - the watch stops with the key
           localStorage.removeItem(RELAY_STATUS_KEY);
           setRelayTestStatus(null);
@@ -5207,6 +5252,7 @@ function ReaderWrangler() {
         var loadedFolders = savedOrg.folders;
         var foundFolderList = loadedFolders.length > 0; // (7.38.0 - the saved organization's only: no old format)
         var loadedBookLists = savedOrg.bookLists;
+        var loadedViewsForHold = [];
 
         // v6.0.0-alpha.53 - Ensure Inbox exists for fresh installs (memory only — the
         // guarded blob save persists it once the load completes and the gate opens)
@@ -5241,6 +5287,7 @@ function ReaderWrangler() {
             }
           }
           setSavedSearches(loadedViews);
+          loadedViewsForHold = loadedViews; // (7.40.0 - the hold's "empty library", at the start's end)
           setDataSource(org.dataSource || 'enriched');
         } else {
           setDataSource('enriched');
@@ -5373,6 +5420,15 @@ function ReaderWrangler() {
         // for the file it saved — the file window needs one more click (a browser opens one only from a click)
         if (loadedBooks.length > 0) emergencyRestore.clear();else
         if (emergencyRestore.at() !== null) setRestoreSavedAsk({ name: savedFileToRestore() });
+        // 7.40.0 (TODO #044 decided item 6; Ron, 2026-12-29, decided item 4) - an empty library (or one held
+        // before): does the cloud library have a copy? Not while "Restore your data" asks for the file just
+        // saved (that IS the choice — plan risk 4), nor over the "folders couldn't be loaded" window
+        // (an empty library = no books AND no organization: with folders, Book Lists or Searches still here —
+        // the book store alone emptied — an Import files the books into them and the next send carries them,
+        // so there is nothing to hold for)
+        var emptyLibrary = loadedBooks.length === 0 && !organizationHere(loadedFolders, loadedBookLists, loadedViewsForHold);
+        if ((emptyLibrary || cloudHoldRef.current === 'held') && !holdSaving && !savedOrg.problem &&
+        !(loadedBooks.length === 0 && emergencyRestore.at() !== null)) checkCloudHold();
         // (Ron, 2026-12-27, plan-019 decided items 6 and 9) ONE window for both cases, in his words (uiHelpers.js
         // foldersNotLoadedText): with books saving is paused (STORE-01 — was the critical box); without, the copy
         // was kept aside and saving goes on (STORE-14). Logged as warnings: the window is what the person sees.
@@ -5520,6 +5576,9 @@ function ReaderWrangler() {
     // A real change occurred → mark pending + show unsynced.
     deviceStatePendingRef.current = true;
     relayOp('markUnsynced');
+    // 7.40.0 (TODO #044 decided item 6) - held after an empty start: the change waits here, never sent, until the
+    // person chooses (a restore ends the hold; Start fresh does too, and the next change is sent)
+    if (cloudHoldRef.current === 'held') return;
 
     // The actual push (guarded). Defined inside the effect so it closes over CURRENT state.
     var pushNow = async () => {
@@ -6556,7 +6615,8 @@ function ReaderWrangler() {
   // sections exactly, no merging — see docs/design/RESTORE-SAFEGUARD.md for why the
   // keep/merge option was considered and rejected. 7.37.0 (#043 step 4, best effort): a section the
   // backup doesn't bring (absent, marked missing, damaged) is kept as this browser has it — and said.
-  var performRestore = async (text, parsedData, restoreOpts) => {
+  // restoreOpts: { includePresentation, preview, from: { source: 'file' | 'cloud', … }, skipped } (offerRestore)
+  var performRestore = async (parsedData, restoreOpts) => {
     if (dataOpInProgressRef.current) {
       // F2 (LOGGING.md §4): a guard against a double start — reachable since 7.35.0 (an Import past its 30
       // seconds goes on with its window closed): say what's running, in the Import refusal's words (IMPORT-01)
@@ -6573,8 +6633,9 @@ function ReaderWrangler() {
     // never silently overwrite existing creds; on a DIFFERENT channel, ask once (mismatch
     // only), keeping current by default. Decided here so the confirm isn't stacked on progress.
     // 7.36.0 (TODO #140) - a key in a demo file is never taken: the demo is shareable, it carries none.
+    var fromCloud = !!(restoreOpts && restoreOpts.from && restoreOpts.from.source === 'cloud');
     var adoptBackupCreds = false;
-    if (parsedData.relay && parsedData.relay.channelId && !markers.demo) {
+    if (!fromCloud && parsedData.relay && parsedData.relay.channelId && !markers.demo) {
       var currentCreds = readSaved(RELAY_KEY, null, 'object');
       var haveCurrent = currentCreds && currentCreds.channelId;
       if (!haveCurrent || currentCreds.channelId === parsedData.relay.channelId) {
@@ -6590,7 +6651,8 @@ function ReaderWrangler() {
     }
     // v7.4.0 - Visible progress: restoring a large library takes seconds, and a
     // dismissed dialog with nothing on screen reads as "done" or "dead".
-    var progress = showProgressDialog('BACKUP', 'Restoring Backup', 'Taking your library back to the backup’s state…\nThis can take a little while for a large library.');
+    var progress = fromCloud ? showProgressDialog('BACKUP', CLOUD_RESTORE_WORDS.title, CLOUD_RESTORE_WORDS.restoring) :
+    showProgressDialog('BACKUP', 'Restoring Backup', 'Taking your library back to the backup’s state…\nThis can take a little while for a large library.');
     try {
       // 7.36.0 (TODO #140) - the demo file marks this browser's library as the demo; any other file clears it
       markLibrary(markers.demo ? 'demo' : 'own');
@@ -6646,15 +6708,18 @@ function ReaderWrangler() {
       // live phase text + motion bar ride the progress dialog throughout
       // 7.37.0 (#043 step 4) - the receipt's lines: what the file didn't bring and this browser kept
       var receiptLines = restoreOpts && restoreOpts.preview ? restoreReceiptLines(restoreOpts.preview) : [];
-      await loadLibrary(text, () => {
+      await loadLibrary(parsedData, () => {
         callbackFired = true;
         clearTimeout(timeoutId);
         progress.close(); // the "Backup Restored" dialog takes over from here
-      }, organizationFromFile, (msg) => progress.update(msg), receiptLines);
+      }, organizationFromFile, (msg) => progress.update(msg),
+      { receiptLines, skipped: restoreOpts && restoreOpts.skipped || [], from: restoreOpts && restoreOpts.from });
       setIntegrityCheckPending(true); // 7.26.0-alpha.10 - a library loaded: arm the after-check (not on failure)
 
-      // v6.19.0 - Push the restore to the relay as a reset run (background)
-      sendRestoreToRelay(parsedData);
+      // v6.19.0 - Push the restore to the relay as a reset run (background). 7.40.0 (TODO #044) - never for a
+      // restore FROM the cloud: its Fetched Copy keeps whatever was fetched since (the next Import merges it, as
+      // for any library) — a reset batch would roll those books back to the Complete Copy's
+      if (!fromCloud) sendRestoreToRelay(parsedData);
 
       trackEvent('file-imported'); // v7.21.0 - labeled prod-/dev- (readerwrangler.html)
     } catch (error) {
@@ -6679,6 +6744,74 @@ function ReaderWrangler() {
     }
   };
 
+  // THE one path a Restore takes once its reader has a backup in hand (7.40.0 — TODO #136 "Restore, made whole",
+  // #044 decided item 1: "one restore, two readers"): the checks, the question and the restore itself, which can't
+  // tell where the backup came from. `parsedData`: the backup, parsed; `from`: { source: 'file' } (Restore Backup…).
+  var offerRestore = async (parsedData, from = { source: 'file' }) => {
+    // 7.26.0 - Checked before the "restore?" box (backupCheck.js — Ron, 2026-11-08: name every problem in
+    // one message). 7.37.0 (TODO #043, build step 4 — best effort): only the version stamp refuses a file;
+    // a section that isn't there, says it's missing, or is damaged is left out and this browser keeps its own
+    var problems = backupProblems(parsedData);
+    if (problems.length > 0) {
+      rwLog.log('warning', 'BACKUP-02', `Refused a backup: ${problems.map((p) => `${p.words} ${p.issue}`).join('; ')} — nothing was changed`);
+      showInfoDialog('BACKUP', 'Restore Error', backupRefusalText(problems));
+      return;
+    }
+    // 7.40.0 (TODO #042, decided item 1) - every item inside checked: what can't be used is skipped and named, what
+    // can be mended is mended (backupCheck.js backupItemProblems). Every one is listed in Help → Diagnostics.
+    var items = backupItemProblems(parsedData);
+    if (items.skipped.length > 0) {
+      rwLog.log('warning', 'BACKUP-13', `Restore skipped ${items.skipped.length} item${items.skipped.length === 1 ? '' : 's'} inside the backup that couldn't be used`,
+      { skipped: items.skipped });
+    }
+    if (items.mended.length > 0) rwLog.log('info', 'BACKUP', `Restore mended ${items.mended.length} item(s) inside the backup`, { mended: items.mended });
+    if (!items.usable) {
+      rwLog.log('warning', 'BACKUP-14', 'Refused a backup: nothing in it could be used — nothing was changed');
+      showInfoDialog('BACKUP', 'Restore Error', backupNothingUsableText(items.skipped));
+      return;
+    }
+    var backup = items.file;
+    // 7.37.0 - What the restore would do, worked out once (backupCheck.js restorePreview): the question's
+    // table, its lines and the receipt's
+    var preview = restorePreview(backup,
+    { books, folders, bookLists, savedSearches, tagRegistry, keyHere: !!(readSaved(RELAY_KEY, null, 'object') || {}).channelId },
+    unpackBook, { skipped: items.skipped, source: from.source });
+    // A backup with no books, into a browser with none: refused until the library check keeps folder
+    // entries for books not here yet (TODO #149 "Restore folders before the books…") — today restoring it
+    // first would leave every folder empty (BACKUP-MARKERS.md §4, B.5). (7.40.0 - what was skipped, said first)
+    if (preview.noBooks && books.length === 0) {
+      rwLog.log('warning', 'BACKUP-12', 'Refused a backup: it has no books, and neither has this browser — nothing was changed');
+      showInfoDialog('BACKUP', 'Restore Error', [...preview.skippedLines, RESTORE_WORDS.noBooksRefusal].join('\n\n'));
+      return;
+    }
+
+    // An empty browser (post-reset / first run) takes the presentation settings too — the give-me-my-
+    // setup-back case. 7.37.0 (#021 items 1 and 5; Ron, 2026-12-10, question 12): the question is asked
+    // whenever this browser has an organization — not only books — and whenever the file is incomplete or
+    // the demo, even in an empty browser
+    var includePresentation = books.length === 0;
+    var hasOrganization = books.length > 0 || countFolders(folders) > 0 || bookLists.length > 0 ||
+    savedSearches.length > 0 || Object.keys(tagRegistry || {}).length > 0;
+    // 7.40.0 (TODO #044, decided item 3) - a restore from the cloud library always asks, even into an empty
+    // browser: it's a copy the person has never seen, and may be older than they think
+    if (!hasOrganization && preview.markers.complete && !preview.markers.demo && from.source !== 'cloud') {
+      await performRestore(backup, { includePresentation, preview, from, skipped: items.skipped });
+      return;
+    }
+
+    // v7.4.0 - INFORMED confirm (docs/design/RESTORE-SAFEGUARD.md): the backup's age and exactly what
+    // restoring would change. Never silent. 7.37.0 - Ron's table (decided item 6)
+    var backupOrg = backup.organization && typeof backup.organization === 'object' ? backup.organization : {};
+    setRestoreConfirm({
+      parsedData: backup, preview, includePresentation, from, skipped: items.skipped,
+      backupDate: backupOrg.exportDate || backup.books && backup.books.fetchDate || null
+    });
+  };
+  // The question's [Restore] (and "Restore anyway", when the old folders are the only copy): one call for both
+  var restoreAsAsked = (rc) => performRestore(rc.parsedData,
+  { includePresentation: rc.includePresentation, preview: rc.preview, from: rc.from, skipped: rc.skipped });
+
+  // The file reader: Restore Backup… — the file box, then the one path
   var restoreBackup = async () => {
     // Close the dialog immediately when file picker opens
     setStatusModalOpen(false);
@@ -6690,63 +6823,199 @@ function ReaderWrangler() {
       var file = e.target.files[0];
       if (!file) return;
       try {
-        var text = await file.text();
-        var parsedData = JSON.parse(text);
+        var parsedData = JSON.parse(await file.text());
 
         // v6.0.0: Only accept backup files. 7.37.0 - the decided words (Ron, 2026-12-22, decided item 10;
         // was "…Library data now syncs automatically through the cloud", which fit almost no file picked by mistake)
-        if (parsedData.isBackup !== true) {
+        if (!parsedData || parsedData.isBackup !== true) {
           showInfoDialog('BACKUP', 'Not a Backup File', "This file isn't a ReaderWrangler backup, so it can't be restored. Nothing was changed. Choose a backup made with File → Save Backup.");
           return;
         }
-        // 7.26.0 - Checked before the "restore?" box (backupCheck.js — Ron, 2026-11-08: name every problem in
-        // one message). 7.37.0 (TODO #043, build step 4 — best effort): only the version stamp refuses a file;
-        // a section that isn't there, says it's missing, or is damaged is left out and this browser keeps its own
-        var problems = backupProblems(parsedData);
-        if (problems.length > 0) {
-          rwLog.log('warning', 'BACKUP-02', `Refused a backup: ${problems.map((p) => `${p.words} ${p.issue}`).join('; ')} — nothing was changed`);
-          showInfoDialog('BACKUP', 'Restore Error', backupRefusalText(problems));
-          return;
-        }
-        // 7.37.0 - What the restore would do, worked out once (backupCheck.js restorePreview): the question's
-        // table, its lines and the receipt's
-        var preview = restorePreview(parsedData,
-        { books, folders, bookLists, savedSearches, tagRegistry, keyHere: !!(readSaved(RELAY_KEY, null, 'object') || {}).channelId },
-        unpackBook);
-        // A backup with no books, into a browser with none: refused until the library check keeps folder
-        // entries for books not here yet (TODO #149 "Restore folders before the books…") — today restoring it
-        // first would leave every folder empty (BACKUP-MARKERS.md §4, B.5)
-        if (preview.noBooks && books.length === 0) {
-          rwLog.log('warning', 'BACKUP-12', 'Refused a backup: it has no books, and neither has this browser — nothing was changed');
-          showInfoDialog('BACKUP', 'Restore Error', RESTORE_WORDS.noBooksRefusal);
-          return;
-        }
-
-        // An empty browser (post-reset / first run) takes the presentation settings too — the give-me-my-
-        // setup-back case. 7.37.0 (#021 items 1 and 5; Ron, 2026-12-10, question 12): the question is asked
-        // whenever this browser has an organization — not only books — and whenever the file is incomplete or
-        // the demo, even in an empty browser
-        var includePresentation = books.length === 0;
-        var hasOrganization = books.length > 0 || countFolders(folders) > 0 || bookLists.length > 0 ||
-        savedSearches.length > 0 || Object.keys(tagRegistry || {}).length > 0;
-        if (!hasOrganization && preview.markers.complete && !preview.markers.demo) {
-          await performRestore(text, parsedData, { includePresentation, preview });
-          return;
-        }
-
-        // v7.4.0 - INFORMED confirm (docs/design/RESTORE-SAFEGUARD.md): the backup's age and exactly what
-        // restoring would change. Never silent. 7.37.0 - Ron's table (decided item 6)
-        var backupOrg = parsedData.organization && typeof parsedData.organization === 'object' ? parsedData.organization : {};
-        setRestoreConfirm({
-          text, parsedData, preview, includePresentation,
-          backupDate: backupOrg.exportDate || parsedData.books && parsedData.books.fetchDate || null
-        });
+        await offerRestore(parsedData, { source: 'file' });
       } catch (error) {
         showInfoDialog('BACKUP', 'Restore Error', `Could not read backup file: ${error.message || 'Unknown error'}`);
       }
     };
     input.click();
   };
+
+  // The cloud reader (7.40.0 — TODO #044 "Restore from Cloud Sync: your books and organization back from your cloud
+  // library, no backup file needed"; plan-restore-whole.md step 2): File → Restore from Relay… reads the cloud
+  // library's Complete Copy — a backup, made by the one writer ("3.0"; "2.4" from 7.37.0 and older) — and hands it
+  // to the one path. Reading costs KV reads, never a write. The copy carries no key; the one here opened it.
+  var restoreFromCloud = async () => {
+    setStatusModalOpen(false);
+    if (!(window.RWRelay && window.RWRelay.isConfigured())) return; // (the menu item is greyed out then)
+    var progress = showProgressDialog('BACKUP', CLOUD_RESTORE_WORDS.title, CLOUD_RESTORE_WORDS.reading);
+    var text = null;
+    var failed = null;
+    try {text = await window.RWRelay.getDeviceState();} catch (err) {failed = err;}
+    progress.close();
+    var parsed = null;
+    if (!failed && text) {
+      try {parsed = JSON.parse(text);} catch (err) {failed = err;}
+      if (!failed && !(parsed && parsed.isBackup === true)) failed = new Error('the copy is not a backup');
+    }
+    if (failed) {
+      rwLog.log('warning', 'SYNC-18', `Couldn't read your cloud library's copy to restore it — nothing was changed: ${failed.message || failed}`);
+      showInfoDialog('BACKUP', CLOUD_RESTORE_WORDS.title, CLOUD_RESTORE_WORDS.unreadable);
+      return;
+    }
+    if (!parsed) {
+      // none sent yet, or none for 90 days (the relay keeps it 90 days after the last send): offer the file
+      rwLog.log('info', 'BACKUP', 'Restore from the cloud library: it has no copy of the library — the backup file offered');
+      var choice = await showChoiceDialog('BACKUP', CLOUD_RESTORE_WORDS.title, CLOUD_RESTORE_WORDS.none, [
+      { label: 'Cancel', value: 'cancel' },
+      { label: 'Restore Backup…', value: 'file', primary: true }]
+      );
+      if (choice === 'file') restoreBackup();
+      return;
+    }
+    var gen = window.RWRelay.lastDeviceStateGen();
+    rwLog.log('info', 'BACKUP', `Read the cloud library's copy to restore it: version ${gen || '(the old single copy)'}, made ${parsed.organization && parsed.organization.exportDate || 'at an unknown time'}`);
+    await offerRestore(parsed, { source: 'cloud', gen });
+  };
+
+  // THE hold's two moves (7.40.0 — TODO #044 decided item 6; Ron, 2026-12-29, decided item 4: "started by what's
+  // there, not by marks"). checkCloudHold: with a key, one read of the cloud library — a copy there (with books) →
+  // held, and the box asks; none → not held (a newcomer is never held); the read failed → held, no box (fail safe:
+  // asked at the next start — plan risk 5). Run at an empty start (or one held before) and after Reset App.
+  // an organization here: a folder (the Inbox not counted), a Book List or a Search
+  var organizationHere = (fs, ls, ss) => countFolders(fs || []) > 0 || (ls || []).length > 0 || (ss || []).length > 0;
+  var holdCloud = (state) => {
+    cloudHoldRef.current = state;
+    setCloudHoldShown(state);
+    try {
+      if (state === 'held') {if (!localStorage.getItem(CLOUD_HOLD_KEY)) localStorage.setItem(CLOUD_HOLD_KEY, JSON.stringify({ since: Date.now() }));} else
+      localStorage.removeItem(CLOUD_HOLD_KEY);
+    } catch (e) {/* refused: the hold lasts this session (cloudHoldRef) */}
+  };
+  var endCloudHold = (why) => {
+    holdCloud('none');
+    setCloudHoldAsk(null);
+    rwLog.log('info', 'SYNC', `The hold after an empty start ended (${why}) — changes are sent to your cloud library again`);
+  };
+  var checkCloudHold = async () => {
+    if (!(window.RWRelay && window.RWRelay.isConfigured())) {if (cloudHoldRef.current === 'held') holdCloud('none');return;}
+    if (isDemoLibrary()) return; // (the demo is never sent: nothing to hold)
+    var text = null;
+    try {text = await window.RWRelay.getDeviceState();} catch (err) {
+      holdCloud('held');
+      rwLog.log('warning', 'SYNC-19', `Couldn't check your cloud library for a copy of your library — nothing is sent to it until it can be checked (at the next start): ${err && err.message}`);
+      return;
+    }
+    var copy = null;
+    try {copy = text ? JSON.parse(text) : null;} catch (e) {copy = null;}
+    var m = copy && copy.isBackup === true ? backupMarkers(copy) : null;
+    if (!m || !(m.counts.books > 0)) {
+      rwLog.log('info', 'SYNC', cloudHoldRef.current === 'held' ? 'The cloud library has no copy of a library — the hold ended' :
+      'The cloud library has no copy of a library — nothing to hold (a newcomer)');
+      holdCloud('none');
+      return;
+    }
+    holdCloud('held');
+    var at = copy.organization && copy.organization.exportDate || null;
+    rwLog.log('info', 'SYNC', `This browser's library is empty and your cloud library has a copy (${m.counts.books} books, made ${at || 'at an unknown time'}) — nothing is sent to it until you choose`);
+    if (dataOpInProgressRef.current) return; // (a Restore or an Import already running: it is the choice, or asks again)
+    setCloudHoldAsk({ copy, gen: window.RWRelay.lastDeviceStateGen(), at, books: m.counts.books, folders: m.counts.folders || 0 });
+  };
+  // The cloud light's window (7.40.0 — TODO #044, its light): what the light means now, when the cloud library's copy was
+  // last saved (one read of its pointer — the version's own time), and the two ways on: Relay Setup…, Restore from Relay…
+  var openCloudLight = async () => {
+    setCloudLightOpen({ at: null });
+    try {
+      var gen = await window.RWRelay.getDeviceStatePointerGen();
+      setCloudLightOpen((open) => open ? { at: gen ? window.RWRelay.versionTime(gen) || null : 'none' } : open);
+    } catch (e) {/* unknown: the window says what the light says, without a time */}
+  };
+  // a key the person gave (typed, from a backup file, from the bookmarklet) into an empty library: the hold's question
+  var aKeyArrived = () => {if (books.length === 0 && !organizationHere(folders, bookLists, savedSearches)) checkCloudHold();};
+
+  // Relay Setup's "Load credentials from backup file" — and the empty screen's (7.40.0: one function, two buttons)
+  var loadKeyFromBackupFile = () => {
+    var input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json';
+    input.onchange = (e) => {
+      var file = e.target.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = async (ev) => {
+        var data;
+        try {data = JSON.parse(ev.target.result);}
+        catch {showInfoDialog('SYNC', 'Invalid file', 'Could not read file. Make sure it is a ReaderWrangler backup (.json).');return;}
+        if (data && data.relay && data.relay.channelId && data.relay.passphrase) {
+          // 7.36.0 (TODO #140) - false: the Demo Library is loaded and they chose Keep looking
+          if (!(await relayOp('setKeys', data.relay))) return;
+          setRelayManualCreds(false);
+          setRelaySetupOpen(false);
+          setTimeout(() => {setRelaySetupOpen(true);setRelaySetupSection('credentials');}, 100);
+          aKeyArrived();
+        } else {
+          showInfoDialog('SYNC', 'No credentials found', 'No credentials found in this file.');
+        }
+      };
+      reader.readAsText(file);
+    };
+    input.click();
+  };
+
+  // THE one receiving function for a key handed over on this page (7.40.0 — TODO #044 item 7 "the key comes back
+  // first"; plan step 6): the bookmarklet's menu (bookmarklet-nav-hub.js v2.4.0), clicked here, calls it. Never
+  // adopted silently: with no key here, the cloud library is read with it IN MEMORY (to say what it holds) and a box
+  // asks — Restore / Just the key / Not now; nothing is saved until then. A key here already → 'already'; a
+  // bookmarklet of another copy (a DEV or LOCAL one here, or the reverse: its key opens another cloud library) →
+  // 'otherSite', nothing taken. Never through the address bar.
+  var receiveKey = (k) => {
+    if (!k || typeof k.channelId !== 'string' || !k.channelId || typeof k.passphrase !== 'string' || !k.passphrase) return 'none';
+    if ((readSaved(RELAY_KEY, null, 'object') || {}).channelId) {
+      rwLog.log('info', 'SYNC', 'The bookmarklet offered its key, but this browser has one already — nothing taken');
+      return 'already';
+    }
+    if (k.env !== 'PROD' !== RELAY_IS_DEV) {
+      rwLog.log('info', 'SYNC', `A ${k.env} bookmarklet offered its key to a copy that reads the ${RELAY_IS_DEV ? 'dev' : 'production'} cloud server — nothing taken`);
+      return 'otherSite';
+    }
+    offerKeyFromBookmarklet(k);
+    return 'asked';
+  };
+  var offerKeyFromBookmarklet = async (k) => {
+    var code = k.channelId.replace(/[^A-Za-z0-9]/g, '').slice(-6).toUpperCase();
+    rwLog.log('info', 'SYNC', `The bookmarklet offered its Cloud Sync Key (support code …${code}) — asking before keeping it`);
+    var copy = null;
+    var gen = null;
+    var read = 'none';
+    try {
+      // the bookmarklet set window._RW_RELAY_* on this page: read with them, then back to this browser's (none)
+      if (window._RW_RELAY_CHANNEL !== k.channelId || window._RW_RELAY_PASSPHRASE !== k.passphrase) throw new Error('not the key handed over');
+      window.RWRelay.initFromGlobals();
+      var text = await window.RWRelay.getDeviceState();
+      gen = window.RWRelay.lastDeviceStateGen();
+      copy = text ? JSON.parse(text) : null;
+      read = copy && copy.isBackup === true ? 'copy' : 'none';
+    } catch (err) {
+      read = 'failed';
+      rwLog.log('info', 'SYNC', `Couldn't read the cloud library with the bookmarklet's key just now: ${err && err.message}`);
+    } finally {
+      window.RWRelay.initFromStorage();
+    }
+    setKeyOffer({ channelId: k.channelId, passphrase: k.passphrase, code, copy: read === 'copy' ? copy : null, gen, read,
+      at: read === 'copy' && copy.organization ? copy.organization.exportDate : null });
+  };
+  var takeOfferedKey = async (then) => {
+    var k = keyOffer;
+    setKeyOffer(null);
+    if (!k || !(await relayOp('setKeys', { channelId: k.channelId, passphrase: k.passphrase }))) return;
+    rwLog.log('info', 'SYNC', `The bookmarklet's Cloud Sync Key was kept (support code …${k.code})`);
+    if (then === 'restore') {if (k.copy) offerRestore(k.copy, { source: 'cloud', gen: k.gen });else restoreFromCloud();} else
+    aKeyArrived();
+  };
+  var receiveKeyRef = useRef(receiveKey);
+  receiveKeyRef.current = receiveKey;
+  useEffect(() => {
+    window.ReaderWranglerApp = Object.freeze({ receiveKey: (k) => receiveKeyRef.current(k) });
+    return () => {delete window.ReaderWranglerApp;};
+  }, []);
 
   // v5.2.0-alpha.4 - Phase 1.3: Get unique series names with book counts
   var getUniqueSeriesList = () => {
@@ -7029,6 +7298,9 @@ function ReaderWrangler() {
       moveOrgSave('cleared'); // #019 - a held organization is gone now: saving reopens (the empty one is saved)
 
       rwLog.log('info', 'STORE', why === 'demo' ? 'The Demo Library was cleared from this browser' : 'Reset App: the library was cleared');
+      // 7.40.0 (TODO #044 decided item 6) - Reset App, or leaving the Demo Library (Ron, 2026-12-30: "it's an empty
+      // start"), left an empty library: does the cloud library have a copy?
+      checkCloudHold();
       return true;
     } catch (error) {
       rwLog.log('error', 'STORE-03', `${what === 'Reset App' ? 'Reset App' : 'Clearing the Demo Library'} failed: ${error && error.message}`, { error: String(error) });
@@ -7102,9 +7374,16 @@ function ReaderWrangler() {
     return withInbox.map((f) => f.id !== '__inbox__' ? f : { ...f, bookIds: [...[...toFile].reverse(), ...(f.bookIds || [])] });
   };
 
-  var loadLibrary = async (content, onComplete = null, organizationFromFile = null, onPhase = null, receiptLines = []) => {
+  // content: the library's text (an Import), or a backup already parsed (a Restore — offerRestore's checked copy).
+  // restoreInfo (a Restore): { receiptLines, skipped — what the check took out of the backup (backupItemProblems) }
+  var loadLibrary = async (content, onComplete = null, organizationFromFile = null, onPhase = null, restoreInfo = {}) => {
     var phase = (msg) => {if (onPhase) onPhase(msg);};
-    var parsedData = JSON.parse(content);
+    var parsedData = typeof content === 'string' ? JSON.parse(content) : content;
+    var receiptLines = restoreInfo.receiptLines || [];
+    // 7.40.0 (TODO #042) - items skipped from the backup leave books in no folder and entries for books that
+    // aren't there: fitting the folders to the books is then expected, said in the receipt — not a repair
+    var itemsSkipped = (restoreInfo.skipped || []).length > 0;
+    var fromCloud = !!(restoreInfo.from && restoreInfo.from.source === 'cloud'); // 7.40.0 (TODO #044)
     // v6.3.0 - a backup restore replaces; everything else (an Import) merges
     var isBackupRestore = organizationFromFile !== null;
     // 7.37.0 (TODO #043 build step 4 — best effort, BACKUP-MARKERS.md §4): what each section of a backup is,
@@ -7437,7 +7716,9 @@ function ReaderWrangler() {
         var integrityResult = keepBooksHere ? checkDataIntegrity(mergedBooks, placedFolders) : runIntegrityCheck(mergedBooks, placedFolders);
         var finalFolders = integrityResult ? integrityResult.correctedFolders : placedFolders;
         if (integrityResult?.autoFixed?.length > 0) {
-          if (keepBooksHere) {
+          if (itemsSkipped && !keepBooksHere) {
+            rwLog.log('info', 'BACKUP', `The backup's folders, fitted after the items it skipped: ${integrityResult.autoFixed.map((f) => f.description).join('; ')}`);
+          } else if (keepBooksHere) {
             rwLog.log('info', 'BACKUP', `The backup's folders, fitted to the books here: ${integrityResult.autoFixed.map((f) => f.description).join('; ')}`);
           } else {
             // a genuine repair since the Import-order fix (7.26.0-alpha.3) — no longer the normal path (F5)
@@ -7554,9 +7835,23 @@ function ReaderWrangler() {
       // 7.36.0 (TODO #140) - the Demo Library is never sent, and its box says nothing about the cloud (#068
       // item 4: no "Set up cloud sync…" for the demo) — the strip under the menus shows the way on
       var demoLoaded = isBackupRestore && isDemoLibrary();
+      // 7.40.0 (TODO #044 decided item 6) - a Restore is the person's choice: the hold ends (a file's own send then
+      // replaces the cloud's copy knowingly; one from the cloud sends nothing). The demo isn't a choice of library.
+      if (isBackupRestore && !demoLoaded && cloudHoldRef.current === 'held') endCloudHold('a Restore');
       // (#019 - and never while saving is still held: the cloud's copy is a save of the organization too)
       var stillHeld = isHeld(orgSaveRef.current);
-      if (organizationFromFile !== null && !demoLoaded && !stillHeld && window.RWRelay && window.RWRelay.isConfigured()) {
+      if (fromCloud) {
+        // 7.40.0 (TODO #044; plan-restore-whole.md step 2, risk 1) - a restore FROM the cloud library sends
+        // nothing back: what's here now IS the cloud's copy. The restore's own wave of changes must not arm the
+        // send (7.6.2, 7.7.0 and #206 each met it): the marks a successful send clears are cleared here —
+        // the settle window, "waiting to send", the start's first-wave flag — and the light says synced.
+        deviceStateSettleUntilRef.current = Date.now() + 5000;
+        deviceStatePendingRef.current = false;
+        deviceStateBootBaselineRef.current = false;
+        await relayOp('pushOk');
+        rwLog.log('info', 'SYNC', `Restored from the cloud library's copy (version ${restoreInfo.from && restoreInfo.from.gen || '(the old single copy)'}) — nothing was sent back to it`);
+        showInfoDialog('BACKUP', CLOUD_RESTORE_WORDS.done, `${restoreWordsFor('cloud').receipt(mergedBooks.length)}${receiptMore}`);
+      } else if (organizationFromFile !== null && !demoLoaded && !stillHeld && window.RWRelay && window.RWRelay.isConfigured()) {
         var cloudSent = false;
         try {
           phase('Preparing cloud sync…');
@@ -9355,7 +9650,8 @@ function ReaderWrangler() {
 
   // 7.34.0 - is the "books are ready" window asking about the upload waiting NOW? (One answer for the window and the
   // strip: the strip hides its buttons while the window asks — alpha.3, Ron 2026-12-04.)
-  var waitingAskShowing = !!relayManifest && !relayImporting && askingAbout === relayManifest.timestamp;
+  // (7.40.0 - one window at a time: it waits while the hold's box asks — restore first, then Import merges)
+  var waitingAskShowing = !!relayManifest && !relayImporting && askingAbout === relayManifest.timestamp && !cloudHoldAsk;
 
   // Calculate combined urgency from Library and Collections status
   // v6.10.0-alpha.29: Two-level freshness — relay data trumps age-based when newer data exists
@@ -10067,7 +10363,7 @@ function ReaderWrangler() {
       var relayReady = window.RWRelay && window.RWRelay.isConfigured();
       return (/*#__PURE__*/
         React.createElement(MenuBarItem, { onClick: menuAction(importFromRelay), disabled: !relayReady || relayImporting,
-          title: !relayReady ? 'Set up cloud sync first — File > Relay Setup' : '' }, "\uD83D\uDCE1 Import from Relay"
+          title: !relayReady ? NO_CLOUD_SYNC_YET : '' }, "\uD83D\uDCE1 Import from Relay"
 
         ));
 
@@ -10078,7 +10374,19 @@ function ReaderWrangler() {
 
     ), /*#__PURE__*/
     React.createElement(MenuDivider, null), /*#__PURE__*/
-    React.createElement(MenuBarItem, { onClick: menuAction(restoreBackup) }, "\uD83D\uDCC2 Restore Backup\u2026"), /*#__PURE__*/
+    React.createElement(MenuBarItem, { onClick: menuAction(restoreBackup) }, "\uD83D\uDCC2 Restore Backup\u2026"),
+
+
+
+    (() => {
+      var relayReady = window.RWRelay && window.RWRelay.isConfigured();
+      return (/*#__PURE__*/
+        React.createElement(MenuBarItem, { onClick: menuAction(restoreFromCloud), disabled: !relayReady,
+          title: relayReady ? CLOUD_RESTORE_WORDS.menuHint : NO_CLOUD_SYNC_YET }, "\uD83D\uDCE1 Restore from Relay\u2026"
+
+        ));
+
+    })(), /*#__PURE__*/
 
     React.createElement(MenuBarItem, { onClick: menuAction(exportBackup), disabled: nothingToBackUp,
       title: nothingToBackUp ? NO_BOOKS_TO_BACK_UP : undefined }, "\uD83D\uDCBE Save Backup\u2026"), /*#__PURE__*/
@@ -10193,7 +10501,13 @@ function ReaderWrangler() {
     React.createElement("span", null, "\u26A0\uFE0F ", /*#__PURE__*/React.createElement("strong", null, "Your saved folders couldn't be read, so changes to your folders, Book Lists and Searches aren't being saved."), " Changes to your books \u2014 tags, notes, ratings \u2014 still are."), /*#__PURE__*/
     React.createElement("div", { style: { display: 'flex', gap: '8px' } }, /*#__PURE__*/
     React.createElement("button", { onClick: () => copyForReport('the "folders couldn\'t be read" strip'), className: "rw-held-later",
-      title: "Copies the diagnostics, then lets you email us or report it on GitHub" }, REPORT_A_PROBLEM), /*#__PURE__*/
+      title: "Copies the diagnostics, then lets you email us or report it on GitHub" }, REPORT_A_PROBLEM),
+
+
+    relayKeyed && /*#__PURE__*/
+    React.createElement("button", { onClick: restoreFromCloud, className: "rw-held-later",
+      title: CLOUD_RESTORE_WORDS.heldHint }, "Restore from Relay\u2026"), /*#__PURE__*/
+
     React.createElement("button", { onClick: restoreBackup, className: "rw-held-main",
       title: "Your latest backup brings your folders back, and saving starts again" }, "Restore Backup\u2026")
     )
@@ -10219,7 +10533,12 @@ function ReaderWrangler() {
         w.paragraphs.map((t, i) => /*#__PURE__*/React.createElement("p", { key: i }, t)), /*#__PURE__*/
         React.createElement("p", { className: "text-xs text-gray-500" }, "(code ", w.code, ")")
         ), /*#__PURE__*/
-        React.createElement("div", { className: "flex justify-end gap-2 p-4 border-t border-gray-200" }, /*#__PURE__*/
+        React.createElement("div", { className: "flex justify-end gap-2 p-4 border-t border-gray-200" },
+
+        relayKeyed && /*#__PURE__*/
+        React.createElement("button", { onClick: () => {setFoldersNotLoaded(null);restoreFromCloud();}, title: CLOUD_RESTORE_WORDS.heldHint,
+          className: "px-4 py-2 text-sm text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-100" }, "Restore from Relay\u2026"), /*#__PURE__*/
+
         React.createElement("button", { onClick: () => {setFoldersNotLoaded(null);restoreBackup();},
           className: "px-4 py-2 text-sm text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-100" }, "Restore Backup\u2026"), /*#__PURE__*/
         React.createElement("button", { onClick: () => {setFoldersNotLoaded(null);copyForReport('the "folders couldn\'t be loaded" window');},
@@ -10239,7 +10558,7 @@ function ReaderWrangler() {
     React.createElement("button", { autoFocus: true, onClick: () => {rwLog.log('debug', 'BACKUP', 'Restore cancelled (the old folders are the only copy)');setRestoreForGood(null);},
       className: "px-4 py-2 text-sm text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-100" }, "Cancel"), /*#__PURE__*/
     React.createElement("button", { onClick: () => {var rc = restoreForGood;setRestoreForGood(null);moveOrgSave('agreedToReplace');
-        performRestore(rc.text, rc.parsedData, { includePresentation: rc.includePresentation, preview: rc.preview });},
+        restoreAsAsked(rc);},
       className: "px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-medium" }, "Restore anyway")
     )
     ),
@@ -10257,6 +10576,74 @@ function ReaderWrangler() {
     )
     ),
 
+
+
+    cloudLightOpen && (() => {
+      var light = cloudLight({ synced: deviceStateSynced, errorType: deviceStateErrorType, held: cloudHoldShown === 'held' });
+      return (/*#__PURE__*/
+        React.createElement(Dialog, { onClose: () => setCloudLightOpen(null), title: CLOUD_RESTORE_WORDS.lightTitle, maxWidthClassName: "max-w-md" }, /*#__PURE__*/
+        React.createElement("div", { "data-dialog-body": true, "data-cloud-light-window": true, className: "p-4 text-sm text-gray-700 space-y-3" }, /*#__PURE__*/
+        React.createElement("p", null, light.title, "."),
+        cloudLightOpen.at === 'none' ? /*#__PURE__*/React.createElement("p", null, CLOUD_RESTORE_WORDS.lightNoCopy) :
+        cloudLightOpen.at ? /*#__PURE__*/React.createElement("p", null, RESTORE_WORDS.cloud.asOf(cloudLightOpen.at), ".") : null
+        ), /*#__PURE__*/
+        React.createElement("div", { className: "flex justify-end gap-2 p-4 border-t border-gray-200" }, /*#__PURE__*/
+        React.createElement("button", { onClick: () => {setCloudLightOpen(null);setRelaySetupOpen(true);},
+          className: "px-4 py-2 text-sm text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-100" }, "Relay Setup\u2026"), /*#__PURE__*/
+        React.createElement("button", { onClick: () => {setCloudLightOpen(null);restoreFromCloud();},
+          className: "px-4 py-2 text-sm text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-100" }, "Restore from Relay\u2026")
+        )
+        ));
+
+    })(),
+
+
+    keyOffer && /*#__PURE__*/
+    React.createElement(Dialog, { onClose: () => {rwLog.log('debug', 'SYNC', "The bookmarklet's key: Not now — nothing kept");setKeyOffer(null);},
+      title: CLOUD_RESTORE_WORDS.keyTitle, maxWidthClassName: "max-w-md" }, /*#__PURE__*/
+    React.createElement("p", { "data-dialog-body": true, "data-key-offer": true, className: "p-4 text-sm text-gray-700" },
+    keyOffer.read === 'none' ? CLOUD_RESTORE_WORDS.keyFoundNoCopy(keyOffer.code) :
+    CLOUD_RESTORE_WORDS.keyFound(keyOffer.code, keyOffer.at ? daysAgoWords(keyOffer.at) : '')
+    ), /*#__PURE__*/
+    React.createElement("div", { className: "flex justify-end gap-2 p-4 border-t border-gray-200" }, /*#__PURE__*/
+    React.createElement("button", { onClick: () => {rwLog.log('debug', 'SYNC', "The bookmarklet's key: Not now — nothing kept");setKeyOffer(null);},
+      className: "px-4 py-2 text-sm text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-100" }, "Not now"),
+    keyOffer.read === 'none' ? /*#__PURE__*/
+    React.createElement("button", { autoFocus: true, onClick: () => takeOfferedKey('key'),
+      className: "px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium" }, "Use this key") : /*#__PURE__*/
+    React.createElement(React.Fragment, null, /*#__PURE__*/
+    React.createElement("button", { onClick: () => takeOfferedKey('key'),
+      className: "px-4 py-2 text-sm text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-100" }, "Just the key"), /*#__PURE__*/
+    React.createElement("button", { autoFocus: true, onClick: () => takeOfferedKey('restore'),
+      className: "px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium" }, "Restore")
+    )
+    )
+    ),
+
+
+
+
+    cloudHoldAsk && (() => {
+      var H = RESTORE_WORDS.cloud.hold;
+      var a = cloudHoldAsk;
+      return (/*#__PURE__*/
+        React.createElement(Dialog, { onClose: () => {rwLog.log('debug', 'SYNC', "The hold's box was closed — still held; asked again at the next start");setCloudHoldAsk(null);},
+          title: H.title, maxWidthClassName: "max-w-lg" }, /*#__PURE__*/
+        React.createElement("div", { "data-dialog-body": true, "data-cloud-hold": true, className: "p-4 text-sm text-gray-700 space-y-3" }, /*#__PURE__*/
+        React.createElement("p", null, H.line(a.at, a.books, a.folders)), /*#__PURE__*/
+        React.createElement("p", { className: "text-xs text-gray-500" }, H.notSent)
+        ), /*#__PURE__*/
+        React.createElement("div", { className: "flex justify-end gap-2 p-4 border-t border-gray-200" }, /*#__PURE__*/
+        React.createElement("button", { onClick: () => endCloudHold('Start fresh'),
+          className: "px-4 py-2 text-sm text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-100" }, H.fresh), /*#__PURE__*/
+        React.createElement("button", { onClick: () => {setCloudHoldAsk(null);restoreBackup();},
+          className: "px-4 py-2 text-sm text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-100" }, H.file), /*#__PURE__*/
+        React.createElement("button", { autoFocus: true, onClick: () => {setCloudHoldAsk(null);offerRestore(a.copy, { source: 'cloud', gen: a.gen });},
+          className: "px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium" }, H.restore)
+        )
+        ));
+
+    })(),
     leavingDemo && /*#__PURE__*/
     React.createElement(Dialog, { onClose: () => setLeavingDemo(false), title: "Start with my own books", maxWidthClassName: "max-w-md" }, /*#__PURE__*/
     React.createElement("p", { "data-dialog-body": true, className: "p-4 text-sm text-gray-700" }, "This clears the Demo Library from this browser, then sets you up with your own: Cloud Sync, the bookmarklet, and your books from Amazon."
@@ -10337,6 +10724,18 @@ function ReaderWrangler() {
     React.createElement("img", { src: "icons/logo-transparent.png", alt: "ReaderWrangler", style: { width: '80px', height: 'auto', display: 'block', margin: '0 auto 20px' } }), /*#__PURE__*/
     React.createElement("h2", { style: { fontSize: '26px', fontWeight: '600', color: 'var(--text-primary)', marginBottom: '10px' } }, "Welcome to ReaderWrangler"), /*#__PURE__*/
     React.createElement("p", { style: { fontSize: '15px', color: 'var(--text-secondary)', marginBottom: '16px' } }, "Organize your Kindle library your way."),
+
+
+    !relayKeyed && /*#__PURE__*/
+    React.createElement("div", { "data-key-back": true, style: { fontSize: '13px', color: 'var(--text-secondary)', background: 'var(--bg-hover)',
+        borderRadius: '8px', padding: '10px 14px', marginBottom: '16px', textAlign: 'left', lineHeight: '1.6' } }, /*#__PURE__*/
+    React.createElement("p", { style: { margin: 0 } }, CLOUD_RESTORE_WORDS.emptyAsk), /*#__PURE__*/
+    React.createElement("p", { style: { margin: '6px 0 0' } }, CLOUD_RESTORE_WORDS.emptyFile, ' ', /*#__PURE__*/
+    React.createElement("button", { type: "button", onClick: loadKeyFromBackupFile, className: "text-blue-600 hover:text-blue-800 hover:underline",
+      title: "Takes only the Cloud Sync Key from the file \u2014 your library isn't changed" }, "Load credentials from backup file\u2026")
+    )
+    ),
+
 
 
 
@@ -12150,6 +12549,7 @@ function ReaderWrangler() {
           if (!ch || !pp) {alert('Both Channel ID and Passphrase are required.');return;}
           // 7.36.0 (TODO #140) - false: the Demo Library is loaded and they chose Keep looking
           if (!(await relayOp('setKeys', { channelId: ch, passphrase: pp }))) return;
+          aKeyArrived(); // 7.40.0 (TODO #044) - into an empty library: the hold's question
           setRelayManualCreds(false);
           // Close and reopen to refresh state, stay on section 1
           setRelaySetupOpen(false);
@@ -12240,32 +12640,7 @@ function ReaderWrangler() {
         title: 'Type in a channel ID and passphrase from another device or source'
       }, 'Enter credentials manually'),
       React.createElement('button', {
-        onClick: () => {
-          var input = document.createElement('input');
-          input.type = 'file';
-          input.accept = '.json';
-          input.onchange = (e) => {
-            var file = e.target.files[0];
-            if (!file) return;
-            var reader = new FileReader();
-            reader.onload = async (ev) => {
-              var data;
-              try {data = JSON.parse(ev.target.result);}
-              catch {showInfoDialog('SYNC', 'Invalid file', 'Could not read file. Make sure it is a ReaderWrangler backup (.json).');return;}
-              if (data && data.relay && data.relay.channelId && data.relay.passphrase) {
-                // 7.36.0 (TODO #140) - false: the Demo Library is loaded and they chose Keep looking
-                if (!(await relayOp('setKeys', data.relay))) return;
-                setRelayManualCreds(false);
-                setRelaySetupOpen(false);
-                setTimeout(() => {setRelaySetupOpen(true);setRelaySetupSection('credentials');}, 100);
-              } else {
-                showInfoDialog('SYNC', 'No credentials found', 'No credentials found in this file.');
-              }
-            };
-            reader.readAsText(file);
-          };
-          input.click();
-        },
+        onClick: loadKeyFromBackupFile, // (7.40.0 - the one function, shared with the empty screen)
         className: 'px-3 py-1.5 rounded text-sm',
         style: { background: 'var(--bg-surface)', color: 'var(--text-primary)', border: '1px solid var(--border-default)', cursor: 'pointer', width: '100%' },
         title: 'Load credentials from a ReaderWrangler backup file — your library data is not affected'
@@ -12968,7 +13343,10 @@ function ReaderWrangler() {
       // 7.37.0 (TODO #043 build step 4; #021 items 1, 2, 5) - Ron's table (2026-12-22, decided item 6): one row per
       // part, Now · After restoring · Removed · Added · What happens — replacing "exactly as they were then" and
       // the two "Not in this backup" lines. Every word comes from backupCheck.js RESTORE_WORDS / restorePreview.
-      var W = RESTORE_WORDS;
+      // 7.40.0 (TODO #044, decided item 3) - a restore from the cloud library: the cloud's words (backupCheck.js
+      // restoreWordsFor), handed over by the preview — and its date at the top
+      var W = preview.words || RESTORE_WORDS;
+      var fromCloud = preview.source === 'cloud';
       var num = (n) => typeof n === 'number' ? n.toLocaleString() : '';
       var gone = preview.removedNames;
       var removedLines = [
@@ -12978,15 +13356,19 @@ function ReaderWrangler() {
       filter(Boolean);
       var changesLost = preview.undone.length > 0 || removedLines.length > 0 || preview.removedBooks.length > 0;
       return (/*#__PURE__*/
-        React.createElement(Dialog, { ariaLabel: "Restore backup?", onClose: () => {rwLog.log('debug', 'BACKUP', 'Restore cancelled');setRestoreConfirm(null);setRestoreShowRemoved(false);},
+        React.createElement(Dialog, { ariaLabel: fromCloud ? W.title : 'Restore backup?', onClose: () => {rwLog.log('debug', 'BACKUP', 'Restore cancelled');setRestoreConfirm(null);setRestoreShowRemoved(false);},
           showClose: false, closeButton: true, zIndexClass: "z-[100]", panelClassName: "bg-white rounded-lg shadow-2xl w-full", panelStyle: { maxWidth: '760px' } }, /*#__PURE__*/
         React.createElement("div", { className: "p-4 bg-amber-100 rounded-t-lg border-b border-amber-300" }, /*#__PURE__*/
-        React.createElement("h2", { "data-select-text": true, className: "text-lg font-bold text-gray-900" }, "Restore backup?")
+        React.createElement("h2", { "data-select-text": true, className: "text-lg font-bold text-gray-900" }, fromCloud ? W.title : 'Restore backup?')
         ), /*#__PURE__*/
-        React.createElement("div", { "data-select-text": true, "data-dialog-body": true, className: "p-4", style: { maxHeight: '70vh', overflowY: 'auto' } }, /*#__PURE__*/
+        React.createElement("div", { "data-select-text": true, "data-dialog-body": true, className: "p-4", style: { maxHeight: '70vh', overflowY: 'auto' } },
+        fromCloud ? /*#__PURE__*/
+        React.createElement("p", { "data-restore-as-of": true, className: "text-sm text-gray-700 mb-2" }, /*#__PURE__*/React.createElement("strong", null, W.asOf(backupDate))) : /*#__PURE__*/
+
         React.createElement("p", { className: "text-sm text-gray-700 mb-2" }, "This backup is from ", /*#__PURE__*/
         React.createElement("strong", null, backupDate ? new Date(backupDate).toLocaleString() : 'an unknown date'), ageLabel ? ` — ${ageLabel}` : '', "."
         ),
+
         preview.lines.map((line, i) => /*#__PURE__*/
         React.createElement("p", { key: i, "data-restore-kind": true, className: "text-sm text-gray-700 mb-2" },
         line.strong && /*#__PURE__*/React.createElement("strong", null, line.strong, " "), line.text
@@ -13057,7 +13439,7 @@ function ReaderWrangler() {
         React.createElement("button", { onClick: () => {var rc = restoreConfirm;setRestoreConfirm(null);setRestoreShowRemoved(false);
             // #019 (Ron, 2026-12-27) - the old folders are the only copy: replacing them is for good, so ask
             if (orgSaveRef.current === 'heldOnlyCopy' && rc.preview.foldersRestored) {setRestoreForGood(rc);return;}
-            performRestore(rc.text, rc.parsedData, { includePresentation: rc.includePresentation, preview: rc.preview });},
+            restoreAsAsked(rc);},
           className: "px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium transition-colors" }, "Restore"
 
         )
@@ -20928,17 +21310,23 @@ function ReaderWrangler() {
     ), /*#__PURE__*/
 
     React.createElement("div", { className: "text-right flex items-center gap-2 justify-end pr-3" },
-    window.RWRelay && window.RWRelay.isConfigured() && /*#__PURE__*/
-    React.createElement("div", {
-      className: `sync-indicator ${deviceStateSynced ? 'sync-indicator-synced' : deviceStateErrorType === 'unverified' ? 'sync-indicator-unverified' : deviceStateErrorType ? 'sync-indicator-error' : 'sync-indicator-unsynced'}`,
-      title: deviceStateSynced ? 'All changes synced to mobile' : deviceStateErrorType === 'revoked' ? 'Relay error — credentials have been revoked. Open Relay Setup to generate new credentials.' : deviceStateErrorType === 'unverified' ? 'Relay credentials loaded — not yet verified. Use Test Connection or wait for first sync.' : deviceStateErrorType === 'error' ? 'Relay error — could not sync. Will retry on next change.' : 'Syncing changes...',
-      onClick: () => setRelaySetupOpen(true) }, /*#__PURE__*/
 
-    React.createElement("img", { className: "sync-tower", src: `icons/sync-tower-${deviceStateSynced ? 'green' : deviceStateErrorType === 'unverified' ? 'neutral' : 'red'}.svg`, alt: "" }), /*#__PURE__*/
-    React.createElement("div", { className: "sync-arc sync-arc-1" }), /*#__PURE__*/
-    React.createElement("div", { className: "sync-arc sync-arc-2" })
-    ),
-    "Build v",
+
+
+    window.RWRelay && window.RWRelay.isConfigured() && (() => {
+      var light = cloudLight({ synced: deviceStateSynced, errorType: deviceStateErrorType, held: cloudHoldShown === 'held' });
+      return (/*#__PURE__*/
+        React.createElement("div", { "data-cloud-light": light.state,
+          className: `sync-indicator sync-indicator-${light.state}`,
+          title: light.title,
+          onClick: openCloudLight }, /*#__PURE__*/
+
+        React.createElement("img", { className: "sync-tower", src: `icons/sync-tower-${light.colour}.svg`, alt: "" }), /*#__PURE__*/
+        React.createElement("div", { className: "sync-arc sync-arc-1" }), /*#__PURE__*/
+        React.createElement("div", { className: "sync-arc sync-arc-2" })
+        ));
+
+    })(), "Build v",
     ORGANIZER_VERSION
     )
     )

@@ -8,7 +8,8 @@ and page implies a question; (2) **real usage** — the working-session transcri
 **any support-shaped answer lands here (facts/fixes) or in WORKFLOW-PATTERNS.md (usage
 patterns) in the same breath as answering.** The Release Checklist backstops it._
 
-_**Up to date as of 2026-12-29 (through release 7.39.0)** — 7.39.0 combed for "logo", "icon", "install",
+_**Up to date as of 2026-12-30 (through release 7.40.0)** — 7.40.0: §15 item 8 corrected and items 11–12 added (restoring from the
+cloud, the hold after an empty start, the key brought back) with its build. 7.39.0 combed for "logo", "icon", "install",
 "home screen": one answer added to the phone section (an installed icon showing the old logo). 7.38.1 combed for "theme", "badge", "cover", "phone",
 "shadow": the badges line (faded covers keep their titles) and the themes row (the phone) updated. 7.38.0 combed for "backup", "incomplete", "Restore", "couldn't load", "Something went wrong", "Save, reset and restore", "reset page", "Emergency Reset", "folders couldn't be read", STORE-01, STORE-14, "saved in this browser", "theme", "Check the cloud", "pair", "re-pair": §15 items 2 (a backup carries the view settings; Restore uses them only with no books — it said they weren't in a backup) and 7 (Save Backup works at any moment — the "isn't loaded" refusal is gone) rewritten, item 9's reset page updated, item 10 added (a backup named "(incomplete)"); §19: the report answer (no Reset App on the "Something went wrong" screen), the problem box's "don't save a backup" (retired) and the slow-load row corrected; rows added for the "couldn't load" and "Something went wrong" screens, the still-can't-start and couldn't-save lines, the "Your folders couldn't be loaded" window (STORE-01/STORE-14), a Restore whose cloud send failed, and the themes; §17: the phone's Check the cloud fix. Nothing quoted "re-pair" or the phone's reset message. WORKFLOW-PATTERNS.md combed for the same: nothing to change.
 7.37.0 (2026-12-24) combed for "Restore", "backup", "beta": §15 item 5
@@ -896,8 +897,8 @@ it off there, or with the bar's **Turn off this banner**, and it stays off.
    — only the person can, in its settings — and a site can't give that back once granted (web.dev: "no programmatic
    way"). **ReaderWrangler doesn't ask for it yet** (TODO "Know whether the browser will keep your library…"), so
    every library today is best effort: keep a recent backup. Safari also deletes a site's data after 7 days of using
-   Safari without visiting it. **Recovery:** File → Restore Backup… (everything); with Cloud Sync, Import from Relay
-   brings the books back, and the organization only from a backup file until "Restore from Cloud Sync" is built.
+   Safari without visiting it. **Recovery:** with Cloud Sync, File → Restore from Relay… (everything — books, folders,
+   Book Lists, Searches, tags — from the cloud library, 7.40.0; item 12); or File → Restore Backup… (everything).
 9. **Clearing ReaderWrangler out of a browser: Tools → Reset App** — removes the books, folders, Book Lists, tags and
    filters from this browser; backup files and the cloud library aren't touched; the Cloud Sync key stays (checked
    2026-12-07). If the app won't open: first see what its own screen says (§19, "ReaderWrangler couldn't load" and
@@ -913,6 +914,38 @@ it off there, or with the bar's **Turn off this banner**, and it stays off.
    backup…") and keeps the parts it doesn't have as you have them. Most often it means your saved folders couldn't be
    read (§19, "Your folders couldn't be loaded"); if a complete backup is restored, the next backup is complete again.
    A backup of the Demo Library is named "… (demo).json".
+11. **"Skipped 1 book that had no ID: '…'" (7.40.0)** — Restore checks every book, folder, Book List, Search and tag
+   inside a backup. One it can't use — a book with no ID, a second book with the same ID, a Book List whose list of
+   books can't be read, a tag with no name — is left out and named, above the Restore table and in the message after
+   it; everything else is restored. Past three, Help → Diagnostics lists every one (code BACKUP-13). A Search with no
+   position goes to the end of the list; a folder whose parent was left out goes to the top level; a folder, Book List
+   or Search with no name is restored as "(unnamed)". A backup the app saved has none of these — they come from a
+   hand-edited file, or a damaged one. If nothing in it can be used, it's refused and nothing changes (BACKUP-14).
+   (Before 7.40.0 one bad book could refuse the whole file, or stop the restore part-way.)
+12. **Restore from the cloud library, no backup file (7.40.0).** With Cloud Sync set up, **File → Restore from Relay…**
+   reads the copy of the library the computer keeps in the cloud library (sent a minute after the last change, or when
+   the tab is left; kept 90 days after the last one) and restores it the same way as a backup file. It always shows the
+   Restore table first — even into an empty browser — dated at the top ("Your cloud library, as of today 4:12 PM"), and it
+   sends nothing back to the cloud. Greyed out until Cloud Sync is set up. The paused-saving strip and the "Your folders
+   couldn't be loaded" window offer it too. **"Your cloud library doesn't have a copy of your library to restore yet"**:
+   nothing was sent from a computer with this key yet, or not for 90 days — restore a backup file. **"Your cloud library
+   couldn't be read"** (SYNC-18): the connection, or the sync server — try again. Two computers on one key: it brings back
+   whichever sent last.
+   - **"Bring your library back?"** — the app opened with an empty library (a reset, a cleared browser, a new computer
+     given the key, leaving the Demo Library) and the cloud library has a copy. Until a choice is made, nothing is sent to the cloud library, so the
+     copy with the folders can't be replaced by books imported without them. **Start fresh** ends that; closing the box
+     keeps it, and it asks again at the next start. A cloud library with no copy (a newcomer) never asks. If the cloud
+     library couldn't be checked (offline — SYNC-19), nothing is sent and it asks at the next start.
+   - **The key comes back first:** a browser that deleted its data deleted the Cloud Sync credentials too. The empty
+     screen asks: click the bookmarklet on the ReaderWrangler page and it hands them over — the app asks first (support
+     code shown): **Restore**, **Just the key** or **Not now** (keeps nothing). Or **Load credentials from backup file…**.
+     A DEV or LOCAL bookmarklet on the other copy says so and hands nothing.
+   - **The cloud light** (the tower at the bottom right): green — every change has reached the cloud library; amber —
+     changes are waiting to be sent (a minute after the last change, or when leaving the tab), or held after an empty
+     start; red — sending failed (tried again at the next change) or the credentials no longer work; grey — credentials
+     loaded, not checked yet. Clicking it says which, when the cloud library's copy was last saved, and offers Relay
+     Setup… and Restore from Relay…. (Before 7.40.0 it was red while a change only waited, and its hover said "All
+     changes synced to mobile".)
 
 ## 16. Price goals
 

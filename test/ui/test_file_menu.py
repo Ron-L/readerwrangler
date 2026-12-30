@@ -84,6 +84,24 @@ with App() as app:
     test("FILEMENU-005", "Save as Spreadsheet saves a CSV through the one save: .csv offered, its BOM, its header and a "
          "row per book", spreadsheet_on_the_one_save)
 
+    # 7.40.0 (TODO #044 "Restore from Cloud Sync"; Ron, 2026-12-29, decided item 2): File → Restore from Relay… sits beside
+    # Restore Backup…, and where Cloud Sync isn't set up it keeps its place, greyed out, saying why (Law 16) — Import from
+    # Relay's own reason. (With Cloud Sync, the item opens the cloud restore: test_restore_cloud.py RESTCLOUD-005…)
+    def restore_from_relay_greyed():
+        it = item("Restore from Relay…")
+        check(it.is_disabled(), "File → Restore from Relay… isn't greyed out without Cloud Sync")
+        title = it.get_attribute("title") or ""
+        check(title == "Set up cloud sync first — File > Relay Setup", f"it doesn't say why: {title!r}")
+        check(title == (page.get_by_role("button", name=re.compile("Import from Relay")).first.get_attribute("title") or ""),
+              "Restore from Relay and Import from Relay give different reasons")
+        items = page.locator('[role="menu"][aria-label="File"]').get_by_role("button").all_inner_texts()
+        names = [re.sub(r"^\W+", "", x).strip() for x in items]
+        at = names.index("Restore Backup…") if "Restore Backup…" in names else -1
+        check(at >= 0 and names[at + 1:at + 2] == ["Restore from Relay…"], f"not beside Restore Backup…: {names}")
+        page.keyboard.press("Escape")
+    test("FILEMENU-006", "without Cloud Sync, File → Restore from Relay… is beside Restore Backup…, greyed out, saying why",
+         restore_from_relay_greyed)
+
     test("FILEMENU-004", "no unexpected console messages",
          lambda: check(not app.unexpected_console(), app.unexpected_console()))
 

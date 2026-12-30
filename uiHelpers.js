@@ -222,6 +222,27 @@ const emergencyRestore = Object.freeze({
     clear: () => { try { localStorage.removeItem(EMERGENCY_RESTORE_KEY); } catch (e) { /* refused */ } },
 });
 
+// ===== The cloud light (7.40.0 — TODO #044 "Restore from Cloud Sync", its status light; built small — Ron, 2026-12-29,
+// "Restore, made whole" decided item 5; the row of three lights stays in #067) =====
+// THE reading of the bottom bar's Cloud Sync light: one of its legal states (Law 17), from what the app knows — every
+// change sent (green), changes waiting to be sent (amber — it was red), held after an empty start (amber: nothing is sent
+// until the person chooses), sending failed (red), the key no longer works (red), a key not yet checked (grey) — and its
+// true words (it claimed every change had reached the phone, waiting or not). Tests: test/cloudLight.test.js (CLIGHT-).
+const CLOUD_LIGHT = Object.freeze({
+    synced: { colour: 'green', title: 'Every change has reached your cloud library' },
+    waiting: { colour: 'amber', title: 'Changes are waiting to be sent to your cloud library — they go a minute after your last change, or when you leave this tab' },
+    held: { colour: 'amber', title: 'Changes are kept in this browser, not sent, until you choose: bring your cloud library back, or start fresh' },
+    failed: { colour: 'red', title: "Sending to your cloud library didn't work — it's tried again at your next change, or when you leave this tab" },
+    revoked: { colour: 'red', title: 'These Cloud Sync credentials no longer work — open Relay Setup to make new ones' },
+    unverified: { colour: 'neutral', title: 'Cloud Sync credentials loaded, not checked yet — they are checked the first time a change is sent' },
+});
+// synced: every change has been sent (relayOp's pushOk); errorType: null | 'error' | 'revoked' | 'unverified'; held: the hold
+const cloudLight = ({ synced, errorType, held }) => {
+    const state = synced ? 'synced' : errorType === 'revoked' ? 'revoked' : errorType === 'error' ? 'failed'
+        : held ? 'held' : errorType === 'unverified' ? 'unverified' : 'waiting';
+    return { state, ...CLOUD_LIGHT[state] };
+};
+
 // ===== THE ownership badges on a cover (7.38.1 — TODO #138, sprint 16's second half) =====
 // One table for the computer's cover view and the phone's covers (they had a copy each, and both read white on amber at
 // 2.0): each kind's words and its background, a theme name (readerwrangler.css --badge-*, white words on all of them —
@@ -485,6 +506,6 @@ if (typeof module !== 'undefined' && module.exports) {
         unreadableOrganizationWords, foldersNotLoadedText,
         EMERGENCY_RESTORE_KEY, emergencyRestore, OWNERSHIP_BADGES,
         datePresetRange, datePresetLabel, datePresetOptions, datePresetEarlierYears, bookAcquiredYear,
-        seriesPositionText, seriesNumber, compareSeriesPositions, bookOrderTiebreak,
+        seriesPositionText, seriesNumber, compareSeriesPositions, bookOrderTiebreak, CLOUD_LIGHT, cloudLight,
     };
 }

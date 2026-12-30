@@ -201,10 +201,10 @@
     try {
       // not-readSaved: this module also runs on Amazon's page (the bookmarklets), where uiHelpers.js isn't loaded
       const stored = JSON.parse(localStorage.getItem(RELAY_STORAGE_KEY));
-      if (stored) {
-        _channelId = stored.channelId || null;
-        _passphrase = stored.passphrase || null;
-      }
+      // 7.40.0 - nothing stored means no key: it kept whatever it held before (a key handed over by the bookmarklet and
+      // read with in memory stayed in use after "Not now" — TODO #044 item 7, KEY-002)
+      _channelId = (stored && stored.channelId) || null;
+      _passphrase = (stored && stored.passphrase) || null;
     } catch {
       _channelId = null;
       _passphrase = null;
@@ -1393,6 +1393,7 @@
     cleanup: cleanup,
     getDeviceState: getDeviceState,
     getDeviceStatePointerGen: getDeviceStatePointerGen, // v7.6.0 - mobile freshness nudge
+    versionTime: idTimestamp, // 7.40.0 - when a version was made (its id's prefix) — the cloud light's window
     lastDeviceStateGen: () => _lastDstateGen, // v7.6.1 - which gen getDeviceState served (freshness identity)
     genTimestamp: idTimestamp, // v7.6.0 - commit time embedded in a minted id
     putDeviceState: putDeviceState,

@@ -10,7 +10,8 @@ const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const { backupProblems, backupOrganization, backupRefusalText, backupMarkers, countFolders, savedIncompleteText,
-    BACKUP_READS_UP_TO, backupVersionReadable, restorePreview, restoreReceiptLines, RESTORE_WORDS } = require('../backupCheck.js');
+    BACKUP_READS_UP_TO, backupVersionReadable, restorePreview, restoreReceiptLines, RESTORE_WORDS, backupItemProblems,
+    backupNothingUsableText } = require('../backupCheck.js');
 const { unpackBook } = require('../bookFields.js');
 
 const { test: t, done } = require('./harness');
@@ -451,6 +452,256 @@ t('BCHK-032', "the incomplete-backup receipt names exactly the parts the file ma
     assert.strictEqual(savedIncompleteText(f({ organization: { folders: [], bookLists: [], savedSearches: [], tagRegistry: M, blankImageBooks: [] } })),
         "Saved an incomplete backup — your tag list couldn't be read, so it isn't in it.");
     assert.strictEqual(savedIncompleteText(f()), null, 'a complete file has no such receipt');
+});
+
+// TODO #042 "Restore checks every book, folder and list inside a backup — skip a bad one and say so" (Ron, 2026-12-29,
+// "Restore, made whole" decided item 1): a broken item is skipped and named; what can be mended without guessing is
+// mended; a missing optional detail takes its normal empty value; nothing usable left → refused. Each row of the plan's
+// measured table (plan-restore-whole.md §2) is a test here, failing first: a null book refused the whole file, a book
+// with no ID was let through (and broke the save part-way), a Book List whose list isn't a list refused the file, a Search
+// with no position made every position NaN.
+const items = (file) => backupItemProblems(file);
+const skippedOf = (r) => r.skipped.map(s => [s.part, s.reason, s.name]);
+
+t('BCHK-033', 'a book that is null is skipped — today it refused the whole file ("Cannot read properties of null")', () => {
+    const f = fixture();
+    f.books.items.splice(3, 0, null);
+    assert.throws(() => preview(f, here()), /null/, 'the measured failure: the raw file still breaks the question');
+    const r = items(f);
+    assert.deepStrictEqual(skippedOf(r), [['books', 'unreadable', null]]);
+    assert.strictEqual(r.file.books.items.length, 23);
+    const p = restorePreview(r.file, here(), unpackBook, { skipped: r.skipped });
+    assert.strictEqual(rowOf(p, 'books').after, 23);
+    assert.ok(p.lines.some(l => l.text === "Skipped 1 book that couldn't be read."), JSON.stringify(p.lines));
+});
+
+t('BCHK-034', 'a book with no ID is skipped and named by its title — today it went through and broke the save part-way', () => {
+    const f = fixture();
+    delete f.books.items[4].asin;
+    const title = f.books.items[4].title;
+    assert.strictEqual(unpackBook(f.books.items[4]).id, undefined, 'the measured failure: the book reaches the save with no ID');
+    const r = items(f);
+    assert.deepStrictEqual(skippedOf(r), [['books', 'noId', title]]);
+    assert.ok(r.file.books.items.every(b => b.asin), 'every book left has an ID');
+    assert.strictEqual(r.file.books.items.length, 22);
+    assert.deepStrictEqual(RESTORE_WORDS.skipped(r.skipped), [`Skipped 1 book that had no ID: “${title}”.`]);
+    // an empty ID, or one that isn't text, is no ID either
+    const g = fixture();
+    g.books.items[0].asin = '';
+    g.books.items[1].asin = 12;
+    assert.deepStrictEqual(items(g).skipped.map(s => s.reason), ['noId', 'noId']);
+});
+
+t('BCHK-035', 'two books with the same ID: the first is kept, the second skipped and named', () => {
+    const f = fixture();
+    f.books.items.push({ ...f.books.items[0], title: 'A Second Copy' });
+    const r = items(f);
+    assert.deepStrictEqual(skippedOf(r), [['books', 'duplicate', 'A Second Copy']]);
+    assert.strictEqual(r.file.books.items.filter(b => b.asin === 'TST0000001').length, 1);
+    assert.strictEqual(r.file.books.items.find(b => b.asin === 'TST0000001').title, 'The Test Saga, Book One');
+    assert.deepStrictEqual(RESTORE_WORDS.skipped(r.skipped), ['Skipped 1 book that had the same ID as another book: “A Second Copy”.']);
+});
+
+t('BCHK-036', "a Book List whose list of books isn't a list is skipped — today it refused the whole file", () => {
+    const f = fixture();
+    f.organization.bookLists[0].bookIds = 'TST0000003';
+    assert.throws(() => preview(f, here()), /map is not a function/, 'the measured failure');
+    const r = items(f);
+    assert.deepStrictEqual(skippedOf(r), [['bookLists', 'unreadable', 'Read Next']]);
+    assert.deepStrictEqual(r.file.organization.bookLists.map(l => l.name), ['An Empty Book List']);
+    assert.deepStrictEqual(RESTORE_WORDS.skipped(r.skipped), ["Skipped 1 Book List that couldn't be read: “Read Next”."]);
+    // a Book List with no list of books at all: an empty one (the normal empty value), not skipped
+    const g = fixture();
+    delete g.organization.bookLists[1].bookIds;
+    const rg = items(g);
+    assert.deepStrictEqual(rg.skipped, []);
+    assert.deepStrictEqual(rg.file.organization.bookLists[1].bookIds, []);
+});
+
+t('BCHK-037', 'a Search with no position is mended — it goes to the end of the list (today every position became NaN)', () => {
+    const f = fixture();
+    delete f.organization.savedSearches[0].position;
+    const r = items(f);
+    assert.deepStrictEqual(r.skipped, [], 'mended, not skipped');
+    assert.deepStrictEqual(r.file.organization.savedSearches.map(s => [s.id, s.position]), [['ss-saga', 2], ['ss-read', 1]]);
+    assert.deepStrictEqual(r.mended.map(m => [m.part, m.what, m.name]), [['savedSearches', 'position', 'The Saga']]);
+    // none has a position: they keep their order from 0
+    const g = fixture();
+    for (const s of g.organization.savedSearches) s.position = 'x';
+    assert.deepStrictEqual(items(g).file.organization.savedSearches.map(s => s.position), [0, 1]);
+    // a Search whose search isn't readable is skipped; one with no filters at all searches everything ({})
+    const h = fixture();
+    h.organization.savedSearches[1].filters = 'tags:read';
+    delete h.organization.savedSearches[0].filters;
+    const rh = items(h);
+    assert.deepStrictEqual(skippedOf(rh), [['savedSearches', 'unreadable', 'Tagged Read']]);
+    assert.deepStrictEqual(rh.file.organization.savedSearches[0].filters, {});
+});
+
+t('BCHK-038', 'folders: one with no ID, or null, is skipped (its books go to the Inbox at the load); a folder whose parent is gone goes to the top', () => {
+    const f = fixture();
+    const saga = f.organization.folders.find(x => x.id === 'f-saga');
+    const fantasy = f.organization.folders.find(x => x.id === 'f-fantasy');
+    delete fantasy.id;                       // the parent of The Test Saga
+    f.organization.folders.push(null);
+    delete saga.bookIds[0];                  // (an array hole is still a list)
+    const r = items(f);
+    assert.deepStrictEqual(skippedOf(r), [['folders', 'noId', 'Fantasy'], ['folders', 'unreadable', null]]);
+    const out = r.file.organization.folders;
+    assert.ok(!out.some(x => x && x.name === 'Fantasy'));
+    assert.strictEqual(out.find(x => x.id === 'f-saga').parentId, null, 'its parent was skipped: it goes to the top level');
+    assert.deepStrictEqual(r.mended.map(m => [m.part, m.what, m.name]), [['folders', 'parent', 'The Test Saga']]);
+    // no list of books → an empty one; no parent → the top level; no name → "(unnamed)" — the restore question's word
+    const g = fixture();
+    const one = g.organization.folders.find(x => x.id === 'f-saga');
+    delete one.bookIds;
+    delete one.parentId;
+    delete one.name;
+    const rg = items(g).file.organization.folders.find(x => x.id === 'f-saga');
+    assert.deepStrictEqual([rg.bookIds, rg.parentId, rg.name], [[], null, '(unnamed)']);
+    // a folder whose list of books isn't a list is skipped (its books go to the Inbox at the load)
+    const h = fixture();
+    h.organization.folders.find(x => x.id === 'f-saga').bookIds = { a: 1 };
+    assert.deepStrictEqual(skippedOf(items(h)), [['folders', 'unreadable', 'The Test Saga']]);
+});
+
+t('BCHK-039', 'a tag-list entry with no name (or not readable) is skipped and named by its tag; the books keep the tag', () => {
+    const f = fixture();
+    delete f.organization.tagRegistry.favorites.label;
+    f.organization.tagRegistry['to-read'] = 'To Read';
+    const r = items(f);
+    assert.deepStrictEqual(skippedOf(r), [['tagRegistry', 'noName', 'favorites'], ['tagRegistry', 'unreadable', 'to-read']]);
+    assert.deepStrictEqual(Object.keys(r.file.organization.tagRegistry), ['read']);
+    assert.deepStrictEqual(RESTORE_WORDS.skipped(r.skipped),
+        ['Skipped 1 tag that had no name: “favorites”.', "Skipped 1 tag that couldn't be read: “to-read”."]);
+    assert.ok(r.file.books.items.some(b => (b.tags || []).includes('favorites')), "the books' own tags are untouched");
+});
+
+t('BCHK-040', 'many skipped: the count and the first three by name, and the whole list is in Help → Diagnostics', () => {
+    const f = fixture();
+    for (const b of f.books.items.slice(0, 5)) delete b.asin;
+    f.books.items[5] = null;
+    const r = items(f);
+    const names = f.books.items.slice(0, 3).map(b => `“${b.title}”`).join(', ');
+    assert.deepStrictEqual(RESTORE_WORDS.skipped(r.skipped), [`Skipped 5 books that had no ID: ${names} and 2 more.`,
+        "Skipped 1 book that couldn't be read.", 'Help → Diagnostics lists every one.']);
+    assert.strictEqual(r.file.books.items.length, 17);
+    // the restore question and the receipt both say it
+    const p = restorePreview(r.file, here(), unpackBook, { skipped: r.skipped });
+    assert.deepStrictEqual(restoreReceiptLines(p).slice(0, 3), RESTORE_WORDS.skipped(r.skipped));
+    assert.deepStrictEqual(p.lines.slice(-3).map(l => l.text), RESTORE_WORDS.skipped(r.skipped));
+});
+
+t('BCHK-041', 'nothing usable left: refused, as today — the refusal names what was skipped', () => {
+    const f = { isBackup: true, schemaVersion: '3.0', books: { items: [null, { title: 'No ID' }] }, organization: { folders: [null] } };
+    const r = items(f);
+    assert.strictEqual(r.usable, false);
+    assert.strictEqual(backupNothingUsableText(r.skipped), "This backup can't be restored: nothing in it could be used. "
+        + "Skipped 1 book that couldn't be read. Skipped 1 book that had no ID: “No ID”. Skipped 1 folder that couldn't be read. "
+        + 'Nothing was changed.\n\nChoose a backup made with File → Save Backup.');
+    // one good book is enough
+    assert.strictEqual(items({ ...f, books: { items: [{ asin: 'B1', title: 'Good' }] } }).usable, true);
+    // a file with nothing wrong is never refused here (an empty one goes on to Restore's own rules)
+    assert.strictEqual(items({ isBackup: true, schemaVersion: '3.0', books: { items: [] } }).usable, true);
+});
+
+t('BCHK-042', 'a backup with nothing wrong comes back the same, nothing skipped or mended; the file given is never changed', () => {
+    const f = fixture();
+    const before = JSON.stringify(f);
+    const r = items(f);
+    assert.deepStrictEqual([r.skipped, r.mended, r.usable], [[], [], true]);
+    assert.strictEqual(JSON.stringify(r.file), before);
+    const g = fixture();
+    g.books.items[0] = null;
+    g.organization.savedSearches[0].position = null;
+    const g0 = JSON.stringify(g);
+    items(g);
+    assert.strictEqual(JSON.stringify(g), g0, 'the file given is untouched');
+    // a section that is missing, marked or damaged is left for the parts check (backupMarkers) — not looked inside
+    const h = fixture();
+    h.organization.folders = MISSING;
+    h.organization.bookLists = 'x';
+    delete h.organization.savedSearches;
+    const rh = items(h);
+    assert.deepStrictEqual(rh.skipped, []);
+    assert.deepStrictEqual(rh.file.organization.folders, MISSING);
+    // the demo file and the published Demo Library pass as they are
+    assert.deepStrictEqual(items(readJson('readerwrangler-demo-library.json')).skipped, []);
+});
+
+// TODO #044 "Restore from Cloud Sync" (Ron, 2026-12-29, decided item 3): the question and the receipt for a restore from
+// the cloud library, in the cloud's words — "your cloud library" where a file's say "the backup", dated at the top, and
+// never the line about Cloud Sync credentials (the key in this browser is the one that opened it).
+const cloud = (file, h) => restorePreview(file, h, unpackBook, { source: 'cloud' });
+
+t('BCHK-043', "a restore from the cloud: every row says \"your cloud library\", never \"the backup\"; no line about the key", () => {
+    const p = cloud(fixture(), here(h => { h.keyHere = true; }));
+    const C = RESTORE_WORDS.cloud;
+    assert.deepStrictEqual(table(p).map(r => r[5]), Array(6).fill("Replaced by your cloud library's"));
+    assert.strictEqual(p.keyLine, null, 'no credentials line for the cloud');
+    assert.deepStrictEqual(p.lines, [], 'no "complete backup" line: the date line says what it is');
+    assert.strictEqual(C.undone(p.undone),
+        "Changes made since then to what's replaced — folder moves, Book List contents, tags, notes — are undone.");
+    const e = cloud(fixture(), { books: [] });
+    assert.deepStrictEqual(table(e).map(r => r[5]), Array(6).fill('Added from your cloud library'));
+    // the file's own words are unchanged
+    assert.strictEqual(preview(fixture(), here()).rows[0].says, "Replaced by the backup's");
+});
+
+t('BCHK-044', 'the cloud\'s counted rows and removals: "your cloud library\'s details", "aren\'t in your cloud library"', () => {
+    const p = cloud(fixture(), here(h => {
+        h.books[0].userNote = 'written since';
+        h.books.push({ ...h.books[0], id: 'TSTHERE01', asin: 'TSTHERE01', title: 'Bought Since' });
+        h.folders.push({ id: 'f-new', name: 'Made Since', bookIds: [], parentId: null });
+    }));
+    const C = RESTORE_WORDS.cloud;
+    assert.strictEqual(rowOf(p, 'changedBooks').label, "Books you've changed since then (tags, notes, rating)");
+    assert.strictEqual(rowOf(p, 'changedBooks').says, "Your cloud library's details replace yours for this book");
+    assert.strictEqual(C.removedLead, "Restoring removes these — they aren't in your cloud library:");
+    assert.strictEqual(C.removedBooks(1), "1 book you have now isn't in your cloud library.");
+    assert.strictEqual(C.removedBooks(3), "3 books you have now aren't in your cloud library.");
+    assert.strictEqual(p.words.removedLead, C.removedLead, 'the preview hands the dialog its words');
+    assert.strictEqual(preview(fixture(), here()).words.removedLead, RESTORE_WORDS.removedLead);
+});
+
+t('BCHK-045', 'the date at the top: "Your cloud library, as of today 4:12 PM" (yesterday; a date; a year when not this one)', () => {
+    const now = new Date(2026, 11, 29, 18, 0);
+    const C = RESTORE_WORDS.cloud;
+    assert.strictEqual(C.asOf(new Date(2026, 11, 29, 16, 12), now), 'Your cloud library, as of today 4:12 PM');
+    assert.strictEqual(C.asOf(new Date(2026, 11, 28, 9, 5), now), 'Your cloud library, as of yesterday 9:05 AM');
+    assert.strictEqual(C.asOf(new Date(2026, 11, 27, 21, 30), now), 'Your cloud library, as of Dec 27, 9:30 PM');
+    assert.strictEqual(C.asOf(new Date(2025, 5, 2, 8, 0), now), 'Your cloud library, as of Jun 2, 2025, 8:00 AM');
+    assert.strictEqual(C.asOf(null, now), 'Your cloud library');
+    assert.strictEqual(C.title, 'Restore your cloud library?');
+});
+
+t('BCHK-046', 'the receipt from the cloud: "N books restored from your cloud library." — and nothing about sending it back', () => {
+    const C = RESTORE_WORDS.cloud;
+    assert.strictEqual(C.receipt(3295), '3,295 books restored from your cloud library.');
+    assert.strictEqual(C.receipt(1), '1 book restored from your cloud library.');
+    // a part the cloud copy didn't bring (an older copy's), kept: the cloud's words
+    const f = fixture();
+    delete f.organization.savedSearches;
+    assert.deepStrictEqual(restoreReceiptLines(cloud(f, here())),
+        ["Restored, except your Searches — they aren't in your cloud library, so you have the ones from before."]);
+});
+
+// TODO #044 decided item 6, with Ron's trigger (2026-12-29, decided item 4): an empty library, a key and a copy in the
+// cloud → nothing is sent until the person chooses, in a box with the copy's date and counts.
+t('BCHK-047', 'the hold\'s box: "Your cloud library has your library from Dec 27 — 3,295 books, 41 folders. Bring it back?"', () => {
+    const H = RESTORE_WORDS.cloud.hold;
+    const now = new Date(2026, 11, 29, 18, 0);
+    assert.strictEqual(H.line(new Date(2026, 11, 27, 21, 30), 3295, 41, now),
+        'Your cloud library has your library from Dec 27 — 3,295 books, 41 folders. Bring it back?');
+    assert.strictEqual(H.line(new Date(2026, 11, 29, 9, 0), 1, 1, now),
+        'Your cloud library has your library from today — 1 book, 1 folder. Bring it back?');
+    assert.strictEqual(H.line(new Date(2026, 11, 28, 9, 0), 23, 0, now),
+        'Your cloud library has your library from yesterday — 23 books. Bring it back?');
+    assert.strictEqual(H.line(new Date(2025, 5, 2), 23, 7, now),
+        'Your cloud library has your library from Jun 2, 2025 — 23 books, 7 folders. Bring it back?');
+    // (Ron, 2026-12-30: "Restore from Relay" until the Cloud Sync rename changes every place at once — on its list)
+    assert.deepStrictEqual([H.restore, H.file, H.fresh], ['Restore from Relay', 'Restore backup file…', 'Start fresh']);
+    assert.strictEqual(H.notSent, "Until you choose, changes stay in this browser and aren't sent to your cloud library.");
 });
 
 done();
