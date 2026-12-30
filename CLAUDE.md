@@ -35,7 +35,8 @@ means nothing — read the file. Only Ron changes the mode or the scope.
    the same time, dependent ones in order. Branches combine with `py tools/merge_branches.py` (it regenerates what's
    generated and runs the full tiers before the target moves). **Agents run only the tests for what they changed; the
    full run happens once per task, at its merge** (Ron, 2026-11-18); one more before main only if something was
-   committed after the last merge. I review each agent's changes as a skeptic — an agent's "done" is a claim (Law 12).
+   committed after the last merge — a commit that changes only files the app doesn't use (TODO.md, docs/,
+   post-mortems/, the notes) doesn't count (Ron, 2026-12-30). I review each agent's changes as a skeptic — an agent's "done" is a claim (Law 12).
    **Every brief copies the task's own numbered list; review ticks each item off.** The gate and the commit checks apply
    in a copy too.
 4. **A decision:** predict Ron's answer from **`.private/RON-PROFILE.md`** and act on it. Only what the profile says

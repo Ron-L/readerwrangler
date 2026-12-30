@@ -12,7 +12,9 @@ asked for, and prints one summary.
     py tools/run_tests.py --changed             the tests covering what changed (the commit hook)
     py tools/run_tests.py --list                what would run; runs nothing
     py tools/run_tests.py --stamp [<commit>]    PROVEN (exit 0) only if tiers 1 and 2 ran in full on exactly that commit,
-                                                every file passed, nothing uncommitted — else NOT PROVEN and why (exit 1)
+                                                every file passed, nothing uncommitted — or on an earlier commit, with
+                                                only files the app doesn't use changed since (app_unused: TODO.md,
+                                                CLAUDE.md, docs/, post-mortems/) — else NOT PROVEN and why (exit 1)
     py tools/run_tests.py --release-held <file> Ron's "try again" for a held file (below)
     py tools/run_tests.py --jobs 2              files at once (default 4)
 
@@ -688,6 +690,38 @@ def judge(records, commit):
     return proven, lines + tier3_lines(records, commit)
 
 
+APP_UNUSED = ("TODO.md", "CLAUDE.md")          # files the app never uses, besides the two folders below
+APP_UNUSED_DIRS = ("docs/", "post-mortems/")
+
+
+def app_unused(path):
+    """True for a file the app doesn't use, so changing it can't change what the tests prove (Ron, 2026-12-30: "If it
+    doesn't affect the app, we don't need to run a test after changing it"). The tier 1 tests that read one of them
+    (the TODO's shape, the How-we-work rules, the Glossary…) name it in their covers line, so they still run at its
+    commit (--changed). The CHANGELOG and the README are NOT here: site pages show them."""
+    p = path.replace("\\", "/")
+    return p in APP_UNUSED or p.startswith(APP_UNUSED_DIRS)
+
+
+def judge_docs_only(records, commit, ancestors, changed):
+    """(proven?, lines) — judge(), and when that says NOT PROVEN: the newest earlier commit (`ancestors`, newest first)
+    that IS proven, if everything `changed(ancestor)` lists (the files differing between it and `commit`) is app_unused.
+    The walk stops at the first ancestor whose difference holds an app file — going further back only adds more."""
+    proven, lines = judge(records, commit)
+    if proven:
+        return proven, lines
+    for a in ancestors:
+        files = changed(a)
+        if not all(app_unused(f) for f in files):
+            break
+        p, earlier = judge(records, a)
+        if p:
+            return True, ([f"  ✓ proved by {a[:12]}: since then only files the app doesn't use changed — "
+                           + ", ".join(files[:10]) + (f" and {len(files) - 10} more" if len(files) > 10 else "")]
+                          + earlier)
+    return proven, lines
+
+
 def retried_lines(files):
     """A note for each file of the run that was rerun alone after the machine's or the browser's trouble — passed on its
     rerun, it still proves the commit, but the stamp says so. Starts with '·', never '✗'."""
@@ -743,10 +777,14 @@ def show_stamp(commit_arg, folder):
         return 1
     subject = _git(["log", "-1", "--format=%s", commit]) or ""
     print(f"Test results for {commit[:12]} ({subject[:70]})  — records: {folder}")
-    proven, lines = judge(read_records(folder), commit)
+    ancestors = (_git(["rev-list", "--first-parent", "--max-count=50", f"{commit}^"]) or "").split()
+    proven, lines = judge_docs_only(read_records(folder), commit, ancestors,
+                                    lambda a: [f for f in (_git(["diff", "--name-only", a, commit]) or "").split("\n") if f])
     print("\n".join(lines))
     if proven:
-        print("PROVEN — tier 1 and tier 2 passed in full on exactly this commit, with nothing uncommitted.")
+        print("PROVEN — tier 1 and tier 2 passed in full on exactly this commit, with nothing uncommitted"
+              + (" (or on an earlier one, with only files the app doesn't use changed since)."
+                 if lines and "proved by" in lines[0] else "."))
         return 0
     print("NOT PROVEN — see above. (Only a full run on a clean tree proves a commit: py tools/run_tests.py --tier 1, "
           "then --tier 2 — or --tier all.)")
