@@ -6898,9 +6898,16 @@ Our local web server (`serve.py`) closes the connection after every file, so eac
 connections.
 
 **Decided** (Ron, 2026-12-30: "Agreed on filing and expediting" — the expedite lane, ahead of other work):
-1. **The web server keeps connections open and reuses them** (HTTP/1.1 keep-alive; every reply says its length). Test
-   first: count the new connections one page load opens, before and after.
+1. ✅ **The web server keeps connections open and reuses them** (HTTP/1.1 keep-alive; every reply says its length). Test
+   first: count the new connections one page load opens, before and after. **Done 2026-12-30** (serve.py, SERVE-009:
+   five files over two connections, was five — Python still closes after an error reply, on purpose). **Measured** with
+   a recorder every 30 s through tier 2: closed connections still holding a port peaked at **3,683 with the old server
+   (still climbing at the end) and 940 with the new** (limit 16,384); both runs 48 of 48. The full run with the fix
+   also passed the readability checks that had just timed out twice.
 2. **Find what used up the UDP ports** — our web server uses only TCP; watch which programs hold UDP ports during a full
-   run.
+   run. **Not seen again** (2026-12-30): 50–90 UDP ports in use through both runs (one long-running Chrome 10–25, each
+   test browser 4–14). Windows' three UDP shortages were 12-27 23:06, 12-29 00:05 and 12-30 13:24 — two at night, when
+   no tests ran — so something else on the PC may share the blame. **Left as a watch:** after any run that fails on the
+   PC's trouble, look in Windows' system log for Tcpip 4231 / 4266 at that time.
 3. **Only then**, if failures remain: a retry with random, increasing delays as a backstop (the runner already reruns a
-   file once, alone, after the machine's trouble).
+   file once, alone, after the machine's trouble). Not needed while runs pass.
