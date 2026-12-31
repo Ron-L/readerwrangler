@@ -5,6 +5,25 @@ server, the bookmarklets and the look — not contributor mode", then "Every cou
 Current sprint; build plan: `plans/sprint-16/plan-counts.md`). Until both ship, the code still works the old way
 (section 5)._
 
+## 0. Why we want to know
+
+**Which code set — because it decides what the copy talks to and how it presents itself:**
+1. **Keep testing off real people's data.** Dev code talks to the dev cloud server; only prod code touches the
+   production one, where real libraries live.
+2. **Offer the right bookmarklets.** A developer's copy offers LOCAL, DEV and PROD; everyone else only the one that
+   matches their copy — a wrong one would send a person's fetch where their app never looks.
+3. **Show which copy you're in.** The orange Dev frame and the LOCAL banner (Ron's two axes) keep a developer from
+   mistaking a test copy for the real site — and the reverse.
+4. **Label the counts** — real use of production vs use of the dev code.
+
+**Who — because a contributor's use must never be mistaken for a real person's, and the reverse:**
+1. **See real people.** The usage counts are how we learn anyone is using ReaderWrangler at all — the first stranger
+   (2026-12-30) was seen only through them. Counts that mix Ron's testing with real use can't tell us that.
+2. **Developer aids only for developers.** Self-check pop-ups, console warnings and the error banner help a contributor
+   and would only confuse a real person.
+3. **Safety.** The test switches (which can write test data over a library — 2026-12-27) run only for a contributor, and
+   only on a local copy.
+
 ## 1. The two questions
 
 Every copy of ReaderWrangler answers two separate questions. Each has one answer, decided in one place.
@@ -39,6 +58,22 @@ with one line, `window._RW_CODESET = "dev";`, and prints the code set in its win
 **The copies of the code the test agents build in** (made by `tools/copies.py` in `ReaderWrangler-copies\`) are clones
 of the main folder, so their only remote is that folder; copies.py gives each the dev remote too, so they answer `dev`.
 
+**One routine — so the label and the server can never disagree** (Ron, 2026-12-31). The code set is answered once, and
+everything that depends on it reads that one answer. Before this design the cloud server was picked in three separate
+places (the app, the phone view, the bookmarklet's menu) and the label in a fourth. Now one small shared file,
+`copy-rules.js` — pure functions, nothing done on load, so it is safe on Amazon's page — holds the rules:
+
+| Function | Answers | Read by |
+|---|---|---|
+| `codeSet()` (environment.js, a page's own) | this page's code set, from its address or serve.py's `codeset.js` | the app and the phone view |
+| `codeSetOfBookmarklet(targetEnv)` | the code set of the bookmarklet that was clicked | the menu on Amazon's page |
+| `cloudServerFor(codeSet)` | which cloud server that code set talks to | the app, the phone view, the menu — the only place the dev server's address is written |
+| `countLabel(codeSet, contributor)` | the label on every count (section 4) | the app's counts, and every count from Amazon's page |
+
+A test fails if the dev cloud server's address appears anywhere else in the code — the guard that keeps it one routine.
+If the menu can't load `copy-rules.js`, it falls back to production and says so: a PROD click must never reach the dev
+server.
+
 **What follows from the code set:** the cloud server (dev code set → the dev cloud server, so testing never touches
 production data), the bookmarklets on offer (a dev local copy: LOCAL, DEV and PROD; the dev site: DEV; prod: PROD), and
 the look (Dev: orange frame and "DEV"; Local: the LOCAL banner — Ron's two axes, 2026-12-29).
@@ -72,9 +107,9 @@ before it ships). The scripts never talk to the app's server; they talk to Amazo
 
 ## 4. The labels on the usage counts
 
-Every count is a label plus the event name, e.g. `prod-library-fetcher-completed`. One small shared file holds the
-decision; every page includes it, and the bookmarklet's menu loads it on Amazon's page before the fetchers (never
-environment.js there — it changes a page's title and icons).
+Every count is a label plus the event name, e.g. `prod-library-fetcher-completed`. The decision is `countLabel` in
+`copy-rules.js` (section 2's one routine) — every page includes that file, and the bookmarklet's menu loads it on
+Amazon's page before the fetchers, so a count's code set is the very one its cloud server came from.
 
 | | prod code set | dev code set |
 |---|---|---|
