@@ -1,6 +1,6 @@
 // mobile.js — ReaderWrangler Mobile Viewer
 // MOBILE_VERSION tracks mobile-specific iterations
-const MOBILE_VERSION = '1.17.0'; // suffix mirrors ORGANIZER_VERSION's -alpha.N in any alpha commit touching this file (Ron, 2026-08-30: invisible changes + no build marker = guaranteed mystery)
+const MOBILE_VERSION = '1.18.0-alpha.1'; // suffix mirrors ORGANIZER_VERSION's -alpha.N in any alpha commit touching this file (Ron, 2026-08-30: invisible changes + no build marker = guaranteed mystery)
 rwLog.log('info', 'BOOT', `Phone app ${MOBILE_VERSION} running (page ${APP_VERSION})`);
 
 // 1.12.3 (TODO 20261201-1205) - how long the phone waits for the cloud before saying so (a test may shorten it), and
@@ -25,11 +25,14 @@ const SERVER_ENV = (() => {
     // v1.10.0 (7.21.0 contributor mode) - asks the environment answers defined once (environment.js since 7.39.0). The chip
     // is the phone's FAIL-SAFE badge, matching the desktop: "LOCAL · CONTRIBUTOR" (dev relay) vs plain "LOCAL"
     // (a self-hoster — production relay); the dev site says "DEV". Any other address behaves like production.
-    if (isContributor()) return { label: `Local copy (${h}) — contributor mode`, chip: 'LOCAL · CONTRIBUTOR' };
-    if (isLocalServer()) return { label: `Local copy (${h})`, chip: 'LOCAL' };
-    if (isDevSite()) return { label: 'Dev site (readerwranglerdev)', chip: 'DEV' };
-    if (h === 'readerwrangler.com' || h === 'www.readerwrangler.com') return { label: 'readerwrangler.com', chip: null };
-    return { label: h, chip: null };
+    // 1.18.0 (7.41.0, TODO 20261231-1640) - the chip is the LOOK's (environment.js — the CODE SET's, as on the desktop: a
+    // dev folder's copy says LOCAL · CONTRIBUTOR, in orange, with or without the flag); the label names contributor mode
+    // only when the flag is on (who), and About's "Relay:" line says which relay (RELAY_IS_DEV, below).
+    const chip = environmentLook().chip, devLocal = environmentLook().name === 'dev-local';
+    if (isLocalServer()) return { label: `Local copy (${h})` + (isContributor() ? ' — contributor mode' : ''), chip, devLocal };
+    if (isDevSite()) return { label: 'Dev site (readerwranglerdev)', chip, devLocal };
+    if (h === 'readerwrangler.com' || h === 'www.readerwrangler.com') return { label: 'readerwrangler.com', chip, devLocal };
+    return { label: h, chip, devLocal };
 })();
 // 1.17.0 (7.39.0, the logo task — decided item 6) - the header's bottom edge: the two dev looks (the dev site, a
 // contributor's copy) draw a thin orange line there — a border, never an orange fill; the look is environment.js's. Both
@@ -42,9 +45,12 @@ const HEADER_BOTTOM = environmentLook().dev ? `2px solid ${ENVIRONMENT_COLOURS.o
 // PROD, so a dev/localhost phone could never see dev-relay data (found 2026-09-15: dev build on
 // phone still showed prod org). relay-client.js reads this override before its built-in prod URL.
 // v1.10.0 (7.21.0) - contributor-based, matching the desktop: a self-hoster's phone reads the PRODUCTION relay.
+// 1.18.0 (7.41.0, TODO 20261231-1640) - the CODE SET decides, through the one routine the desktop and the bookmarklet's
+// menu ask too: cloudServerFor(codeSet()) (copy-rules.js). Already set (a test's local relay) → left as it is.
 (() => {
-    if ((isContributor() || isDevSite()) && window._RW_RELAY_WORKER_URL === undefined) {
-        window._RW_RELAY_WORKER_URL = 'https://readerwrangler-relay-dev.readerwrangler.workers.dev';
+    const server = cloudServerFor(codeSet());
+    if (server && window._RW_RELAY_WORKER_URL === undefined) {
+        window._RW_RELAY_WORKER_URL = server;
         rwLog.log('info', 'BOOT', `This copy uses the dev relay (${window._RW_RELAY_WORKER_URL})`);
     }
 })();
@@ -665,7 +671,8 @@ function Header({ currentNav, navStack, folders, books, tagRegistry, bookLists, 
                         fontSize: '9px', fontWeight: 700, letterSpacing: '0.5px',
                         padding: '1px 5px', borderRadius: '4px', marginRight: '6px',
                         // v1.10.0 - contributor mode in ORANGE, matching the desktop badge (the fail-safe color)
-                        background: isContributor() ? '#c2410c' : '#4f46e5', color: '#ffffff', verticalAlign: 'middle'
+                        // 1.18.0 - a dev folder's copy (the code set's dev-local look), flag or not
+                        background: SERVER_ENV.devLocal ? '#c2410c' : '#4f46e5', color: '#ffffff', verticalAlign: 'middle'
                     }}>{SERVER_ENV.chip}</span>
                 )}
                 {centerText}

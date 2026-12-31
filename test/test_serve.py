@@ -1,6 +1,6 @@
 # Tests for serve.py — the local server's rebuild on demand when the new copy can't be swapped in.
 # tags: build, tooling, copies, tier 1
-# covers: serve.py, tools/build.py, tools/setup_check.py
+# covers: serve.py, tools/build.py, tools/setup_check.py, tools/code_set.py, codeset.js
 # Run: python test/test_serve.py
 #
 # 2026-11-16 (TODO "Faster sprints" item 3): serve.py rebuilds a stale dist/ copy when it's asked for. With screen tests in
@@ -8,12 +8,14 @@
 # and Windows refuses the swap (PermissionError). It wasn't caught in send_head: the request died and the page didn't
 # load. Now (after build.py's own retries) the existing copy is served and the server's log says so.
 # Sprint 9 (2026-11-18): + the commit-checks warning at start-up and `--open` (SERVE-002–007).
+# Sprint 16 (2026-12-31): + the code set — serve.py answers codeset.js from the folder's remotes (SERVE-010–012).
 import contextlib
 import http.client
 import http.server
 import importlib.util
 import io
 import os
+import re
 import socket
 import sys
 import threading
@@ -21,7 +23,8 @@ import threading
 # NEVER inherit git's own variables (2026-11-18, sprint 9 — a real incident): while the commit hook runs this test,
 # GIT_DIR / GIT_INDEX_FILE point at the REAL repository's git folder (a `git init` in another test, run with them,
 # wrote core.bare = true into the real shared config). Removed before anything else runs — and no test here runs git
-# at all: load_serve() replaces serve.py's two questions to git (is git there? is this path ignored?) with answers.
+# at all: load_serve() replaces serve.py's three questions to git (is git there? is this path ignored? which remotes —
+# the code set, tools/code_set.py) with answers.
 for _k in [k for k in os.environ if k.startswith("GIT_")]:
     del os.environ[_k]
 
@@ -39,6 +42,7 @@ def load_serve():
     spec.loader.exec_module(mod)
     mod.git_available = lambda: True
     mod.git_ignores = lambda rel_path: False
+    mod.code_set_rule.remotes = lambda folder: []      # no remotes: "prod" (SERVE-010–012 give their own)
     return mod
 
 
@@ -307,5 +311,122 @@ def one_connection_serves_many_files():
 test("SERVE-009", "one connection carries many files — a page, a script, a folder's redirect (a refusal closes it, as "
      "Python means it to) — so a page load doesn't use up Windows' connection ports (each closed connection keeps its "
      "port for minutes)", one_connection_serves_many_files)
+
+
+# 2026-12-31 (TODO "The code set decides the cloud server, the bookmarklets and the look — not contributor mode", decided
+# items 1–2): every page loads codeset.js first. The committed file gives no answer (readerwrangler.com and the dev site
+# serve it as is — the address decides); a local server answers it itself, from the folder's git remotes: a remote
+# pointing at the readerwranglerdev repo → "dev", none → "prod" (a private user's copy has only the readerwrangler repo).
+# Worked out once, at start-up, and printed. No real git here: the remotes are a stand-in (tools/code_set.py's `run`).
+RON = ("dev\thttps://github.com/Ron-L/readerwranglerdev.git (fetch)\ndev\thttps://github.com/Ron-L/readerwranglerdev.git "
+       "(push)\nprod\thttps://github.com/Ron-L/readerwrangler.git (fetch)\nprod\thttps://github.com/Ron-L/readerwrangler.git "
+       "(push)\n")
+PRIVATE = ("origin\thttps://github.com/Ron-L/readerwrangler.git (fetch)\norigin\thttps://github.com/Ron-L/readerwrangler.git "
+           "(push)\n")
+
+
+class Answered:
+    """A stand-in for subprocess.run: `git remote -v` answered with `text` (exit `code`), or raising `error`."""
+    def __init__(self, text="", code=0, error=None):
+        self.text, self.code, self.error, self.asked = text, code, error, []
+
+    def __call__(self, args, **kwargs):
+        self.asked.append((args, kwargs.get("env")))
+        if self.error:
+            raise self.error
+        return type("R", (), {"stdout": self.text, "returncode": self.code, "stderr": ""})()
+
+
+def the_rule():
+    spec = importlib.util.spec_from_file_location("rw_code_set_rule", os.path.join(ROOT, "tools", "code_set.py"))
+    cs = importlib.util.module_from_spec(spec)        # the rule itself, its own copy (load_serve's asks nothing)
+    spec.loader.exec_module(cs)
+    check(cs.parse_remotes(RON) == [("dev", "https://github.com/Ron-L/readerwranglerdev.git"),
+                                    ("prod", "https://github.com/Ron-L/readerwrangler.git")],
+          f"git's lines read as each remote once: {cs.parse_remotes(RON)}")
+    cases = [("Ron's folder: dev and prod remotes", Answered(RON), "dev"),
+             ("a private user's copy: only the readerwrangler repo", Answered(PRIVATE), "prod"),
+             ("no remotes at all", Answered(""), "prod"),
+             ("the dev repo by another name and case", Answered("mine\tgit@github.com:someone/ReaderWranglerDev.git "
+                                                                "(fetch)\n"), "dev"),
+             ("git says it isn't a repository (exit 128)", Answered(RON, code=128), "prod"),
+             ("no git on the PATH", Answered(error=FileNotFoundError("git")), "prod")]
+    for what, run, want in cases:
+        got = cs.code_set(cs.remotes(ROOT, run=run))
+        check(got == want, f"{what}: {got!r}, should be {want!r}")
+    run = Answered(RON)
+    os.environ["GIT_DIR"] = os.path.join(ROOT, ".git")      # as while a commit hook runs (the stand-in runs no git)
+    try:
+        cs.remotes(ROOT, run=run)
+    finally:
+        del os.environ["GIT_DIR"]
+    check(run.asked and run.asked[0][0] == ["git", "remote", "-v"] and "GIT_DIR" not in (run.asked[0][1] or {"GIT_DIR": 1}),
+          f"it asks `git remote -v` without git's own variables (they'd answer for another repository): {run.asked}")
+test("SERVE-010", "the code set from the folder's remotes: a remote pointing at the readerwranglerdev repo → dev; only "
+     "the readerwrangler repo, none, or git can't be asked → prod", the_rule)
+
+
+def answers_codeset_js():
+    for text, want in ((RON, "dev"), (PRIVATE, "prod")):
+        serve = load_serve()
+        serve.code_set_rule.remotes = lambda folder, t=text, s=serve: s.code_set_rule.parse_remotes(t)
+        serve.Handler.log_message = lambda self, fmt, *a: None
+        server = serve.Server(("127.0.0.1", 0), serve.Handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        c = http.client.HTTPConnection("127.0.0.1", server.server_address[1], timeout=30)
+        try:
+            got = []
+            for path in ("/codeset.js?v=7.41.0", "/uiHelpers.js"):    # its ?v= ignored; the next file on the same line
+                c.request("GET", path)
+                r = c.getresponse()
+                got.append((r.status, r.getheader("Content-Type"), r.getheader("Cache-Control"),
+                            r.getheader("Content-Length"), r.read(), r.will_close))
+            c.request("HEAD", "/codeset.js")
+            r = c.getresponse()
+            r.read()
+            head = (r.status, r.getheader("Content-Length"))
+        finally:
+            c.close()
+            server.shutdown()
+            server.server_close()
+        status, ctype, cache, length, body, closes = got[0]
+        line = f'window._RW_CODESET = "{want}";\n'.encode()
+        check(status == 200 and body == line, f"{want}: /codeset.js answered {status} {body!r}, should be {line!r}")
+        check((ctype or "").startswith("text/javascript") and cache == "no-store" and length == str(len(line)),
+              f"{want}: a script, never kept by the browser, its length said: {ctype!r} {cache!r} {length!r}")
+        check(not closes and got[1][0] == 200, f"{want}: the connection stays open for the next file (HTTP/1.1 — "
+                                               f"SERVE-009): {got[1][:2]}")
+        check(head == (200, str(len(line))), f"{want}: HEAD answered too: {head}")
+    with open(os.path.join(ROOT, "codeset.js"), encoding="utf-8") as f:
+        committed = f.read()
+    check(re.sub(r"//[^\n]*", "", committed).strip() == "",
+          "the committed codeset.js gives no answer — comments only (readerwrangler.com and the dev site serve it as is; "
+          "the address decides)")
+test("SERVE-011", "serve.py answers /codeset.js itself — `window._RW_CODESET = \"dev\";` for a folder with the dev repo's "
+     "remote, \"prod\" without — a script, not kept by the browser, on a connection that stays open; the committed file "
+     "says nothing", answers_codeset_js)
+
+
+def worked_out_once_and_printed():
+    serve = load_serve()
+    asked = []
+    serve.code_set_rule.remotes = lambda folder: asked.append(folder) or serve.code_set_rule.parse_remotes(RON)
+    serve.Handler.log_message = lambda self, fmt, *a: None
+    with contextlib.redirect_stdout(io.StringIO()) as out:
+        server = serve.start(free_port())
+    try:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        port = server.server_address[1]
+        bodies = {get(port, "/codeset.js")[1] for _ in range(3)}
+    finally:
+        stop(server)
+    check(asked == [serve.ROOT], f"git asked once, at start-up, about this folder: {asked}")
+    check(bodies == {b'window._RW_CODESET = "dev";\n'}, f"and every request answered from it: {bodies}")
+    lines = out.getvalue().splitlines()
+    check(any("code set: dev" in ln.lower() and "readerwranglerdev" in ln for ln in lines),
+          f"its window says which code set, and why: {lines}")
+    check(all(ln.isascii() for ln in lines), f"plain characters (a Windows console garbles '—'): {lines}")
+test("SERVE-012", "the code set is worked out once, at start-up, and printed in serve.py's window",
+     worked_out_once_and_printed)
 
 done()

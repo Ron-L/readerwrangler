@@ -102,6 +102,10 @@ RETIRED_CLAIMS = [
     # the cloud light's hover: the computer's copy goes to the cloud library (read by the phone and by Restore from Cloud
     # Sync), and it said so even when a change had only been kept here
     (r"synced to mobile", "say 'Every change has reached your cloud library' (7.40.0 — uiHelpers.js CLOUD_LIGHT)"),
+    # 2026-12-31 (TODO "The code set decides the cloud server, the bookmarklets and the look — not contributor mode"):
+    # contributor mode picks only "who" now — the dev relay is the CODE SET's (a copy of the dev code), flag or not
+    (r"Contributor mode: this local copy uses the DEV relay", "the code set picks the relay, not contributor mode (7.41.0)"),
+    (r"contributor mode share this store", "local copies of the DEV CODE share the dev store, flag or not (7.41.0)"),
 ]
 
 

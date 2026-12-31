@@ -12,6 +12,8 @@ saves a backup on localhost and restores it on readerwrangler.com. The idea: a *
 (It surfaced from a hazard: turning the contributor flag off in his regular localhost window reconnects that copy to
 the production relay with his real credentials, and automatic saves would then write dev data to production. Flipping
 the flag is not a sync — no control over *when*, *what*, or even *which direction*.)
+(2026-12-31, 7.41.0: that hazard is gone — the relay follows the folder's code set, read from its git remotes by
+serve.py, not the contributor flag; turning the flag off changes only the developer aids. The goal stands.)
 
 ## What was designed
 

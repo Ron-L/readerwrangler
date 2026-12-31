@@ -34,8 +34,9 @@ from theme_palettes import PALETTE_BLOCK, css_without_comments, palettes, withou
 # naming brought them to 61, 55, 104; its second half (the shadows' levels, #063 Decided 4; the phone's screens) to the
 # numbers here. What's left: the scrims, the bookmarklet's own panels and drag buttons (they run on Amazon's pages, outside
 # our themes), the env chip and a few icons, the focus rings, the pulses and the drag ghost's glow. 7.39.0: the env chip's
-# orange now comes from environment.js's table (readerwrangler.js 43 -> 41).
-FIXED_COLOURS = {"readerwrangler.js": 41, "mobile.js": 25, "readerwrangler.css": 87}
+# orange now comes from environment.js's table (readerwrangler.js 43 -> 41). 7.41.0: Relay Setup's three bookmarklets are
+# one table (their DEV and PROD buttons' gradients were written out twice) -> 37.
+FIXED_COLOURS = {"readerwrangler.js": 37, "mobile.js": 25, "readerwrangler.css": 87}
 # Not colours: a name only Light defines, for every theme alike (the fonts) — listed, so a new one is a decision.
 NOT_COLOURS = {"--font-heading", "--font-body", "--font-mono"}
 HEX = r"#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b"

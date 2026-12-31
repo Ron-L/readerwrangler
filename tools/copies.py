@@ -59,10 +59,16 @@ link pointed at were gone. So every link in the copy is removed first, by itself
 main folder's linked folders are checked afterwards. A clone is then renamed aside (that fails, touching nothing, while a
 program still has a file open there) and deleted.
 
+Which code set a copy runs (2026-12-31, TODO "The code set decides the cloud server, the bookmarklets and the look"):
+serve.py answers it from the folder's git remotes (tools/code_set.py) — dev when one points at the readerwranglerdev
+repo. A clone's only remote is the main folder, so `new` gives the copy the main folder's dev remote too (same name, same
+address; nothing fetched from it). A main folder without one gives none.
+
 Nothing here stops a process. Tested by test/test_copies.py.
 """
 import argparse
 import datetime
+import importlib.util
 import json
 import os
 import re
@@ -72,7 +78,13 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-LINKS = (".venv", "node_modules", "tools/build/node_modules", "relay/node_modules")
+# Which code set a folder runs, from its git remotes — the one rule, serve.py's too (2026-12-31): a copy gets the main
+# folder's dev remote, so serve.py in the copy answers the dev code set as it does in the main folder (COPY-015)
+_spec = importlib.util.spec_from_file_location("rw_code_set", os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                                                         "code_set.py"))
+code_set_rule = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(code_set_rule)
+LINKS =(".venv", "node_modules", "tools/build/node_modules", "relay/node_modules")
 RESULTS = "rw-test-results"      # run_tests.py RESULTS_NAME: a folder's records, in its own git folder
 ARCHIVE = "copies"               # run_tests.py COPIES_ARCHIVE: removed copies' records, inside the main folder's (COPY-007)
 QUICK = "quick"                  # run_tests.py QUICK_SHELF: the narrowed runs' records (--changed, --id…) — COPY-010
@@ -329,6 +341,11 @@ def cmd_new(a, repo):
         if value:
             git(dest, "config", key, value, check=True)
     git(dest, "config", "core.hooksPath", "git-hooks", check=True)      # the commit checks on
+    # The main folder's dev remote, same name and address — never fetched (2026-12-31): serve.py answers the code set
+    # from the folder's remotes, and a clone's only one was the main folder (every copy would have run as production)
+    for name, url in code_set_rule.dev_remotes(code_set_rule.remotes(main)):
+        git(dest, "remote", "add", name, url, check=True)
+        print(f"· remote {name} ({url}) added, as the main folder has it — serve.py in the copy answers the dev code set")
     exclude = git_path(main, "info/exclude")                            # the main folder's own ignore list
     if os.path.isfile(exclude):
         os.makedirs(os.path.dirname(git_path(dest, "info/exclude")), exist_ok=True)

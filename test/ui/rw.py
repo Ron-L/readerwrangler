@@ -19,6 +19,8 @@ test/ui/rw.py — the shared setup every screen test uses (docs/design/TESTING.m
 
     App(zoom=1.25, size=(1000, 900))        # a window of 1000 x 900 screen pixels at 125% browser zoom
     App(before_load=fn)                     # fn(context) before the first page loads — route or stub a request
+    App(code_set="dev")                     # the local copy's code set (default "prod": a private user's copy); the
+                                            #   app.code_set attribute may change between loads; None = serve.py's own answer
 
     with App(relay=True) as app:            # the same, plus a LOCAL relay and a throwaway test channel (Cloud Sync on)
         app.upload_fetch(items)             # send books as the library fetcher does (one "books" run)
@@ -65,6 +67,7 @@ import socket
 import subprocess
 import sys
 import time
+import urllib.parse
 
 from playwright.sync_api import Error as PlaywrightError, TimeoutError as PlaywrightTimeout, sync_playwright
 
@@ -162,7 +165,14 @@ WCAG_AA = 4.5
 
 
 class App:
-    def __init__(self, headed=None, relay=False, zoom=1.0, size=(1400, 900), log=True, before_load=None, touch=False):
+    def __init__(self, headed=None, relay=False, zoom=1.0, size=(1400, 900), log=True, before_load=None, touch=False,
+                 code_set="prod"):
+        # code_set (2026-12-31, TODO "The code set decides the cloud server, the bookmarklets and the look"): serve.py
+        # answers codeset.js from the folder's git remotes — dev in the main folder, prod in a copy without the dev remote
+        # — so a test would behave by WHERE it runs. The local copy's code set is the test's choice instead: every load's
+        # codeset.js is answered with it ("prod" by default — a private user's copy, as every test ran before; "dev" a
+        # contributor's). It is read at each request, so a test may change app.code_set and reload. None: serve.py's answer.
+        self.code_set = code_set
         # touch=True: a phone's browser (a fingertip, no mouse). Since 7.33.0 the compact view is picked for a small
         # TOUCH screen — a narrow window with a mouse gets the full view — so a phone test asks for touch.
         self.touch = touch
@@ -235,6 +245,16 @@ class App:
         except PlaywrightError as e:
             raise harness.EnvironmentTrouble(f"the browser didn't start: {str(e).splitlines()[0]}") from e
         self.browser.on("disconnected", self._disconnected)
+        # EVERY browser profile of this session answers the local copy's code set (code_set) — the session's own, a second
+        # computer's, and the ones a test makes itself with app.browser.new_context(): otherwise those would get serve.py's
+        # answer, the folder's (dev in the main folder, prod in a copy), and a test would pass in one and fail in the other.
+        real_new_context = self.browser.new_context
+
+        def new_context(*args, **kwargs):
+            ctx = real_new_context(*args, **kwargs)
+            ctx.route(self._is_local_codeset, self._answer_code_set)
+            return ctx
+        self.browser.new_context = new_context
         self.ctx = self._new_context()
         self.ctx.on("requestfailed", self._request_failed)
         self.ctx.on("request", self._note_library_request)
@@ -264,6 +284,7 @@ class App:
         # A cover gets a small stand-in image (so the cover cache fills as it does for a person); anything else to those
         # hosts is refused. The request is still recorded (violations), so a test that asserts "no requests" still sees it.
         ctx.route(lambda u: bool(FORBIDDEN_HOSTS.search(u.split("/")[2] if "://" in u else "")), self._block)
+        # (the local copy's code set is answered in every profile — browser.new_context, _start_browser)
         if self.log_switches:
             ctx.add_init_script("""try { if (!localStorage.getItem('rw-test-log-switches-set')) {
                 localStorage.setItem('readerwrangler-log-banner', 'on'); localStorage.setItem('readerwrangler-log-detail', 'on');
@@ -527,6 +548,18 @@ class App:
                           headers={"Access-Control-Allow-Origin": "*"})
         else:
             route.abort()
+
+    def _is_local_codeset(self, url):
+        """A request for a local server's codeset.js (this session's serve.py or another local one), while the test chooses
+        the code set (code_set not None). readerwrangler.com's and the dev site's stand-ins are answered by their files."""
+        if self.code_set is None:
+            return False
+        u = urllib.parse.urlsplit(url)
+        return u.hostname in ("localhost", "127.0.0.1") and u.path == "/codeset.js"
+
+    def _answer_code_set(self, route):
+        route.fulfill(status=200, content_type="text/javascript", headers={"Cache-Control": "no-store"},
+                      body=f"window._RW_CODESET = {json.dumps(self.code_set)};\n")
 
     def _watch_request(self, req):
         host = req.url.split("/")[2] if "://" in req.url else ""

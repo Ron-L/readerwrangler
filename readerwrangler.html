@@ -40,12 +40,15 @@
     <meta name="apple-mobile-web-app-title" content="ReaderWrangler">
     <!-- The icons (7.39.0): production's, here; environment.js swaps them - with the install file, the title-bar colour
          and the tab title - for the dev site and local copies (one look per copy, its table). The same block on every
-         page (test/test_icons.py ICON-007); the pictures are made by tools/logo/make_icons.py. -->
+         page (test/test_icons.py ICON-007); the pictures are made by tools/logo/make_icons.py. First (7.41.0): codeset.js,
+         which code set this copy runs (a local server's serve.py answers it), and copy-rules.js, the rules it follows. -->
     <link rel="icon" type="image/x-icon" href="icons/favicon.ico?v=7.39.0">
     <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=7.39.0">
     <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=7.39.0">
     <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=7.39.0">
-    <script src="environment.js?v=7.39.0"></script>
+    <script src="codeset.js?v=7.41.0-alpha.1"></script>
+    <script src="copy-rules.js?v=7.41.0-alpha.1"></script>
+    <script src="environment.js?v=7.41.0-alpha.1"></script>
     <!-- 7.34.0 - tells the bookmarklet's menu it was opened on ReaderWrangler itself (any address: here, dev, a file) -->
     <meta name="readerwrangler-page" content="app">
     <!-- Google Fonts - Libre Baskerville for title -->
@@ -218,7 +221,7 @@
         const COPYRIGHT_YEARS = "2025, 2026";
 
         // v7.21.0 - THE environment answers (contributor mode — spec in TODO.md, Ron 2026-10-06): isLocalServer(),
-        // isDevSite(), isContributor(), isTestingTraffic() and CONTRIBUTOR_KEY — since 7.39.0 in environment.js (loaded in
+        // isDevSite(), codeSet(), isContributor(), isTestingTraffic() and CONTRIBUTOR_KEY — since 7.39.0 in environment.js (loaded in
         // the head, before any app code), so every page can ask them; everything else ASKS them. Here, the app's own:
         //   isAffiliateTagOff() — testing traffic OR this browser's readerwrangler-remove-affiliate-tag = on (7.35.0): the
         //                         Amazon links the person opens carry no affiliate tag (uiHelpers.js getAmazonUrl asks it at
@@ -255,7 +258,9 @@
         // The switches: open the app once with ?<name>=on (or =off) — saved in THIS browser for this address+port, then
         // removed from the address bar (anything else in the address stays). 7.35.0 - one list, one mechanism (was the
         // contributor switch alone):
-        //   contributor          — contributor mode. Ignored anywhere but a local server.
+        //   contributor          — contributor mode. Ignored anywhere but a local server. Since 7.41.0 it picks only "who":
+        //                          the developer aids and the test switches — the cloud server, the bookmarklets and the
+        //                          look follow the code set (environment.js codeSet()).
         //   remove_affiliate_tag — no affiliate tag on the links opened in this browser (isAffiliateTagOff; shared and
         //                          copied links keep it). Works on every address: it is
         //                          for the owner's everyday browsers on readerwrangler.com, his computer and his phone.
@@ -301,10 +306,9 @@
                     u.searchParams.delete(name);
                 });
                 if (seen) history.replaceState(null, '', u.pathname + u.search + u.hash);
-                // 7.39.0 - the contributor switch changes the look (its icons, install file, tab title): put it on now, so
-                // the very load that turned it on already wears it (environment.js)
-                if (seen) applyEnvironmentLook();
-            } catch (e) { /* storage blocked: the badge will show plain LOCAL — the fail-safe; the tag stays on */ }
+                // (7.39.0 put the look on again here: the contributor switch changed it. 7.41.0 - the look is the code
+                // set's and the address's, which no switch changes, so environment.js's own call at the top stands.)
+            } catch (e) { /* storage blocked: contributor mode stays off (the developer aids with it); the tag stays on */ }
         })();
 
         // 7.33.0 (TODO 20261201-1206; Ron, 2026-12-01: "There should be a single function that decides which mode") -

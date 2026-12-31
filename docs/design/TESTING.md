@@ -551,8 +551,9 @@ here, not from memory._
    - **Not on the sync servers' allowed list** (`relay/wrangler.toml` `ALLOWED_ORIGINS`: www.amazon.com,
      readerwrangler.com, ron-l.github.io, `http://localhost:8000`) — every request is refused ("Failed to fetch" →
      "Couldn't reach the cloud"), flag or not.
-   - **The production server:** a local copy uses the dev server only in contributor mode (`mobile.js` ~42), which is
-     set per address.
+   - **The production server:** a local copy uses the dev server only when it runs the dev code set — `serve.py` answers
+     `codeset.js` from the folder's remotes (a readerwranglerdev remote → dev), and the phone asks
+     `cloudServerFor(codeSet())` (copy-rules.js) like the computer (7.41.0; it was contributor mode, set per address).
    It's fine for looks and layout with nothing to sync.
 3. **Check the build first:** ⋮ → **Copy diagnostics** names it ("Phone app 1.12.3-alpha.2"). Scripts are cached up to
    10 minutes and the page's version only moves at release, so a phone can run the previous alpha for a while.
