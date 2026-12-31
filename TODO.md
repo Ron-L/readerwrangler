@@ -216,6 +216,7 @@
     - [Relay Setup's "Test Connection" always asks the production cloud server](#relay-setups-test-connection-always-asks-the-production-cloud-server)
     - [Task labels for order and grouping: "after", "batch" and "when" replace the free-text "waits"](#task-labels-for-order-and-grouping-after-batch-and-when-replace-the-free-text-waits)
     - [Test runs use up Windows' connection ports](#test-runs-use-up-windows-connection-ports)
+    - [Every count says who and which copy: real use or a contributor, production or dev](#every-count-says-who-and-which-copy-real-use-or-a-contributor-production-or-dev)
 
 <!-- /TOC -->
 
@@ -6914,3 +6915,27 @@ connections.
    PC's trouble, look in Windows' system log for Tcpip 4231 / 4266 at that time.
 3. **Only then**, if failures remain: a retry with random, increasing delays as a backstop (the runner already reruns a
    file once, alone, after the machine's trouble). Not needed while runs pass.
+
+### Every count says who and which copy: real use or a contributor, production or dev
+<!-- id 20261230-1925 -->
+
+_Why it matters:_ The usage counts are how we see real people — the first stranger (2026-12-30) showed up only through
+them. But about 20 counts the bookmarklet's scripts send on Amazon's page carry no label at all ("library-fetcher-completed",
+"fetch-delisted", the wishlist, series and author counts, the fetch phases), so Ron's fetches and strangers' look the same;
+GoatCounter's address filter misses Ron whenever his address changes (a VPN left on). And the app's `dev-` label mixes two
+questions: a real person on the dev site is hidden as testing, and Ron on production counts as a stranger.
+
+**Decided** (Ron, 2026-12-30: "Yes" — trigger on the flag we have, `readerwrangler-contributor`):
+1. **One shared counting function for the bookmarklet's scripts**, in place of the ~20 hand-written count lines — every
+   count labelled; no script can forget. They load fresh at each click, so no new bookmarklet for this step.
+2. **Bookmarklets made in a browser with the contributor flag on carry a contributor mark** in their link, so their
+   counts say `contributor-…` on any address. Rides with the one new bookmarklet ("Cloud Sync: rename Relay…", #047 —
+   Before launch's "One new bookmarklet, not several"); only contributors' bookmarklets change.
+3. **The same flag, read two ways:** `?contributor=on` is saved on any site; on a local copy it means everything it means
+   today (`isContributor()`, local-only — it offers the local and dev bookmarklets, which send to the dev cloud server);
+   anywhere else it changes only the count labels (a new `countsAsContributor()`). A stranger who found the switch could
+   only relabel their own counts. Ron sets it once on readerwrangler.com and the dev site.
+4. **Four labels:** `prod-` (a real person on production — the number that matters), `dev-` (a real person on the dev
+   site), `contributor-prod-`, `contributor-dev-` (dev site or a local copy). The counts before the change stay mixed —
+   say so where the counts are read. In GoatCounter, filter with `/event/prod-` (plain `prod-` also catches
+   `contributor-prod-`).
