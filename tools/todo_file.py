@@ -466,6 +466,7 @@ _NUM_RE = re.compile(r'(?<![\w&])#(\d{3})\b')
 
 
 def _norm(s):
+    s = re.sub(r'\s+', ' ', s)     # a quote that wraps onto the next line: the break is a space, not glue
     return re.sub(r'[^a-z0-9 ]', '', s.lower().replace('’', "'")).strip()
 
 

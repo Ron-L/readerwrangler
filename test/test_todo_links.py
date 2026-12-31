@@ -54,6 +54,9 @@ def by_number_and_title():
     w = one_way(small(extra_a=["Weighed with #060 at grooming."],
                       extra_b=['**Linked from**: "Keep your tabs and browsers in step…" (#015) — weighed together.']))
     check(w == [], f"a link back by title or number makes it two-way: {w}")
+    # 2026-12-30: a quoted title that wraps onto the next line glued its two words ("sayswho") and wasn't found
+    w = one_way(small(extra_b=['See "Keep your tabs and browsers', 'in step…" for the catch-up.']))
+    check(len(w) == 1 and w[0][0].startswith("Outside"), f"a quoted title wrapped across two lines is found: {w}")
 
 
 def not_links():
