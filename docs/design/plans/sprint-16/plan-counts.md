@@ -1,5 +1,7 @@
 # Plan — "Every count says who and which copy" (and the code set it needs)
 
+_The design of record, with its rationale and history: `../../CODE-SET-AND-CONTRIBUTOR.md`._
+
 _Planned read-only 2026-12-31 (rule 7); the design agreed with Ron in conversation the same afternoon (step A), this
 file is step B — the build plan. TODO id 20261230-1925 (Current sprint, an early grooming after the first stranger)._
 
