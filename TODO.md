@@ -2,6 +2,7 @@
 
 - [TODO](#todo)
   - [Current sprint](#current-sprint)
+    - [The code set decides the cloud server, the bookmarklets and the look — not contributor mode](#the-code-set-decides-the-cloud-server-the-bookmarklets-and-the-look--not-contributor-mode)
     - [Every count says who and which copy: real use or a contributor, production or dev](#every-count-says-who-and-which-copy-real-use-or-a-contributor-production-or-dev)
   - [Before launch](#before-launch)
     - [Restore folders before the books: the library check keeps entries for books not here yet](#restore-folders-before-the-books-the-library-check-keeps-entries-for-books-not-here-yet)
@@ -13,7 +14,6 @@
       - [An anti-glossary: the words we don't show people, kept in a list and enforced at every commit](#an-anti-glossary-the-words-we-dont-show-people-kept-in-a-list-and-enforced-at-every-commit)
       - [The Welcome screen and the setup window, redesigned in the rename's one pass (outside review 4, item 7)](#the-welcome-screen-and-the-setup-window-redesigned-in-the-renames-one-pass-outside-review-4-item-7)
       - [Enter credentials manually: accept only the app's shape of passphrase, and the Channel ID in lower case](#enter-credentials-manually-accept-only-the-apps-shape-of-passphrase-and-the-channel-id-in-lower-case)
-      - [Bookmarklets made with the contributor flag on carry a contributor mark](#bookmarklets-made-with-the-contributor-flag-on-carry-a-contributor-mark)
     - [A book added back here is removed again at the next Import: the cloud's deletion records never expire](#a-book-added-back-here-is-removed-again-at-the-next-import-the-clouds-deletion-records-never-expire)
     - [Book details window: one Save — nothing changes until you click it, and nothing is lost without asking](#book-details-window-one-save--nothing-changes-until-you-click-it-and-nothing-is-lost-without-asking)
     - [Keeping your library in the browser: the browser's promise, backups, Safari, the long absence](#keeping-your-library-in-the-browser-the-browsers-promise-backups-safari-the-long-absence)
@@ -252,31 +252,77 @@ shows it (Ron, 2026-11-10: the table of contents is how the order is read, so th
 order; a separate "order of work" list drifted). To change the order, move the task — on the TODO page
 (`tools/todo_editor.py`) or here.
 
+### The code set decides the cloud server, the bookmarklets and the look — not contributor mode
+<!-- id 20261231-1640 -->
+
+_Why it matters:_ On a local copy, contributor mode secretly decides three things that belong to which code set it runs —
+the dev cloud server, the LOCAL / DEV / PROD bookmarklets on offer, and the orange "DEV LOCAL" look (since 7.21.0, when
+contributor was the only switch that could keep Ron's copy on the dev server). Separating "who" (contributor) from
+"which code set" (prod or dev) is what lets every count say both — "Every count says who and which copy…", right after
+this task, reads this task's answer.
+
+**Decided** (Ron, 2026-12-31 — plan: docs/design/plans/sprint-16/plan-counts.md, built first of its two tasks):
+1. **Which code set:** readerwrangler.com → prod; the dev site → dev; a local server → **dev if its folder has a remote
+   pointing at the readerwranglerdev repo, else prod** (a contributor's code is always some version of dev; a private
+   user's copy has only the readerwrangler repo).
+2. **How a page learns it:** every page includes `codeset.js` first. The committed file says "no answer — the address
+   decides" (what readerwrangler.com and the dev site serve; both repos hold identical files); on a local server
+   **serve.py answers that address itself** with one line (`window._RW_CODESET = "dev";`), worked out at start-up from
+   the folder's git remotes and printed in its window — nothing to set or remember.
+3. **The copies of the code the test agents build in** (`tools/copies.py`, in `ReaderWrangler-copies\`) have only this
+   folder as their remote, so copies.py gives each copy the dev remote too.
+4. **The cloud server, the bookmarklets offered and the look follow the code set** (readerwrangler.js:224, mobile.js:46;
+   readerwrangler.js ~6531, ~12705, ~12731; environment.js:49) — no longer contributor mode. Ron's folder has the dev repo
+   connected, so it behaves exactly as today.
+5. **Contributor keeps only "who":** the developer aids (self-check pop-ups, console warning, error banner) and, in the
+   next task, the labels.
+6. Tests first: serve.py answers `codeset.js` from the remotes (a dev remote → dev, none → prod); readerwrangler.com, the
+   dev site, a dev folder and a private user's folder each pick the right cloud server, bookmarklets and look whatever
+   the contributor flag says; the 5 screen-test files that turn contributor mode on to get the dev server move to the
+   code set.
+
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "Every count says who and which copy…" — it reads this
+task's code set to label every count.
+
 ### Every count says who and which copy: real use or a contributor, production or dev
 <!-- id 20261230-1925 -->
 
 _Why it matters:_ The usage counts are how we see real people — the first stranger (2026-12-30) showed up only through
-them. But about 20 counts the bookmarklet's scripts send on Amazon's page carry no label at all ("library-fetcher-completed",
+them. But 20 counts the bookmarklet's scripts send on Amazon's page carry no label at all ("library-fetcher-completed",
 "fetch-delisted", the wishlist, series and author counts, the fetch phases), so Ron's fetches and strangers' look the same;
 GoatCounter's address filter misses Ron whenever his address changes (a VPN left on). And the app's `dev-` label mixes two
 questions: a real person on the dev site is hidden as testing, and Ron on production counts as a stranger.
 
-**Next, as an early grooming** (Ron, 2026-12-30: sprint 16's tasks all done, the first stranger arrived — the counts
-are how we see strangers; planned read-only first, 2026-12-31). **Split:** the contributor mark in bookmarklets rides
-with the one new bookmarklet — "Bookmarklets made with the contributor flag on carry a contributor mark", a sub-task of
-"Cloud Sync: rename Relay…" (#047); this task is the rest, whole on its own.
-
-**Decided** (Ron, 2026-12-30: "Yes" — trigger on the flag we have, `readerwrangler-contributor`):
-1. **One shared counting function for the bookmarklet's scripts**, in place of the ~20 hand-written count lines — every
-   count labelled; no script can forget. They load fresh at each click, so no new bookmarklet for this step.
-2. **The same flag, read two ways:** `?contributor=on` is saved on any site; on a local copy it means everything it means
-   today (`isContributor()`, local-only — it offers the local and dev bookmarklets, which send to the dev cloud server);
-   anywhere else it changes only the count labels (a new `countsAsContributor()`). A stranger who found the switch could
-   only relabel their own counts. Ron sets it once on readerwrangler.com and the dev site.
-3. **Four labels:** `prod-` (a real person on production — the number that matters), `dev-` (a real person on the dev
-   site), `contributor-prod-`, `contributor-dev-` (dev site or a local copy). The counts before the change stay mixed —
-   say so where the counts are read. In GoatCounter, filter with `/event/prod-` (plain `prod-` also catches
+**Decided** (Ron, 2026-12-30 and 2026-12-31 — plan: docs/design/plans/sprint-16/plan-counts.md; built right after "The
+code set decides the cloud server, the bookmarklets and the look…", whose code set it reads):
+1. **Who = only the contributor flag** (`readerwrangler-contributor`), set by `?contributor=on` / `=off` in the address —
+   now **saved on every site**. Off a local copy it changes only the labels; the developer aids and **the test switches
+   stay local-only** (a test switch wrote over Ron's folders on 12-27).
+2. **Four labels, decided in one small shared file** (included by every page, loaded by the menu before the fetchers —
+   never environment.js on Amazon's page, which changes a page's title and icons): `prod-` / `dev-` for a real person on
+   the prod / dev code set, `contributor-prod-` / `contributor-dev-` for a contributor; `unlabeled-` for a script somehow
+   run without the menu. The relay worker's own counts stay `prod-` / `dev-` by which server (it can't know who).
+3. **On Amazon's page:** which code set comes from the bookmarklet's link, read on each click, never stored (PROD →
+   prod; DEV and LOCAL → dev); contributor from amazon.com's own Local storage — the menu moves `?contributor=on` / `=off`
+   from an Amazon page's address into it and removes it from the address (no reload). One counting function replaces the
+   20 hand-written count lines (library 11, wishlist 7, series 1, author 1); the menu's "first open" uses it too.
+4. **The nudge** (Ron: "Option 1 please"), the last step: where a contributor goes first in a new browser or profile —
+   the app on a local server with the dev code set, and the menu started from a LOCAL or DEV bookmarklet — a missing flag
+   is asked about once: *"This copy runs development code. Set the contributor mode flag in this browser?"* **[Set flag]
+   [Not me]**; [Set flag]'s tooltip: *"The flag puts "contributor-" in front of the usage counts this browser sends, so
+   we can tell a contributor's use from real users'."*; [Not me] is remembered in that browser. Words into GLOSSARY.md as
+   Ron's when built.
+5. **Documents:** SECURITY.md (the labels; the counts before this release mixed; a third note on amazon.com,
+   contributors only); the Security & Privacy page, in Ron's words: *"…and, only if you turn on contributor mode, a note
+   saying so."*; CONTRIBUTING.md. In GoatCounter, filter real use with `/event/prod-` (plain `prod-` also catches
    `contributor-prod-`).
+6. **Not covered, on purpose:** Ron testing as a stranger on production in a fresh profile counts as real use (`prod-`).
+7. **After it ships, Ron:** `?contributor=on` once on readerwrangler.com, the dev site, and an Amazon page in each browser
+   he fetches from (then click the bookmarklet) — the nudge covers his local app and LOCAL / DEV menus.
+
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "The code set decides the cloud server, the bookmarklets
+and the look…" — this task reads its code set; "Cloud Sync: rename Relay…" (#047) — its contributor-mark sub-task was
+dropped: this task's Amazon-page switch does the job, so no bookmarklet link changes for it.
 
 ## Before launch
 
@@ -635,8 +681,8 @@ this task's place at the grooming alongside "Outside code libraries" (#060).
 **One new bookmarklet** (Ron, 2026-12-30 — Before launch's opening): ships with "A Cloud Sync Key never changes hands
 without asking" (#023), "What can reach production…" (#027), "The Security & Privacy page made specific…" (#058) —
 changing the bookmarklet link makes every user drag a new one, so these go in one release. This task's part: the release
-that asks everyone to drag a new bookmarklet. Its last sub-task, the contributor mark, was split out of "Every count says
-who and which copy…" (Current sprint, 2026-12-30).
+that asks everyone to drag a new bookmarklet. (A contributor-mark sub-task, added 2026-12-30, was dropped the next day:
+"Every count says who and which copy…" sets the contributor flag on Amazon's page by an address switch instead.)
 
 **Also in the rename (Ron, 2026-12-24):** the Cloud Sync indicator's radio-tower icon (`icons/sync-tower-*.svg`) becomes
 a cloud — the tower pictures "Relay", the word this task retires; with the Import tray and the Backup floppy disk it
@@ -802,17 +848,6 @@ upper-case ID silently opens a different, empty cloud library.
    are untouched — only what's typed from now on.
 4. Test first: an app-made mixed-case passphrase passes; `dog`, 31 characters, a space or punctuation are refused; an
    upper-case Channel ID opens the same library as its lower-case form. Words: GLOSSARY first; Ron's word on the copy.
-
-#### Bookmarklets made with the contributor flag on carry a contributor mark
-<!-- id 20261230-1935 -->
-
-_Why it matters:_ Ron's fetches on production count as a stranger's whenever GoatCounter's address filter misses him (a
-VPN left on, a changed home address). A bookmarklet made in a browser where `readerwrangler-contributor` is on carries a
-contributor mark in its link, so its counts say `contributor-…` on any address. Only contributors' bookmarklets change,
-so it rides with this card's one new bookmarklet (Before launch's "One new bookmarklet, not several").
-
-**Linked from** (Ron, 2026-12-30: every link runs both ways): "Every count says who and which copy…" (Current sprint)
-— split out of it: that task labels the counts; this one marks the bookmarklets.
 
 ### A book added back here is removed again at the next Import: the cloud's deletion records never expire
 <!-- id 20261222-1140 -->
