@@ -2,6 +2,7 @@
 
 - [TODO](#todo)
   - [Current sprint](#current-sprint)
+    - [Every count says who and which copy: real use or a contributor, production or dev](#every-count-says-who-and-which-copy-real-use-or-a-contributor-production-or-dev)
   - [Before launch](#before-launch)
     - [Restore folders before the books: the library check keeps entries for books not here yet](#restore-folders-before-the-books-the-library-check-keeps-entries-for-books-not-here-yet)
     - [Keep your tabs and browsers in step: catch up quietly, never overwrite newer changes](#keep-your-tabs-and-browsers-in-step-catch-up-quietly-never-overwrite-newer-changes)
@@ -12,6 +13,7 @@
       - [An anti-glossary: the words we don't show people, kept in a list and enforced at every commit](#an-anti-glossary-the-words-we-dont-show-people-kept-in-a-list-and-enforced-at-every-commit)
       - [The Welcome screen and the setup window, redesigned in the rename's one pass (outside review 4, item 7)](#the-welcome-screen-and-the-setup-window-redesigned-in-the-renames-one-pass-outside-review-4-item-7)
       - [Enter credentials manually: accept only the app's shape of passphrase, and the Channel ID in lower case](#enter-credentials-manually-accept-only-the-apps-shape-of-passphrase-and-the-channel-id-in-lower-case)
+      - [Bookmarklets made with the contributor flag on carry a contributor mark](#bookmarklets-made-with-the-contributor-flag-on-carry-a-contributor-mark)
     - [A book added back here is removed again at the next Import: the cloud's deletion records never expire](#a-book-added-back-here-is-removed-again-at-the-next-import-the-clouds-deletion-records-never-expire)
     - [Book details window: one Save — nothing changes until you click it, and nothing is lost without asking](#book-details-window-one-save--nothing-changes-until-you-click-it-and-nothing-is-lost-without-asking)
     - [Keeping your library in the browser: the browser's promise, backups, Safari, the long absence](#keeping-your-library-in-the-browser-the-browsers-promise-backups-safari-the-long-absence)
@@ -216,7 +218,6 @@
     - [Relay Setup's "Test Connection" always asks the production cloud server](#relay-setups-test-connection-always-asks-the-production-cloud-server)
     - [Task labels for order and grouping: "after", "batch" and "when" replace the free-text "waits"](#task-labels-for-order-and-grouping-after-batch-and-when-replace-the-free-text-waits)
     - [Test runs use up Windows' connection ports](#test-runs-use-up-windows-connection-ports)
-    - [Every count says who and which copy: real use or a contributor, production or dev](#every-count-says-who-and-which-copy-real-use-or-a-contributor-production-or-dev)
 
 <!-- /TOC -->
 
@@ -250,6 +251,32 @@ then down the list: Current sprint, then Before launch, then Before launch, if i
 shows it (Ron, 2026-11-10: the table of contents is how the order is read, so the tasks themselves sit in that
 order; a separate "order of work" list drifted). To change the order, move the task — on the TODO page
 (`tools/todo_editor.py`) or here.
+
+### Every count says who and which copy: real use or a contributor, production or dev
+<!-- id 20261230-1925 -->
+
+_Why it matters:_ The usage counts are how we see real people — the first stranger (2026-12-30) showed up only through
+them. But about 20 counts the bookmarklet's scripts send on Amazon's page carry no label at all ("library-fetcher-completed",
+"fetch-delisted", the wishlist, series and author counts, the fetch phases), so Ron's fetches and strangers' look the same;
+GoatCounter's address filter misses Ron whenever his address changes (a VPN left on). And the app's `dev-` label mixes two
+questions: a real person on the dev site is hidden as testing, and Ron on production counts as a stranger.
+
+**Next, as an early grooming** (Ron, 2026-12-30: sprint 16's tasks all done, the first stranger arrived — the counts
+are how we see strangers; planned read-only first, 2026-12-31). **Split:** the contributor mark in bookmarklets rides
+with the one new bookmarklet — "Bookmarklets made with the contributor flag on carry a contributor mark", a sub-task of
+"Cloud Sync: rename Relay…" (#047); this task is the rest, whole on its own.
+
+**Decided** (Ron, 2026-12-30: "Yes" — trigger on the flag we have, `readerwrangler-contributor`):
+1. **One shared counting function for the bookmarklet's scripts**, in place of the ~20 hand-written count lines — every
+   count labelled; no script can forget. They load fresh at each click, so no new bookmarklet for this step.
+2. **The same flag, read two ways:** `?contributor=on` is saved on any site; on a local copy it means everything it means
+   today (`isContributor()`, local-only — it offers the local and dev bookmarklets, which send to the dev cloud server);
+   anywhere else it changes only the count labels (a new `countsAsContributor()`). A stranger who found the switch could
+   only relabel their own counts. Ron sets it once on readerwrangler.com and the dev site.
+3. **Four labels:** `prod-` (a real person on production — the number that matters), `dev-` (a real person on the dev
+   site), `contributor-prod-`, `contributor-dev-` (dev site or a local copy). The counts before the change stay mixed —
+   say so where the counts are read. In GoatCounter, filter with `/event/prod-` (plain `prod-` also catches
+   `contributor-prod-`).
 
 ## Before launch
 
@@ -516,6 +543,9 @@ code… I trust you" — the fresh reviewer replaces it).
 **Linked from** (Ron, 2026-12-30: every link runs both ways): "The server keeps only half of each write key…" (#159) —
 the same idea as signed code for the bookmarklet.
 
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "Rules that fire by themselves…" (#025) — this task's item
+1 (the fresh reviewer) becomes that mechanism's first, strictest case.
+
 ### A Cloud Sync Key never changes hands without asking: the bookmarklet stays on Amazon, keys arrive only when you say so
 <!-- id 20261125-1620 -->
 <!-- review #023 | group=Security | test=b | size=L | reason=Your key can change hands without asking. -->
@@ -605,7 +635,8 @@ this task's place at the grooming alongside "Outside code libraries" (#060).
 **One new bookmarklet** (Ron, 2026-12-30 — Before launch's opening): ships with "A Cloud Sync Key never changes hands
 without asking" (#023), "What can reach production…" (#027), "The Security & Privacy page made specific…" (#058) —
 changing the bookmarklet link makes every user drag a new one, so these go in one release. This task's part: the release
-that asks everyone to drag a new bookmarklet.
+that asks everyone to drag a new bookmarklet. Its last sub-task, the contributor mark, was split out of "Every count says
+who and which copy…" (Current sprint, 2026-12-30).
 
 **Also in the rename (Ron, 2026-12-24):** the Cloud Sync indicator's radio-tower icon (`icons/sync-tower-*.svg`) becomes
 a cloud — the tower pictures "Relay", the word this task retires; with the Import tray and the Backup floppy disk it
@@ -771,6 +802,17 @@ upper-case ID silently opens a different, empty cloud library.
    are untouched — only what's typed from now on.
 4. Test first: an app-made mixed-case passphrase passes; `dog`, 31 characters, a space or punctuation are refused; an
    upper-case Channel ID opens the same library as its lower-case form. Words: GLOSSARY first; Ron's word on the copy.
+
+#### Bookmarklets made with the contributor flag on carry a contributor mark
+<!-- id 20261230-1935 -->
+
+_Why it matters:_ Ron's fetches on production count as a stranger's whenever GoatCounter's address filter misses him (a
+VPN left on, a changed home address). A bookmarklet made in a browser where `readerwrangler-contributor` is on carries a
+contributor mark in its link, so its counts say `contributor-…` on any address. Only contributors' bookmarklets change,
+so it rides with this card's one new bookmarklet (Before launch's "One new bookmarklet, not several").
+
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "Every count says who and which copy…" (Current sprint)
+— split out of it: that task labels the counts; this one marks the bookmarklets.
 
 ### A book added back here is removed again at the next Import: the cloud's deletion records never expire
 <!-- id 20261222-1140 -->
@@ -2758,6 +2800,9 @@ page…" (#058) — the Security page's key row changes once keys in backups can
 reset credentials" (#051) — this is the lock for the key that backups carry; "Share a filtered, read-only copy of your
 library" (#201) — it came from exploring how a key could leak, here.
 
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "Share Library…" (#126) — built together — the same menu,
+the same reason: sharing safely.
+
 ### Relay Setup: disconnect, or reset credentials
 <!-- id 20261014-1030am -->
 <!-- review #051 | group=Cloud Sync rename & setup | test=d | size=M | waits=with #47 | reason=Same window, same pass. -->
@@ -3822,6 +3867,9 @@ _The foundation — the summaries below depend on it._
 task; "Buying a book that's in the Trash should bring it back" (#072) — built right after this task, on the same path;
 "Fetch summary should report books you bought" (#073) — built after this task.
 
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "Fetcher odds and ends…" (#029) — its live
+ownership-upgrade test moved here.
+
 ### Honest ownership changes: buying, samples, loans
 <!-- id 20261014-1700 -->
 <!-- review #071 | group=Notices & reports | test=d | kind=Fix | size=S | reason=Container for #72–#74. -->
@@ -4066,6 +4114,9 @@ your folders" (~12734); "Filter authors by name…" (~12064); and the planned fi
   `<Popover>` kind; whichever task is built first builds it).
 - The working model is the `SearchInput` component's Down/Up/Enter/Esc handling. Stable copy "as it was": `git show 46a0cf6:readerwrangler.js`, search for `const SearchInput`.
 
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "Finish keyboard accessibility" (#104) — the menus and the
+type-ahead lists share one arrow-key handler; whichever comes first builds it.
+
 ### A folder or Book List you just created stays visible under filters
 <!-- id 20261014-1030a -->
 <!-- review #099 | group=Organizing | test=d | kind=Fix | size=S | reason=Annoying, not harmful. -->
@@ -4186,6 +4237,9 @@ time").
    clean, so the next such bug is a visible crash, not a silent "undefined".
 - Tool survey 2026-11-03 (docs/design/TOOL-SURVEY.md): ESLint's `no-use-before-define` (+ `eslint-plugin-react-hooks`) in a commit check is
   the ready-made form of item 2 — expect tuning, since it also flags reads inside functions that only run later.
+
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "Split the main code file into modules" (#178) — its bug
+is a name used 5,400 lines before it's declared — what the split would catch.
 
 ### F2 follows the Delete key's rule: what's selected, where you're working, and words when it can't
 <!-- id 20261115-1639 -->
@@ -4752,6 +4806,9 @@ fetch" words belong to this task, not the missed-books pass; "Book recommendatio
 could ride on this run; "Capture book ideas from your phone…" (#173) — this task's request channel could fill in ideas
 captured on the phone.
 
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "A missing book description…" (#119) — its "a full refresh
+may fill it in" line waits for this.
+
 ### Drag any dialog out of the way
 <!-- id 20260928-0000 -->
 <!-- review #077 | group=Dialogs & buttons | test=d | kind=Feature | size=M | waits=#76 | reason=A feature. -->
@@ -4828,6 +4885,9 @@ before building; this task is the plan. One concern per alpha (Law 6), smallest 
 **Linked from** (Ron, 2026-12-30: every link runs both ways): "Long lists keep their actions in view…" (#100) — its "No
 tags to remove…" note is handled here; "One shared tag picker…" (#101) — built with the shared tag picker; "Retire two
 leftover book fields…" (#094) — its step 5 was merged into it.
+
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "Tag lists and long lists, one release" (#205) — this
+task's step 4, the shared tag-change function, is built with that release.
 
 ### Move and copy books anywhere — folders, Book Lists, All Books, Searches
 <!-- id 20261014-1030ad; merged 20260808-0000, 20260829-0000 -->
@@ -4934,6 +4994,9 @@ its rows; the new gestures below read the same table.
   5. During a left-pane folder drag, hovering a collapsed folder opens it after 500 ms (timing-dependent; it can shift
      the rows below the pointer).
 
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "User Guide: rewrite it around Searches, Book Lists and
+Folders, as a page you can reach from Help" (#065) — the guide's rewrite waits for this, so the new names land once.
+
 ### Delete a book from All Books (removes it everywhere)
 <!-- id 20261014-1030p -->
 <!-- review #096 | group=Organizing | test=d | kind=Feature | size=M | reason=A feature. -->
@@ -5000,6 +5063,9 @@ isn't Manual** (readerwrangler.js `bakeOrderToManual`, ~3595; menu ~15947).
 **Not to confuse with:** "Number by current order", which sets each book's series **number** (it folds into the one
 Position dialog — see "Series positions…").
 
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "Series positions…" (#075) — a Book List gets one entry
+per run when a series sort is baked into it here.
+
 ### Show only hidden books
 <!-- id 20260903-0000c -->
 <!-- review #115 | group=Organizing | test=d | kind=Feature | size=S | reason=A feature. -->
@@ -5020,6 +5086,9 @@ _Why it matters:_ Answers "what have I hidden?" — today you have to hunt for t
    `showHidden: true, // Default to showing all books` (~6688). Decide which is right so a new user isn't surprised.
    **Evidence (2026-11-04, the first screen test):** a fresh browser shows **"Show Hidden" ticked** — hidden books are
    shown by default.
+
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "A one-day truth-and-safety release…" (#028) — its item 3,
+"Settle the real default", is listed there.
 
 ### Right-click: add "Copy ASINs" below Copy Titles / Copy Authors
 <!-- id 20261015-1710 -->
@@ -5456,6 +5525,9 @@ by the phone — everything). The complete one is the one no computer can read, 
    first.
 4. **Before launch instead:** "Restore from Cloud Sync" (reading the phone's copy) closes the gap that hurts people.
 
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "Smaller organization syncs…" (#161) — the real halving of
+what syncs is this task.
+
 ### Bookmarklet: when your key no longer works, say so plainly — and never show the Channel ID in an error
 <!-- id 20261018-1422 -->
 <!-- review #163 -->
@@ -5619,6 +5691,9 @@ _Why it matters:_ Jump straight from ReaderWrangler to reading the book — for 
 **Linked from** (Ron, 2026-12-30: every link runs both ways): "Test on Safari and iPhone" (#179) — Cloud Reader for
 "Read in Kindle" is tested there; "Support stores besides Amazon" (#198) — "Read in Kindle" is part of what makes it a
 Kindle organizer.
+
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "Edit Kindle collections from ReaderWrangler" (#160) — a
+"Read next" collection came up in this task's review.
 
 ### Amazon's official catalog API: prices, titles and covers without a bookmarklet, once eligible
 <!-- id 20261021-1349 -->
@@ -5889,6 +5964,9 @@ at "Re-review the TODO's order after the outside reviews". **v7's answer** shipp
 
 **Linked from** (Ron, 2026-12-30: every link runs both ways): "A public demo library from Amazon's best-seller lists…"
 (#068) — one mechanism outright only with this task (v8).
+
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "Cloud downloads that can't hang…" (#002) — downloading
+only what changed (v8) belongs to this task's Complete Copy rework.
 
 ### A hand-over guide: how anyone can run ReaderWrangler on their own accounts
 <!-- id 20261120-1700d -->
@@ -6915,27 +6993,3 @@ connections.
    PC's trouble, look in Windows' system log for Tcpip 4231 / 4266 at that time.
 3. **Only then**, if failures remain: a retry with random, increasing delays as a backstop (the runner already reruns a
    file once, alone, after the machine's trouble). Not needed while runs pass.
-
-### Every count says who and which copy: real use or a contributor, production or dev
-<!-- id 20261230-1925 -->
-
-_Why it matters:_ The usage counts are how we see real people — the first stranger (2026-12-30) showed up only through
-them. But about 20 counts the bookmarklet's scripts send on Amazon's page carry no label at all ("library-fetcher-completed",
-"fetch-delisted", the wishlist, series and author counts, the fetch phases), so Ron's fetches and strangers' look the same;
-GoatCounter's address filter misses Ron whenever his address changes (a VPN left on). And the app's `dev-` label mixes two
-questions: a real person on the dev site is hidden as testing, and Ron on production counts as a stranger.
-
-**Decided** (Ron, 2026-12-30: "Yes" — trigger on the flag we have, `readerwrangler-contributor`):
-1. **One shared counting function for the bookmarklet's scripts**, in place of the ~20 hand-written count lines — every
-   count labelled; no script can forget. They load fresh at each click, so no new bookmarklet for this step.
-2. **Bookmarklets made in a browser with the contributor flag on carry a contributor mark** in their link, so their
-   counts say `contributor-…` on any address. Rides with the one new bookmarklet ("Cloud Sync: rename Relay…", #047 —
-   Before launch's "One new bookmarklet, not several"); only contributors' bookmarklets change.
-3. **The same flag, read two ways:** `?contributor=on` is saved on any site; on a local copy it means everything it means
-   today (`isContributor()`, local-only — it offers the local and dev bookmarklets, which send to the dev cloud server);
-   anywhere else it changes only the count labels (a new `countsAsContributor()`). A stranger who found the switch could
-   only relabel their own counts. Ron sets it once on readerwrangler.com and the dev site.
-4. **Four labels:** `prod-` (a real person on production — the number that matters), `dev-` (a real person on the dev
-   site), `contributor-prod-`, `contributor-dev-` (dev site or a local copy). The counts before the change stay mixed —
-   say so where the counts are read. In GoatCounter, filter with `/event/prod-` (plain `prod-` also catches
-   `contributor-prod-`).
