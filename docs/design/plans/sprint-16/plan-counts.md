@@ -65,6 +65,23 @@ by which server — it can't know who).
    NAVHUB-004/005 on the new labels; the Amazon-page switch saved and removed from the address; the switch on
    readerwrangler.com relabels and changes nothing else.
 
+   **Its last step — the nudge** (Ron, 2026-12-31: "Option 1 please"; ≈ ½ day more): where a contributor goes first in a
+   new browser or profile, a missing flag is noticed and asked about once, with one click to fix it — so nobody has to
+   remember `?contributor=on` a year from now:
+   - **the app on a local server with the dev code set**, the flag not set: *"This copy runs development code. Set the
+     contributor mode flag in this browser?"* **[Set flag] [Not me]**
+   - **the bookmarklet's menu on Amazon's page**, started from a LOCAL or DEV bookmarklet, the flag not set there: the
+     same question in the menu.
+   - **[Set flag]'s tooltip:** *"The flag puts "contributor-" in front of the usage counts this browser sends, so we can
+     tell a contributor's use from real users'."* (Ron's wording: "Set … flag", not "Turn on" — it sets a flag; it
+     doesn't switch on debug output.) **[Not me]** is remembered in that browser, so a tester on the dev site is asked
+     once, never again. The words go into GLOSSARY.md as Decided (Ron's) when built.
+   - Tests first: asked once with the flag missing; [Set flag] saves it (the count labels change at once); [Not me] is
+     never asked again; never asked on readerwrangler.com, the dev site's real users after "Not me", or with a PROD
+     bookmarklet.
+   **Not covered, on purpose:** you testing *as a stranger* on production in a fresh profile counts as real use
+   (`prod-`) — Ron: "you could easily argue that should count as non-dev anyway".
+
 **Why two:** task 1 changes behaviour (which server a local copy talks to) and is tested on its own before anything
 depends on it; each task is whole. Together ≈ 3–3½ days of work.
 
