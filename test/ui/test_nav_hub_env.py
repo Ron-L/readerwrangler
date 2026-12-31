@@ -13,6 +13,7 @@
 # asks copy-rules.js (cloudServerFor(codeSetOfBookmarklet(target))), loaded from its own copy's address — answered here
 # from the file itself, every other request still refused. If it can't load, the run talks to production and says so.
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -82,22 +83,52 @@ with sync_playwright() as p:
     test("NAVHUB-013", "the menu's server comes from copy-rules.js, loaded from its own copy's address: LOCAL and DEV → the "
          "dev cloud server, PROD → production", one_routine_from_its_own_copy)
 
-    def rules_missing_means_production():
-        run_menu(page, "DEV")                                   # a dev note left on the page, as in NAVHUB-001
-        page.unroute_all()
-        page.route("**/*", lambda route: route.abort())          # now copy-rules.js can't load either
-        logs.clear()
+    # 2026-12-31 (the coordinator's review): without the rules the menu can't know which cloud server is its own, and
+    # guessing production would send a DEV or LOCAL test fetch where real libraries live. So: no fetcher starts — for any
+    # bookmarklet, PROD included (one rule) — the load-failure box shows (with its Retry), the console says why, and
+    # nothing is sent anywhere. Played on a stand-in of Amazon's library page (answered here, never fetched) with a Cloud
+    # Sync Key on the page, so a fetch would load the cloud modules and the fetcher; every request is recorded and refused.
+    def rules_missing_means_nothing_starts():
+        amazon_page = browser.new_page()
+        asked = []
+
+        def library_or_nothing(route):
+            url = route.request.url
+            if url.startswith("https://www.amazon.com/yourbooks"):
+                route.fulfill(status=200, content_type="text/html", body="<html><body><p>a stand-in library page</p></body></html>")
+            else:
+                asked.append(url.split("?")[0])
+                route.abort()
+        amazon_page.route("**/*", library_or_nothing)
+        said = []
+        amazon_page.on("console", lambda m: said.append(m.text))
         try:
-            got = {env: run_menu(page, env)["relay"] for env in ("PROD", "DEV")}
+            amazon_page.goto("https://www.amazon.com/yourbooks")
+            amazon_page.evaluate("""dev => { window._RW_RELAY_WORKER_URL = dev;   // a DEV run's leftover note
+                window._RW_RELAY_CHANNEL = '44444444-5555-4666-8777-888888888888';
+                window._RW_RELAY_PASSPHRASE = 'screen-test-passphrase'; }""", DEV_RELAY)
+            for env in ("PROD", "DEV", "LOCAL"):
+                asked.clear()
+                said.clear()
+                got = run_menu(amazon_page, env)
+                check(got["relay"] is None, f"{env}: the leftover dev note is removed first: {got['relay']}")
+                amazon_page.click("#runLibrary")
+                box = amazon_page.locator("#rw-err-retry")
+                box.wait_for(timeout=30_000)
+                check(amazon_page.get_by_text("Failed to load library fetcher").count() == 1,
+                      f"{env}: the load-failure box (with its Retry) should show")
+                started = [u for u in asked if re.search(r"/(relay-[a-z]+|[a-z-]+-fetcher)\.js$", u)]   # (the menu's
+                #                                                    logo and first-open count are the menu's own)
+                check(not started, f"{env}: without the rules nothing may start — asked for: {started}")
+                check(not [u for u in asked if "workers.dev" in u], f"{env}: a request went to a cloud server: {asked}")
+                why = [ln for ln in said if "copy-rules.js" in ln and "nothing" in ln]
+                check(why, f"{env}: the console should say why: {[ln for ln in said if 'Relay' in ln or 'rules' in ln]}")
+                amazon_page.click("#rw-err-cancel")
         finally:
-            page.unroute_all()
-            page.route("**/*", offline_but_the_rules)
-        check(got == {"PROD": None, "DEV": None}, f"without the rules every run talks to production — a PROD run never "
-                                                  f"to the dev server: {got}")
-        said = [ln for ln in logs if "copy-rules.js" in ln and "PRODUCTION" in ln]
-        check(len(said) == 2, f"and says so in the console, each run: {[ln for ln in logs if 'Relay' in ln]}")
-    test("NAVHUB-014", "copy-rules.js can't load: the run talks to production (a PROD run never to the dev server, the "
-         "leftover dev note removed) and says so in the console", rules_missing_means_production)
+            amazon_page.close()
+    test("NAVHUB-014", "copy-rules.js can't load: no fetcher starts, for any bookmarklet (PROD, DEV, LOCAL) — the "
+         "load-failure box shows, the console says why, the leftover dev note is removed and nothing goes to either "
+         "cloud server", rules_missing_means_nothing_starts)
 
     def server_named_every_run():
         logs.clear()

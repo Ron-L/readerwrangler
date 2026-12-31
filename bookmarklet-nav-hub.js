@@ -15,7 +15,7 @@
 (function() {
     'use strict';
 
-    const NAV_HUB_VERSION = 'v2.5.0'; // v2.5.0 - the cloud server from ONE routine, copy-rules.js (cloudServerFor(codeSetOfBookmarklet(target))), loaded from the bookmarklet's own copy — the app and the phone view ask the same (TODO 20261231-1640, Ron 2026-12-31); until it loads, and if it never does, production, said in the console; the fetchers wait for the answer; v2.4.1 -a page is ReaderWrangler only at one of its own copies' ADDRESSES (readerwrangler.com, the dev site, localhost:8000): the marker alone proved nothing — any site could carry it and define the receiving function, and a click there handed it the Cloud Sync Key (review, 2026-12-29); the key goes only to the bookmarklet's own copy; v2.4.0 - the key comes back first (TODO #044 item 7): clicked on a ReaderWrangler page that has no Cloud Sync Key, it hands its key to the app (which asks before keeping it) and shows no menu; a bookmarklet of another copy says so and hands nothing; on ReaderWrangler it leaves the page's own cloud server alone; v2.3.1 - "How It Works" (was "Help & Tutorials" — there are no videos to watch); v2.3.0 - opened on ReaderWrangler itself: a notice pointing to its own menus, Launch App greyed out, an Import them button when books are waiting; v2.2.3 -the menu's first opening in a browser counted once; v2.2.2 - a PROD run clears a DEV run's dev-server note; the server named every run; DEV/LOCAL badge; v2.2.1 - production scripts always load from readerwrangler.com (was GitHub's address); v2.2.0 - author pages recognized on every tab (All Books / About drop the name from the address); v2.1.0 - logo (with emoji fallback) replaces the 📚 header; v2.1.1 - block+margin-auto centering (host pages that make img display:block — e.g. the app's own Tailwind preflight — defeated text-align)
+    const NAV_HUB_VERSION = 'v2.5.0'; // v2.5.0 - the cloud server from ONE routine, copy-rules.js (cloudServerFor(codeSetOfBookmarklet(target))), loaded from the bookmarklet's own copy — the app and the phone view ask the same (TODO 20261231-1640, Ron 2026-12-31); the fetchers wait for the answer, and if it never loads no fetcher starts (the load-failure box, with Retry; said in the console; nothing sent); v2.4.1 -a page is ReaderWrangler only at one of its own copies' ADDRESSES (readerwrangler.com, the dev site, localhost:8000): the marker alone proved nothing — any site could carry it and define the receiving function, and a click there handed it the Cloud Sync Key (review, 2026-12-29); the key goes only to the bookmarklet's own copy; v2.4.0 - the key comes back first (TODO #044 item 7): clicked on a ReaderWrangler page that has no Cloud Sync Key, it hands its key to the app (which asks before keeping it) and shows no menu; a bookmarklet of another copy says so and hands nothing; on ReaderWrangler it leaves the page's own cloud server alone; v2.3.1 - "How It Works" (was "Help & Tutorials" — there are no videos to watch); v2.3.0 - opened on ReaderWrangler itself: a notice pointing to its own menus, Launch App greyed out, an Import them button when books are waiting; v2.2.3 -the menu's first opening in a browser counted once; v2.2.2 - a PROD run clears a DEV run's dev-server note; the server named every run; DEV/LOCAL badge; v2.2.1 - production scripts always load from readerwrangler.com (was GitHub's address); v2.2.0 - author pages recognized on every tab (All Books / About drop the name from the address); v2.1.0 - logo (with emoji fallback) replaces the 📚 header; v2.1.1 - block+margin-auto centering (host pages that make img display:block — e.g. the app's own Tailwind preflight — defeated text-align)
 
     // Read TARGET_ENV from window (injected by bookmarklet)
     // Default to 'PROD' for backwards compatibility with old bookmarklets
@@ -81,17 +81,15 @@
 
     // v2.5.0 (TODO 20261231-1640; Ron, 2026-12-31: ONE routine decides the cloud server from the code set — the app, the
     // phone view and this menu ask it alike, and the counts' label will read the same code set) - copy-rules.js, loaded
-    // from this bookmarklet's own copy: cloudServerFor(codeSetOfBookmarklet(TARGET_ENV)). Until it has loaded — and if it
-    // never does — this page talks to PRODUCTION: any leftover note goes first (v2.2.2's rule holds even then), and a run
-    // whose rules didn't load says so. On ReaderWrangler itself nothing is loaded or changed (v2.4.0). The server is named
-    // in the console on every run (v2.2.2). The fetchers wait for the answer (loadFetcher, below).
-    let serverDecided;
-    if (onAppPage) {
-        console.log('   Relay worker: this page\'s own (the menu leaves it as it is)');
-        serverDecided = Promise.resolve();
-    } else {
-        delete window._RW_RELAY_WORKER_URL;
-        serverDecided = loadScript('copy-rules.js', 'copy-rules.js').then(() => {
+    // from this bookmarklet's own copy: cloudServerFor(codeSetOfBookmarklet(TARGET_ENV)). Any leftover note goes first
+    // (v2.2.2's rule). If the rules don't load (or define nothing), the menu can't know which cloud server is its own, and
+    // guessing production would send a DEV or LOCAL test fetch where real libraries live (the coordinator's review,
+    // 2026-12-31) — so NO fetcher starts, for any bookmarklet (PROD included: one rule, no guessing): its button shows the
+    // load-failure box (showNavError, with Retry — which asks for the rules again), the console says why, nothing is sent.
+    // On ReaderWrangler itself nothing is loaded or changed (v2.4.0). The server is named in the console on every run
+    // (v2.2.2). serverDecided answers true (rules in, server set) or false (no rules); the fetchers wait for it.
+    function decideServer() {
+        return loadScript('copy-rules.js', 'copy-rules.js').then(() => {
             if (typeof cloudServerFor !== 'function' || typeof codeSetOfBookmarklet !== 'function') {
                 throw new Error('copy-rules.js defined no rules');
             }
@@ -99,11 +97,21 @@
             if (server) window._RW_RELAY_WORKER_URL = server;
             console.log(server ? `   Relay worker: DEV (${server})`
                                : '   Relay worker: PRODUCTION (relay-client.js\'s built-in address)');
+            return true;
         }).catch(() => {
             delete window._RW_RELAY_WORKER_URL;
-            console.warn(`📚 ReaderWrangler: copy-rules.js didn't load from ${finalBaseUrl} — this run's Relay worker: ` +
-                         'PRODUCTION (relay-client.js\'s built-in address)');
+            console.warn(`📚 ReaderWrangler: copy-rules.js didn't load from ${finalBaseUrl} — Relay worker: none; without ` +
+                         'it this run fetches nothing and sends nothing (which cloud server is its own is unknown)');
+            return false;
         });
+    }
+    let serverDecided;
+    if (onAppPage) {
+        console.log('   Relay worker: this page\'s own (the menu leaves it as it is)');
+        serverDecided = Promise.resolve(true);
+    } else {
+        delete window._RW_RELAY_WORKER_URL;
+        serverDecided = decideServer();
     }
 
     // Detect current page type
@@ -414,7 +422,18 @@
     // Graceful degradation: if a relay module fails, skip relay and load fetcher directly.
     function loadFetcher(scriptName, description) {
         dialog.remove();
-        serverDecided.then(() => loadFetcherNow(scriptName, description));   // v2.5.0 - never before the server is known
+        // v2.5.0 - never before the server is known, and never without the rules: the load-failure box instead, whose
+        // Retry asks for the rules again
+        serverDecided.then(ruled => {
+            if (ruled) {
+                loadFetcherNow(scriptName, description);
+            } else {
+                showNavError(description, () => {
+                    serverDecided = decideServer();
+                    loadFetcher(scriptName, description);
+                });
+            }
+        });
     }
 
     function loadFetcherNow(scriptName, description) {
