@@ -6,6 +6,12 @@
     - [Restore folders before the books: the library check keeps entries for books not here yet](#restore-folders-before-the-books-the-library-check-keeps-entries-for-books-not-here-yet)
     - [Keep your tabs and browsers in step: catch up quietly, never overwrite newer changes](#keep-your-tabs-and-browsers-in-step-catch-up-quietly-never-overwrite-newer-changes)
     - [A save that fails part-way is undone, not kept — a failed Restore leaves no fragment](#a-save-that-fails-part-way-is-undone-not-kept--a-failed-restore-leaves-no-fragment)
+    - [What can reach production: a fresh review of Amazon-page changes, a daily foreign-push check, a production token kept off the PC](#what-can-reach-production-a-fresh-review-of-amazon-page-changes-a-daily-foreign-push-check-a-production-token-kept-off-the-pc)
+    - [A Cloud Sync Key never changes hands without asking: the bookmarklet stays on Amazon, keys arrive only when you say so](#a-cloud-sync-key-never-changes-hands-without-asking-the-bookmarklet-stays-on-amazon-keys-arrive-only-when-you-say-so)
+    - [Cloud Sync: rename Relay, show one Cloud Sync Key, and 'make a new key' retires the old one](#cloud-sync-rename-relay-show-one-cloud-sync-key-and-make-a-new-key-retires-the-old-one)
+      - [An anti-glossary: the words we don't show people, kept in a list and enforced at every commit](#an-anti-glossary-the-words-we-dont-show-people-kept-in-a-list-and-enforced-at-every-commit)
+      - [The Welcome screen and the setup window, redesigned in the rename's one pass (outside review 4, item 7)](#the-welcome-screen-and-the-setup-window-redesigned-in-the-renames-one-pass-outside-review-4-item-7)
+      - [Enter credentials manually: accept only the app's shape of passphrase, and the Channel ID in lower case](#enter-credentials-manually-accept-only-the-apps-shape-of-passphrase-and-the-channel-id-in-lower-case)
     - [A book added back here is removed again at the next Import: the cloud's deletion records never expire](#a-book-added-back-here-is-removed-again-at-the-next-import-the-clouds-deletion-records-never-expire)
     - [Book details window: one Save — nothing changes until you click it, and nothing is lost without asking](#book-details-window-one-save--nothing-changes-until-you-click-it-and-nothing-is-lost-without-asking)
     - [Keeping your library in the browser: the browser's promise, backups, Safari, the long absence](#keeping-your-library-in-the-browser-the-browsers-promise-backups-safari-the-long-absence)
@@ -23,18 +29,12 @@
       - [Markdown files on Cloudflare: check how they're served; the build makes pages of them if needed](#markdown-files-on-cloudflare-check-how-theyre-served-the-build-makes-pages-of-them-if-needed)
       - [Releases publish to Cloudflare: the release steps and their checks](#releases-publish-to-cloudflare-the-release-steps-and-their-checks)
       - [Turn off GitHub's hosting about three days after the switch](#turn-off-githubs-hosting-about-three-days-after-the-switch)
-    - [What can reach production: a fresh review of Amazon-page changes, a daily foreign-push check, a production token kept off the PC](#what-can-reach-production-a-fresh-review-of-amazon-page-changes-a-daily-foreign-push-check-a-production-token-kept-off-the-pc)
     - [Outside code libraries: exact versions, integrity checks, and a policy that keeps the page from sending your key anywhere](#outside-code-libraries-exact-versions-integrity-checks-and-a-policy-that-keeps-the-page-from-sending-your-key-anywhere)
     - [Words from outside never become code on Amazon's page: the fetchers' message boxes, and the key's shape](#words-from-outside-never-become-code-on-amazons-page-the-fetchers-message-boxes-and-the-keys-shape)
     - [Relay worker: one release of changes (backup alerter, clearer daily email, strict ID check)](#relay-worker-one-release-of-changes-backup-alerter-clearer-daily-email-strict-id-check)
-    - [A Cloud Sync Key never changes hands without asking: the bookmarklet stays on Amazon, keys arrive only when you say so](#a-cloud-sync-key-never-changes-hands-without-asking-the-bookmarklet-stays-on-amazon-keys-arrive-only-when-you-say-so)
     - [Phone: remove "Save Credentials to File"](#phone-remove-save-credentials-to-file)
     - [An open tab learns that a new version of ReaderWrangler is out — and what's new in it](#an-open-tab-learns-that-a-new-version-of-readerwrangler-is-out--and-whats-new-in-it)
     - [Tests find what they click and type into by a hidden test name — never by the words on screen](#tests-find-what-they-click-and-type-into-by-a-hidden-test-name--never-by-the-words-on-screen)
-    - [Cloud Sync: rename Relay, show one Cloud Sync Key, and 'make a new key' retires the old one](#cloud-sync-rename-relay-show-one-cloud-sync-key-and-make-a-new-key-retires-the-old-one)
-      - [An anti-glossary: the words we don't show people, kept in a list and enforced at every commit](#an-anti-glossary-the-words-we-dont-show-people-kept-in-a-list-and-enforced-at-every-commit)
-      - [The Welcome screen and the setup window, redesigned in the rename's one pass (outside review 4, item 7)](#the-welcome-screen-and-the-setup-window-redesigned-in-the-renames-one-pass-outside-review-4-item-7)
-      - [Enter credentials manually: accept only the app's shape of passphrase, and the Channel ID in lower case](#enter-credentials-manually-accept-only-the-apps-shape-of-passphrase-and-the-channel-id-in-lower-case)
     - [A one-day truth-and-safety release: small things that are false or unsafe today](#a-one-day-truth-and-safety-release-small-things-that-are-false-or-unsafe-today)
     - ["Coming Soon" becomes "Planned" — what's planned, never when](#coming-soon-becomes-planned--whats-planned-never-when)
     - [Say plainly what ReaderWrangler works with: US Amazon, Kindle, English, Chrome](#say-plainly-what-readerwrangler-works-with-us-amazon-kindle-english-chrome)
@@ -278,6 +278,9 @@ Key never changes hands without asking" (#023), "What can reach production…" (
 Security & Privacy page made specific…" (#058) riding along. Each names the others. They will carry
 `batch=new-bookmarklet` once the labels exist (Backlog: "Task labels for order and grouping…"). Everything else
 the bookmarklet runs (the menu, the fetchers) loads fresh from the site at each click and never needs a new one.
+**Moved up together, right after the two data-safety tasks** (Ron, 2026-12-30: "Option 1 please") — the first stranger
+used ReaderWrangler that day (Welcome → a key → a fetch → an import), so every week the new bookmarklet waits is more
+people who must drag it again, and #023 closes the key's exposure for them too.
 
 **Ron's hands are the scarce resource:** the fetcher work needs his Amazon account for testing, every relay deploy
 needs his yes, the sizzle reel needs his taste, the outside reviews need his judgment — plan those into one or two
@@ -435,6 +438,338 @@ part-way save undo itself.
 1. **In the one save** (`storage.js` ~264-270), cancel the whole write on any error while adding books.
 2. Then "Restore checks every book, folder and list inside a backup…" (already planned) refuses the bad record up front.
 3. Before launch. Test first: a save with one bad record leaves the book store exactly as before.
+
+### What can reach production: a fresh review of Amazon-page changes, a daily foreign-push check, a production token kept off the PC
+<!-- id 20261126-1135 -->
+<!-- review #027 | group=Security | test=b | size=L | reason=Nine files run in every user's signed-in Amazon page; who can change them must be guarded. -->
+
+**One new bookmarklet** (Ron, 2026-12-30 — Before launch's opening): ships with "Cloud Sync: rename Relay, show one
+Cloud Sync Key…" (#047), "A Cloud Sync Key never changes hands without asking" (#023), "The Security & Privacy page made
+specific…" (#058) — changing the bookmarklet link makes every user drag a new one, so these go in one release. This
+task's part: signed scripts put the signing check into the bookmarklet (only if its design is ready by then — otherwise
+a second drag later).
+
+_Why it matters:_ Nine files run inside every user's signed-in Amazon page — the bookmarklet's menu
+(`bookmarklet-nav-hub.js`), the five fetchers, and three sync files (`relay-client.js`, `relay-crypto.js`,
+`relay-compress.js`) — plus the one line in the app that writes the bookmarklet (`readerwrangler.js` ~6163). A change to
+any of them reaches every user within ten minutes of a production push. Outside review 2, item 7: the PC and the agent
+are part of that chain — Git's credential manager holds a token that can push to both repositories (anything running as
+Ron could use it; the 2025 npm worm scanned for exactly such tokens), the agent writes the code and reads web pages, and
+nothing reviews what changes in those nine files before they go live.
+
+**Decided** (Ron, 2026-11-26, outside review 2 item 7):
+1. **A fresh reviewer at "push to prod"** — when any of the nine files (or the bookmarklet line) changed since the last
+   release, a separate agent, started cold, reads their diff against the CHANGELOG and the release commit message (which
+   lists the changed files — Ron's idea; the user-facing CHANGELOG stays free of file names) and says whether every
+   change has a stated reason. Not the agent that wrote it (Law 12). Releases that don't touch them pass straight
+   through. Enforcement code (`.claude/`) — Ron's word given.
+2. **A daily foreign-push check at session start** — `tools/sync_remotes.py` already reports what is "only there" on a
+   remote; run it with the nightly relay check and say plainly if either repository holds a commit we didn't make.
+3. **A production token kept off the PC** — try GitHub's fine-grained tokens: a dev token (pushes to the dev repository
+   only) stored as today; a prod token (production repository only) NOT stored by Git, pasted at each production push.
+   Find a low-friction way: Git's own sign-in window, or one ready-made command Ron runs in VS Code's terminal (the
+   agent's commands have no keyboard). Where the prod token lives: **1st choice LastPass** (copy, paste); **2nd choice a
+   Logitech keyboard macro** (plain text in Logitech's settings — not where token-scanning worms look, not labelled as a
+   token; add a couple of decoys). Each production push request reminds Ron of the key combination / LastPass entry.
+   Defeats the automated token-stealing worms; not a patient attacker already on the PC (nothing short of a separate
+   machine does). Before launch.
+4. **Install scripts off for the whole PC** (`ignore-scripts`, Ron's user npm setting — Ron: "YES"): the 2025 worm
+   spread through scripts that run when a package installs. Apply it, then re-run each install here (`tools/build`,
+   `relay`) and the full tests, and give a package that truly needs its script a one-line exception. Protects Ron's
+   other projects too. Plus: update tools deliberately, preferring versions a few weeks old.
+5. **The relay checks what the site serves — daily, low priority**: once a night with the summary, fetch the nine files
+   as readerwrangler.com serves them and compare them with fingerprints the release stored ON THE RELAY (never read from
+   GitHub — someone who changed the files could change those too); email only on a difference. Catches tampering that
+   never went through us. Low priority now the domain is verified.
+6. **Signed code for the bookmarklet** (Ron + Claude, 2026-11-26, outside review 2 item 13 — Ron's public/private key
+   idea, made to work without a second server). The bookmarklet holds a **public key**; each release signs the scripts
+   the bookmarklet loads with a **private key kept off the PC** (with the production token: LastPass); the bookmarklet
+   downloads each script and its signature, checks it, and runs it only if it checks. Covers a lapsed domain **and** a
+   taken-over GitHub account changing the served code (review 2 item 7's worst case) — the registry check ("A Cloud Sync
+   Key never changes hands…", item 6) covers only the first.
+   **Proven possible 2026-11-26** (Ron's live test on amazon.com/yourbooks and the collections page, a throwaway file
+   on dev): the page reached our script as text, fingerprinted it, and ran it every way tried — eval, new Function, a
+   script made in the page, an inline script — and today's script tag. **Still to design:** the chain (the menu script
+   checks every script it loads, with the same public key); key loss (= a new bookmarklet for everyone) and rotation;
+   the signing step in the release (one command, the key never on disk); and what happens if Amazon's page ever forbids
+   running downloaded text (it would forbid today's way too). Built in the same new bookmarklet as the Cloud Sync
+   rename if the design is ready, since changing the bookmarklet means every user dragging a new one.
+7. **"Did it go live?" after every push — and a fix, not just a notice** (Ron, 2026-11-27, outside review 2 item 14).
+   GitHub's public record of the last ~100 site updates per repository: the **build never failed; the deploy step
+   failed about 1 in 12** (8 on prod, 5 on dev; "cancelled" ones are only superseded by a newer push), and a failed
+   deploy is **not retried** — the site stays on the old version until the next push. Ron: "Sometimes I say push and
+   'that's it for tonight' and leave." So:
+   1. **In `tools/sync_remotes.py`, after it pushes:** wait for that commit's deploy in GitHub's public record (no
+      sign-in needed), then fetch the live site and confirm it serves what was pushed (the app's version / a file's
+      fingerprint).
+   2. **A failed deploy → retry once with an empty commit** (no change goes out — covered by the "push to prod" that
+      caused it), then check again.
+   3. **Still failing → the final message and `.private/PROGRESS.md`** say so.
+   4. **Every session start checks it too, with the relay check:** the last deploy on each repository, and whether the
+      live site serves what `main` holds — so last night's failure is the first thing Ron hears.
+   5. GitHub's own failure email stays as the net for when no session runs.
+   `tools/sync_remotes.py` and the session-start hook are enforcement code — this is Ron's word for them.
+Dropped: an email on every push to production (Ron: noise he'd ignore); Ron reading diffs himself ("You write the
+code… I trust you" — the fresh reviewer replaces it).
+
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "The server keeps only half of each write key…" (#159) —
+the same idea as signed code for the bookmarklet.
+
+### A Cloud Sync Key never changes hands without asking: the bookmarklet stays on Amazon, keys arrive only when you say so
+<!-- id 20261125-1620 -->
+<!-- review #023 | group=Security | test=b | size=L | reason=Your key can change hands without asking. -->
+
+**One new bookmarklet** (Ron, 2026-12-30 — Before launch's opening): ships with "Cloud Sync: rename Relay, show one
+Cloud Sync Key…" (#047), "What can reach production…" (#027), "The Security & Privacy page made specific…" (#058) —
+changing the bookmarklet link makes every user drag a new one, so these go in one release. This task's part: its address
+check and handing the key straight to our code change the bookmarklet link itself.
+
+_Why it matters:_ The Cloud Sync Key opens your cloud library — whoever has it can read and change your books and
+organization. Outside review 2, item 3 (all checked in our code 2026-11-25): (1) **taking yours** — the bookmarklet's
+first act, on whatever page it is clicked, is to place the key on that page, before anything checks where it is: a wrong
+tab, or a page built to ask for the click, gets the key; (2) **giving you theirs, silently** — so your library and
+organization then sync to a cloud library someone else can read: **Restore Backup** of someone else's file in a browser
+that has no key yet (with a different key already here it asks — since 7.14.3, `readerwrangler.js` ~6251); **Load
+credentials from backup file** (`:11829`, no question); **the phone pairing link** (`mobile.js` 2419-2435) — no
+question, and it REPLACES a key already there; the compact view also opens in a computer window under 768 pixels, so a
+link opened there swaps the computer's key, and the status light stays green.
+
+**Found 2026-12-29 (building "Restore, made whole"), for the next grooming:** the bookmarklet LINK itself (readerwrangler.js
+generateRelayBookmarklets, makeHref ~6521) sets `window._RW_RELAY_CHANNEL` and `window._RW_RELAY_PASSPHRASE` on EVERY page
+it's clicked on — any page's own scripts can read the key afterwards, and nothing clears them (since v6.0.0-alpha.1,
+2026-02-28). The same day, the menu script's new key hand-back (v2.4.0) trusted any page carrying the app's marker; fixed
+in v2.4.1 (only the bookmarklet's own copy's address). Ron is uneasy about outside code (poisoned repositories) — weigh
+this task's place at the grooming alongside "Outside code libraries" (#060).
+
+**Decided** (Ron, 2026-11-25, outside review 2 item 3):
+1. **The bookmarklet works only on Amazon's pages and ReaderWrangler's own** (the empty-page key hand-back needs
+   ReaderWrangler's) — its very first statement checks; anywhere else it only offers to go to Amazon. **Built into the
+   same new bookmarklet as the Cloud Sync rename** (Ron, 2026-11-25: grouped — that release already makes everyone drag
+   a new one; changing the bookmarklet later means every user dragging again). **Then update the Security & Privacy
+   page:** the bookmarklet section says *"It does nothing on any other site."*
+   **How the new bookmarklet keeps the key from a bad page** (Ron + Claude, 2026-11-29 — Ron's "two phases" idea: a
+   page can't read a bookmarklet's own text, only what it does, so one bookmarklet whose first act is the check gives
+   phase 1 / phase 2 for free; a second bookmarklet couldn't work — page code can't click, read or call a bookmark):
+   1. **The check comes first and can't be fooled:** the page's real address (`location.hostname`, which the browser
+      locks) compared by **exact equality** with a fixed list (`www.amazon.com`, readerwrangler.com) — no "ends with",
+      no "contains", no call to anything a hostile page could have redefined. Fail → stop, having created nothing.
+   2. **The key goes straight to our code — never a page-wide variable, a function left on the page (a page can read
+      any function's source), a script tag's text, or any storage.** The bookmarklet downloads the menu script and runs
+      it as a function with the key as its argument (Thursday's live test proved Amazon's page allows that) — which
+      is also the shape signed code needs ("What can reach production…", item 6). Today's page-wide variables
+      (`window._RW_RELAY_CHANNEL` / `_PASSPHRASE`) stay until the page is left — this ends that.
+   3. **The key last in the link** — the status bar shows a link's beginning, cut off at the window's width (the setup
+      animation showed a Channel ID that way; covered 2026-11-29).
+   4. **Test: a hostile page learns nothing** — a hidden-Chrome page that watches for added scripts, wraps the
+      browser's built-in functions, reads every function's text and fakes helpers; the test bookmarklet must leak
+      nothing there and still work on an Amazon-shaped page.
+   5. **Considered and set aside (doubtful, not worth it — Ron and Claude):** a readerwrangler.com window receiving the
+      books so the key never touches Amazon's page (needs a live test of Amazon's "opener policy"; February's
+      CROSS-DOMAIN-TRANSFER.md weighed the same idea); a browser extension (the principled answer — its code is walled
+      off from the page — but an install, store review and attention we don't want; it's also outside review 4's
+      "extension vs bookmarklet" question); storing the key in Amazon's storage locked with the Amazon user ID (the
+      ID is readable by the same page scripts, and the first copy still has to come from the bookmarklet).
+      **Also turned down (Ron and Claude, 2026-12-30):** a bookmarklet key that can only lock data, never unlock it,
+      so a stolen bookmarklet couldn't read the library. Once the check above is in, the gap it would close is small
+      (Amazon's own page, which we trust anyway — you sign in there), and it would be a big redesign: the fetcher reads
+      your books back from the cloud to fetch only what's new (amazon-library-fetcher.js ~1003), and the key hand-back
+      to an empty ReaderWrangler page (7.40.0) needs the whole key.
+   **And page by page** (Ron, 2026-12-02, outside review 4 item 9): beyond the site check, **each script runs only on
+   the page it's for** — your books, Collections, a product page, a series page, an author page — and anywhere else
+   stops with a short note on how to use it. **Checked in both places:** the menu may open on any Amazon page (it offers
+   "Go to Library page"), but **each script checks its own page before doing anything**, because the scripts are
+   fetched separately and could be run without the menu. (Ron: a script that only runs where it's meant to is easier to
+   believe than a promise about what it doesn't read.)
+2. **Always ask before a key arrives** from Restore Backup into a key-less browser, Load credentials from backup file,
+   or the phone link — with the support code: *"Use the Cloud Sync Key in this file (support code …7Q2K9)? It replaces
+   yours."* The same "never adopted silently" rule as the bookmarklet hand-back (TODO "Restore from Cloud Sync", item
+   7).
+3. **The QR code carries the key as text, not a link** — it can't be forwarded and opened as a link.
+4. Shares the key-shape check of "Words from outside never become code on Amazon's page…", item 3.
+5. Before launch. Wording is Ron's (GLOSSARY first).
+6. **The bookmarklet checks the domain still belongs to us, before it loads anything** (Ron's idea, 2026-11-26,
+   outside review 2 item 13). It asks the public registry for readerwrangler.com's **registered date** — the owner's
+   name and email can't be checked (Porkbun's privacy service shows the same for any owner) but the registered date,
+   **2025-11-16T21:40:31Z**, changes only if the name lapses and someone registers it new (not on renewal, not on a
+   move between registrars). Mismatch → load nothing and say *"readerwrangler.com has changed hands — this bookmarklet
+   stopped to protect your key."*; no answer in 2 seconds → carry on (an outage mustn't block you, and a new owner
+   can't silence the registry). It lives in the bookmarklet itself — the loaded code is what's in doubt. **Proven
+   possible 2026-11-26** (Ron's live test: the registry answered from amazon.com/yourbooks and the collections page,
+   with the date above). Built into the same new bookmarklet as item 1.
+
+### Cloud Sync: rename Relay, show one Cloud Sync Key, and 'make a new key' retires the old one
+<!-- id 20260828-0000a -->
+<!-- review #047 | group=Cloud Sync rename & setup | test=c | size=L+ | reason=Engineering words on every newcomer's first screen; old keys aren't retired. -->
+
+**One new bookmarklet** (Ron, 2026-12-30 — Before launch's opening): ships with "A Cloud Sync Key never changes hands
+without asking" (#023), "What can reach production…" (#027), "The Security & Privacy page made specific…" (#058) —
+changing the bookmarklet link makes every user drag a new one, so these go in one release. This task's part: the release
+that asks everyone to drag a new bookmarklet.
+
+**Also in the rename (Ron, 2026-12-24):** the Cloud Sync indicator's radio-tower icon (`icons/sync-tower-*.svg`) becomes
+a cloud — the tower pictures "Relay", the word this task retires; with the Import tray and the Backup floppy disk it
+makes one family of status lights (#067 point 8).
+**Open, for the rename (Ron, 2026-12-25):** the Relay Setup window's own banner shows the tower too — "I think maybe
+this would remain unchanged." Decide it with the status light's cloud: keep the tower in the setup banner, or a cloud.
+
+**Viewing your key — grouped with it** (Ron, 2026-11-26, outside review 2 item 6): show the current key in **Relay Setup → Credentials → Enter
+Credentials Manually** (where people look — today it's visible only, by accident, in the phone-pairing section's "Or
+enter manually on your phone", readerwrangler.js ~11941), and in the pairing section; both **hidden by default** with
+**Show/Hide**, one shared setting **remembered** in this browser (Ron: never bothered at his own desk). Keeps the key
+viewable now that backups lock it.
+
+**Grouped with it** (Ron, 2026-11-25): its new bookmarklet also carries the check from "A Cloud Sync Key never changes
+hands without asking…", item 1 — the bookmarklet works only on Amazon's pages and ReaderWrangler's own.
+
+_Why it matters:_ "Relay", "Credentials", "Channel ID" and "Passphrase" are engineering words, and users juggle two
+values that are really one secret. And today making new credentials doesn't retire the old ones: whoever holds an old
+key can still read the whole cloud library (the Fetched Copy never expires) and write to or wipe it. Renaming is free before launch and
+expensive after.
+
+**The record: docs/design/CLOUD-SYNC-NAMING.md** — everything decided, why, what was rejected, and the check-character
+test. Decided 2026-10-23 (Ron + UX, three outside-review rounds). **Anti-bounce rule:** only a real user's misreading
+reopens a name, never a new argument.
+
+**What you'd get** (details in the record)
+1. **The words:** Cloud Sync · Cloud Sync Setup · Import from Cloud Sync · **Cloud Sync Key** (one key; "Credentials",
+   "Channel ID", "Passphrase" leave the screens) · Save Key · Make a new key · the bookmarklet's buttons **Send Library
+   to ReaderWrangler** / **Send Collections to ReaderWrangler** · "the sync server" on the security page ·
+   **your cloud library** (what the key opens — was "your cloud copy", Ron 2026-11-23; it also replaces the app's "the
+   relay's copy" and "temporary copy on the relay"). Data Status and "bookmarklet" stay. About 80+ places (app ~52,
+   phone 3, bookmarklet screens ~22, site pages ~13), plus README, help notes and the User Guide.
+2. **The name defined once, and a commit check** that refuses retired words in anything users see — now its own task,
+   "An anti-glossary: the words we don't show people…" (below, part of this task — built before the rest of it). This rename
+   sweeps its Retiring words to zero — Relay, Credentials, Channel ID, Passphrase, **and "fetcher"** (Ron, 2026-11-12:
+   the tool is "the bookmarklet", the act "update your library from Amazon" — GLOSSARY.md) — then flips them to Banned.
+   Old CHANGELOG entries, post-mortems and design records keep "Relay".
+3. **One Cloud Sync Key:** `RW1-` + 13 groups of 5, Crockford's alphabet (no I, L, O, U; O read as 0, I/L as 1), the
+   ID's 32 hex digits + a 31-character secret + 2 check characters (ISO 7064 pure, radix 32, modulus 1021). A 6-character
+   support code beside it (the relay's nightly email moving to 6 is done in "Relay worker: one release…").
+4. **One tidy step is the only way in** (strip, fold, check, split, rebuild the ID exactly as stored); the key-making
+   code refuses anything else; **the relay refuses an untidy ID** (its one check made strict — done earlier, in "Relay
+   worker: one release…"); a decrypt failure says
+   "this key doesn't match", never "no data".
+5. **Make a new key = change the locks:** save the new key and park the old one as "pending revoke" in one write, then
+   block and delete the old mailbox (including the full copies and pointer — the relay's wipe is fixed earlier, in
+   "Relay worker: one release…"), retry at next launch if that fails;
+   backups carry the pending slot; an old backup's replaced key is named as such. The confirmation adds "Your books
+   and folders stay as they are."
+6. **Honest wording:** fix the "syncs automatically" message; the bar says what is true ("…ready — Import"); the help
+   line about the bookmarklet containing the key; the security notes' statements (the record, "What we tell users").
+   **And the relay concept goes** (Ron + Claude, 2026-11-29 — GLOSSARY.md's concept line; why:
+   `docs/design/DATA-DURABILITY.md`, "The cloud is a server, not a relay"): Cloud Sync is an encrypted cloud store,
+   not a relay, so no words a person sees say the library stays only in the browser, that the cloud copy is
+   temporary, or that the service only passes things along. Found 2026-11-29: the home page's "Your data stays in your
+   browser" (index.html ~59; also truth-and-safety item 18), the Revoke box's "Erases the **temporary copy** on the
+   relay" (readerwrangler.js ~11857, ~11874 — the books are kept with no expiry), the security page's "Encrypted Cloud
+   Sync, Not Readable Cloud Storage" (security.html ~114). Comb for the rest with the anti-glossary check (below):
+   "temporary copy", "stays in your browser", "only in your browser", "just a relay" as retired phrases. "Relay"
+   stays as the code's internal name — **but not in the console** (Ron, 2026-11-29: "it is just for us but it helps
+   to keep ME straight"): the console lines of the bookmarklet's menu and fetchers say Cloud Sync, too — "Relay
+   worker: PRODUCTION" (menu v2.2.2) → "Cloud Sync server: PRODUCTION", "[Relay] Sending…", "Sent N books to relay",
+   "sent through your encrypted relay", "Loading relay modules", "Relay credentials detected"… (a first count 2026-11-29:
+   at least 23 console lines saying "relay" — library fetcher 14, collections fetcher 5, the menu 4 — the comb finds
+   the rest; the app's own log lines too). The
+   same comb, the same release; GLOSSARY says which word.
+7. **Tests:** the round-trip (ID → key → ID, byte for byte) and the check-character test kept as permanent checks.
+   **And a real trial of "Make a new key" before launch** (Ron, 2026-11-29, outside review 2 question 14 — nobody else
+   holds a key to Ron's cloud library): a second browser profile, or a private window, given the current key (pasted
+   in) plays the second computer; make a new key in the main window; the second one must then be refused, saying so
+   plainly. A separate browser profile keeps its storage between runs; a private window throws it away on close.
+8. **The log hides the key by its shape** (Ron, 2026-11-11, building 7.28.0): the logging kit's cleaner finds a secret
+   only by its exact value — today the current passphrase — so an OLD key (from before a "Make a new key") or one pasted
+   into any text would reach the log and Copy diagnostics. With the key's shape fixed, add "secret patterns" to the kit
+   (`logkit/logger.js`: a list of patterns, each match replaced by the secret label), with a test that fails first, and
+   give it the `RW1-` pattern in `logkit-settings.js`; its label becomes the key's word ("[passphrase]" today).
+
+**Build together**
+- With "Relay Setup: smoother sections and clearer Esc / Help behavior" (below, part of this task) — the same window,
+  touched and re-tested once.
+- Reconcile with "Relay Setup: disconnect, or reset credentials" (below, part of this task): its 6.9.0 "Danger zone → Revoke
+  credentials & wipe relay" is what "Make a new key" reuses; its gentle Disconnect stays its own item.
+- The User Guide rewrite (below) waits for this, so the new names land once.
+
+**Watch out**
+- **Your key:** today's passphrases use another alphabet and there's no legacy path (one user). After the build, make
+  a new key once — then re-drag the bookmarklet (LOCAL, and the DEV and PROD ones) and re-pair the phone.
+- **The relay changes** (strict ID check, nightly email's 6 characters, the wipe reaching the full copies) **moved
+  2026-10-24 to "Relay worker: one release…"** (just above, in the launch gate), which ships first. Anything the key work still needs
+  from the relay is a worker change — Ron's yes before every deploy; dev first.
+- The bookmarklet's screens change the same way for all three bookmarklets → dev and prod together.
+- When this ships, update the CLAUDE.md vocabulary rule to the new names (it describes today's screens until then;
+  both trace to the 2026-08-28 decision).
+- Sizing: a small feature (the key format and its tidy step, the change-the-locks order) plus a worker change plus an
+  80-place rename — not a rename alone.
+
+#### An anti-glossary: the words we don't show people, kept in a list and enforced at every commit
+<!-- id 20261112-1431 -->
+<!-- review #048 | group=Cloud Sync rename & setup | test=b | size=M | waits=with #47 | reason=Keeps retired words from creeping back — built with the rename. -->
+
+**Part of the Cloud Sync rename (Ron, 2026-11-19):** built before the rest of it — the rename sweeps this list's Retiring words to zero, then flips them to Banned (the rename's item 2).
+
+_Why it matters:_ A retired word creeps back one message at a time ("the fetcher" was never decided and is all over the
+help; "Relay" will be retired by the rename). A rule in someone's memory — or buried in a script — doesn't stop it; a
+visible list that a commit check reads does, and adding a word to it takes seconds (Ron, 2026-11-12).
+
+**Decided** (Ron + Claude, 2026-11-12)
+1. **A file of its own** — `docs/design/ANTI-GLOSSARY.md` — not a section: the data the check reads, visible to anyone.
+   The glossary's "Words users never see" section MOVES there (one home per word); the two files link to each other.
+2. **Each row:** the word (word boundaries; case as listed), why, what to say instead, and a **status** — **Banned**
+   (any use in what people see is refused) or **Retiring** (still on screen until a named task replaces it: the check
+   refuses NEW uses only — the count can only go down — so it can be listed today without turning everything red).
+   First rows: Import/Export (for backups, Banned), "Sync now" (Banned), IndexedDB / localStorage / JSON / tombstone
+   (Banned — checked where they'd reach a person), Relay / Credentials / Channel ID / Passphrase (Retiring — the
+   Cloud Sync rename), fetcher (Retiring — the same sweep; glossary: "update your library from Amazon").
+3. **Where it looks** — only text people see: the messages and labels in the shipped scripts (string literals, not code
+   names — `relay-client.js` keeps its name), the site's pages, README, the User Guide, the help pages. It skips the
+   CHANGELOG's history, post-mortems, design notes and tests. The exclusions live in the same file, also visible.
+4. **A commit check** (git-hooks/, like the others; tests first) reads the file — and refuses a malformed row, so the
+   list can't silently stop working.
+
+#### The Welcome screen and the setup window, redesigned in the rename's one pass (outside review 4, item 7)
+<!-- id 20261202-1540 -->
+<!-- review #049 | group=Cloud Sync rename & setup | test=c | size=L | waits=with #47 | reason=The review's stage where newcomers stall most. -->
+
+_Why it matters:_ The newcomer report's stage 2 (`.private/OUTSIDE-REVIEW-NEWCOMER-REPORT.md` §2.2, the "cheapest
+changes" list): thirteen lines to read on the Welcome screen, the one thing to click is the faintest, rows that close
+on their own, three ways to make "credentials", and a "Done" button that isn't the end. A stranger meets four new ideas
+at once (a key, a bookmarklet, a bookmarks bar, an import). Filed, not built (Ron, 2026-12-02): the Cloud Sync rename
+rebuilds this window around the one Cloud Sync Key anyway — design both together, one pass, not two.
+
+**The report's proposals — to design with Ron (nothing decided yet)**
+1. **Make the key for them.** One real button on the Welcome screen opens setup straight at the bookmarklet; the
+   three-way choice shrinks to one quiet line, "Already have a Cloud Sync Key? Enter it." (Making a key touches no
+   server today; when the "are you human" check ships — "Relay worker…", item 11 — this click is where it opens.) The
+   least version: open the right row by itself; the bottom button says "Next: the bookmarklet" until row 2 is opened.
+2. **"Open my Amazon library"** — an ordinary button in the setup window (a link in a new tab) with one instruction:
+   "There, click ReaderWrangler on your bookmarks bar." Removes the first bookmarklet click and "Go to Amazon Library
+   Page". (Fits the decided rule that the bookmarklet works only on Amazon's pages and ours; needs the tab that stays
+   open to notice the books — done in 7.33.1.)
+3. **The rows in order; the bookmarks bar first** (how to show it — with ⌘ on a Mac, 7.33.1); **a new short picture**
+   (the setup animation teaches yesterday's screen — the screen capture pass); **the three sentences about trust**
+   up front ("They are NOT your Amazon password" is the best sentence and appears only after row 1 opens).
+4. Related, decided elsewhere: the phone out of first-run setup (offer pairing after the first import — report item 7
+   of §2.2's list); the first import's next step (done, 7.33.2).
+
+#### Enter credentials manually: accept only the app's shape of passphrase, and the Channel ID in lower case
+<!-- id 20261129-1045 -->
+<!-- review #024 | group=Security | test=b | size=S | waits=with the rename (#47) | reason=A typed weak passphrase is guessable; tiny fix. -->
+
+_Why it matters:_ "Enter credentials manually" (Relay Setup, and the phone) accepts any text as the passphrase — even
+`dog` — and a short typed passphrase is the one case where guessing it becomes possible (outside review 2 item 17).
+Typing was only ever meant for pasting or copying a key the app made (Ron, 2026-11-29: "Not really meant for someone
+to make up their own"). And the Channel ID is case-sensitive in the code but always made in lower case, so a typed
+upper-case ID silently opens a different, empty cloud library.
+
+**Decided** (Ron, 2026-11-29) — a small fix of its own, soon (not waiting for the Cloud Sync rename's full tidy step):
+1. **The passphrase:** accept only **32 letters and digits — upper and lower case kept exactly as typed** (the shape
+   the app makes: A–Z, a–z, 0–9 — readerwrangler.js ~11795). Anything else is refused in plain words. **Ron's mixed-case
+   passphrase must pass** — the test says so.
+2. **The Channel ID:** lower-cased before use (the app makes it from digits and a–f only, so case means nothing in it).
+3. **Both places:** Relay Setup's manual entry (readerwrangler.js ~11726) and the phone's (mobile.js ~2910). Saved keys
+   are untouched — only what's typed from now on.
+4. Test first: an app-made mixed-case passphrase passes; `dog`, 31 characters, a space or punctuation are refused; an
+   upper-case Channel ID opens the same library as its lower-case form. Words: GLOSSARY first; Ron's word on the copy.
 
 ### A book added back here is removed again at the next Import: the cloud's deletion records never expire
 <!-- id 20261222-1140 -->
@@ -1010,82 +1345,6 @@ visitor reaches Cloudflare, GitHub's copy only causes confusion.
 3. **Check:** readerwrangler.com still serves from Cloudflare; `ron-l.github.io/ReaderWrangler` no longer serves the
    site (expected — before launch, only Ron's old links).
 
-### What can reach production: a fresh review of Amazon-page changes, a daily foreign-push check, a production token kept off the PC
-<!-- id 20261126-1135 -->
-<!-- review #027 | group=Security | test=b | size=L | reason=Nine files run in every user's signed-in Amazon page; who can change them must be guarded. -->
-
-**One new bookmarklet** (Ron, 2026-12-30 — Before launch's opening): ships with "Cloud Sync: rename Relay, show one
-Cloud Sync Key…" (#047), "A Cloud Sync Key never changes hands without asking" (#023), "The Security & Privacy page made
-specific…" (#058) — changing the bookmarklet link makes every user drag a new one, so these go in one release. This
-task's part: signed scripts put the signing check into the bookmarklet (only if its design is ready by then — otherwise
-a second drag later).
-
-_Why it matters:_ Nine files run inside every user's signed-in Amazon page — the bookmarklet's menu
-(`bookmarklet-nav-hub.js`), the five fetchers, and three sync files (`relay-client.js`, `relay-crypto.js`,
-`relay-compress.js`) — plus the one line in the app that writes the bookmarklet (`readerwrangler.js` ~6163). A change to
-any of them reaches every user within ten minutes of a production push. Outside review 2, item 7: the PC and the agent
-are part of that chain — Git's credential manager holds a token that can push to both repositories (anything running as
-Ron could use it; the 2025 npm worm scanned for exactly such tokens), the agent writes the code and reads web pages, and
-nothing reviews what changes in those nine files before they go live.
-
-**Decided** (Ron, 2026-11-26, outside review 2 item 7):
-1. **A fresh reviewer at "push to prod"** — when any of the nine files (or the bookmarklet line) changed since the last
-   release, a separate agent, started cold, reads their diff against the CHANGELOG and the release commit message (which
-   lists the changed files — Ron's idea; the user-facing CHANGELOG stays free of file names) and says whether every
-   change has a stated reason. Not the agent that wrote it (Law 12). Releases that don't touch them pass straight
-   through. Enforcement code (`.claude/`) — Ron's word given.
-2. **A daily foreign-push check at session start** — `tools/sync_remotes.py` already reports what is "only there" on a
-   remote; run it with the nightly relay check and say plainly if either repository holds a commit we didn't make.
-3. **A production token kept off the PC** — try GitHub's fine-grained tokens: a dev token (pushes to the dev repository
-   only) stored as today; a prod token (production repository only) NOT stored by Git, pasted at each production push.
-   Find a low-friction way: Git's own sign-in window, or one ready-made command Ron runs in VS Code's terminal (the
-   agent's commands have no keyboard). Where the prod token lives: **1st choice LastPass** (copy, paste); **2nd choice a
-   Logitech keyboard macro** (plain text in Logitech's settings — not where token-scanning worms look, not labelled as a
-   token; add a couple of decoys). Each production push request reminds Ron of the key combination / LastPass entry.
-   Defeats the automated token-stealing worms; not a patient attacker already on the PC (nothing short of a separate
-   machine does). Before launch.
-4. **Install scripts off for the whole PC** (`ignore-scripts`, Ron's user npm setting — Ron: "YES"): the 2025 worm
-   spread through scripts that run when a package installs. Apply it, then re-run each install here (`tools/build`,
-   `relay`) and the full tests, and give a package that truly needs its script a one-line exception. Protects Ron's
-   other projects too. Plus: update tools deliberately, preferring versions a few weeks old.
-5. **The relay checks what the site serves — daily, low priority**: once a night with the summary, fetch the nine files
-   as readerwrangler.com serves them and compare them with fingerprints the release stored ON THE RELAY (never read from
-   GitHub — someone who changed the files could change those too); email only on a difference. Catches tampering that
-   never went through us. Low priority now the domain is verified.
-6. **Signed code for the bookmarklet** (Ron + Claude, 2026-11-26, outside review 2 item 13 — Ron's public/private key
-   idea, made to work without a second server). The bookmarklet holds a **public key**; each release signs the scripts
-   the bookmarklet loads with a **private key kept off the PC** (with the production token: LastPass); the bookmarklet
-   downloads each script and its signature, checks it, and runs it only if it checks. Covers a lapsed domain **and** a
-   taken-over GitHub account changing the served code (review 2 item 7's worst case) — the registry check ("A Cloud Sync
-   Key never changes hands…", item 6) covers only the first.
-   **Proven possible 2026-11-26** (Ron's live test on amazon.com/yourbooks and the collections page, a throwaway file
-   on dev): the page reached our script as text, fingerprinted it, and ran it every way tried — eval, new Function, a
-   script made in the page, an inline script — and today's script tag. **Still to design:** the chain (the menu script
-   checks every script it loads, with the same public key); key loss (= a new bookmarklet for everyone) and rotation;
-   the signing step in the release (one command, the key never on disk); and what happens if Amazon's page ever forbids
-   running downloaded text (it would forbid today's way too). Built in the same new bookmarklet as the Cloud Sync
-   rename if the design is ready, since changing the bookmarklet means every user dragging a new one.
-7. **"Did it go live?" after every push — and a fix, not just a notice** (Ron, 2026-11-27, outside review 2 item 14).
-   GitHub's public record of the last ~100 site updates per repository: the **build never failed; the deploy step
-   failed about 1 in 12** (8 on prod, 5 on dev; "cancelled" ones are only superseded by a newer push), and a failed
-   deploy is **not retried** — the site stays on the old version until the next push. Ron: "Sometimes I say push and
-   'that's it for tonight' and leave." So:
-   1. **In `tools/sync_remotes.py`, after it pushes:** wait for that commit's deploy in GitHub's public record (no
-      sign-in needed), then fetch the live site and confirm it serves what was pushed (the app's version / a file's
-      fingerprint).
-   2. **A failed deploy → retry once with an empty commit** (no change goes out — covered by the "push to prod" that
-      caused it), then check again.
-   3. **Still failing → the final message and `.private/PROGRESS.md`** say so.
-   4. **Every session start checks it too, with the relay check:** the last deploy on each repository, and whether the
-      live site serves what `main` holds — so last night's failure is the first thing Ron hears.
-   5. GitHub's own failure email stays as the net for when no session runs.
-   `tools/sync_remotes.py` and the session-start hook are enforcement code — this is Ron's word for them.
-Dropped: an email on every push to production (Ron: noise he'd ignore); Ron reading diffs himself ("You write the
-code… I trust you" — the fresh reviewer replaces it).
-
-**Linked from** (Ron, 2026-12-30: every link runs both ways): "The server keeps only half of each write key…" (#159) —
-the same idea as signed code for the bookmarklet.
-
 ### Outside code libraries: exact versions, integrity checks, and a policy that keeps the page from sending your key anywhere
 <!-- id 20261014-1030ai -->
 <!-- review #060 | group=Security | test=b | size=M+ | reason=Every outside script runs where your key lives. -->
@@ -1482,88 +1741,6 @@ at setup is this task's item 11; "Move to Cloudflare's $5/month plan around laun
 cloud libraries is this task's items 10–12; "Refresh all books from Amazon…" (#039) — its small note route ships early,
 in this task.
 
-### A Cloud Sync Key never changes hands without asking: the bookmarklet stays on Amazon, keys arrive only when you say so
-<!-- id 20261125-1620 -->
-<!-- review #023 | group=Security | test=b | size=L | reason=Your key can change hands without asking. -->
-
-**One new bookmarklet** (Ron, 2026-12-30 — Before launch's opening): ships with "Cloud Sync: rename Relay, show one
-Cloud Sync Key…" (#047), "What can reach production…" (#027), "The Security & Privacy page made specific…" (#058) —
-changing the bookmarklet link makes every user drag a new one, so these go in one release. This task's part: its address
-check and handing the key straight to our code change the bookmarklet link itself.
-
-_Why it matters:_ The Cloud Sync Key opens your cloud library — whoever has it can read and change your books and
-organization. Outside review 2, item 3 (all checked in our code 2026-11-25): (1) **taking yours** — the bookmarklet's
-first act, on whatever page it is clicked, is to place the key on that page, before anything checks where it is: a wrong
-tab, or a page built to ask for the click, gets the key; (2) **giving you theirs, silently** — so your library and
-organization then sync to a cloud library someone else can read: **Restore Backup** of someone else's file in a browser
-that has no key yet (with a different key already here it asks — since 7.14.3, `readerwrangler.js` ~6251); **Load
-credentials from backup file** (`:11829`, no question); **the phone pairing link** (`mobile.js` 2419-2435) — no
-question, and it REPLACES a key already there; the compact view also opens in a computer window under 768 pixels, so a
-link opened there swaps the computer's key, and the status light stays green.
-
-**Found 2026-12-29 (building "Restore, made whole"), for the next grooming:** the bookmarklet LINK itself (readerwrangler.js
-generateRelayBookmarklets, makeHref ~6521) sets `window._RW_RELAY_CHANNEL` and `window._RW_RELAY_PASSPHRASE` on EVERY page
-it's clicked on — any page's own scripts can read the key afterwards, and nothing clears them (since v6.0.0-alpha.1,
-2026-02-28). The same day, the menu script's new key hand-back (v2.4.0) trusted any page carrying the app's marker; fixed
-in v2.4.1 (only the bookmarklet's own copy's address). Ron is uneasy about outside code (poisoned repositories) — weigh
-this task's place at the grooming alongside "Outside code libraries" (#060).
-
-**Decided** (Ron, 2026-11-25, outside review 2 item 3):
-1. **The bookmarklet works only on Amazon's pages and ReaderWrangler's own** (the empty-page key hand-back needs
-   ReaderWrangler's) — its very first statement checks; anywhere else it only offers to go to Amazon. **Built into the
-   same new bookmarklet as the Cloud Sync rename** (Ron, 2026-11-25: grouped — that release already makes everyone drag
-   a new one; changing the bookmarklet later means every user dragging again). **Then update the Security & Privacy
-   page:** the bookmarklet section says *"It does nothing on any other site."*
-   **How the new bookmarklet keeps the key from a bad page** (Ron + Claude, 2026-11-29 — Ron's "two phases" idea: a
-   page can't read a bookmarklet's own text, only what it does, so one bookmarklet whose first act is the check gives
-   phase 1 / phase 2 for free; a second bookmarklet couldn't work — page code can't click, read or call a bookmark):
-   1. **The check comes first and can't be fooled:** the page's real address (`location.hostname`, which the browser
-      locks) compared by **exact equality** with a fixed list (`www.amazon.com`, readerwrangler.com) — no "ends with",
-      no "contains", no call to anything a hostile page could have redefined. Fail → stop, having created nothing.
-   2. **The key goes straight to our code — never a page-wide variable, a function left on the page (a page can read
-      any function's source), a script tag's text, or any storage.** The bookmarklet downloads the menu script and runs
-      it as a function with the key as its argument (Thursday's live test proved Amazon's page allows that) — which
-      is also the shape signed code needs ("What can reach production…", item 6). Today's page-wide variables
-      (`window._RW_RELAY_CHANNEL` / `_PASSPHRASE`) stay until the page is left — this ends that.
-   3. **The key last in the link** — the status bar shows a link's beginning, cut off at the window's width (the setup
-      animation showed a Channel ID that way; covered 2026-11-29).
-   4. **Test: a hostile page learns nothing** — a hidden-Chrome page that watches for added scripts, wraps the
-      browser's built-in functions, reads every function's text and fakes helpers; the test bookmarklet must leak
-      nothing there and still work on an Amazon-shaped page.
-   5. **Considered and set aside (doubtful, not worth it — Ron and Claude):** a readerwrangler.com window receiving the
-      books so the key never touches Amazon's page (needs a live test of Amazon's "opener policy"; February's
-      CROSS-DOMAIN-TRANSFER.md weighed the same idea); a browser extension (the principled answer — its code is walled
-      off from the page — but an install, store review and attention we don't want; it's also outside review 4's
-      "extension vs bookmarklet" question); storing the key in Amazon's storage locked with the Amazon user ID (the
-      ID is readable by the same page scripts, and the first copy still has to come from the bookmarklet).
-      **Also turned down (Ron and Claude, 2026-12-30):** a bookmarklet key that can only lock data, never unlock it,
-      so a stolen bookmarklet couldn't read the library. Once the check above is in, the gap it would close is small
-      (Amazon's own page, which we trust anyway — you sign in there), and it would be a big redesign: the fetcher reads
-      your books back from the cloud to fetch only what's new (amazon-library-fetcher.js ~1003), and the key hand-back
-      to an empty ReaderWrangler page (7.40.0) needs the whole key.
-   **And page by page** (Ron, 2026-12-02, outside review 4 item 9): beyond the site check, **each script runs only on
-   the page it's for** — your books, Collections, a product page, a series page, an author page — and anywhere else
-   stops with a short note on how to use it. **Checked in both places:** the menu may open on any Amazon page (it offers
-   "Go to Library page"), but **each script checks its own page before doing anything**, because the scripts are
-   fetched separately and could be run without the menu. (Ron: a script that only runs where it's meant to is easier to
-   believe than a promise about what it doesn't read.)
-2. **Always ask before a key arrives** from Restore Backup into a key-less browser, Load credentials from backup file,
-   or the phone link — with the support code: *"Use the Cloud Sync Key in this file (support code …7Q2K9)? It replaces
-   yours."* The same "never adopted silently" rule as the bookmarklet hand-back (TODO "Restore from Cloud Sync", item
-   7).
-3. **The QR code carries the key as text, not a link** — it can't be forwarded and opened as a link.
-4. Shares the key-shape check of "Words from outside never become code on Amazon's page…", item 3.
-5. Before launch. Wording is Ron's (GLOSSARY first).
-6. **The bookmarklet checks the domain still belongs to us, before it loads anything** (Ron's idea, 2026-11-26,
-   outside review 2 item 13). It asks the public registry for readerwrangler.com's **registered date** — the owner's
-   name and email can't be checked (Porkbun's privacy service shows the same for any owner) but the registered date,
-   **2025-11-16T21:40:31Z**, changes only if the name lapses and someone registers it new (not on renewal, not on a
-   move between registrars). Mismatch → load nothing and say *"readerwrangler.com has changed hands — this bookmarklet
-   stopped to protect your key."*; no answer in 2 seconds → carry on (an outage mustn't block you, and a new owner
-   can't silence the registry). It lives in the bookmarklet itself — the loaded code is what's in doubt. **Proven
-   possible 2026-11-26** (Ron's live test: the registry answered from amazon.com/yourbooks and the collections page,
-   with the date above). Built into the same new bookmarklet as item 1.
-
 ### Phone: remove "Save Credentials to File"
 <!-- id 20261126-1050 -->
 <!-- review #129 | group=Security | test=b | size=S | reason=Writes your key as a plain file into the phone's Downloads; tiny removal. -->
@@ -1655,180 +1832,6 @@ text… ENSURE through a mechanism, not a promise")
    not tests: "Tooltips where they help…" (it already asks for screen-reader names on icon-only buttons).
 
 Kind: Upkeep. Size: about M+.
-
-### Cloud Sync: rename Relay, show one Cloud Sync Key, and 'make a new key' retires the old one
-<!-- id 20260828-0000a -->
-<!-- review #047 | group=Cloud Sync rename & setup | test=c | size=L+ | reason=Engineering words on every newcomer's first screen; old keys aren't retired. -->
-
-**One new bookmarklet** (Ron, 2026-12-30 — Before launch's opening): ships with "A Cloud Sync Key never changes hands
-without asking" (#023), "What can reach production…" (#027), "The Security & Privacy page made specific…" (#058) —
-changing the bookmarklet link makes every user drag a new one, so these go in one release. This task's part: the release
-that asks everyone to drag a new bookmarklet.
-
-**Also in the rename (Ron, 2026-12-24):** the Cloud Sync indicator's radio-tower icon (`icons/sync-tower-*.svg`) becomes
-a cloud — the tower pictures "Relay", the word this task retires; with the Import tray and the Backup floppy disk it
-makes one family of status lights (#067 point 8).
-**Open, for the rename (Ron, 2026-12-25):** the Relay Setup window's own banner shows the tower too — "I think maybe
-this would remain unchanged." Decide it with the status light's cloud: keep the tower in the setup banner, or a cloud.
-
-**Viewing your key — grouped with it** (Ron, 2026-11-26, outside review 2 item 6): show the current key in **Relay Setup → Credentials → Enter
-Credentials Manually** (where people look — today it's visible only, by accident, in the phone-pairing section's "Or
-enter manually on your phone", readerwrangler.js ~11941), and in the pairing section; both **hidden by default** with
-**Show/Hide**, one shared setting **remembered** in this browser (Ron: never bothered at his own desk). Keeps the key
-viewable now that backups lock it.
-
-**Grouped with it** (Ron, 2026-11-25): its new bookmarklet also carries the check from "A Cloud Sync Key never changes
-hands without asking…", item 1 — the bookmarklet works only on Amazon's pages and ReaderWrangler's own.
-
-_Why it matters:_ "Relay", "Credentials", "Channel ID" and "Passphrase" are engineering words, and users juggle two
-values that are really one secret. And today making new credentials doesn't retire the old ones: whoever holds an old
-key can still read the whole cloud library (the Fetched Copy never expires) and write to or wipe it. Renaming is free before launch and
-expensive after.
-
-**The record: docs/design/CLOUD-SYNC-NAMING.md** — everything decided, why, what was rejected, and the check-character
-test. Decided 2026-10-23 (Ron + UX, three outside-review rounds). **Anti-bounce rule:** only a real user's misreading
-reopens a name, never a new argument.
-
-**What you'd get** (details in the record)
-1. **The words:** Cloud Sync · Cloud Sync Setup · Import from Cloud Sync · **Cloud Sync Key** (one key; "Credentials",
-   "Channel ID", "Passphrase" leave the screens) · Save Key · Make a new key · the bookmarklet's buttons **Send Library
-   to ReaderWrangler** / **Send Collections to ReaderWrangler** · "the sync server" on the security page ·
-   **your cloud library** (what the key opens — was "your cloud copy", Ron 2026-11-23; it also replaces the app's "the
-   relay's copy" and "temporary copy on the relay"). Data Status and "bookmarklet" stay. About 80+ places (app ~52,
-   phone 3, bookmarklet screens ~22, site pages ~13), plus README, help notes and the User Guide.
-2. **The name defined once, and a commit check** that refuses retired words in anything users see — now its own task,
-   "An anti-glossary: the words we don't show people…" (below, part of this task — built before the rest of it). This rename
-   sweeps its Retiring words to zero — Relay, Credentials, Channel ID, Passphrase, **and "fetcher"** (Ron, 2026-11-12:
-   the tool is "the bookmarklet", the act "update your library from Amazon" — GLOSSARY.md) — then flips them to Banned.
-   Old CHANGELOG entries, post-mortems and design records keep "Relay".
-3. **One Cloud Sync Key:** `RW1-` + 13 groups of 5, Crockford's alphabet (no I, L, O, U; O read as 0, I/L as 1), the
-   ID's 32 hex digits + a 31-character secret + 2 check characters (ISO 7064 pure, radix 32, modulus 1021). A 6-character
-   support code beside it (the relay's nightly email moving to 6 is done in "Relay worker: one release…").
-4. **One tidy step is the only way in** (strip, fold, check, split, rebuild the ID exactly as stored); the key-making
-   code refuses anything else; **the relay refuses an untidy ID** (its one check made strict — done earlier, in "Relay
-   worker: one release…"); a decrypt failure says
-   "this key doesn't match", never "no data".
-5. **Make a new key = change the locks:** save the new key and park the old one as "pending revoke" in one write, then
-   block and delete the old mailbox (including the full copies and pointer — the relay's wipe is fixed earlier, in
-   "Relay worker: one release…"), retry at next launch if that fails;
-   backups carry the pending slot; an old backup's replaced key is named as such. The confirmation adds "Your books
-   and folders stay as they are."
-6. **Honest wording:** fix the "syncs automatically" message; the bar says what is true ("…ready — Import"); the help
-   line about the bookmarklet containing the key; the security notes' statements (the record, "What we tell users").
-   **And the relay concept goes** (Ron + Claude, 2026-11-29 — GLOSSARY.md's concept line; why:
-   `docs/design/DATA-DURABILITY.md`, "The cloud is a server, not a relay"): Cloud Sync is an encrypted cloud store,
-   not a relay, so no words a person sees say the library stays only in the browser, that the cloud copy is
-   temporary, or that the service only passes things along. Found 2026-11-29: the home page's "Your data stays in your
-   browser" (index.html ~59; also truth-and-safety item 18), the Revoke box's "Erases the **temporary copy** on the
-   relay" (readerwrangler.js ~11857, ~11874 — the books are kept with no expiry), the security page's "Encrypted Cloud
-   Sync, Not Readable Cloud Storage" (security.html ~114). Comb for the rest with the anti-glossary check (below):
-   "temporary copy", "stays in your browser", "only in your browser", "just a relay" as retired phrases. "Relay"
-   stays as the code's internal name — **but not in the console** (Ron, 2026-11-29: "it is just for us but it helps
-   to keep ME straight"): the console lines of the bookmarklet's menu and fetchers say Cloud Sync, too — "Relay
-   worker: PRODUCTION" (menu v2.2.2) → "Cloud Sync server: PRODUCTION", "[Relay] Sending…", "Sent N books to relay",
-   "sent through your encrypted relay", "Loading relay modules", "Relay credentials detected"… (a first count 2026-11-29:
-   at least 23 console lines saying "relay" — library fetcher 14, collections fetcher 5, the menu 4 — the comb finds
-   the rest; the app's own log lines too). The
-   same comb, the same release; GLOSSARY says which word.
-7. **Tests:** the round-trip (ID → key → ID, byte for byte) and the check-character test kept as permanent checks.
-   **And a real trial of "Make a new key" before launch** (Ron, 2026-11-29, outside review 2 question 14 — nobody else
-   holds a key to Ron's cloud library): a second browser profile, or a private window, given the current key (pasted
-   in) plays the second computer; make a new key in the main window; the second one must then be refused, saying so
-   plainly. A separate browser profile keeps its storage between runs; a private window throws it away on close.
-8. **The log hides the key by its shape** (Ron, 2026-11-11, building 7.28.0): the logging kit's cleaner finds a secret
-   only by its exact value — today the current passphrase — so an OLD key (from before a "Make a new key") or one pasted
-   into any text would reach the log and Copy diagnostics. With the key's shape fixed, add "secret patterns" to the kit
-   (`logkit/logger.js`: a list of patterns, each match replaced by the secret label), with a test that fails first, and
-   give it the `RW1-` pattern in `logkit-settings.js`; its label becomes the key's word ("[passphrase]" today).
-
-**Build together**
-- With "Relay Setup: smoother sections and clearer Esc / Help behavior" (below, part of this task) — the same window,
-  touched and re-tested once.
-- Reconcile with "Relay Setup: disconnect, or reset credentials" (below, part of this task): its 6.9.0 "Danger zone → Revoke
-  credentials & wipe relay" is what "Make a new key" reuses; its gentle Disconnect stays its own item.
-- The User Guide rewrite (below) waits for this, so the new names land once.
-
-**Watch out**
-- **Your key:** today's passphrases use another alphabet and there's no legacy path (one user). After the build, make
-  a new key once — then re-drag the bookmarklet (LOCAL, and the DEV and PROD ones) and re-pair the phone.
-- **The relay changes** (strict ID check, nightly email's 6 characters, the wipe reaching the full copies) **moved
-  2026-10-24 to "Relay worker: one release…"** (just above, in the launch gate), which ships first. Anything the key work still needs
-  from the relay is a worker change — Ron's yes before every deploy; dev first.
-- The bookmarklet's screens change the same way for all three bookmarklets → dev and prod together.
-- When this ships, update the CLAUDE.md vocabulary rule to the new names (it describes today's screens until then;
-  both trace to the 2026-08-28 decision).
-- Sizing: a small feature (the key format and its tidy step, the change-the-locks order) plus a worker change plus an
-  80-place rename — not a rename alone.
-
-#### An anti-glossary: the words we don't show people, kept in a list and enforced at every commit
-<!-- id 20261112-1431 -->
-<!-- review #048 | group=Cloud Sync rename & setup | test=b | size=M | waits=with #47 | reason=Keeps retired words from creeping back — built with the rename. -->
-
-**Part of the Cloud Sync rename (Ron, 2026-11-19):** built before the rest of it — the rename sweeps this list's Retiring words to zero, then flips them to Banned (the rename's item 2).
-
-_Why it matters:_ A retired word creeps back one message at a time ("the fetcher" was never decided and is all over the
-help; "Relay" will be retired by the rename). A rule in someone's memory — or buried in a script — doesn't stop it; a
-visible list that a commit check reads does, and adding a word to it takes seconds (Ron, 2026-11-12).
-
-**Decided** (Ron + Claude, 2026-11-12)
-1. **A file of its own** — `docs/design/ANTI-GLOSSARY.md` — not a section: the data the check reads, visible to anyone.
-   The glossary's "Words users never see" section MOVES there (one home per word); the two files link to each other.
-2. **Each row:** the word (word boundaries; case as listed), why, what to say instead, and a **status** — **Banned**
-   (any use in what people see is refused) or **Retiring** (still on screen until a named task replaces it: the check
-   refuses NEW uses only — the count can only go down — so it can be listed today without turning everything red).
-   First rows: Import/Export (for backups, Banned), "Sync now" (Banned), IndexedDB / localStorage / JSON / tombstone
-   (Banned — checked where they'd reach a person), Relay / Credentials / Channel ID / Passphrase (Retiring — the
-   Cloud Sync rename), fetcher (Retiring — the same sweep; glossary: "update your library from Amazon").
-3. **Where it looks** — only text people see: the messages and labels in the shipped scripts (string literals, not code
-   names — `relay-client.js` keeps its name), the site's pages, README, the User Guide, the help pages. It skips the
-   CHANGELOG's history, post-mortems, design notes and tests. The exclusions live in the same file, also visible.
-4. **A commit check** (git-hooks/, like the others; tests first) reads the file — and refuses a malformed row, so the
-   list can't silently stop working.
-
-#### The Welcome screen and the setup window, redesigned in the rename's one pass (outside review 4, item 7)
-<!-- id 20261202-1540 -->
-<!-- review #049 | group=Cloud Sync rename & setup | test=c | size=L | waits=with #47 | reason=The review's stage where newcomers stall most. -->
-
-_Why it matters:_ The newcomer report's stage 2 (`.private/OUTSIDE-REVIEW-NEWCOMER-REPORT.md` §2.2, the "cheapest
-changes" list): thirteen lines to read on the Welcome screen, the one thing to click is the faintest, rows that close
-on their own, three ways to make "credentials", and a "Done" button that isn't the end. A stranger meets four new ideas
-at once (a key, a bookmarklet, a bookmarks bar, an import). Filed, not built (Ron, 2026-12-02): the Cloud Sync rename
-rebuilds this window around the one Cloud Sync Key anyway — design both together, one pass, not two.
-
-**The report's proposals — to design with Ron (nothing decided yet)**
-1. **Make the key for them.** One real button on the Welcome screen opens setup straight at the bookmarklet; the
-   three-way choice shrinks to one quiet line, "Already have a Cloud Sync Key? Enter it." (Making a key touches no
-   server today; when the "are you human" check ships — "Relay worker…", item 11 — this click is where it opens.) The
-   least version: open the right row by itself; the bottom button says "Next: the bookmarklet" until row 2 is opened.
-2. **"Open my Amazon library"** — an ordinary button in the setup window (a link in a new tab) with one instruction:
-   "There, click ReaderWrangler on your bookmarks bar." Removes the first bookmarklet click and "Go to Amazon Library
-   Page". (Fits the decided rule that the bookmarklet works only on Amazon's pages and ours; needs the tab that stays
-   open to notice the books — done in 7.33.1.)
-3. **The rows in order; the bookmarks bar first** (how to show it — with ⌘ on a Mac, 7.33.1); **a new short picture**
-   (the setup animation teaches yesterday's screen — the screen capture pass); **the three sentences about trust**
-   up front ("They are NOT your Amazon password" is the best sentence and appears only after row 1 opens).
-4. Related, decided elsewhere: the phone out of first-run setup (offer pairing after the first import — report item 7
-   of §2.2's list); the first import's next step (done, 7.33.2).
-
-#### Enter credentials manually: accept only the app's shape of passphrase, and the Channel ID in lower case
-<!-- id 20261129-1045 -->
-<!-- review #024 | group=Security | test=b | size=S | waits=with the rename (#47) | reason=A typed weak passphrase is guessable; tiny fix. -->
-
-_Why it matters:_ "Enter credentials manually" (Relay Setup, and the phone) accepts any text as the passphrase — even
-`dog` — and a short typed passphrase is the one case where guessing it becomes possible (outside review 2 item 17).
-Typing was only ever meant for pasting or copying a key the app made (Ron, 2026-11-29: "Not really meant for someone
-to make up their own"). And the Channel ID is case-sensitive in the code but always made in lower case, so a typed
-upper-case ID silently opens a different, empty cloud library.
-
-**Decided** (Ron, 2026-11-29) — a small fix of its own, soon (not waiting for the Cloud Sync rename's full tidy step):
-1. **The passphrase:** accept only **32 letters and digits — upper and lower case kept exactly as typed** (the shape
-   the app makes: A–Z, a–z, 0–9 — readerwrangler.js ~11795). Anything else is refused in plain words. **Ron's mixed-case
-   passphrase must pass** — the test says so.
-2. **The Channel ID:** lower-cased before use (the app makes it from digits and a–f only, so case means nothing in it).
-3. **Both places:** Relay Setup's manual entry (readerwrangler.js ~11726) and the phone's (mobile.js ~2910). Saved keys
-   are untouched — only what's typed from now on.
-4. Test first: an app-made mixed-case passphrase passes; `dog`, 31 characters, a space or punctuation are refused; an
-   upper-case Channel ID opens the same library as its lower-case form. Words: GLOSSARY first; Ron's word on the copy.
 
 ### A one-day truth-and-safety release: small things that are false or unsafe today
 <!-- id 20261119-1548 -->
