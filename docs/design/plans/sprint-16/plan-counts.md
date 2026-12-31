@@ -67,6 +67,20 @@ words in the app (the switch isn't shown to anyone). CHANGELOG: one line, drafte
 
 **After it ships, Ron (hands-on):** open readerwrangler.com and the dev site once each with `?contributor=on`.
 
+## 2a. Revised at the check-in (Ron, 2026-12-31 — these win over §2 and §3 above and below)
+
+1. **"Which copy" = which cloud server the copy talks to,** not where the page is served from: the production cloud
+   server → `prod-`, the dev cloud server → `dev-`. A private user running their own server may use either, and the
+   label says which. Both sides already know: the app's `RELAY_IS_DEV` (readerwrangler.js:234); on Amazon's page, the
+   bookmarklet that started the menu (PROD → production; DEV and LOCAL → the dev cloud server, bookmarklet-nav-hub.js
+   v1.9.0). The relay worker already labels this way, so all three senders agree.
+2. **"Who" = only the contributor flag.** A LOCAL bookmarklet means local, nothing more (Ron: "Only the Contributor flag
+   says it is contributor"). The LOCAL-bookmarklet note idea (question 1 below) is **dropped**.
+3. **On Amazon's page the flag is set the same way as everywhere:** add `?contributor=on` (or `=off`) to any Amazon
+   page's address and click the bookmarklet — the menu reads the address and saves (or removes) the note in that
+   browser's amazon.com storage. Ron tried an addition on amazon.com/yourbooks (2026-12-31): Amazon kept it in the
+   address. (An address addition is never saved by itself — only our code, run by the click, saves it.)
+
 ## 3. Questions for Ron
 
 1. **Your production fetches, until the new bookmarklet.** On Amazon's page the scripts can't see the contributor flag,
