@@ -14,6 +14,7 @@
       - [An anti-glossary: the words we don't show people, kept in a list and enforced at every commit](#an-anti-glossary-the-words-we-dont-show-people-kept-in-a-list-and-enforced-at-every-commit)
       - [The Welcome screen and the setup window, redesigned in the rename's one pass (outside review 4, item 7)](#the-welcome-screen-and-the-setup-window-redesigned-in-the-renames-one-pass-outside-review-4-item-7)
       - [Enter credentials manually: accept only the app's shape of passphrase, and the Channel ID in lower case](#enter-credentials-manually-accept-only-the-apps-shape-of-passphrase-and-the-channel-id-in-lower-case)
+      - [An old bookmarklet says it's old — and a critical change can require the new one](#an-old-bookmarklet-says-its-old--and-a-critical-change-can-require-the-new-one)
     - [A book added back here is removed again at the next Import: the cloud's deletion records never expire](#a-book-added-back-here-is-removed-again-at-the-next-import-the-clouds-deletion-records-never-expire)
     - [Book details window: one Save — nothing changes until you click it, and nothing is lost without asking](#book-details-window-one-save--nothing-changes-until-you-click-it-and-nothing-is-lost-without-asking)
     - [Keeping your library in the browser: the browser's promise, backups, Safari, the long absence](#keeping-your-library-in-the-browser-the-browsers-promise-backups-safari-the-long-absence)
@@ -599,7 +600,9 @@ the same idea as signed code for the bookmarklet.
 **One new bookmarklet** (Ron, 2026-12-30 — Before launch's opening): ships with "Cloud Sync: rename Relay, show one
 Cloud Sync Key…" (#047), "What can reach production…" (#027), "The Security & Privacy page made specific…" (#058) —
 changing the bookmarklet link makes every user drag a new one, so these go in one release. This task's part: its address
-check and handing the key straight to our code change the bookmarklet link itself.
+check and handing the key straight to our code change the bookmarklet link itself. Its key fix may be the first reason to
+require the new bookmarklet — see "An old bookmarklet says it's old — and a critical change can require the new one"
+(the rename card's sub-task, item 4).
 
 _Why it matters:_ The Cloud Sync Key opens your cloud library — whoever has it can read and change your books and
 organization. Outside review 2, item 3 (all checked in our code 2026-11-25): (1) **taking yours** — the bookmarklet's
@@ -848,6 +851,32 @@ upper-case ID silently opens a different, empty cloud library.
    are untouched — only what's typed from now on.
 4. Test first: an app-made mixed-case passphrase passes; `dog`, 31 characters, a space or punctuation are refused; an
    upper-case Channel ID opens the same library as its lower-case form. Words: GLOSSARY first; Ron's word on the copy.
+
+#### An old bookmarklet says it's old — and a critical change can require the new one
+<!-- id 20261231-1810 -->
+
+_Why it matters:_ The bookmarklet's link carries no version, so nothing can tell an old link from a new one: after this
+card's release asks everyone to drag a new bookmarklet, only someone who opens ReaderWrangler and reads the notice would
+know — the first stranger (2026-12-30) could click the old one indefinitely. The version has to be in the very first new
+bookmarklet: it can't be added to links already out there without the drag it's meant to prompt.
+
+**Decided** (Ron, 2026-12-31):
+1. **Every bookmarklet link carries its version** (written in by the app that makes it); a link with none is **v0.0.0** —
+   every link made before this release.
+2. **Two minimums, kept in the one shared rules file** (`copy-rules.js`, docs/design/CODE-SET-AND-CONTRIBUTOR.md) and
+   read by the menu on every click — the menu always loads fresh, so it always knows them:
+   - **`mandatoryMinVersion`** — a link below it: the menu says so on **every** click and **runs nothing** (no fetch, no
+     cloud) — for a critical fix that must be in before the person runs a bookmarklet script again;
+   - **`suggestedMinVersion`** — a link below it: the menu says so **once a day** and runs as usual — "this version would
+     be better". Raising only this one never blocks anyone.
+3. The notice offers the way to the new bookmarklet ([Open ReaderWrangler] at the setup where it's dragged); its words are
+   Ron's, GLOSSARY first. The once-a-day note lives in amazon.com's storage beside the others — the Security & Privacy
+   page says so.
+4. **At this card's release:** decide whether the key fix of "A Cloud Sync Key never changes hands without asking" (#023)
+   is critical enough to set `mandatoryMinVersion` to the new version (the case the mandatory level exists for), or only
+   `suggestedMinVersion`.
+5. To decide when built: does an old link below only the suggested minimum keep working indefinitely? (Yes by item 2 —
+   confirm.)
 
 ### A book added back here is removed again at the next Import: the cloud's deletion records never expire
 <!-- id 20261222-1140 -->
