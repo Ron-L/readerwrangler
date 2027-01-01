@@ -85,7 +85,7 @@ before it ships). The scripts never talk to the app's server; they talk to Amazo
 
 ## 3. Who — the contributor flag
 
-- **Set by A query parameter:** add `?contributor=on` (or `=off`) to the address once; the page saves it as
+- **Set by a query parameter:** add `?contributor=true` (or `=false`) to the address once; the page saves it as
   `readerwrangler-contributor` in that site's Local storage and removes it from the address (`history.replaceState` —
   no reload). Every Local storage name of ours starts with `readerwrangler-` (a site's storage is shared by everything
   on it — on amazon.com, Amazon's own entries sit beside ours). The other saved switch works the same way:
