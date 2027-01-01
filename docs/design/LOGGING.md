@@ -66,13 +66,13 @@ the build and "was this tab discarded?"). **Shown** = the banner (red, stays unt
 banner" link, a debugger stop when DevTools is open; never a blocking pause). **The console prints exactly what is
 kept.** **The two switches** (§5 step 5.1; they replaced the first design's ladder of levels, `?log=`, on 2026-11-09):
 "Show a banner when something goes wrong" (`errorBanner`) and "Also record extra detail" (`logDetail`) — independent,
-both off for an ordinary user, set in the Diagnostics window, on the address (`?errorBanner=on|off`,
-`?logDetail=on|off`) or the console (`rwLog.setSwitch`). The browser driver runs with both on and fails a test on any
+both off for an ordinary user, set in the Diagnostics window, on the address (`?errorBanner=true|false`,
+`?logDetail=true|false` — on/off, yes/no, set/reset work too: the host's `switchValue`, 7.41.0) or the console (`rwLog.setSwitch`). The browser driver runs with both on and fails a test on any
 error or critical it didn't declare (§5 step 6).
 
 **7.31.0 (TODO "A book left in no folder is caught the moment it happens…", Ron 2026-11-16)** — three changes (and two
 more from the review, items 4–5):
-1. **Contributor mode turns the error banner on by default.** A choice is now remembered as `on` OR `off` (an off used to
+1. **Contributor mode turns the error banner on by default.** A choice is now remembered as `on` OR `off` (since 7.41.0 `true` / `false`, read through the host's `switchValue`; an off used to
    be remembered as nothing), so a switch never touched takes a default: the kit's `switchDefaults` setting, RW's in
    `logkit-settings.js` — `errorBanner: isContributor()`, the ONE place the two meet (asked each time: `isContributor()`
    is defined in readerwrangler.html after the logger loads). A contributor who turns the banner off (Diagnostics, the
@@ -434,8 +434,8 @@ the other modules or the page's inline scripts. Totals: **critical** 6, **error*
       filtering, only two of those matter): **"Show a banner when something goes wrong"** (`errorBanner`) and **"Also
       record extra detail (fills the log fast — turn on only while chasing a problem)"** (`logDetail`; the cap is ~500
       entries, so detail crowds out older lines). Independent — all four combinations make sense. The console prints
-      whatever is recorded (its own level filter does the rest). The address takes **`?errorBanner=on|off`** and
-      **`?logDetail=on|off`** (the `?contributor=` pattern: applied, remembered, removed from the address bar); `?log=`
+      whatever is recorded (its own level filter does the rest). The address takes **`?errorBanner=true|false`** and
+      **`?logDetail=true|false`** (any word of the host's `switchValue`, 7.41.0) (the `?contributor=` pattern: applied, remembered, removed from the address bar); `?log=`
       goes (pre-release — only Ron and the screen tests used it; an old remembered `debug` turns both on once). Tests
       rewritten FIRST: LOG-001/016–022, LOGUI-001–006, the driver ("both on").
    2. **The Channel ID form of Relay Setup** in every logged line: `abcd1234...5678` (first 8 … last 4) — one shared

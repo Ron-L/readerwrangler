@@ -14,6 +14,9 @@ const { test, done } = require('./harness');
 // Channel ID's short form, the product) come from logkit-settings.js — combined here exactly as the pages combine them,
 // so every assertion below is unchanged.
 const K = require('../logkit/logger.js');
+// 7.41.0 (the switch rule — Ron, 2027-01-01) - the pages load copy-rules.js first; its switchValue is the host's one reader
+// of a switch's word (logkit-settings.js hands it to the kit), so it is loaded here the same way, as a page global.
+require('vm').runInThisContext(require('fs').readFileSync(require('path').join(__dirname, '..', 'copy-rules.js'), 'utf8'));
 const S = require('../logkit-settings.js');
 const L = {
     createLogger: (o) => K.createLogger({ ...S.settings, ...o }),
@@ -236,7 +239,7 @@ test('LOG-017', 'logDetail on: debug is recorded and printed, the choice is reme
     w.log.log('debug', 'STORE', 'detail');
     assert.ok(w.out.some(o => o[0] === 'debug'), 'debug printed');
     assert.ok(w.log.entries().some(e => e.level === 'debug'), 'debug recorded');
-    assert.strictEqual(w.store.get('readerwrangler-log-detail'), 'on', 'remembered');
+    assert.strictEqual(w.store.get('readerwrangler-log-detail'), 'true', 'remembered');
     const again = alertWorld({ storage: { getItem: k => w.store.get(k) ?? null, setItem: () => {} } });
     assert.deepStrictEqual(again.log.switches(), { errorBanner: false, logDetail: true }, 'a new page keeps it');
     w.log.log('error', 'INTEG-06', 'repaired');
@@ -258,11 +261,11 @@ test('LOG-019', 'errorBanner on: an error raises the banner; off again: no banne
     w.log.setSwitch('errorBanner', true);
     w.log.log('error', 'INTEG-06', 'repaired 3 books again');
     assert.deepStrictEqual(w.alerts, [['banner', 'INTEG-06']]);
-    assert.strictEqual(w.store.get('readerwrangler-log-banner'), 'on');
+    assert.strictEqual(w.store.get('readerwrangler-log-banner'), 'true');
     w.log.setSwitch('errorBanner', false);
     w.log.log('error', 'INTEG-06', 'a third time');
     assert.strictEqual(w.alerts.length, 1, 'off again: no banner');
-    assert.notStrictEqual(w.store.get('readerwrangler-log-banner'), 'on', 'off remembered');
+    assert.strictEqual(w.store.get('readerwrangler-log-banner'), 'false', 'off remembered');
     w.log.setSwitch('loud', true);
     assert.deepStrictEqual(w.log.switches(), { errorBanner: false, logDetail: false }, 'an unknown switch changes nothing');
 });
@@ -279,14 +282,32 @@ test('LOG-020', 'a critical message is shown to EVERY user — whatever the swit
 
 test('LOG-021', 'the address: ?errorBanner= and ?logDetail= applied, remembered, and taken OUT of the address', () => {
     const w = alertWorld();
-    assert.strictEqual(w.log.applyAddress('?errorBanner=on&logDetail=on&x=1'), '?x=1');
+    assert.strictEqual(w.log.applyAddress('?errorBanner=true&logDetail=true&x=1'), '?x=1');
     assert.deepStrictEqual(w.log.switches(), { errorBanner: true, logDetail: true });
-    assert.strictEqual(w.log.applyAddress('?logDetail=off'), '', 'the only parameter: nothing left');
+    assert.strictEqual(w.log.applyAddress('?logDetail=false'), '', 'the only parameter: nothing left');
     assert.deepStrictEqual(w.log.switches(), { errorBanner: true, logDetail: false }, 'one at a time');
     assert.strictEqual(w.log.applyAddress('?x=1'), null, 'neither — leave the address alone');
     assert.strictEqual(w.log.applyAddress('?errorBanner=loud'), '', 'an unknown value is still removed…');
     assert.deepStrictEqual(w.log.switches(), { errorBanner: true, logDetail: false }, '…and changes nothing');
     assert.strictEqual(w.log.applyAddress('?log=debug'), null, 'the old ?log= is no longer read');
+});
+
+// 7.41.0 (the switch rule — Ron, 2027-01-01): the switches' words, on the address and remembered (typed by hand), are read by
+// the host's one reader (copy-rules.js switchValue — its full table: COPYRULES-007); the kit keeps no word list of its own.
+test('LOG-052', "the switches read any of switchValue's words (address and remembered, any case; an old on/off note too) — and a host with no reader reads none", () => {
+    const w = alertWorld();
+    for (const [word, on] of [['ON', true], ['no', false], ['Set', true], ['reset', false], ['YES', true], ['off', false]]) {
+        assert.strictEqual(w.log.applyAddress(`?errorBanner=${word}`), '', `?errorBanner=${word} leaves the address`);
+        assert.strictEqual(w.log.switches().errorBanner, on, `?errorBanner=${word}`);
+        assert.strictEqual(w.store.get('readerwrangler-log-banner'), on ? 'true' : 'false', `?errorBanner=${word} remembered as true/false`);
+    }
+    for (const [stored, on] of [['on', true], ['off', false], [' True ', true], ['NO', false]]) {
+        const again = alertWorld({ storage: { getItem: k => (k === 'readerwrangler-log-detail' ? stored : null), setItem: () => {} } });
+        assert.strictEqual(again.log.switches().logDetail, on, `a remembered ${JSON.stringify(stored)}`);
+    }
+    const bare = K.createLogger({ ...S.settings, switchValue: undefined,
+        storage: { getItem: () => 'true', setItem: () => {} }, console: { log() {}, info() {}, warn() {}, error() {}, debug() {} } });
+    assert.deepStrictEqual(bare.switches(), { errorBanner: false, logDetail: false }, 'no reader: nothing read, the defaults');
 });
 
 test('LOG-031', 'one short form for a Channel ID — first 8 … last 4, as Relay Setup shows it — so old and new keys differ', () => {
@@ -617,7 +638,7 @@ test('LOG-047', 'a switch\'s default comes from the host (switchDefaults), asked
     host = true;
     w.log.setSwitch('errorBanner', false);
     assert.strictEqual(w.log.switches().errorBanner, false, 'turned off: off, whatever the default');
-    assert.strictEqual(w.store.get('readerwrangler-log-banner'), 'off', 'an off is remembered as a choice');
+    assert.strictEqual(w.store.get('readerwrangler-log-banner'), 'false', 'an off is remembered as a choice');
     w.log.log('error', 'INTEG-06', 'y');
     assert.strictEqual(w.alerts.length, 1, 'no banner once turned off');
     const again = alertWorld({ storage: { getItem: k => w.store.get(k) ?? null, setItem: () => {} },

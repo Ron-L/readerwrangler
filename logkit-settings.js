@@ -33,8 +33,12 @@ const settings = Object.freeze({
     pageLoadArea: 'BOOT',
     storageKey: 'readerwrangler-log',
     oldLevelKey: 'readerwrangler-log-level',              // the OLD remembered ?log= level (before 2026-11-09) — read once, then removed
-    // The two switches (LOGGING.md §5 step 5.1 — Ron, 2026-11-09): remembered in this browser as 'on'; absent = off.
+    // The two switches (LOGGING.md §5 step 5.1 — Ron, 2026-11-09): remembered in this browser as 'true' / 'false' (7.41.0;
+    // was 'on' / 'off', still read the same); absent = never chosen (the default below).
     switchKeys: Object.freeze({ errorBanner: 'readerwrangler-log-banner', logDetail: 'readerwrangler-log-detail' }),
+    // 7.41.0 (the switch rule — Ron, 2027-01-01) - the ONE reader of a switch's word, on the address or remembered:
+    // copy-rules.js switchValue (every page loads it in its head, before this file); a page without it reads nothing.
+    switchValue: (text) => (typeof switchValue === 'function' ? switchValue(text) : undefined),   // eslint-disable-line no-undef
     // 7.31.0 (Ron, 2026-11-16; TODO 20261115-1239) - THE one place contributor mode meets the switches: a contributor's
     // error banner is ON until they choose (the Diagnostics window, ?errorBanner=, rwLog.setSwitch — a choice, on or off,
     // is remembered and wins). isContributor() is environment.js's (7.39.0: every page loads it first in its head — the

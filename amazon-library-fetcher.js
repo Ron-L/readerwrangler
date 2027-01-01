@@ -83,7 +83,7 @@ function rwCount(name) {
 
 async function fetchAmazonLibrary() {
     const PAGE_TITLE = document.title;
-    const FETCHER_VERSION = 'v5.5.0';   // v5.5.0 - its counts through rwCount (labelled by the menu)
+    const FETCHER_VERSION = 'v5.5.0';   // v5.5.0 - its counts through rwCount (labelled by the menu); the demo filter read by switchValue
 
     // v5.2.4 - Site base URL for dialog assets (the logo), derived the same way the nav hub
     // derives its script base: the bookmarklet injects TARGET_ENV before loading anything.
@@ -166,8 +166,10 @@ async function fetchAmazonLibrary() {
     }
 
     // Demo whitelist — filter to specific ASINs for tutorial video recording
+    // v5.5.0 (the switch rule — Ron, 2027-01-01): the setting is typed in by hand, so it's read by copy-rules.js switchValue
+    // (true/on/set/yes, any case), which the bookmarklet's menu loads before any fetcher (run without the menu: not read)
     let whitelistASINs = null;
-    if (localStorage.getItem('readerwrangler-demo-whitelist-enabled') === 'true') {
+    if (typeof switchValue === 'function' && switchValue(localStorage.getItem('readerwrangler-demo-whitelist-enabled')) === true) {
         try {
             const asinList = JSON.parse(localStorage.getItem('readerwrangler-demo-whitelist') || '[]');
             if (asinList.length > 0) {

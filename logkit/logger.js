@@ -83,14 +83,20 @@ function createLogger(opts = {}) {
     // may know its answer only after this file loads; ReaderWrangler's: contributor mode turns the banner on), while a
     // choice made either way wins. No default given: off, as before. One place decides what applies: isOn().
     const SWITCH_DEFAULTS = opts.switchDefaults || {};
+    // ReaderWrangler 7.41.0 (the switch rule — Ron, 2027-01-01): a switch's word, on the address or remembered (a person
+    // may type either by hand), is read by the HOST's one reader, settings.switchValue(text) → true | false | undefined
+    // (ReaderWrangler's: copy-rules.js switchValue — true/on/set/yes, false/off/reset/no, any case). The kit keeps no word
+    // list of its own; without a reader nothing is read (the defaults apply). A choice is remembered as 'true' / 'false'
+    // (an older 'on' / 'off' still reads the same through the host's reader).
+    const switchValue = typeof opts.switchValue === 'function' ? opts.switchValue : () => undefined;
     const readChoice = (name) => {
         try {
-            const v = storage ? storage.getItem(SWITCH_KEYS[name]) : null;
-            return v === 'on' ? true : v === 'off' ? false : null;
+            const v = switchValue(storage ? storage.getItem(SWITCH_KEYS[name]) : null);
+            return v === undefined ? null : v;
         } catch (e) { return null; }
     };
     const writeSwitch = (name, on) => {
-        try { if (storage) storage.setItem(SWITCH_KEYS[name], on ? 'on' : 'off'); } catch (e) { /* not remembered: still applies to this page */ }
+        try { if (storage) storage.setItem(SWITCH_KEYS[name], on ? 'true' : 'false'); } catch (e) { /* not remembered: still applies to this page */ }
     };
     const chosen = { errorBanner: readChoice('errorBanner'), logDetail: readChoice('logDetail') };   // true | false | null (never chosen)
     const isOn = (name) => {
@@ -312,7 +318,8 @@ function createLogger(opts = {}) {
         // The app hands over its toast routine: fn(text, { level, x, y, hint }). Until then (or if the app has crashed) a
         // { toast } message still reaches the log and the console.
         setToaster: (fn) => { toaster = typeof fn === 'function' ? fn : null; },
-        // ?errorBanner=on|off and ?logDetail=on|off on the page's address (the ?contributor= pattern): applied, remembered,
+        // ?errorBanner=true|false and ?logDetail=true|false on the page's address (the ?contributor= pattern; any word the
+        // host's switchValue takes): applied, remembered,
         // and taken out of the address (so they aren't bookmarked or shared). Returns the address's remaining query ('' if
         // none), or null if neither was there (leave the address alone). An unknown value changes nothing but is removed.
         applyAddress: (search) => {
@@ -320,8 +327,8 @@ function createLogger(opts = {}) {
             const named = Object.keys(SWITCH_KEYS).filter(n => params.has(n));
             if (named.length === 0) return null;
             for (const n of named) {
-                const v = params.get(n);
-                if (v === 'on' || v === 'off') setSwitch(n, v === 'on');
+                const v = switchValue(params.get(n));           // the host's one reader (above)
+                if (v !== undefined) setSwitch(n, v);
                 params.delete(n);
             }
             const rest = params.toString();
