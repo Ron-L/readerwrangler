@@ -47,8 +47,8 @@
     <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=7.39.0">
     <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=7.39.0">
     <script src="codeset.js?v=7.41.0-alpha.5"></script>
-    <script src="copy-rules.js?v=7.41.0-alpha.6"></script>
-    <script src="environment.js?v=7.41.0-alpha.6"></script>
+    <script src="copy-rules.js?v=7.41.0-alpha.7"></script>
+    <script src="environment.js?v=7.41.0-alpha.7"></script>
     <!-- 7.34.0 - tells the bookmarklet's menu it was opened on ReaderWrangler itself (any address: here, dev, a file) -->
     <meta name="readerwrangler-page" content="app">
     <!-- Google Fonts - Libre Baskerville for title -->
@@ -180,7 +180,7 @@
     <!-- 7.28.0 - the logging kit's Diagnostics window (JSX, built ahead of time like the app: tools/build.py) — before
          the app, which shows it -->
     <script src="dist/logkit/diagnostics-window.js?v=7.29.1"></script>
-    <script src="uiHelpers.js?v=7.40.0"></script>
+    <script src="uiHelpers.js?v=7.41.0-alpha.7"></script>
     <script src="sendToComputer.js?v=7.36.0"></script> <!-- 7.32.0 - "Send this link to my computer" on the phone's first screen (one implementation with the landing page); 7.36.0 - the words too (SEND_TO_COMPUTER_WORDS, every send button — Q-063) -->
     <!-- v7.17.0 - The ONE book-field table (merge classes + wire mapping) + serialize/deserialize; node-unit-tested; loads before bookMerge/storage -->
     <script src="bookFields.js?v=7.19.0"></script>
@@ -218,13 +218,14 @@
         // a year with no changes is skipped (a range like 2025–2030 would claim the gap years too), and nothing is
         // claimed for years the code sat still. The commit check (git-hooks/version-guard.py) refuses a commit that
         // changes shipped code in a year that isn't the LAST one listed — append it (", 2027") in that commit.
-        const COPYRIGHT_YEARS = "2025, 2026";
+        const COPYRIGHT_YEARS = "2025, 2026, 2027";
 
         // v7.21.0 - THE environment answers (contributor mode — spec in TODO.md, Ron 2026-10-06): isLocalServer(),
         // isDevSite(), codeSet(), countsAsContributor(), isContributor() and CONTRIBUTOR_KEY — since 7.39.0 in environment.js
         // (loaded in the head, before any app code), so every page can ask them; everything else ASKS them. Here, the app's own:
         //   isAffiliateTagOff() — the dev code set OR contributor mode (7.41.0; was "testing traffic") OR this browser's
-        //                         readerwrangler-remove-affiliate-tag = on (7.35.0): the
+        //                         readerwrangler-remove-affiliate-tag set (7.35.0; read by savedSwitch — any of
+        //                         copy-rules.js switchValue's words, 2027-01-01): the
         //                         Amazon links the person opens carry no affiliate tag (uiHelpers.js getAmazonUrl asks it at
         //                         every link); links shared or copied for someone else keep it (getAmazonShareUrl)
         // 7.35.0 (TODO 20261021-1401, decided Ron + Claude 2026-10-21, widened 2026-11-20) - no affiliate tag on the test
@@ -239,7 +240,7 @@
         const AFFILIATE_TAG_OFF_KEY = 'readerwrangler-remove-affiliate-tag';
         function isAffiliateTagOff() {
             if (codeSet() === 'dev' || isContributor()) return true;
-            try { return localStorage.getItem(AFFILIATE_TAG_OFF_KEY) === 'on'; } catch (e) { return false; }
+            return savedSwitch(AFFILIATE_TAG_OFF_KEY) === true;
         }
         // v7.21.0 (Ron) - THE usage-statistics event: every app event goes through here. 7.41.0 (TODO "Every count says who
         // and which copy", id 20261230-1925; Ron, 2026-12-31) - its label says both questions, decided by copy-rules.js
@@ -263,9 +264,12 @@
                 trackEvent(name);
             } catch (e) { /* statistics are best-effort */ }
         }
-        // The switches: open the app once with ?<name>=on (or =off) — saved in THIS browser for this address+port, then
-        // removed from the address bar (anything else in the address stays). 7.35.0 - one list, one mechanism (was the
-        // contributor switch alone):
+        // The switches: open the app once with ?<name>=true (or =false) — saved in THIS browser for this address+port as
+        // 'true' / 'false', then removed from the address bar (anything else in the address stays). 7.35.0 - one list, one
+        // mechanism (was the contributor switch alone). 7.41.0 (A RULE — Ron, 2027-01-01: "we should do this as a rule") -
+        // every switch takes copy-rules.js switchValue's words: true/on/set/yes, false/off/reset/no, any case; a word it
+        // doesn't know changes nothing (it stays in the address) and the console says which words it takes. =false STORES
+        // 'false' (off means off: the contributor question isn't asked again), no longer deletes the note.
         //   contributor          — contributor mode: "who". Since 7.41.0 it picks only that — the cloud server, the
         //                          bookmarklets and the look follow the code set (environment.js codeSet()) — and it is
         //                          saved on EVERY address (TODO 20261230-1925): everywhere it labels the usage counts
@@ -274,7 +278,7 @@
         //   remove_affiliate_tag — no affiliate tag on the links opened in this browser (isAffiliateTagOff; shared and
         //                          copied links keep it). Works on every address: it is
         //                          for the owner's everyday browsers on readerwrangler.com, his computer and his phone.
-        // ...and the TEST switches: ?<name>=on for THIS start only — never saved, removed from the address bar, and only in
+        // ...and the TEST switches: ?<name>=true for THIS start only — never saved, removed from the address bar, and only in
         // contributor mode ON A LOCAL SERVER (isContributor — a test switch wrote over Ron's folders on 2026-12-27: never on
         // readerwrangler.com, whatever the flag says; ignored anywhere else). isTestSwitchOn(name) answers.
         //   test_unreadable_folders — #019 (Ron, 2026-12-25, decided item 4): this start reads the saved organization as if
@@ -295,11 +299,16 @@
             ];
             try {
                 var u = new URL(location.href), seen = false;
+                var saysWhichWords = function (name, p) {
+                    console.warn('ReaderWrangler: ?' + name + '=' + p + ' changed nothing - the switch takes ' + switchWords() + '.');
+                };
                 switches.forEach(function (s) {
                     var p = u.searchParams.get(s.name);
-                    if (p !== 'on' && p !== 'off') return;
+                    if (p === null) return;
+                    var on = switchValue(p);
+                    if (on === undefined) { saysWhichWords(s.name, p); return; }
                     seen = true;
-                    if (p === 'on') localStorage.setItem(s.key, 'on'); else localStorage.removeItem(s.key);
+                    localStorage.setItem(s.key, on ? 'true' : 'false');
                     u.searchParams.delete(s.name);
                 });
                 if (u.searchParams.get('restore_saved') !== null) {
@@ -311,7 +320,8 @@
                     var p = u.searchParams.get(name);
                     if (p === null) return;
                     seen = true;
-                    if (p === 'on' && isContributor()) testSwitchesOn[name] = true;
+                    if (switchValue(p) === undefined) saysWhichWords(name, p);
+                    if (switchValue(p) === true && isContributor()) testSwitchesOn[name] = true;
                     u.searchParams.delete(name);
                 });
                 if (seen) history.replaceState(null, '', u.pathname + u.search + u.hash);

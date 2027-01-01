@@ -1,6 +1,6 @@
 // Unit tests for copy-rules.js — the rules every copy of ReaderWrangler shares, pure functions — run: node test/copyRules.test.js
 // tags: environment, relay, bookmarklet, privacy, tier 1
-// covers: copy-rules.js, readerwrangler.js, readerwrangler.html, mobile.js, bookmarklet-nav-hub.js
+// covers: copy-rules.js, readerwrangler.js, readerwrangler.html, mobile.js, bookmarklet-nav-hub.js, environment.js
 //
 // TODO "The code set decides the cloud server, the bookmarklets and the look — not contributor mode" (id 20261231-1640;
 // Ron, 2026-12-31: ONE routine decides the cloud server from the code set, and the count label — the next task — reads the
@@ -69,12 +69,13 @@ t('COPYRULES-003', 'ONE routine: the dev cloud server\'s address is written in c
     assert.ok(SOURCE.includes(DEV_SERVER), 'copy-rules.js holds it');
 });
 
-t('COPYRULES-004', 'only functions: loading it defines cloudServerFor, codeSetOfBookmarklet, countLabel and sendCount and nothing else, touches no page, and loads twice without an error (Amazon\'s page; a page that already has it)', () => {
+t('COPYRULES-004', 'only functions: loading it defines cloudServerFor, codeSetOfBookmarklet, countLabel, sendCount and the switch words\' three and nothing else, touches no page, and loads twice without an error (Amazon\'s page; a page that already has it)', () => {
     const sandbox = {};
     vm.createContext(sandbox);
     vm.runInContext(SOURCE, sandbox);
     vm.runInContext(SOURCE, sandbox);       // a second load: no `const` / `let` at the top (they'd throw "already declared")
-    assert.deepStrictEqual(Object.keys(sandbox).sort(), ['cloudServerFor', 'codeSetOfBookmarklet', 'countLabel', 'sendCount']);
+    assert.deepStrictEqual(Object.keys(sandbox).sort(), ['cloudServerFor', 'codeSetOfBookmarklet', 'countLabel', 'sendCount',
+                                                         'switchValue', 'switchWordLists', 'switchWords']);
     // no window, document or storage exists in this sandbox: a file that touched one at load would have thrown above
 });
 
@@ -113,6 +114,39 @@ t('COPYRULES-006', 'sendCount: one count is one request to the counter, the labe
     assert.deepStrictEqual(sent, ['https://readerwrangler.goatcounter.com/count?p=/event/contributor-dev-library-fetcher-completed',
                                   'https://readerwrangler.goatcounter.com/count?p=/event/prod-menu-first-open']);
     assert.doesNotThrow(() => rules.sendCount('prod-', 'x'), 'with no Image (no page), a count is skipped, not thrown');
+});
+
+// A RULE (Ron, 2027-01-01: "we should do this as a rule"): anything a person or contributor might set by hand — an address
+// switch, or a value typed into Local storage — takes a wide range of words, read by ONE function into true / false.
+// Each word's answer written out (TESTING.md §1: a case with no expected answer fails).
+const SWITCH_TABLE = {
+    true: true, on: true, set: true, yes: true,
+    false: false, off: false, reset: false, no: false,
+};
+
+t('COPYRULES-007', 'switchValue: true/on/set/yes → true, false/off/reset/no → false — any case, spaces trimmed; anything else, or nothing, → undefined', () => {
+    const lists = rules.switchWordLists();
+    const listed = [...lists.on, ...lists.off];
+    assert.deepStrictEqual(listed.slice().sort(), Object.keys(SWITCH_TABLE).sort(), 'every word in the table has its answer written here');
+    for (const [word, want] of Object.entries(SWITCH_TABLE)) {
+        const upper = word.toUpperCase();
+        const mixed = word.charAt(0).toUpperCase() + word.slice(1);
+        for (const form of [word, upper, mixed, ` ${word} `, `\t${mixed}\n`]) {
+            assert.strictEqual(rules.switchValue(form), want, `switchValue(${JSON.stringify(form)})`);
+        }
+    }
+    for (const odd of ['', '   ', 'maybe', 'y', 'n', '1', '0', 'enable', 'disable', 'onn', 'o n', 'true!', 'nope', 'null',
+                       undefined, null, 1, 0, {}, []]) {
+        assert.strictEqual(rules.switchValue(odd), undefined, `switchValue(${JSON.stringify(odd)}) should change nothing`);
+    }
+    assert.strictEqual(rules.switchValue(true), true, 'a true/false already is its own answer');
+    assert.strictEqual(rules.switchValue(false), false);
+});
+
+t('COPYRULES-008', 'switchWords: the words a switch takes, in one sentence built from the same table (for the console line)', () => {
+    const words = rules.switchWords();
+    for (const word of Object.keys(SWITCH_TABLE)) assert.ok(new RegExp(`\\b${word}\\b`).test(words), `"${word}" missing from: ${words}`);
+    assert.strictEqual(words, 'true, on, set or yes to turn it on; false, off, reset or no to turn it off');
 });
 
 done();

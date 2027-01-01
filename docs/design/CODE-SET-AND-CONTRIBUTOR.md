@@ -85,15 +85,21 @@ before it ships). The scripts never talk to the app's server; they talk to Amazo
 
 ## 3. Who — the contributor flag
 
-- **Set by an address switch:** add `?contributor=on` (or `=off`) to the address once; the page saves it as
+- **Set by an address switch:** add `?contributor=true` (or `=false`) to the address once; the page saves it as
   `readerwrangler-contributor` in that site's Local storage and removes it from the address (`history.replaceState` —
   no reload). Every Local storage name of ours starts with `readerwrangler-` (a site's storage is shared by everything
   on it — on amazon.com, Amazon's own entries sit beside ours). The other saved switch works the same way:
-  `?remove_affiliate_tag=on` → `readerwrangler-remove-affiliate-tag`.
+  `?remove_affiliate_tag=true` → `readerwrangler-remove-affiliate-tag`.
+- **One rule for anything set by hand** (Ron, 2027-01-01: "we should do this as a rule"): every switch, and a value typed
+  into Local storage by hand, takes true/on/set/yes and false/off/reset/no in any case, read by one function
+  (`copy-rules.js` `switchValue`) into true / false; a word it doesn't know changes nothing, and the console says which
+  words it takes. Values are stored `'true'` / `'false'` (an older `'on'` still reads as set).
+- **Three states** (Ron, 2027-01-01): `'true'` (set), `'false'` (asked and answered, or turned off — never asked again),
+  no note (never asked). `=false` stores `'false'`, so off means off and the nudge doesn't come back.
 - **Saved per site, per browser:** each site keeps its own Local storage, so the flag is set once in each place a
   contributor uses — the local app, readerwrangler.com, the dev site, and Amazon (one setting covers every Amazon page).
 - **On Amazon's page** our code runs only when the bookmarklet is clicked, so the menu does the moving: it reads
-  `?contributor=on` from the Amazon page's address at the click, saves it in amazon.com's Local storage, and removes it
+  `?contributor=true` from the Amazon page's address at the click, saves it in amazon.com's Local storage, and removes it
   from the address. (Amazon keeps such an addition in the address — Ron tried it, 2026-12-31.)
 - **What it changes:** off a local server, only the count labels. On a local server, also the developer aids
   (self-check pop-ups, the console warning, the error banner). **The test switches stay local-only** whatever the flag

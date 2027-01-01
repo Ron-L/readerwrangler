@@ -28,12 +28,12 @@ const ENVIRONMENT = read('environment.js');
 const DEV_SERVER = 'https://readerwrangler-relay-dev.readerwrangler.workers.dev';
 
 // A page at `href`, `answer` = what serve.py put in codeset.js (null: the committed file, no answer), the contributor flag
-// on or off in this browser (or the flag's saved value itself, a string: 'no' is the nudge's "Not me"). Returns the page's
-// globals once environment.js has run; sandbox.store is this browser's storage.
+// set or not in this browser (or the flag's saved value itself, a string: 'false' is "Not me" / turned off). Returns the
+// page's globals once environment.js has run; sandbox.store is this browser's storage.
 function pageAt(href, answer, contributor) {
     const u = new URL(href);
     const store = typeof contributor === 'string' ? { 'readerwrangler-contributor': contributor }
-        : contributor ? { 'readerwrangler-contributor': 'on' } : {};
+        : contributor ? { 'readerwrangler-contributor': 'true' } : {};
     const sandbox = {
         store,
         location: { hostname: u.hostname, pathname: u.pathname, href },
@@ -137,12 +137,12 @@ t('CODESET-007', 'the mark: a dev folder "DEV LOCAL", + " · CONTRIBUTOR" only w
 });
 
 // Ron, 2026-12-31: who = only the flag, saved on every site — off a local copy it changes only the labels.
-t('CODESET-008', 'countsAsContributor(): the flag on THIS site, on every page of truth (readerwrangler.com and the dev site too) — while isContributor() stays local-only', () => {
+t('CODESET-008', 'countsAsContributor(): the flag set on THIS site, on every page of truth (readerwrangler.com and the dev site too) — while isContributor() stays local-only', () => {
     for (const [name, p] of Object.entries(PAGES)) {
-        assert.strictEqual(pageAt(p.href, p.answer, true).countsAsContributor(), true, `${name}, flag on`);
-        assert.strictEqual(pageAt(p.href, p.answer, false).countsAsContributor(), false, `${name}, flag off`);
-        assert.strictEqual(pageAt(p.href, p.answer, 'no').countsAsContributor(), false, `${name}, "Not me"`);
-        assert.strictEqual(pageAt(p.href, p.answer, 'no').isContributor(), false, `${name}, "Not me": no developer aids`);
+        assert.strictEqual(pageAt(p.href, p.answer, true).countsAsContributor(), true, `${name}, flag set`);
+        assert.strictEqual(pageAt(p.href, p.answer, false).countsAsContributor(), false, `${name}, no flag`);
+        assert.strictEqual(pageAt(p.href, p.answer, 'false').countsAsContributor(), false, `${name}, "Not me" / turned off`);
+        assert.strictEqual(pageAt(p.href, p.answer, 'false').isContributor(), false, `${name}, "Not me": no developer aids`);
     }
     const blocked = pageAt(PAGES['readerwrangler.com'].href, null, true);
     blocked.localStorage.getItem = () => { throw new Error('storage blocked'); };
@@ -150,30 +150,56 @@ t('CODESET-008', 'countsAsContributor(): the flag on THIS site, on every page of
     assert.strictEqual(typeof blocked.isTestingTraffic, 'undefined', "isTestingTraffic is gone — the label is countLabel's");
 });
 
-// The nudge (Ron, 2026-12-31: "Option 1 please"): where a contributor goes first in a new browser — the app on a local
-// server with the dev code set — a missing flag is asked about once. Each page of truth's answer written out.
-t('CODESET-009', `the nudge is due only on a dev folder's copy with the flag unanswered; [Set flag] saves "on", [Not me] saves "no" (one note) — and neither asks again`, () => {
+// The flag's three states (Ron, 2027-01-01): 'true' (set), 'false' (asked and answered, or turned off — never asked again),
+// no note (never asked). The nudge (Ron, 2026-12-31: "Option 1 please"): where a contributor goes first in a new browser —
+// the app on a local server with the dev code set — a missing flag is asked about once. Each page of truth's answer written.
+t('CODESET-009', `the nudge is due only on a dev folder's copy with no answer; [Set flag] saves "true", [Not me] saves "false" (one note) — and neither asks again`, () => {
     const DUE = { 'readerwrangler.com': false, 'the dev site': false, 'a dev folder': true, "a private user's folder": false };
     for (const [name, p] of Object.entries(PAGES)) {
         assert.ok(name in DUE, `${name}: no expected answer written — add it`);
-        assert.strictEqual(pageAt(p.href, p.answer, false).contributorNudgeDue(), DUE[name], `${name}, flag unset`);
+        assert.strictEqual(pageAt(p.href, p.answer, false).contributorNudgeDue(), DUE[name], `${name}, no note`);
         assert.strictEqual(pageAt(p.href, p.answer, true).contributorNudgeDue(), false, `${name}, flag set`);
-        assert.strictEqual(pageAt(p.href, p.answer, 'no').contributorNudgeDue(), false, `${name}, "Not me" answered`);
+        assert.strictEqual(pageAt(p.href, p.answer, 'false').contributorNudgeDue(), false, `${name}, "Not me" answered`);
     }
     const dev = PAGES['a dev folder'];
     const setFlag = pageAt(dev.href, dev.answer, false);
     setFlag.answerContributorNudge(true);
-    assert.deepStrictEqual(Object.assign({}, setFlag.store), { 'readerwrangler-contributor': 'on' });
+    assert.deepStrictEqual(Object.assign({}, setFlag.store), { 'readerwrangler-contributor': 'true' });
     assert.strictEqual(setFlag.countsAsContributor(), true, '[Set flag] takes effect at once');
     assert.strictEqual(setFlag.contributorNudgeDue(), false);
     const notMe = pageAt(dev.href, dev.answer, false);
     notMe.answerContributorNudge(false);
-    assert.deepStrictEqual(Object.assign({}, notMe.store), { 'readerwrangler-contributor': 'no' });
+    assert.deepStrictEqual(Object.assign({}, notMe.store), { 'readerwrangler-contributor': 'false' });
     assert.strictEqual(notMe.countsAsContributor(), false);
     assert.strictEqual(notMe.contributorNudgeDue(), false, '[Not me] is remembered');
     const blocked = pageAt(dev.href, dev.answer, false);
     blocked.localStorage.getItem = () => { throw new Error('storage blocked'); };
     assert.strictEqual(blocked.contributorNudgeDue(), false, "storage blocked: never asked (the answer couldn't be kept)");
+});
+
+// The rule (Ron, 2027-01-01): a value a contributor might type into Local storage by hand is read by copy-rules.js
+// switchValue — any of its words, any case. An old note saying 'on' (before 7.41.0) reads as set, with no migration code;
+// a note that says none of the words is no answer at all: no contributor, and the nudge asks (its answer then replaces it).
+t('CODESET-010', 'the stored flag is read through switchValue: true/on/set/yes in any case → set, false/off/reset/no → answered; anything else is no answer', () => {
+    const dev = PAGES['a dev folder'];
+    const pub = PAGES['readerwrangler.com'];
+    for (const stored of ['true', 'on', 'SET', ' Yes ', 'TRUE']) {
+        assert.strictEqual(pageAt(pub.href, pub.answer, stored).countsAsContributor(), true, `readerwrangler.com, stored ${JSON.stringify(stored)}`);
+        assert.strictEqual(pageAt(pub.href, pub.answer, stored).isContributor(), false, `readerwrangler.com, stored ${JSON.stringify(stored)}: local only`);
+        assert.strictEqual(pageAt(dev.href, dev.answer, stored).isContributor(), true, `a dev folder, stored ${JSON.stringify(stored)}`);
+        assert.strictEqual(pageAt(dev.href, dev.answer, stored).contributorNudgeDue(), false, `stored ${JSON.stringify(stored)}: answered`);
+    }
+    for (const stored of ['false', 'off', 'Reset', ' NO ']) {
+        const g = pageAt(dev.href, dev.answer, stored);
+        assert.strictEqual(g.countsAsContributor(), false, `stored ${JSON.stringify(stored)}`);
+        assert.strictEqual(g.isContributor(), false, `stored ${JSON.stringify(stored)}`);
+        assert.strictEqual(g.contributorNudgeDue(), false, `stored ${JSON.stringify(stored)}: answered, never asked again`);
+    }
+    for (const stored of ['', 'maybe', '1', 'enabled']) {
+        const g = pageAt(dev.href, dev.answer, stored);
+        assert.strictEqual(g.countsAsContributor(), false, `stored ${JSON.stringify(stored)}`);
+        assert.strictEqual(g.contributorNudgeDue(), true, `stored ${JSON.stringify(stored)}: no answer — asked`);
+    }
 });
 
 done();

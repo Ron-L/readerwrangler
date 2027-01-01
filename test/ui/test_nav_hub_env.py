@@ -217,26 +217,35 @@ with sync_playwright() as p:
 
     def switch_moved_into_amazon_storage():
         collections = "https://www.amazon.com/hz/mycd/digital-console/contentlist/booksAll/dateDsc/"
-        page2.goto(collections + "?ref_=a%2Cb+c&contributor=on&x=1#top")
+        stored = f"() => localStorage.getItem('{FLAG}')"
+        page2.goto(collections + "?ref_=a%2Cb+c&contributor=true&x=1#top")
         page2.evaluate(f"() => {{ localStorage.removeItem('{FLAG}'); window.notReloaded = true; }}")
         run_menu(page2, "PROD")
-        check(page2.evaluate(f"() => localStorage.getItem('{FLAG}')") == "on",
-              "?contributor=on wasn't saved in amazon.com's storage")
+        check(page2.evaluate(stored) == "true", f"?contributor=true wasn't saved in amazon.com's storage: {page2.evaluate(stored)!r}")
         href = page2.evaluate("() => location.href")
         check(href == collections + "?ref_=a%2Cb+c&x=1#top",
               f"only the switch should leave the address, the rest of Amazon's kept as it was: {href}")
         check(page2.evaluate("() => window.notReloaded === true"), "the page was reloaded")
-        page2.goto("https://www.amazon.com/yourbooks?contributor=off")
-        run_menu(page2, "PROD")
-        check(page2.evaluate(f"() => localStorage.getItem('{FLAG}')") is None, "?contributor=off didn't remove the flag")
-        check(page2.evaluate("() => location.href") == "https://www.amazon.com/yourbooks", page2.evaluate("() => location.href"))
+        # Ron, 2027-01-01: off means off — it stores 'false' (never asked again); and every word of copy-rules.js switchValue
+        for word, want in (("false", "false"), ("YES", "true"), ("off", "false"), ("%20Set%20", "true"), ("Reset", "false"),
+                           ("on", "true"), ("no", "false")):
+            page2.goto(f"https://www.amazon.com/yourbooks?contributor={word}")
+            run_menu(page2, "PROD")
+            check(page2.evaluate(stored) == want, f"?contributor={word} should store {want!r}: {page2.evaluate(stored)!r}")
+            check(page2.evaluate("() => location.href") == "https://www.amazon.com/yourbooks",
+                  f"?contributor={word} should leave the address: {page2.evaluate('() => location.href')}")
+        said = []
+        page2.on("console", lambda m: said.append(m.text))
         page2.goto("https://www.amazon.com/yourbooks?contributor=maybe")
         run_menu(page2, "PROD")
-        check(page2.evaluate(f"() => localStorage.getItem('{FLAG}')") is None
-              and "contributor=maybe" in page2.evaluate("() => location.href"),
-              "a value that isn't on or off is left alone, in the address and in storage")
-    test("NAVHUB-015", "?contributor=on in an Amazon page's address is saved in amazon.com's storage and taken out of the "
-         "address (the rest of it kept, no reload); =off removes it", switch_moved_into_amazon_storage)
+        check(page2.evaluate(stored) == "false" and "contributor=maybe" in page2.evaluate("() => location.href"),
+              "a word the switch doesn't know is left alone, in the address and in storage")
+        check([ln for ln in said if "?contributor=maybe" in ln and "true, on, set or yes" in ln],
+              f"the console should say which words the switch takes: {said}")
+        page2.evaluate(f"() => localStorage.removeItem('{FLAG}')")
+    test("NAVHUB-015", "?contributor=true in an Amazon page's address is saved in amazon.com's storage and taken out of the "
+         "address (the rest of it kept, no reload); =false stores 'false'; every switch word works, an unknown one changes "
+         "nothing and the console names the words", switch_moved_into_amazon_storage)
 
     def labels_from_the_menu():
         page2.goto("https://www.amazon.com/yourbooks")
@@ -244,24 +253,29 @@ with sync_playwright() as p:
                   ("PROD", True): "contributor-prod-", ("DEV", True): "contributor-dev-", ("LOCAL", True): "contributor-dev-"}
         for (env, flag), label in LABELS.items():
             page2.evaluate(f"""on => {{ localStorage.removeItem('readerwrangler-menu-counted');
-                on ? localStorage.setItem('{FLAG}', 'on') : localStorage.removeItem('{FLAG}'); }}""", flag)
+                on ? localStorage.setItem('{FLAG}', 'true') : localStorage.removeItem('{FLAG}'); }}""", flag)
             counted.clear()
             run_menu(page2, env)
             counts_sent(page2, 1)
             page2.add_script_tag(content=RW_COUNT)            # a fetcher's own rwCount, as the fetcher file defines it
             page2.evaluate("() => rwCount('library-fetcher-completed')")
             got = counts_sent(page2, 2)
-            where = f"{env}, contributor flag {'on' if flag else 'off'}"
+            where = f"{env}, contributor flag {'set' if flag else 'not set'}"
             check(got == [label + "menu-first-open", label + "library-fetcher-completed"],
                   f"{where}: the menu's count and a fetcher's should both say {label}: {got}")
         # the flag set after the menu opened: the next count says so at once (asked at each count, never kept)
         page2.evaluate(f"() => localStorage.removeItem('{FLAG}')")
         run_menu(page2, "DEV")
         counted.clear()
-        page2.evaluate(f"() => {{ localStorage.setItem('{FLAG}', 'on'); rwCount('fetch-delisted'); }}")
+        page2.evaluate(f"() => {{ localStorage.setItem('{FLAG}', 'true'); rwCount('fetch-delisted'); }}")
         check(counts_sent(page2, 1) == ["contributor-dev-fetch-delisted"], f"the flag didn't take effect at once: {counted}")
+        # typed into amazon.com's storage by hand (Ron, 2027-01-01: read through switchValue) — and an old 'on' note
+        for typed, label in ((" Yes ", "contributor-dev-"), ("on", "contributor-dev-"), ("RESET", "dev-"), ("maybe", "dev-")):
+            counted.clear()
+            page2.evaluate(f"(v) => {{ localStorage.setItem('{FLAG}', v); rwCount('fetch-delisted'); }}", typed)
+            check(counts_sent(page2, 1) == [label + "fetch-delisted"], f"a stored {typed!r} should label {label}: {counted}")
         page2.evaluate(f"() => localStorage.removeItem('{FLAG}')")
-    test("NAVHUB-016", "counts from a PROD / DEV / LOCAL menu, flag on and off, carry prod- / dev- / contributor-prod- / "
+    test("NAVHUB-016", "counts from a PROD / DEV / LOCAL menu, flag set or not (any of its words, typed by hand too), carry prod- / dev- / contributor-prod- / "
          "contributor-dev- — the menu's first opening and a fetcher's count (through the menu's function) alike",
          labels_from_the_menu)
 
@@ -275,8 +289,8 @@ with sync_playwright() as p:
     test("NAVHUB-017", "a fetcher run without the menu sends its counts as unlabeled-", without_the_menu_unlabeled)
 
     # The nudge (Ron, 2026-12-31: "Option 1 please"; his words — GLOSSARY.md): a menu from a LOCAL or DEV bookmarklet, with
-    # no answer saved on amazon.com, asks once. [Set flag] saves the flag (the next count is contributor-); [Not me] is
-    # remembered in the same note ("no"); a PROD menu never asks.
+    # no answer saved on amazon.com, asks once. [Set flag] stores 'true' (the next count is contributor-); [Not me] stores
+    # 'false' in the same note (Ron, 2027-01-01: the flag's three states), as ?contributor=false does; a PROD menu never asks.
     ASK = "This copy runs development code. Set the contributor mode flag in this browser?"
     SET_TIP = ('The flag puts "contributor-" in front of the usage counts this browser sends, so we can tell a '
                "contributor's use from real users'.")
@@ -301,7 +315,7 @@ with sync_playwright() as p:
         check(ask and ask["words"] == ASK, f"a LOCAL menu with no answer should ask, in Ron's words: {ask}")
         check(ask["buttons"] == ["Not me", "Set flag"] and ask["tips"][1] == SET_TIP, f"its two buttons and the tip: {ask}")
         page2.click("[data-rw-contributor-ask] >> text=Set flag")
-        check(page2.evaluate(f"() => localStorage.getItem('{FLAG}')") == "on", "[Set flag] didn't save the flag")
+        check(page2.evaluate(f"() => localStorage.getItem('{FLAG}')") == "true", "[Set flag] should store 'true'")
         check(not asking_now() and page2.locator("#readerwrangler-nav-dialog").count() == 1,
               "the question should go, the menu stay")
         counted.clear()
@@ -311,7 +325,7 @@ with sync_playwright() as p:
         page2.evaluate(f"() => localStorage.removeItem('{FLAG}')")
         check(ask_after("DEV"), "a DEV menu with no answer should ask")
         page2.click("[data-rw-contributor-ask] >> text=Not me")
-        check(page2.evaluate(f"() => localStorage.getItem('{FLAG}')") == "no", "[Not me] isn't remembered (the note, 'no')")
+        check(page2.evaluate(f"() => localStorage.getItem('{FLAG}')") == "false", "[Not me] should store 'false'")
         check(not asking_now(), "the question should go")
         for env in ("LOCAL", "DEV"):
             check(ask_after(env) is None, f"{env}: asked again after Not me")
@@ -319,8 +333,12 @@ with sync_playwright() as p:
         page2.evaluate("() => window._RW_COUNT('fetch-delisted')")
         check(counts_sent(page2, 1) == ["dev-fetch-delisted"], f"after Not me the counts are a real person's: {counted}")
         page2.evaluate(f"() => localStorage.removeItem('{FLAG}')")
-    test("NAVHUB-018", "the nudge in the menu: a LOCAL or DEV menu with no answer asks once; [Set flag] saves the flag (the "
-         "next count contributor-), [Not me] is remembered; a PROD menu never asks", menu_nudge)
+        page2.goto("https://www.amazon.com/yourbooks?contributor=off")    # off means off: stored 'false', never asked
+        check(ask_after("LOCAL") is None, "a LOCAL menu asked after ?contributor=off")
+        page2.evaluate(f"() => localStorage.removeItem('{FLAG}')")
+    test("NAVHUB-018", "the nudge in the menu: a LOCAL or DEV menu with no answer asks once; [Set flag] stores 'true' (the "
+         "next count contributor-), [Not me] 'false'; neither asks again, nor does ?contributor=off; a PROD menu never "
+         "asks", menu_nudge)
 
     # v2.3.0 (Ron, 2026-12-04): "after a fetch I go for the bookmarklet again, though Import is in File" — opened on
     # ReaderWrangler itself, the menu says where its menus are, greys out Launch App (why in its tip), and offers the

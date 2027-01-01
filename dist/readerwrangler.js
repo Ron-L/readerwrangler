@@ -168,7 +168,7 @@ var TRI_RIGHT = String.fromCharCode(0x25B6, 0xFE0E);
 // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
 // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
 var POSITION_HINT = 'e.g., 3 or 2.5';
-var ORGANIZER_VERSION = "7.41.0-alpha.6"; // Build version for this file
+var ORGANIZER_VERSION = "7.41.0-alpha.7"; // Build version for this file
 // 7.40.0 (TODO #044 "Restore from Cloud Sync") - the words of a restore from the cloud library that aren't the
 // Restore question's (those are backupCheck.js RESTORE_WORDS.cloud): its windows, its menu item's hint, its refusals.
 // GLOSSARY.md lists them. "Relay" stays on screen until the Cloud Sync rename (its list has these).
@@ -2093,13 +2093,14 @@ function ReaderWrangler() {
   // 7.41.0 (TODO "Every count says who and which copy", id 20261230-1925 — the nudge; Ron, 2026-12-31: "Option 1
   // please") - a local copy of the dev code, where a contributor goes first in a new browser, with the contributor
   // flag unanswered here: the strip under the menus asks once (environment.js contributorNudgeDue). Either answer
-  // is kept in the flag's own note (answerContributorNudge) and the strip goes; [Set flag] labels the very next
-  // count "contributor-" (the developer aids follow at the next start, as the ?contributor=on switch's do).
+  // is kept in the flag's own note (answerContributorNudge: 'true' / 'false') and the strip goes; [Set flag] labels
+  // the very next count "contributor-" (the developer aids follow at the next start, as ?contributor=true's do).
+  // The two Diagnostics lines are Ron's words (2027-01-01; GLOSSARY.md).
   var [contributorAsk, setContributorAsk] = useState(() => contributorNudgeDue());
   var answerContributorAsk = (isMe) => {
     answerContributorNudge(isMe);
-    rwLog.log('info', 'PREF', isMe ? 'The contributor mode flag: set in this browser (the nudge)' :
-    'The contributor mode flag: "Not me" (the nudge) — not asked again here');
+    rwLog.log('info', 'PREF', isMe ? 'Contributor mode flag set in this browser (from the question on screen)' :
+    'Contributor mode flag: "Not me" — this browser won\'t be asked again');
     setContributorAsk(false);
   };
   // Where the roads meet — a key made, entered or loaded (relayOp, below), an Import (importFromRelay): with the
