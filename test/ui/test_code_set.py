@@ -34,8 +34,8 @@ TIPS = {
              "real people's libraries live.",
 }
 FLAG_TIP = (' The contributor mode flag is set in this browser: the usage counts sent from here start with "contributor-", '
-            "and the developer aids are on (the view chip, the error banner, the save check, the test switches). To clear "
-            "the flag, open the app once with ?contributor=off.")
+            "and the developer aids are on (the view chip, the error banner, the save check, the test switches). To turn "
+            "the flag off, open the app once with ?contributor=false.")   # its last sentence: Ron, 2027-01-01
 
 # THE four pages of truth: (base address, the local copy's code set or None for a public address) → what each must pick.
 # (the expected answers written out; the look's names are environment.js's)

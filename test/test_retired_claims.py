@@ -114,6 +114,9 @@ RETIRED_CLAIMS = [
     # 2026-12-31 (Ron, approved with "Every count says who and which copy"): the private user's copy's tip, in those words
     (r"It uses the normal \(production\) relay\.", "say 'It keeps its cloud library on the production cloud server, "
                                                   "where real people's libraries live.' (Ron, 2026-12-31)"),
+    # 2027-01-01 (Ron: "teach true/false, not on/off") - the DEV LOCAL mark's tip, its last sentence
+    (r"To clear the flag, open the app once with \?contributor=off", "say 'To turn the flag off, open the app once with "
+                                                                    "?contributor=false.' (Ron, 2027-01-01)"),
 ]
 
 

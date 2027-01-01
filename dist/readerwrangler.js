@@ -168,7 +168,7 @@ var TRI_RIGHT = String.fromCharCode(0x25B6, 0xFE0E);
 // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
 // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
 var POSITION_HINT = 'e.g., 3 or 2.5';
-var ORGANIZER_VERSION = "7.41.0-alpha.8"; // Build version for this file
+var ORGANIZER_VERSION = "7.41.0-alpha.9"; // Build version for this file
 // 7.40.0 (TODO #044 "Restore from Cloud Sync") - the words of a restore from the cloud library that aren't the
 // Restore question's (those are backupCheck.js RESTORE_WORDS.cloud): its windows, its menu item's hint, its refusals.
 // GLOSSARY.md lists them. "Relay" stays on screen until the Cloud Sync rename (its list has these).
@@ -323,7 +323,7 @@ document.title = environmentTitle("ReaderWrangler");
 var LOOK_MARK_TIPS = {
   'local': 'This is a local copy, not readerwrangler.com. It keeps its cloud library on the production cloud server, where real people\'s libraries live.',
   'dev-local': 'This is a local copy of the dev code, not readerwrangler.com. It keeps its cloud library on the dev cloud server, apart from real people\'s libraries.' + (
-  isContributor() ? ' The contributor mode flag is set in this browser: the usage counts sent from here start with "contributor-", and the developer aids are on (the view chip, the error banner, the save check, the test switches). To clear the flag, open the app once with ?contributor=off.' : ''),
+  isContributor() ? ' The contributor mode flag is set in this browser: the usage counts sent from here start with "contributor-", and the developer aids are on (the view chip, the error banner, the save check, the test switches). To turn the flag off, open the app once with ?contributor=false.' : ''),
   'dev': 'This is the dev site — test builds, not readerwrangler.com. It keeps its cloud library on the dev cloud server, apart from real people\'s libraries.'
 };
 // Constants and helper functions moved to uiHelpers.js and storage.js (v5.0.0)

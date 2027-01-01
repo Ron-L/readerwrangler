@@ -180,7 +180,7 @@ t('CODESET-009', `the nudge is due only on a dev folder's copy with no answer; [
 // The rule (Ron, 2027-01-01): a value a contributor might type into Local storage by hand is read by copy-rules.js
 // switchValue — any of its words, any case. An old note saying 'on' (before 7.41.0) reads as set, with no migration code;
 // a note that says none of the words is no answer at all: no contributor, and the nudge asks (its answer then replaces it).
-t('CODESET-010', 'the stored flag is read through switchValue: true/on/set/yes in any case → set, false/off/reset/no → answered; anything else is no answer', () => {
+t('CODESET-014', 'the stored flag is read through switchValue: true/on/set/yes in any case → set, false/off/reset/no → answered; anything else is no answer', () => {
     const dev = PAGES['a dev folder'];
     const pub = PAGES['readerwrangler.com'];
     for (const stored of ['true', 'on', 'SET', ' Yes ', 'TRUE']) {
