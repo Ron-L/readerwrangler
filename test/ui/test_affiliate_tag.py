@@ -70,7 +70,7 @@ with App() as app:
 
     def contributor():
         open_at(app, base + "?contributor=on")
-        check(page.evaluate("() => isContributor() && isTestingTraffic()"), "setup: contributor mode didn't turn on")
+        check(page.evaluate("() => isContributor() && countsAsContributor()"), "setup: contributor mode didn't turn on")
         check(page.evaluate(SAVED) is None, "setup: the per-browser setting should be off")
         check(page.evaluate(LINK) == PLAIN, f"the test rig's link still carries a tag: {page.evaluate(LINK)}")
         open_at(app, base + "?contributor=off")
@@ -200,12 +200,19 @@ with App() as app:
         check(page.evaluate(LINK) == TAGGED, f"a public address should carry the app's tag: {page.evaluate(LINK)}")
         open_at(app, PUBLIC + "/readerwrangler.html?remove_affiliate_tag=on&contributor=on")
         check(page.evaluate(SAVED) == "on", "the owner's switch should work on a public address")
-        check(not page.evaluate("() => isContributor()") and page.evaluate("() => localStorage.getItem('readerwrangler-contributor')") is None,
-              "the contributor switch must stay ignored anywhere but a local server")
+        # 7.41.0 (TODO "Every count says who and which copy", Ron 2026-12-31): the contributor switch is saved on every
+        # address now — there it labels only the counts: no contributor mode (isContributor), so it leaves the tag alone
+        check(not page.evaluate("() => isContributor()")
+              and page.evaluate("() => localStorage.getItem('readerwrangler-contributor')") == "on",
+              "the contributor switch should be saved here, with no contributor mode off a local server")
         check(page.evaluate(LINK) == PLAIN, f"the owner's browser still gets a tag: {page.evaluate(LINK)}")
         check("remove_affiliate_tag" not in page.evaluate("() => location.search")
               and "contributor" not in page.evaluate("() => location.search"), page.url)
+        open_at(app, PUBLIC + "/readerwrangler.html?remove_affiliate_tag=off")
+        check(page.evaluate(LINK) == TAGGED,
+              f"the contributor flag alone took the tag off a public address: {page.evaluate(LINK)}")
+        open_at(app, PUBLIC + "/readerwrangler.html?contributor=off")
     test("AFFTAG-006", "on a public address (as readerwrangler.com) ?remove_affiliate_tag=on works — the owner's everyday "
-         "browsers — while ?contributor=on stays ignored", public_address)
+         "browsers — while ?contributor=on, saved there now, labels only the counts (the tag stays)", public_address)
 
 done()

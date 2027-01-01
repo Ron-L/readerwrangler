@@ -111,6 +111,9 @@ RETIRED_CLAIMS = [
                                  "libraries.' (Ron, 2026-12-31)"),
     (r"local copies of the dev code share this store", "say Ron's Data Status line: 'Copies running the dev code … keep "
                                                       "their cloud library in the dev cloud server's own storage…'"),
+    # 2026-12-31 (Ron, approved with "Every count says who and which copy"): the private user's copy's tip, in those words
+    (r"It uses the normal \(production\) relay\.", "say 'It keeps its cloud library on the production cloud server, "
+                                                  "where real people's libraries live.' (Ron, 2026-12-31)"),
 ]
 
 

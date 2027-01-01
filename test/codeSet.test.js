@@ -10,6 +10,9 @@
 // private user's folder — each with the flag on and off, through environment.js as a page loads it (codeset.js, then the
 // answer serve.py would give, then environment.js). The cloud server and the bookmarklets' own screens are tested in
 // test/ui/test_code_set.py; the rule that reads the remotes in test/test_serve.py (SERVE-010–012).
+// TODO "Every count says who and which copy" (id 20261230-1925; Ron, 2026-12-31): the flag is saved on every site now, and
+// there it labels the counts (countsAsContributor — CODESET-008) while the developer aids and test switches stay local
+// (isContributor, CODESET-006); the nudge that asks about a missing flag once (CODESET-009; its screen: test/ui/test_counts.py).
 'use strict';
 const assert = require('assert');
 const fs = require('fs');
@@ -25,13 +28,17 @@ const ENVIRONMENT = read('environment.js');
 const DEV_SERVER = 'https://readerwrangler-relay-dev.readerwrangler.workers.dev';
 
 // A page at `href`, `answer` = what serve.py put in codeset.js (null: the committed file, no answer), the contributor flag
-// on or off in this browser. Returns the page's globals once environment.js has run.
+// on or off in this browser (or the flag's saved value itself, a string: 'no' is the nudge's "Not me"). Returns the page's
+// globals once environment.js has run; sandbox.store is this browser's storage.
 function pageAt(href, answer, contributor) {
     const u = new URL(href);
-    const store = contributor ? { 'readerwrangler-contributor': 'on' } : {};
+    const store = typeof contributor === 'string' ? { 'readerwrangler-contributor': contributor }
+        : contributor ? { 'readerwrangler-contributor': 'on' } : {};
     const sandbox = {
+        store,
         location: { hostname: u.hostname, pathname: u.pathname, href },
-        localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem() {}, removeItem() {} },
+        localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); },
+                        removeItem: (k) => { delete store[k]; } },
         document: { title: 'ReaderWrangler', querySelectorAll: () => [], querySelector: () => null },
     };
     sandbox.window = sandbox;
@@ -127,6 +134,46 @@ t('CODESET-007', 'the mark: a dev folder "DEV LOCAL", + " · CONTRIBUTOR" only w
                                `${name}, contributor flag ${flag ? 'on' : 'off'}`);
         });
     }
+});
+
+// Ron, 2026-12-31: who = only the flag, saved on every site — off a local copy it changes only the labels.
+t('CODESET-008', 'countsAsContributor(): the flag on THIS site, on every page of truth (readerwrangler.com and the dev site too) — while isContributor() stays local-only', () => {
+    for (const [name, p] of Object.entries(PAGES)) {
+        assert.strictEqual(pageAt(p.href, p.answer, true).countsAsContributor(), true, `${name}, flag on`);
+        assert.strictEqual(pageAt(p.href, p.answer, false).countsAsContributor(), false, `${name}, flag off`);
+        assert.strictEqual(pageAt(p.href, p.answer, 'no').countsAsContributor(), false, `${name}, "Not me"`);
+        assert.strictEqual(pageAt(p.href, p.answer, 'no').isContributor(), false, `${name}, "Not me": no developer aids`);
+    }
+    const blocked = pageAt(PAGES['readerwrangler.com'].href, null, true);
+    blocked.localStorage.getItem = () => { throw new Error('storage blocked'); };
+    assert.strictEqual(blocked.countsAsContributor(), false, 'storage blocked: not a contributor');
+    assert.strictEqual(typeof blocked.isTestingTraffic, 'undefined', "isTestingTraffic is gone — the label is countLabel's");
+});
+
+// The nudge (Ron, 2026-12-31: "Option 1 please"): where a contributor goes first in a new browser — the app on a local
+// server with the dev code set — a missing flag is asked about once. Each page of truth's answer written out.
+t('CODESET-009', `the nudge is due only on a dev folder's copy with the flag unanswered; [Set flag] saves "on", [Not me] saves "no" (one note) — and neither asks again`, () => {
+    const DUE = { 'readerwrangler.com': false, 'the dev site': false, 'a dev folder': true, "a private user's folder": false };
+    for (const [name, p] of Object.entries(PAGES)) {
+        assert.ok(name in DUE, `${name}: no expected answer written — add it`);
+        assert.strictEqual(pageAt(p.href, p.answer, false).contributorNudgeDue(), DUE[name], `${name}, flag unset`);
+        assert.strictEqual(pageAt(p.href, p.answer, true).contributorNudgeDue(), false, `${name}, flag set`);
+        assert.strictEqual(pageAt(p.href, p.answer, 'no').contributorNudgeDue(), false, `${name}, "Not me" answered`);
+    }
+    const dev = PAGES['a dev folder'];
+    const setFlag = pageAt(dev.href, dev.answer, false);
+    setFlag.answerContributorNudge(true);
+    assert.deepStrictEqual(Object.assign({}, setFlag.store), { 'readerwrangler-contributor': 'on' });
+    assert.strictEqual(setFlag.countsAsContributor(), true, '[Set flag] takes effect at once');
+    assert.strictEqual(setFlag.contributorNudgeDue(), false);
+    const notMe = pageAt(dev.href, dev.answer, false);
+    notMe.answerContributorNudge(false);
+    assert.deepStrictEqual(Object.assign({}, notMe.store), { 'readerwrangler-contributor': 'no' });
+    assert.strictEqual(notMe.countsAsContributor(), false);
+    assert.strictEqual(notMe.contributorNudgeDue(), false, '[Not me] is remembered');
+    const blocked = pageAt(dev.href, dev.answer, false);
+    blocked.localStorage.getItem = () => { throw new Error('storage blocked'); };
+    assert.strictEqual(blocked.contributorNudgeDue(), false, "storage blocked: never asked (the answer couldn't be kept)");
 });
 
 done();

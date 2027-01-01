@@ -30,7 +30,7 @@ This document covers: what data exists, where it lives, how it's protected, and 
 | Integrity check results | localStorage (`readerwrangler-integrity`) | Auto-repair audit log |
 | The diagnostics record — what the app did and what went wrong, the last ~500 lines — and its two switches | localStorage (`readerwrangler-log`; `readerwrangler-log-banner`, `readerwrangler-log-detail`; the old `readerwrangler-log-level` is read once and removed) | Lines may name books and folders; Channel IDs are shortened and the passphrase is taken out before anything is kept. Leaves the browser only when the person copies it (Copy diagnostics, Report a problem…) |
 | Cloud Sync: the key's last known status, and a short random code for this browser | localStorage (`readerwrangler-relay-status` — `ok` / `revoked`; `readerwrangler-relay-device`) | The code is sent with each copy this browser sends to the sync server, so the server can tell a person's browsers apart; the bookmarklet keeps its own on amazon.com (Section 7). The key itself: Section 3 |
-| Small notes and choices: how fresh the library and collections are, Auto-Organize's choices, the full or compact view chosen, contributor mode, the referral tag left off, all folders shown, how many books an Import last said it kept, the old cover copies cleared once, the build a save self-test last passed, the steps counted once (Section 7); on a phone its own settings, where you were, its folded sections and the install hint dismissed | localStorage (`readerwrangler-status`, `readerwrangler-wizard`, `readerwrangler-view`, `readerwrangler-contributor`, `readerwrangler-remove-affiliate-tag`, `readerwrangler-show-all-folders`, `readerwrangler-kept-said`, `readerwrangler-desktop-covers-cleared`, `rw-serialization-selftest`, `readerwrangler-counted-<step>`; `readerwrangler-mobile-prefs`, `readerwrangler-mobile-nav`, `rw_mobile_folders_collapsed`, `rw_mobile_shelves_collapsed`, `rw_mobile_drawer_collapsed`, `readerwrangler-mobile-a2hs-dismissed`); one tab note in sessionStorage (`rw-integrity-telemetry-sent`) | No book data except the phone's place and folded sections (the folders or lists it was showing). Never leave the browser. The old `readerwrangler-desktopMode` (and the tab's `readerwrangler-sessionMode`) are read once and removed; the old `readerwrangler-enriched-cache` and `readerwrangler-settings` are no longer written (the resets clear them) |
+| Small notes and choices: how fresh the library and collections are, Auto-Organize's choices, the full or compact view chosen, contributor mode (or, where it was asked about, the answer "Not me" — the same note; saved on any site since 7.41.0), the referral tag left off, all folders shown, how many books an Import last said it kept, the old cover copies cleared once, the build a save self-test last passed, the steps counted once (Section 7); on a phone its own settings, where you were, its folded sections and the install hint dismissed | localStorage (`readerwrangler-status`, `readerwrangler-wizard`, `readerwrangler-view`, `readerwrangler-contributor`, `readerwrangler-remove-affiliate-tag`, `readerwrangler-show-all-folders`, `readerwrangler-kept-said`, `readerwrangler-desktop-covers-cleared`, `rw-serialization-selftest`, `readerwrangler-counted-<step>`; `readerwrangler-mobile-prefs`, `readerwrangler-mobile-nav`, `rw_mobile_folders_collapsed`, `rw_mobile_shelves_collapsed`, `rw_mobile_drawer_collapsed`, `readerwrangler-mobile-a2hs-dismissed`); one tab note in sessionStorage (`rw-integrity-telemetry-sent`) | No book data except the phone's place and folded sections (the folders or lists it was showing). Never leave the browser. The old `readerwrangler-desktopMode` (and the tab's `readerwrangler-sessionMode`) are read once and removed; the old `readerwrangler-enriched-cache` and `readerwrangler-settings` are no longer written (the resets clear them) |
 | The upload of waiting books last asked about, and the one last hidden (their times only) | localStorage (`readerwrangler-waiting-asked`, `readerwrangler-waiting-hidden`) | 7.34.0 — the "Your books from Amazon are ready" window asks once per upload; the strip's Hide lasts for that upload |
 | A saved organization that couldn't be used, kept aside as it was (its text, byte for byte) | localStorage (`readerwrangler-state-set-aside`) | 7.38.0 (#019) — written only when the saved folders, Book Lists and Searches couldn't be read, before anything is saved over them, so they can still be mended; never read by the app. Never leaves the browser except inside an incomplete backup the person saves (`organization.unreadableText`); erased by every reset (not by leaving the Demo Library) |
 | Whether an emergency restore just happened, as the time it was done — removed at the next normal start | localStorage (`readerwrangler-emergency-restore`) | 7.38.0 (#018) — set by the "Something went wrong" screen's Save, reset and restore… after it saved the backup and erased this browser; a start that still fails within about a day says the problem is probably in the data. Never leaves the browser |
@@ -281,7 +281,7 @@ ReaderWrangler uses [GoatCounter](https://www.goatcounter.com/) for privacy-focu
 | `/event/integrity-<type>` | Integrity check auto-fixes or flags an issue | How often data integrity issues occur and what types |
 | `/event/relay-channel-created` | User generates relay credentials | Top of the relay onboarding funnel |
 | `/event/welcome-seen` | The Welcome screen (no library yet) shown to a person — sent only at the first mouse move, tap, scroll or key, **once per browser** (a note in readerwrangler.com's storage) | How many newcomers start (7.33.3, outside review 4 item 10) |
-| `/event/menu-first-open` | The bookmarklet's menu opened for the first time in a browser — **once per browser** (a note, `readerwrangler-menu-counted`, in amazon.com's storage for that browser, beside the device ID) | How many newcomers reach Amazon with the bookmarklet (menu v2.2.3) |
+| `/event/menu-first-open` | The bookmarklet's menu opened for the first time in a browser — **once per browser** (a note, `readerwrangler-menu-counted`, in amazon.com's storage for that browser, beside the device ID — and, for a contributor only, the contributor flag: see the labels below) | How many newcomers reach Amazon with the bookmarklet (menu v2.2.3) |
 | `/event/first-import` | A browser's first import from the relay — **once per browser** | How many newcomers finish setup — with the two above, where they give up |
 | `/event/spreadsheet-saved` | User saves the library as a spreadsheet | How often the spreadsheet is used |
 | `/event/fetch-phase0-no-csrf` | Sent from Amazon's page: the library fetcher's start-up check can't find Amazon's sign-in token on the page | Amazon's page changed, or the person isn't signed in — a fetch about to fail |
@@ -301,6 +301,34 @@ ReaderWrangler uses [GoatCounter](https://www.goatcounter.com/) for privacy-focu
 | `/event/relay-channel-used` | First successful manifest upload to a new channel | Middle of the funnel — credentials actually worked end-to-end (fired server-side from the relay worker) |
 | `/event/relay-channel-revoked` | User revokes their channel | Bottom of the funnel — user disconnected (fired server-side from the relay worker) |
 | `/event/relay-channel-blocked` | Channel auto-blocked by rate-limit abuse detector | Abuse signal (fired server-side from the relay worker, alongside email alert) |
+
+**The label on every count** (7.41.0 — TODO "Every count says who and which copy"; design of record
+`docs/design/CODE-SET-AND-CONTRIBUTOR.md` §4). Each event above is sent as a label plus its name — e.g.
+`/event/prod-library-fetcher-completed` — so real use can be told from testing. The label answers two questions, decided
+in one place (`copy-rules.js` `countLabel`), for the app's counts and the bookmarklet's alike:
+
+| | production code | dev code |
+|---|---|---|
+| contributor flag off | `prod-` — **real use** | `dev-` — a real person on the dev code (the dev site, a copy of the dev code) |
+| contributor flag on | `contributor-prod-` | `contributor-dev-` |
+
+- **Which code set:** the app's — readerwrangler.com and a private user's copy `prod`, the dev site and a copy of the dev
+  code `dev`; on Amazon's page, the bookmarklet clicked — PROD `prod`, DEV and LOCAL `dev` (read from its link at each
+  click, never stored).
+- **Who:** only the contributor flag (`readerwrangler-contributor` = `on`) in that site's own storage, set by
+  `?contributor=on` / `=off` in the address on any site. On Amazon's page the bookmarklet's menu moves the switch from the
+  page's address into **amazon.com's** storage — **a third note there, kept only for someone who turns contributor mode
+  on** (beside the "already counted" note and the browser's random code); the menu's one-time question on a LOCAL or DEV
+  bookmarklet ("Set flag" / "Not me") keeps its answer in that same note (`on` / `no`). Off a local copy the flag changes
+  nothing but the labels.
+- `unlabeled-` — a count from a fetcher run on Amazon's page without the bookmarklet's menu (not a normal path).
+- **The relay worker's own counts** (`relay-channel-used`, `-revoked`, `-blocked`) stay `prod-` / `dev-` by which server
+  sent them — it can't know who.
+- **Reading them in GoatCounter:** filter real use with `/event/prod-` — a plain `prod-` also catches
+  `contributor-prod-`.
+- **Counts from before 7.41.0 are mixed:** before 7.21.0 none had a label; from 7.21.0 the app's `dev-` meant "contributor
+  mode or the dev site", and the bookmarklet's scripts' counts had no label at all (only the menu's first opening said
+  `prod-` / `dev-`, by bookmarklet).
 
 **What GoatCounter does NOT see:**
 - Book titles, authors, or any library content

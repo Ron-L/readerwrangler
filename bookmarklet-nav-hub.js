@@ -15,7 +15,7 @@
 (function() {
     'use strict';
 
-    const NAV_HUB_VERSION = 'v2.5.0'; // v2.5.0 - the cloud server from ONE routine, copy-rules.js (cloudServerFor(codeSetOfBookmarklet(target))), loaded from the bookmarklet's own copy — the app and the phone view ask the same (TODO 20261231-1640, Ron 2026-12-31); the fetchers wait for the answer, and if it never loads no fetcher starts (the load-failure box, with Retry; said in the console; nothing sent); v2.4.1 -a page is ReaderWrangler only at one of its own copies' ADDRESSES (readerwrangler.com, the dev site, localhost:8000): the marker alone proved nothing — any site could carry it and define the receiving function, and a click there handed it the Cloud Sync Key (review, 2026-12-29); the key goes only to the bookmarklet's own copy; v2.4.0 - the key comes back first (TODO #044 item 7): clicked on a ReaderWrangler page that has no Cloud Sync Key, it hands its key to the app (which asks before keeping it) and shows no menu; a bookmarklet of another copy says so and hands nothing; on ReaderWrangler it leaves the page's own cloud server alone; v2.3.1 - "How It Works" (was "Help & Tutorials" — there are no videos to watch); v2.3.0 - opened on ReaderWrangler itself: a notice pointing to its own menus, Launch App greyed out, an Import them button when books are waiting; v2.2.3 -the menu's first opening in a browser counted once; v2.2.2 - a PROD run clears a DEV run's dev-server note; the server named every run; DEV/LOCAL badge; v2.2.1 - production scripts always load from readerwrangler.com (was GitHub's address); v2.2.0 - author pages recognized on every tab (All Books / About drop the name from the address); v2.1.0 - logo (with emoji fallback) replaces the 📚 header; v2.1.1 - block+margin-auto centering (host pages that make img display:block — e.g. the app's own Tailwind preflight — defeated text-align)
+    const NAV_HUB_VERSION = 'v2.5.0'; // v2.5.0 - every count says who and which copy (TODO 20261230-1925, Ron 2026-12-31): the menu's and the fetchers' counts all go through ONE counting function here (rwCount → copy-rules.js countLabel(codeSetOfBookmarklet(target), the contributor flag in this site's storage)); ?contributor=on / off in an Amazon page's address is moved into amazon.com's storage and taken out of the address; a LOCAL or DEV menu asks once about a missing flag; the cloud server from ONE routine, copy-rules.js (cloudServerFor(codeSetOfBookmarklet(target))), loaded from the bookmarklet's own copy — the app and the phone view ask the same (TODO 20261231-1640, Ron 2026-12-31); the fetchers wait for the answer, and if it never loads no fetcher starts (the load-failure box, with Retry; said in the console; nothing sent); v2.4.1 -a page is ReaderWrangler only at one of its own copies' ADDRESSES (readerwrangler.com, the dev site, localhost:8000): the marker alone proved nothing — any site could carry it and define the receiving function, and a click there handed it the Cloud Sync Key (review, 2026-12-29); the key goes only to the bookmarklet's own copy; v2.4.0 - the key comes back first (TODO #044 item 7): clicked on a ReaderWrangler page that has no Cloud Sync Key, it hands its key to the app (which asks before keeping it) and shows no menu; a bookmarklet of another copy says so and hands nothing; on ReaderWrangler it leaves the page's own cloud server alone; v2.3.1 - "How It Works" (was "Help & Tutorials" — there are no videos to watch); v2.3.0 - opened on ReaderWrangler itself: a notice pointing to its own menus, Launch App greyed out, an Import them button when books are waiting; v2.2.3 -the menu's first opening in a browser counted once; v2.2.2 - a PROD run clears a DEV run's dev-server note; the server named every run; DEV/LOCAL badge; v2.2.1 - production scripts always load from readerwrangler.com (was GitHub's address); v2.2.0 - author pages recognized on every tab (All Books / About drop the name from the address); v2.1.0 - logo (with emoji fallback) replaces the 📚 header; v2.1.1 - block+margin-auto centering (host pages that make img display:block — e.g. the app's own Tailwind preflight — defeated text-align)
 
     // Read TARGET_ENV from window (injected by bookmarklet)
     // Default to 'PROD' for backwards compatibility with old bookmarklets
@@ -73,6 +73,39 @@
         `background: ${badge.color}; border-radius: 4px; padding: 2px 6px; margin-right: 8px; vertical-align: middle;">` +
         `${badge.text}</span>` : '';
 
+    // v2.5.0 (TODO "Every count says who and which copy", id 20261230-1925; Ron, 2026-12-31) - WHO: only the contributor
+    // flag, readerwrangler-contributor, in THIS site's storage (on Amazon's page, amazon.com's — one setting covers every
+    // Amazon page). Our code runs here only at the click, so the menu does the switch's moving: ?contributor=on / =off in
+    // the page's address is saved (or removed) there and taken out of the address — only that, Amazon's own parts kept as
+    // they were, no reload. On ReaderWrangler itself the app reads its own switch (readerwrangler.html), so not here.
+    const CONTRIBUTOR_KEY = 'readerwrangler-contributor';
+    function takeContributorSwitch() {
+        const parts = location.search.replace(/^\?/, '').split('&');
+        const switches = parts.filter(part => part === 'contributor=on' || part === 'contributor=off');
+        if (!switches.length) return;
+        try {
+            if (switches[switches.length - 1] === 'contributor=on') localStorage.setItem(CONTRIBUTOR_KEY, 'on');
+            else localStorage.removeItem(CONTRIBUTOR_KEY);
+        } catch (e) { /* storage refused: the flag stays as it was */ }
+        const rest = parts.filter(part => part && switches.indexOf(part) < 0);
+        try {
+            history.replaceState(history.state, '', location.pathname + (rest.length ? '?' + rest.join('&') : '') + location.hash);
+        } catch (e) { /* the address stays: harmless */ }
+    }
+    if (!onAppPage) takeContributorSwitch();
+    function contributorFlag() {
+        try { return localStorage.getItem(CONTRIBUTOR_KEY); } catch (e) { return 'unreadable'; }
+    }
+    // THE one counting function for every count sent from here — the menu's own and every fetcher's (each fetcher's rwCount
+    // hands its counts to window._RW_COUNT, set below once the rules are in): the label is copy-rules.js's countLabel, from
+    // the code set of the bookmarklet clicked (read from its link at this click — never stored, the v2.2.2 lesson) and the
+    // flag as it is at each count (so [Set flag] counts at once). Without the rules nothing is sent (no label can be known).
+    function rwCount(name) {
+        if (typeof countLabel !== 'function' || typeof sendCount !== 'function') return;
+        sendCount(countLabel(codeSetOfBookmarklet(TARGET_ENV), contributorFlag() === 'on'), name);
+    }
+    delete window._RW_COUNT;      // a function left by an earlier click in this tab goes first, like the cloud server's note
+
     // Debug logging
     console.log(`📚 ReaderWrangler Nav Hub ${NAV_HUB_VERSION}`);
     console.log(`   TARGET_ENV: ${TARGET_ENV} (from ${window._READERWRANGLER_TARGET_ENV ? 'bookmarklet' : 'default'})`);
@@ -95,11 +128,13 @@
             }
             const server = cloudServerFor(codeSetOfBookmarklet(TARGET_ENV));
             if (server) window._RW_RELAY_WORKER_URL = server;
+            window._RW_COUNT = rwCount;   // the fetchers' counts, labelled by the same code set as this server
             console.log(server ? `   Relay worker: DEV (${server})`
                                : '   Relay worker: PRODUCTION (relay-client.js\'s built-in address)');
             return true;
         }).catch(() => {
             delete window._RW_RELAY_WORKER_URL;
+            delete window._RW_COUNT;
             console.warn(`📚 ReaderWrangler: copy-rules.js didn't load from ${finalBaseUrl} — Relay worker: none; without ` +
                          'it this run fetches nothing and sends nothing (which cloud server is its own is unknown)');
             return false;
@@ -108,7 +143,7 @@
     let serverDecided;
     if (onAppPage) {
         console.log('   Relay worker: this page\'s own (the menu leaves it as it is)');
-        serverDecided = Promise.resolve(true);
+        serverDecided = Promise.resolve(true);      // (the app's page has copy-rules.js of its own, for rwCount)
     } else {
         delete window._RW_RELAY_WORKER_URL;
         serverDecided = decideServer();
@@ -272,6 +307,24 @@
         </div>
     `;
 
+    // v2.5.0 (TODO 20261230-1925, the nudge; Ron's words, 2026-12-31 — GLOSSARY.md) - a LOCAL or DEV bookmarklet is a
+    // contributor's first stop on Amazon in a new browser: with no answer saved on amazon.com, the menu asks once. Either
+    // answer is kept in the flag's own note (on / no) and the line goes; the menu stays. The way out first, the main last.
+    const askAboutFlag = !onAppPage && (TARGET_ENV === 'LOCAL' || TARGET_ENV === 'DEV') && contributorFlag() === null;
+    if (askAboutFlag) {
+        dialogContent += `
+            <div data-rw-contributor-ask style="background: #f1f5f9; border-radius: 8px; padding: 10px 14px; margin: -10px 0 18px;
+                font-size: 13px; line-height: 1.5; color: #374151; text-align: left;">
+                <span data-rw-ask-words>This copy runs development code. Set the contributor mode flag in this browser?</span>
+                <div style="text-align: right; margin-top: 6px;">
+                    <button id="rwFlagNotMe" style="${secondaryButtonStyle} padding: 6px 14px; font-size: 13px;">Not me</button>
+                    <button id="rwFlagSet" style="${secondaryButtonStyle} padding: 6px 14px; font-size: 13px; border-color: #4f46e5; color: #4f46e5;"
+                        title="The flag puts &quot;contributor-&quot; in front of the usage counts this browser sends, so we can tell a contributor's use from real users'.">Set flag</button>
+                </div>
+            </div>
+        `;
+    }
+
     // v2.3.0 - on ReaderWrangler itself: a notice that can't be missed, and the waiting books' button when there are some
     if (onAppPage) {
         dialogContent += `
@@ -376,16 +429,31 @@
     document.body.appendChild(dialog);
 
     // v2.2.3 (outside review 4 item 10; Ron 2026-12-04) - the menu opened for the FIRST time in this browser is counted,
-    // once: an anonymous tally (no book data, no ID), labeled prod- or dev- like the app's counts, so tests never look like
-    // newcomers. Robots can't click a bookmark, so this is always a person. The "counted" note stays in this page's
-    // storage, beside the device ID the Cloud Sync code keeps there (the Security page says so, since 7.33.3).
-    try {
-        if (!localStorage.getItem('readerwrangler-menu-counted')) {
-            localStorage.setItem('readerwrangler-menu-counted', '1');
-            new Image().src = 'https://readerwrangler.goatcounter.com/count?p=/event/'
-                + (TARGET_ENV === 'PROD' ? 'prod-' : 'dev-') + 'menu-first-open';
-        }
-    } catch (e) { /* statistics are best-effort */ }
+    // once: an anonymous tally (no book data, no ID), labeled like the app's counts, so tests never look like newcomers.
+    // Robots can't click a bookmark, so this is always a person. The "counted" note stays in this page's storage, beside
+    // the device ID the Cloud Sync code keeps there (the Security page says so, since 7.33.3).
+    // v2.5.0 - through rwCount (who x which code set), so once the rules are in; without them, nothing is sent (and the
+    // note isn't left, so a later click counts it)
+    serverDecided.then(ruled => {
+        if (!ruled) return;
+        try {
+            if (!localStorage.getItem('readerwrangler-menu-counted')) {
+                localStorage.setItem('readerwrangler-menu-counted', '1');
+                rwCount('menu-first-open');
+            }
+        } catch (e) { /* statistics are best-effort */ }
+    });
+
+    // v2.5.0 - the nudge's two answers (the line above the buttons; the menu stays open)
+    function answerFlagQuestion(isMe) {
+        try { localStorage.setItem(CONTRIBUTOR_KEY, isMe ? 'on' : 'no'); } catch (e) { /* not kept: asked again next time */ }
+        const ask = dialog.querySelector('[data-rw-contributor-ask]');
+        if (ask) ask.remove();
+    }
+    if (askAboutFlag) {
+        dialog.querySelector('#rwFlagSet').onclick = () => answerFlagQuestion(true);
+        dialog.querySelector('#rwFlagNotMe').onclick = () => answerFlagQuestion(false);
+    }
 
     // Helper function to load a single script
     function loadScript(scriptName, description) {

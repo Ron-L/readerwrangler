@@ -1051,6 +1051,12 @@ tr.rw-selected:not(.rw-cut-pending) { outline: 2px solid var(--border-mark); out
     padding: 7px 18px; font-size: 14px; border-radius: 6px; cursor: pointer;
     background: var(--bg-accent-hover); color: var(--text-on-accent); font-weight: 700; border: none;
 }
+/* 7.41.0 (TODO 20261230-1925) - the same strip asks about the contributor mode flag (a local copy of the dev code): its
+   way out, [Not me], is the strip's own words in an outline of the main button's colour. */
+.rw-demo-later {
+    padding: 7px 18px; font-size: 14px; border-radius: 6px; cursor: pointer;
+    background: transparent; color: var(--text-primary); border: 1px solid var(--bg-accent-hover);
+}
 
 /* v7.19.0-alpha.4 (Ron + UX) - Button LABELS inside a window are never part of a text selection — so Ctrl+A on a
    window's body (and drag-select, and Copy) gets the content, not "View on Amazon · Share ▾ · Cancel". A selection is

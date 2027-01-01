@@ -16,10 +16,21 @@
 //
 // Re-run: After pasting once, you can re-run with: importSeries()
 
+// v2.1.0 (TODO "Every count says who and which copy", id 20261230-1925; Ron, 2026-12-31) - every count from this script
+// goes through here: the bookmarklet's menu labels it (window._RW_COUNT — who, the contributor flag on amazon.com, x which
+// code set, the bookmarklet clicked: copy-rules.js countLabel). Run without the menu, a count says "unlabeled-". The same
+// few lines in each script the menu loads, and this file's only count address (test/test_counted_events.py EVENTS-003).
+function rwCount(name) {
+    try {
+        if (typeof window._RW_COUNT === 'function') window._RW_COUNT(name);
+        else new Image().src = 'https://readerwrangler.goatcounter.com/count?p=/event/unlabeled-' + name;
+    } catch (e) { /* counts are best-effort */ }
+}
+
 async function importSeries() {
     'use strict';
 
-    const FETCHER_VERSION = 'v2.0.3';
+    const FETCHER_VERSION = 'v2.1.0';   // v2.1.0 - its counts through rwCount (labelled by the menu)
     // Minimum latency floor between Amazon API calls (adopted from the 2026-08 external
     // review, item 4): today's politeness is EMERGENT — it comes from Amazon's backend
     // RTT (~400ms), which is their engineering decision and can change without notice.
@@ -740,7 +751,7 @@ async function importSeries() {
         progressUI.showComplete(summaryMessage, 20000);
 
         // Analytics
-        new Image().src = 'https://readerwrangler.goatcounter.com/count?p=/event/series-import-completed';
+        rwCount('series-import-completed');
 
     } catch (error) {
         console.error('\n========================================');

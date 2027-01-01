@@ -2,8 +2,8 @@
 
 _Design of record, 2026-12-31 (Ron + Claude). Being built in two tasks, in order: "The code set decides the cloud
 server, the bookmarklets and the look — not contributor mode", then "Every count says who and which copy" (TODO,
-Current sprint; build plan: `plans/sprint-16/plan-counts.md`). Until both ship, the code still works the old way
-(section 5)._
+Current sprint; build plan: `plans/sprint-16/plan-counts.md`). Both are built for 7.41.0 (the second from
+7.41.0-alpha.6); until 7.41.0 ships, production still works the old way (section 5)._
 
 ## 0. Why we want to know
 

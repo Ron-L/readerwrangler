@@ -1,6 +1,6 @@
 // Unit tests for copy-rules.js — the rules every copy of ReaderWrangler shares, pure functions — run: node test/copyRules.test.js
-// tags: environment, relay, bookmarklet, tier 1
-// covers: copy-rules.js, readerwrangler.js, mobile.js, bookmarklet-nav-hub.js
+// tags: environment, relay, bookmarklet, privacy, tier 1
+// covers: copy-rules.js, readerwrangler.js, readerwrangler.html, mobile.js, bookmarklet-nav-hub.js
 //
 // TODO "The code set decides the cloud server, the bookmarklets and the look — not contributor mode" (id 20261231-1640;
 // Ron, 2026-12-31: ONE routine decides the cloud server from the code set, and the count label — the next task — reads the
@@ -9,6 +9,10 @@
 // each with the dev server's address written out. Now: cloudServerFor(codeSet) answers it, codeSetOfBookmarklet(target)
 // gives the menu its code set, and the dev server's address is written in copy-rules.js alone (COPYRULES-003 holds it).
 // The file runs on Amazon's page too (the menu loads it), so it may only define functions (COPYRULES-004).
+// TODO "Every count says who and which copy" (id 20261230-1925; Ron, 2026-12-31): the counts' label is decided here too —
+// countLabel(codeSet, contributor), the four labels (COPYRULES-005) — and sendCount(label, name) is the one place a count's
+// address is built, besides the relay worker's own and the fetchers' one "unlabeled-" fallback (COPYRULES-006;
+// test/test_counted_events.py EVENTS-003 holds the rest of the code to it).
 'use strict';
 const assert = require('assert');
 const fs = require('fs');
@@ -65,13 +69,50 @@ t('COPYRULES-003', 'ONE routine: the dev cloud server\'s address is written in c
     assert.ok(SOURCE.includes(DEV_SERVER), 'copy-rules.js holds it');
 });
 
-t('COPYRULES-004', 'only functions: loading it defines cloudServerFor and codeSetOfBookmarklet and nothing else, touches no page, and loads twice without an error (Amazon\'s page; a page that already has it)', () => {
+t('COPYRULES-004', 'only functions: loading it defines cloudServerFor, codeSetOfBookmarklet, countLabel and sendCount and nothing else, touches no page, and loads twice without an error (Amazon\'s page; a page that already has it)', () => {
     const sandbox = {};
     vm.createContext(sandbox);
     vm.runInContext(SOURCE, sandbox);
     vm.runInContext(SOURCE, sandbox);       // a second load: no `const` / `let` at the top (they'd throw "already declared")
-    assert.deepStrictEqual(Object.keys(sandbox).sort(), ['cloudServerFor', 'codeSetOfBookmarklet']);
+    assert.deepStrictEqual(Object.keys(sandbox).sort(), ['cloudServerFor', 'codeSetOfBookmarklet', 'countLabel', 'sendCount']);
     // no window, document or storage exists in this sandbox: a file that touched one at load would have thrown above
+});
+
+// The four labels (Ron, 2026-12-31; docs/design/CODE-SET-AND-CONTRIBUTOR.md §4): who × which code set. Each case's label
+// written out; only the flag's own answer (true) makes a contributor, only 'dev' makes the dev code set — anything else is
+// production, as cloudServerFor reads it, so the label and the cloud server can never disagree.
+t('COPYRULES-005', 'countLabel: prod / dev for a real person, contributor-prod / contributor-dev for a contributor; an unexpected code set is prod, an unexpected flag is no contributor', () => {
+    const LABELS = [
+        ['prod', false, 'prod-'], ['dev', false, 'dev-'],
+        ['prod', true, 'contributor-prod-'], ['dev', true, 'contributor-dev-'],
+    ];
+    for (const [codeSet, contributor, label] of LABELS) {
+        assert.strictEqual(rules.countLabel(codeSet, contributor), label, `countLabel(${codeSet}, ${contributor})`);
+    }
+    for (const odd of [undefined, null, '', 'DEV', 'Dev', 'local', 'contributor', 0]) {
+        assert.strictEqual(rules.countLabel(odd, false), 'prod-', `countLabel(${JSON.stringify(odd)}, false)`);
+        assert.strictEqual(rules.countLabel(odd, true), 'contributor-prod-', `countLabel(${JSON.stringify(odd)}, true)`);
+    }
+    for (const odd of [undefined, null, '', 'on', 'true', 1, 'no']) {
+        assert.strictEqual(rules.countLabel('dev', odd), 'dev-', `countLabel('dev', ${JSON.stringify(odd)}) — only true is a contributor`);
+    }
+    // the label follows the same code set as the cloud server, as the menu asks them
+    for (const target of ['PROD', 'DEV', 'LOCAL', undefined]) {
+        const cs = rules.codeSetOfBookmarklet(target);
+        assert.strictEqual(rules.countLabel(cs, false) === 'dev-', rules.cloudServerFor(cs) === DEV_SERVER, `${target}: label and server agree`);
+    }
+});
+
+t('COPYRULES-006', 'sendCount: one count is one request to the counter, the label then the name; it never throws (no page to count from)', () => {
+    const sent = [];
+    const sandbox = { Image: function () { Object.defineProperty(this, 'src', { set: (u) => sent.push(u) }); } };
+    vm.createContext(sandbox);
+    vm.runInContext(SOURCE, sandbox);
+    sandbox.sendCount('contributor-dev-', 'library-fetcher-completed');
+    sandbox.sendCount(sandbox.countLabel('prod', false), 'menu-first-open');
+    assert.deepStrictEqual(sent, ['https://readerwrangler.goatcounter.com/count?p=/event/contributor-dev-library-fetcher-completed',
+                                  'https://readerwrangler.goatcounter.com/count?p=/event/prod-menu-first-open']);
+    assert.doesNotThrow(() => rules.sendCount('prod-', 'x'), 'with no Image (no page), a count is skipped, not thrown');
 });
 
 done();

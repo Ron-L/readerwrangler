@@ -47,8 +47,8 @@
     <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=7.39.0">
     <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=7.39.0">
     <script src="codeset.js?v=7.41.0-alpha.5"></script>
-    <script src="copy-rules.js?v=7.41.0-alpha.5"></script>
-    <script src="environment.js?v=7.41.0-alpha.5"></script>
+    <script src="copy-rules.js?v=7.41.0-alpha.6"></script>
+    <script src="environment.js?v=7.41.0-alpha.6"></script>
     <!-- 7.34.0 - tells the bookmarklet's menu it was opened on ReaderWrangler itself (any address: here, dev, a file) -->
     <meta name="readerwrangler-page" content="app">
     <!-- Google Fonts - Libre Baskerville for title -->
@@ -68,7 +68,7 @@
             }
         })();
     </script>
-    <link rel="stylesheet" href="readerwrangler.css?v=7.40.0">
+    <link rel="stylesheet" href="readerwrangler.css?v=7.41.0-alpha.6">
     <!-- v5.5.11 - Splash screen styles (no Tailwind dependency) -->
     <style>
         @keyframes splash-spin {
@@ -221,8 +221,8 @@
         const COPYRIGHT_YEARS = "2025, 2026";
 
         // v7.21.0 - THE environment answers (contributor mode — spec in TODO.md, Ron 2026-10-06): isLocalServer(),
-        // isDevSite(), codeSet(), isContributor(), isTestingTraffic() and CONTRIBUTOR_KEY — since 7.39.0 in environment.js (loaded in
-        // the head, before any app code), so every page can ask them; everything else ASKS them. Here, the app's own:
+        // isDevSite(), codeSet(), countsAsContributor(), isContributor() and CONTRIBUTOR_KEY — since 7.39.0 in environment.js
+        // (loaded in the head, before any app code), so every page can ask them; everything else ASKS them. Here, the app's own:
         //   isAffiliateTagOff() — the dev code set OR contributor mode (7.41.0; was "testing traffic") OR this browser's
         //                         readerwrangler-remove-affiliate-tag = on (7.35.0): the
         //                         Amazon links the person opens carry no affiliate tag (uiHelpers.js getAmazonUrl asks it at
@@ -234,19 +234,23 @@
         // 2026-12-09: "Keep on share and copy") - it governs only the links the person opens: a link shared or copied for
         // someone else keeps the tag here too, since a friend who buys through it is a real referral.
         // 7.41.0 (Ron, 2026-12-31) - "the test rig" is now the dev CODE SET (a copy of the dev code, the dev site) OR the
-        // contributor flag: test clicks never earn referrals, even in a contributor's browser without the flag. (The usage
-        // counts' own label, isTestingTraffic, is the next task's.)
+        // contributor flag: test clicks never earn referrals, even in a contributor's browser without the flag. (The flag
+        // counts here only on a local server — isContributor: off a local copy it changes nothing but the counts' label.)
         const AFFILIATE_TAG_OFF_KEY = 'readerwrangler-remove-affiliate-tag';
         function isAffiliateTagOff() {
             if (codeSet() === 'dev' || isContributor()) return true;
             try { return localStorage.getItem(AFFILIATE_TAG_OFF_KEY) === 'on'; } catch (e) { return false; }
         }
-        // v7.21.0 (Ron) - THE usage-statistics event: every app event goes through here, labeled "prod-" (real use:
-        // readerwrangler.com AND self-hosters) or "dev-" (testing: contributor mode or the dev site). Unlabeled events in
-        // the history are pre-7.21.0 and mixed — read them as such. (Page views are separate: GoatCounter's script
+        // v7.21.0 (Ron) - THE usage-statistics event: every app event goes through here. 7.41.0 (TODO "Every count says who
+        // and which copy", id 20261230-1925; Ron, 2026-12-31) - its label says both questions, decided by copy-rules.js
+        // countLabel (the same rule the bookmarklet's counts follow): who — the contributor flag saved on this site — and
+        // which code set: "prod-" (real use of the production code: readerwrangler.com, a private user's copy), "dev-" (a
+        // real person on the dev code: the dev site, a copy of the dev code), "contributor-prod-" / "contributor-dev-". The
+        // flag is read at each count, so setting it counts at once. Before 7.41.0 "dev-" meant contributor mode or the dev
+        // site, and before 7.21.0 nothing had a label — read those as mixed. (Page views are separate: GoatCounter's script
         // already ignores local addresses, and the dev site records under its own /readerwranglerdev/ path.)
         function trackEvent(name) {
-            try { new Image().src = 'https://readerwrangler.goatcounter.com/count?p=/event/' + (isTestingTraffic() ? 'dev-' : 'prod-') + name; }
+            try { sendCount(countLabel(codeSet(), countsAsContributor()), name); }
             catch (e) { /* statistics are best-effort */ }
         }
         // 7.33.3 (outside review 4 item 10; Ron 2026-12-04) - a count sent once per browser: a newcomer's road (the Welcome
@@ -262,14 +266,17 @@
         // The switches: open the app once with ?<name>=on (or =off) — saved in THIS browser for this address+port, then
         // removed from the address bar (anything else in the address stays). 7.35.0 - one list, one mechanism (was the
         // contributor switch alone):
-        //   contributor          — contributor mode. Ignored anywhere but a local server. Since 7.41.0 it picks only "who":
-        //                          the developer aids and the test switches — the cloud server, the bookmarklets and the
-        //                          look follow the code set (environment.js codeSet()).
+        //   contributor          — contributor mode: "who". Since 7.41.0 it picks only that — the cloud server, the
+        //                          bookmarklets and the look follow the code set (environment.js codeSet()) — and it is
+        //                          saved on EVERY address (TODO 20261230-1925): everywhere it labels the usage counts
+        //                          "contributor-"; only on a local server does it also turn on the developer aids and
+        //                          let the test switches run (isContributor).
         //   remove_affiliate_tag — no affiliate tag on the links opened in this browser (isAffiliateTagOff; shared and
         //                          copied links keep it). Works on every address: it is
         //                          for the owner's everyday browsers on readerwrangler.com, his computer and his phone.
         // ...and the TEST switches: ?<name>=on for THIS start only — never saved, removed from the address bar, and only in
-        // contributor mode (a local server AND the contributor flag; ignored anywhere else). isTestSwitchOn(name) answers.
+        // contributor mode ON A LOCAL SERVER (isContributor — a test switch wrote over Ron's folders on 2026-12-27: never on
+        // readerwrangler.com, whatever the flag says; ignored anywhere else). isTestSwitchOn(name) answers.
         //   test_unreadable_folders — #019 (Ron, 2026-12-25, decided item 4): this start reads the saved organization as if
         //                          it couldn't be read, WITHOUT touching it (uiHelpers.js organizationStore) — the next
         //                          normal start is the real library. For Ron's own run of "saving is paused", and the tests.
@@ -282,9 +289,9 @@
         var restoreSavedName = null;
         function savedFileToRestore() { return restoreSavedName; }
         (function () {
-            var switches = [
-                { name: 'contributor', key: CONTRIBUTOR_KEY, localOnly: true },
-                { name: 'remove_affiliate_tag', key: AFFILIATE_TAG_OFF_KEY, localOnly: false }
+            var switches = [    // (7.41.0 - both saved on every address: the contributor switch's "local only" went)
+                { name: 'contributor', key: CONTRIBUTOR_KEY },
+                { name: 'remove_affiliate_tag', key: AFFILIATE_TAG_OFF_KEY }
             ];
             try {
                 var u = new URL(location.href), seen = false;
@@ -292,9 +299,7 @@
                     var p = u.searchParams.get(s.name);
                     if (p !== 'on' && p !== 'off') return;
                     seen = true;
-                    if (!s.localOnly || isLocalServer()) {
-                        if (p === 'on') localStorage.setItem(s.key, 'on'); else localStorage.removeItem(s.key);
-                    }
+                    if (p === 'on') localStorage.setItem(s.key, 'on'); else localStorage.removeItem(s.key);
                     u.searchParams.delete(s.name);
                 });
                 if (u.searchParams.get('restore_saved') !== null) {

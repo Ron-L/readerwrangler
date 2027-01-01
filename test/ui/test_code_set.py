@@ -29,7 +29,9 @@ TIPS = {
     "prod": None,
     "dev": "This is the dev site — test builds, not readerwrangler.com. " + DEV_CLOUD,
     "dev-local": "This is a local copy of the dev code, not readerwrangler.com. " + DEV_CLOUD,
-    "local": "This is a local copy — not readerwrangler.com. It uses the normal (production) relay.",
+    # Ron, 2026-12-31 (approved with "Every count says who and which copy"): was "It uses the normal (production) relay."
+    "local": "This is a local copy, not readerwrangler.com. It keeps its cloud library on the production cloud server, where "
+             "real people's libraries live.",
 }
 FLAG_TIP = (' The contributor mode flag is set in this browser: the usage counts sent from here start with "contributor-", '
             "and the developer aids are on (the view chip, the error banner, the save check, the test switches). To clear "

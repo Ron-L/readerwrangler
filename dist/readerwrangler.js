@@ -168,7 +168,7 @@ var TRI_RIGHT = String.fromCharCode(0x25B6, 0xFE0E);
 // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
 // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
 var POSITION_HINT = 'e.g., 3 or 2.5';
-var ORGANIZER_VERSION = "7.41.0-alpha.5"; // Build version for this file
+var ORGANIZER_VERSION = "7.41.0-alpha.6"; // Build version for this file
 // 7.40.0 (TODO #044 "Restore from Cloud Sync") - the words of a restore from the cloud library that aren't the
 // Restore question's (those are backupCheck.js RESTORE_WORDS.cloud): its windows, its menu item's hint, its refusals.
 // GLOSSARY.md lists them. "Relay" stays on screen until the Cloud Sync rename (its list has these).
@@ -317,8 +317,11 @@ document.title = environmentTitle("ReaderWrangler");
 // 7.41.0 (TODO 20261231-1640) - the dev-local look is the CODE SET's now (a dev folder's copy, flag or not): its tip
 // says so, and names contributor mode only when it's on. The dev looks' words are Ron's (2026-12-31: "approved";
 // GLOSSARY.md). (The "contributor-" counts are built by "Every count says who and which copy", same release.)
+// 7.41.0 (Ron, 2026-12-31, approved with "Every count says who and which copy") - the private user's copy says where
+// its cloud library lives in the same words (it named "the normal (production) relay": "relay" says nothing — and
+// test/test_retired_claims.py retires that sentence).
 var LOOK_MARK_TIPS = {
-  'local': 'This is a local copy — not readerwrangler.com. It uses the normal (production) relay.',
+  'local': 'This is a local copy, not readerwrangler.com. It keeps its cloud library on the production cloud server, where real people\'s libraries live.',
   'dev-local': 'This is a local copy of the dev code, not readerwrangler.com. It keeps its cloud library on the dev cloud server, apart from real people\'s libraries.' + (
   isContributor() ? ' The contributor mode flag is set in this browser: the usage counts sent from here start with "contributor-", and the developer aids are on (the view chip, the error banner, the save check, the test switches). To clear the flag, open the app once with ?contributor=off.' : ''),
   'dev': 'This is the dev site — test builds, not readerwrangler.com. It keeps its cloud library on the dev cloud server, apart from real people\'s libraries.'
@@ -2087,6 +2090,18 @@ function ReaderWrangler() {
   var [libraryKindShown, setLibraryKindShown] = useState(libraryKind);
   var markLibrary = (kind) => {saveLibraryKind(kind);setLibraryKindShown(kind);};
   var [leavingDemo, setLeavingDemo] = useState(false); // the strip's window: "This clears the Demo Library…"
+  // 7.41.0 (TODO "Every count says who and which copy", id 20261230-1925 — the nudge; Ron, 2026-12-31: "Option 1
+  // please") - a local copy of the dev code, where a contributor goes first in a new browser, with the contributor
+  // flag unanswered here: the strip under the menus asks once (environment.js contributorNudgeDue). Either answer
+  // is kept in the flag's own note (answerContributorNudge) and the strip goes; [Set flag] labels the very next
+  // count "contributor-" (the developer aids follow at the next start, as the ?contributor=on switch's do).
+  var [contributorAsk, setContributorAsk] = useState(() => contributorNudgeDue());
+  var answerContributorAsk = (isMe) => {
+    answerContributorNudge(isMe);
+    rwLog.log('info', 'PREF', isMe ? 'The contributor mode flag: set in this browser (the nudge)' :
+    'The contributor mode flag: "Not me" (the nudge) — not asked again here');
+    setContributorAsk(false);
+  };
   // Where the roads meet — a key made, entered or loaded (relayOp, below), an Import (importFromRelay): with the
   // Demo Library loaded, ask first (Ron's words, 2026-12-06); "Clear it and continue" clears it — the same clearing
   // as Reset App's (clearThisLibrary) — and the road goes on. true = go on; false = stop (Keep looking, or the
@@ -10513,6 +10528,19 @@ function ReaderWrangler() {
     React.createElement("div", { "data-demo-strip": true, className: "rw-demo-strip" }, /*#__PURE__*/
     React.createElement("span", null, "You're looking at the Demo Library."), /*#__PURE__*/
     React.createElement("button", { onClick: () => setLeavingDemo(true), className: "rw-demo-main" }, "Start with my own books")
+    ),
+
+
+
+
+    contributorAsk && /*#__PURE__*/
+    React.createElement("div", { "data-contributor-ask": true, className: "rw-demo-strip" }, /*#__PURE__*/
+    React.createElement("span", { "data-contributor-ask-words": true }, "This copy runs development code. Set the contributor mode flag in this browser?"), /*#__PURE__*/
+    React.createElement("div", { style: { display: 'flex', gap: '8px' } }, /*#__PURE__*/
+    React.createElement("button", { onClick: () => answerContributorAsk(false), className: "rw-demo-later" }, "Not me"), /*#__PURE__*/
+    React.createElement("button", { onClick: () => answerContributorAsk(true), className: "rw-demo-main",
+      title: `The flag puts "contributor-" in front of the usage counts this browser sends, so we can tell a contributor's use from real users'.` }, "Set flag")
+    )
     ),
 
 

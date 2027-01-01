@@ -70,9 +70,20 @@ function seriesFromLibraryProduct(product) {
     return { series, seriesPosition, fromTitle, positionSentAs };
 }
 
+// v5.5.0 (TODO "Every count says who and which copy", id 20261230-1925; Ron, 2026-12-31) - every count from this script
+// goes through here: the bookmarklet's menu labels it (window._RW_COUNT — who, the contributor flag on amazon.com, x which
+// code set, the bookmarklet clicked: copy-rules.js countLabel). Run without the menu, a count says "unlabeled-". The same
+// few lines in each script the menu loads, and this file's only count address (test/test_counted_events.py EVENTS-003).
+function rwCount(name) {
+    try {
+        if (typeof window._RW_COUNT === 'function') window._RW_COUNT(name);
+        else new Image().src = 'https://readerwrangler.goatcounter.com/count?p=/event/unlabeled-' + name;
+    } catch (e) { /* counts are best-effort */ }
+}
+
 async function fetchAmazonLibrary() {
     const PAGE_TITLE = document.title;
-    const FETCHER_VERSION = 'v5.4.1';
+    const FETCHER_VERSION = 'v5.5.0';   // v5.5.0 - its counts through rwCount (labelled by the menu)
 
     // v5.2.4 - Site base URL for dialog assets (the logo), derived the same way the nav hub
     // derives its script base: the bookmarklet injects TARGET_ENV before loading anything.
@@ -1068,7 +1079,7 @@ async function fetchAmazonLibrary() {
         const csrfMeta = document.querySelector('meta[name="anti-csrftoken-a2z"]');
 
         if (!csrfMeta) {
-            new Image().src = 'https://readerwrangler.goatcounter.com/count?p=/event/fetch-phase0-no-csrf';
+            rwCount('fetch-phase0-no-csrf');
             throw new Error('❌ CSRF token not found. Make sure you are logged in.');
         }
 
@@ -1145,7 +1156,7 @@ async function fetchAmazonLibrary() {
             console.log(`   ✅ Library API working (found ${testLibrary.totalCount?.number || 0} books)`);
 
         } catch (error) {
-            new Image().src = 'https://readerwrangler.goatcounter.com/count?p=/event/fetch-phase0-library-fail';
+            rwCount('fetch-phase0-library-fail');
             console.error('\n❌ LIBRARY API VALIDATION FAILED');
             console.error('========================================');
             console.error('The library query failed. This usually means:');
@@ -1402,7 +1413,7 @@ async function fetchAmazonLibrary() {
             console.log('✅ Phase 0 complete: All API endpoints and extraction logic validated\n');
 
         } catch (error) {
-            new Image().src = 'https://readerwrangler.goatcounter.com/count?p=/event/fetch-phase0-enrich-fail';
+            rwCount('fetch-phase0-enrich-fail');
             console.error('\n❌ ENRICHMENT API VALIDATION FAILED');
             console.error('========================================');
             console.error('The enrichment query failed. This usually means:');
@@ -1441,18 +1452,18 @@ async function fetchAmazonLibrary() {
                 console.log('   ✅ Experimental-header canary OK (hash-dependent book resolves with the ignorePSLD header)\n');
             } else if ((await probe(CANARY_ASIN, leanHeaders)) > 0) {
                 console.warn('   ⚠️ Canary no longer hash-dependent (resolves without the header) — mods still applied (harmless), but pick a new canary.\n');
-                new Image().src = 'https://readerwrangler.goatcounter.com/count?p=/event/fetch-phase0-canary-stale';
+                rwCount('fetch-phase0-canary-stale');
             } else if ((await probe(testAsin, leanHeaders)) > 0) {
                 console.error('   ❌ EXPERIMENTAL HASH LIKELY STALE: the canary failed WITH the header, but a normal book resolves WITHOUT it (endpoint OK).');
                 console.error('      Null-product recovery will under-perform. Update x-aapi-experimental-params in apiHeaders().\n');
-                new Image().src = 'https://readerwrangler.goatcounter.com/count?p=/event/fetch-phase0-hash-stale';
+                rwCount('fetch-phase0-hash-stale');
             } else {
                 console.error('   ❌ Endpoint/auth problem: even a normal book did not resolve — not a hash issue.\n');
-                new Image().src = 'https://readerwrangler.goatcounter.com/count?p=/event/fetch-phase0-endpoint-fail';
+                rwCount('fetch-phase0-endpoint-fail');
             }
         } catch (e) {
             console.warn('   ⚠️ Canary self-test could not run:', e.message, '\n');
-            new Image().src = 'https://readerwrangler.goatcounter.com/count?p=/event/fetch-phase0-canary-error';
+            rwCount('fetch-phase0-canary-error');
         }
 
         // Step 3: Fetch new books (Phase 1)
@@ -1638,7 +1649,7 @@ async function fetchAmazonLibrary() {
                     const typename = node.__typename;
                     if (typename !== 'CustomerLibrarySingleBookNode' && typename !== 'CustomerLibraryBorrowedSingleBookNode') {
                         stats.unknownNodeTypes.push({ asin: node.asin, typename: typename || null });
-                        new Image().src = `https://readerwrangler.goatcounter.com/count?p=/event/fetch-unknown-node-type=${encodeURIComponent(typename || 'null')}`;
+                        rwCount(`fetch-unknown-node-type=${encodeURIComponent(typename || 'null')}`);
                         continue;
                     }
 
@@ -1883,7 +1894,7 @@ async function fetchAmazonLibrary() {
                             // getProducts omitted it entirely → no product data anywhere (delisted/unavailable).
                             // Flag it, never silent. A present-but-sparse product still gets built below.
                             stats.unrecoverableBooks.push({ asin: t.asin });
-                            new Image().src = 'https://readerwrangler.goatcounter.com/count?p=/event/fetch-delisted';
+                            rwCount('fetch-delisted');
                             continue;
                         }
                         if (seenASINs.has(t.asin)) continue;
@@ -2590,7 +2601,7 @@ async function fetchAmazonLibrary() {
             // Send telemetry for each unique unknown type (helps discover new ownership types)
             const uniqueUnknownTypes = [...new Set(stats.ownershipTypes.unknown.map(item => item.rawType))];
             uniqueUnknownTypes.forEach(rawType => {
-                new Image().src = `https://readerwrangler.goatcounter.com/count?p=/event/newOwnershipType=${encodeURIComponent(rawType)}`;
+                rwCount(`newOwnershipType=${encodeURIComponent(rawType)}`);
             });
             console.log('   (Note: Unknown types still import normally - this info helps improve future versions)');
             console.log('   Please report these at: https://github.com/Ron-L/readerwrangler/issues/new');
@@ -2814,7 +2825,7 @@ async function fetchAmazonLibrary() {
         // Show fetch-complete UI and begin orphan scan
         const fetchCompleteMessage = `Library updated: ${finalBooks.length} books (${newBooks.length} new)`;
         progressUI.showFetchComplete(fetchCompleteMessage);
-        new Image().src = 'https://readerwrangler.goatcounter.com/count?p=/event/library-fetcher-completed';
+        rwCount('library-fetcher-completed');
 
         // ============================================================================
         // Phase 5: Background Orphan Scan

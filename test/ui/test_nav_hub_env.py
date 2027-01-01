@@ -1,6 +1,6 @@
 # Screen test: the bookmarklet's menu always talks to the right Cloud Sync server, and says which copy it is.
-# tags: bookmarklet, relay, tier 2
-# covers: bookmarklet-nav-hub.js, copy-rules.js
+# tags: bookmarklet, relay, contributor, privacy, tier 2
+# covers: bookmarklet-nav-hub.js, copy-rules.js, amazon-library-fetcher.js, amazon-wishlist-fetcher.js, series-page-fetcher.js, author-bibliography-fetcher.js
 # Run: py tools/run_tests.py --tier 2     (or directly with the venv's Python)
 #
 # 2026-11-29 (Ron's live test of menu v2.2.1): he clicked the DEV bookmarklet, then the PROD one in the same Amazon
@@ -12,6 +12,9 @@
 # v2.5.0 (2026-12-31, TODO "The code set decides the cloud server…" — Ron: ONE routine decides the cloud server): the menu
 # asks copy-rules.js (cloudServerFor(codeSetOfBookmarklet(target))), loaded from its own copy's address — answered here
 # from the file itself, every other request still refused. If it can't load, the run talks to production and says so.
+# Still v2.5.0 (unshipped — TODO "Every count says who and which copy", 2026-12-31): the menu's counts and the fetchers'
+# carry the label who x which code set (NAVHUB-004/005, 015-017), and a LOCAL or DEV menu asks about a missing contributor
+# flag once (NAVHUB-018).
 import os
 import re
 import sys
@@ -152,16 +155,30 @@ with sync_playwright() as p:
     # v2.2.3 (outside review 4 item 10; Ron 2026-12-02/04): the menu opened for the first time in this browser is
     # counted ONCE — an anonymous tally, labeled prod- or dev- like the app's — with a "counted" note left in the page's
     # storage. A stand-in page at a made-up address (served here, never sent anywhere) so the page has storage.
+    # v2.5.0 (TODO "Every count says who and which copy", 2026-12-31): the label is copy-rules.js's countLabel — who (the
+    # contributor flag in this site's storage) x which code set (the bookmarklet clicked) — so the count follows the rules'
+    # load (answered here from the file); without them nothing is sent (NAVHUB-014's rule). Amazon's pages are stand-ins
+    # too, answered here.
     counted = []
 
     def serve_or_record(route):
         url = route.request.url
-        if "menu-test.invalid" in url:
+        if "menu-test.invalid" in url or url.startswith("https://www.amazon.com/"):
             route.fulfill(status=200, content_type="text/html", body="<html><body><p>a stand-in page</p></body></html>")
+        elif url.split("?")[0].endswith("/copy-rules.js"):
+            route.fulfill(status=200, content_type="text/javascript", body=RULES)
         else:
             if "goatcounter" in url:
                 counted.append(url)
             route.abort()
+
+    def counts_sent(pg, n):
+        """The counts sent so far (each as its label + name), once there are at least n — a condition, never a moment."""
+        for _ in range(200):
+            if len([u for u in counted if "/event/" in u]) >= n:
+                break
+            pg.wait_for_timeout(50)
+        return [u.split("/event/")[1] for u in counted if "/event/" in u]
 
     page2 = browser.new_page()
     page2.route("**/*", serve_or_record)
@@ -169,27 +186,141 @@ with sync_playwright() as p:
 
     def first_open_counted_once():
         run_menu(page2, "PROD")
-        page2.wait_for_timeout(300)
-        first = [u for u in counted if "/event/" in u]
-        check(len(first) == 1 and first[0].endswith("/event/prod-menu-first-open"),
+        first = counts_sent(page2, 1)
+        check(first == ["prod-menu-first-open"],
               f"the first menu in this browser should be counted once, as prod-menu-first-open: {first}")
         check(page2.evaluate("() => localStorage.getItem('readerwrangler-menu-counted')") == "1",
               "the 'counted' note isn't in the page's storage")
         run_menu(page2, "PROD")
-        page2.wait_for_timeout(300)
-        check(len([u for u in counted if "/event/" in u]) == 1, f"a second menu was counted again: {counted}")
+        page2.wait_for_timeout(300)   # timed on purpose: proving NOTHING more is sent
+        check(len(counts_sent(page2, 1)) == 1, f"a second menu was counted again: {counted}")
     test("NAVHUB-004", "the menu's first opening in a browser is counted once (prod-menu-first-open), never again",
          first_open_counted_once)
 
     def test_copies_say_dev():
-        page2.evaluate("() => localStorage.removeItem('readerwrangler-menu-counted')")
-        counted.clear()
-        run_menu(page2, "DEV")
-        page2.wait_for_timeout(300)
-        check([u for u in counted if u.endswith("/event/dev-menu-first-open")],
-              f"a DEV menu's count should say dev-: {counted}")
+        for env in ("DEV", "LOCAL"):
+            page2.evaluate("() => localStorage.removeItem('readerwrangler-menu-counted')")
+            counted.clear()
+            run_menu(page2, env)
+            got = counts_sent(page2, 1)
+            check(got == ["dev-menu-first-open"], f"a {env} menu's count should say dev- (the dev code set): {got}")
     test("NAVHUB-005", "a DEV or LOCAL menu's count is labeled dev-, so tests never look like newcomers",
          test_copies_say_dev)
+
+    # TODO "Every count says who and which copy" (id 20261230-1925; Ron, 2026-12-31 — docs/design/CODE-SET-AND-CONTRIBUTOR.md
+    # §3-4). On Amazon's page our code runs only at the click, so the menu moves the contributor switch from the page's
+    # address into amazon.com's storage; its counts — and every fetcher's, through rwCount — carry countLabel(the
+    # bookmarklet's code set, that flag).
+    FLAG = "readerwrangler-contributor"
+    FETCHER = open(os.path.join(ROOT, "amazon-library-fetcher.js"), encoding="utf-8").read()
+    RW_COUNT = re.search(r"^function rwCount\(name\) \{\n(?:(?:    .*)?\n)*?\}\n", FETCHER, re.M).group(0)
+
+    def switch_moved_into_amazon_storage():
+        collections = "https://www.amazon.com/hz/mycd/digital-console/contentlist/booksAll/dateDsc/"
+        page2.goto(collections + "?ref_=a%2Cb+c&contributor=on&x=1#top")
+        page2.evaluate(f"() => {{ localStorage.removeItem('{FLAG}'); window.notReloaded = true; }}")
+        run_menu(page2, "PROD")
+        check(page2.evaluate(f"() => localStorage.getItem('{FLAG}')") == "on",
+              "?contributor=on wasn't saved in amazon.com's storage")
+        href = page2.evaluate("() => location.href")
+        check(href == collections + "?ref_=a%2Cb+c&x=1#top",
+              f"only the switch should leave the address, the rest of Amazon's kept as it was: {href}")
+        check(page2.evaluate("() => window.notReloaded === true"), "the page was reloaded")
+        page2.goto("https://www.amazon.com/yourbooks?contributor=off")
+        run_menu(page2, "PROD")
+        check(page2.evaluate(f"() => localStorage.getItem('{FLAG}')") is None, "?contributor=off didn't remove the flag")
+        check(page2.evaluate("() => location.href") == "https://www.amazon.com/yourbooks", page2.evaluate("() => location.href"))
+        page2.goto("https://www.amazon.com/yourbooks?contributor=maybe")
+        run_menu(page2, "PROD")
+        check(page2.evaluate(f"() => localStorage.getItem('{FLAG}')") is None
+              and "contributor=maybe" in page2.evaluate("() => location.href"),
+              "a value that isn't on or off is left alone, in the address and in storage")
+    test("NAVHUB-015", "?contributor=on in an Amazon page's address is saved in amazon.com's storage and taken out of the "
+         "address (the rest of it kept, no reload); =off removes it", switch_moved_into_amazon_storage)
+
+    def labels_from_the_menu():
+        page2.goto("https://www.amazon.com/yourbooks")
+        LABELS = {("PROD", False): "prod-", ("DEV", False): "dev-", ("LOCAL", False): "dev-",
+                  ("PROD", True): "contributor-prod-", ("DEV", True): "contributor-dev-", ("LOCAL", True): "contributor-dev-"}
+        for (env, flag), label in LABELS.items():
+            page2.evaluate(f"""on => {{ localStorage.removeItem('readerwrangler-menu-counted');
+                on ? localStorage.setItem('{FLAG}', 'on') : localStorage.removeItem('{FLAG}'); }}""", flag)
+            counted.clear()
+            run_menu(page2, env)
+            counts_sent(page2, 1)
+            page2.add_script_tag(content=RW_COUNT)            # a fetcher's own rwCount, as the fetcher file defines it
+            page2.evaluate("() => rwCount('library-fetcher-completed')")
+            got = counts_sent(page2, 2)
+            where = f"{env}, contributor flag {'on' if flag else 'off'}"
+            check(got == [label + "menu-first-open", label + "library-fetcher-completed"],
+                  f"{where}: the menu's count and a fetcher's should both say {label}: {got}")
+        # the flag set after the menu opened: the next count says so at once (asked at each count, never kept)
+        page2.evaluate(f"() => localStorage.removeItem('{FLAG}')")
+        run_menu(page2, "DEV")
+        counted.clear()
+        page2.evaluate(f"() => {{ localStorage.setItem('{FLAG}', 'on'); rwCount('fetch-delisted'); }}")
+        check(counts_sent(page2, 1) == ["contributor-dev-fetch-delisted"], f"the flag didn't take effect at once: {counted}")
+        page2.evaluate(f"() => localStorage.removeItem('{FLAG}')")
+    test("NAVHUB-016", "counts from a PROD / DEV / LOCAL menu, flag on and off, carry prod- / dev- / contributor-prod- / "
+         "contributor-dev- — the menu's first opening and a fetcher's count (through the menu's function) alike",
+         labels_from_the_menu)
+
+    def without_the_menu_unlabeled():
+        page2.goto("https://www.amazon.com/yourbooks")             # a fresh page: no menu ran here
+        counted.clear()
+        page2.add_script_tag(content=RW_COUNT)
+        page2.evaluate("() => rwCount('library-fetcher-completed')")
+        check(counts_sent(page2, 1) == ["unlabeled-library-fetcher-completed"],
+              f"a fetcher run without the menu should send unlabeled-: {counted}")
+    test("NAVHUB-017", "a fetcher run without the menu sends its counts as unlabeled-", without_the_menu_unlabeled)
+
+    # The nudge (Ron, 2026-12-31: "Option 1 please"; his words — GLOSSARY.md): a menu from a LOCAL or DEV bookmarklet, with
+    # no answer saved on amazon.com, asks once. [Set flag] saves the flag (the next count is contributor-); [Not me] is
+    # remembered in the same note ("no"); a PROD menu never asks.
+    ASK = "This copy runs development code. Set the contributor mode flag in this browser?"
+    SET_TIP = ('The flag puts "contributor-" in front of the usage counts this browser sends, so we can tell a '
+               "contributor's use from real users'.")
+
+    def ask_after(env):
+        """Click a bookmarklet of `env`; the menu's question about the flag, if it asks (its words, buttons and tips)."""
+        run_menu(page2, env)
+        return page2.evaluate("""() => { const a = document.querySelector('[data-rw-contributor-ask]');
+            if (!a) return null;
+            const b = [...a.querySelectorAll('button')];
+            return { words: a.querySelector('[data-rw-ask-words]').innerText.trim(), buttons: b.map(x => x.innerText.trim()),
+                     tips: b.map(x => x.title) }; }""")
+
+    def asking_now():
+        return page2.locator("[data-rw-contributor-ask]").count() > 0
+
+    def menu_nudge():
+        page2.goto("https://www.amazon.com/yourbooks")
+        page2.evaluate(f"() => localStorage.removeItem('{FLAG}')")
+        check(ask_after("PROD") is None, "a PROD menu asked about the flag")
+        ask = ask_after("LOCAL")
+        check(ask and ask["words"] == ASK, f"a LOCAL menu with no answer should ask, in Ron's words: {ask}")
+        check(ask["buttons"] == ["Not me", "Set flag"] and ask["tips"][1] == SET_TIP, f"its two buttons and the tip: {ask}")
+        page2.click("[data-rw-contributor-ask] >> text=Set flag")
+        check(page2.evaluate(f"() => localStorage.getItem('{FLAG}')") == "on", "[Set flag] didn't save the flag")
+        check(not asking_now() and page2.locator("#readerwrangler-nav-dialog").count() == 1,
+              "the question should go, the menu stay")
+        counted.clear()
+        page2.evaluate("() => window._RW_COUNT('fetch-delisted')")
+        check(counts_sent(page2, 1) == ["contributor-dev-fetch-delisted"], f"the next count isn't contributor-: {counted}")
+        check(ask_after("DEV") is None, "asked again with the flag set")
+        page2.evaluate(f"() => localStorage.removeItem('{FLAG}')")
+        check(ask_after("DEV"), "a DEV menu with no answer should ask")
+        page2.click("[data-rw-contributor-ask] >> text=Not me")
+        check(page2.evaluate(f"() => localStorage.getItem('{FLAG}')") == "no", "[Not me] isn't remembered (the note, 'no')")
+        check(not asking_now(), "the question should go")
+        for env in ("LOCAL", "DEV"):
+            check(ask_after(env) is None, f"{env}: asked again after Not me")
+        counted.clear()
+        page2.evaluate("() => window._RW_COUNT('fetch-delisted')")
+        check(counts_sent(page2, 1) == ["dev-fetch-delisted"], f"after Not me the counts are a real person's: {counted}")
+        page2.evaluate(f"() => localStorage.removeItem('{FLAG}')")
+    test("NAVHUB-018", "the nudge in the menu: a LOCAL or DEV menu with no answer asks once; [Set flag] saves the flag (the "
+         "next count contributor-), [Not me] is remembered; a PROD menu never asks", menu_nudge)
 
     # v2.3.0 (Ron, 2026-12-04): "after a fetch I go for the bookmarklet again, though Import is in File" — opened on
     # ReaderWrangler itself, the menu says where its menus are, greys out Launch App (why in its tip), and offers the
