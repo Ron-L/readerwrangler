@@ -55,7 +55,7 @@ with App() as app:
         open_at(app, base + "?remove_affiliate_tag=true")
         check("remove_affiliate_tag" not in page.evaluate("() => location.search"),
               f"the switch is still in the address bar: {page.url}")
-        check(page.evaluate(SAVED) == "true", f"the switch wasn't remembered in this browser: {page.evaluate(SAVED)!r}")
+        check(page.evaluate(SAVED) == "true", f"the query parameter wasn't remembered in this browser: {page.evaluate(SAVED)!r}")
         check(page.evaluate(LINK) == PLAIN, f"the link still carries a tag: {page.evaluate(LINK)}")
         app.reload()
         check(page.evaluate(LINK) == PLAIN, f"after a reload the tag came back: {page.evaluate(LINK)}")
@@ -200,12 +200,12 @@ with App() as app:
         check(page.evaluate("() => !isLocalServer() && !isDevSite()"), "setup: the stand-in should be a public address")
         check(page.evaluate(LINK) == TAGGED, f"a public address should carry the app's tag: {page.evaluate(LINK)}")
         open_at(app, PUBLIC + "/readerwrangler.html?remove_affiliate_tag=true&contributor=true")
-        check(page.evaluate(SAVED) == "true", "the owner's switch should work on a public address")
-        # 7.41.0 (TODO "Every count says who and which copy", Ron 2026-12-31): the contributor switch is saved on every
+        check(page.evaluate(SAVED) == "true", "the owner's query parameter should work on a public address")
+        # 7.41.0 (TODO "Every count says who and which copy", Ron 2026-12-31): the contributor query parameter is saved on every
         # address now — there it labels only the counts: no contributor mode (isContributor), so it leaves the tag alone
         check(not page.evaluate("() => isContributor()")
               and page.evaluate("() => localStorage.getItem('readerwrangler-contributor')") == "true",
-              "the contributor switch should be saved here, with no contributor mode off a local server")
+              "the contributor query parameter should be saved here, with no contributor mode off a local server")
         check(page.evaluate(LINK) == PLAIN, f"the owner's browser still gets a tag: {page.evaluate(LINK)}")
         check("remove_affiliate_tag" not in page.evaluate("() => location.search")
               and "contributor" not in page.evaluate("() => location.search"), page.url)

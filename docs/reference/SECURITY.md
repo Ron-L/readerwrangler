@@ -317,9 +317,9 @@ in one place (`copy-rules.js` `countLabel`), for the app's counts and the bookma
   click, never stored).
 - **Who:** only the contributor flag (`readerwrangler-contributor`) in that site's own storage, set by
   `?contributor=true` / `=false` in the address on any site (on/off, yes/no and set/reset work too, in any case — one
-  rule for every switch a person sets by hand, `copy-rules.js` `switchValue`; a note typed in by hand is read the same
+  rule for every query parameter or stored value a person sets by hand, `copy-rules.js` `switchValue`; a note typed in by hand is read the same
   way). Three states: `true` (set), `false` (turned off, or "Not me" — never asked again), no note (never asked). On
-  Amazon's page the bookmarklet's menu moves the switch from the page's address into **amazon.com's** storage — **a third
+  Amazon's page the bookmarklet's menu moves the query parameter from the page's address into **amazon.com's** storage — **a third
   note there, stored only if someone turns the contributor flag on or off** (beside the "already counted" note and the
   browser's random code); the menu's one-time question on a LOCAL or DEV bookmarklet ("Set flag" / "Not me") keeps its
   answer in that same note (`true` / `false`). Off a local copy the flag changes nothing but the labels.

@@ -19,7 +19,7 @@
 //     ?contributor=true / =false in the address (TODO "Every count says who and which copy", id 20261230-1925; Ron,
 //     2026-12-31) — saved on EVERY site now. Everywhere it labels the usage counts (copy-rules.js countLabel); on a local
 //     server it also turns on the developer aids (the self-check pop-ups, the console warning, the error banner) and lets
-//     the test switches run — never elsewhere (a test switch wrote over Ron's folders on 2026-12-27).
+//     the test query parameters run — never elsewhere (a test one wrote over Ron's folders on 2026-12-27).
 //     THREE states (Ron, 2027-01-01): 'true' (set), 'false' (asked and answered, or turned off — never asked again), no
 //     note (never asked). Read through copy-rules.js switchValue (the rule: a value a contributor might type by hand takes
 //     true/on/set/yes and false/off/reset/no, any case — an older 'on' note reads as set), written 'true' / 'false'.
@@ -28,11 +28,11 @@
 //   codeSet()             — 'dev' | 'prod', as above
 //   bookmarkletsOffered() — the copies whose bookmarklets Relay Setup offers: a dev folder all three (LOCAL, DEV, PROD),
 //                           the dev site DEV, readerwrangler.com and a private user's copy PROD
-//   savedSwitch(key)      — a switch saved in this site's Local storage, read by switchValue: true | false | undefined
+//   savedSwitch(key)      — a value saved in this site's Local storage, read by switchValue: true | false | undefined
 //                           (no note, a word it doesn't know, or storage refused). Also readerwrangler.html's
 //                           isAffiliateTagOff.
 //   countsAsContributor() — the flag set, on THIS site (any site): the usage counts say "contributor-"
-//   isContributor()       — local server AND the flag set (always false elsewhere): the developer aids and test switches.
+//   isContributor()       — local server AND the flag set (always false elsewhere): the developer aids and the test query parameters.
 //                           The affiliate tag is left off by the dev code set OR this (readerwrangler.html
 //                           isAffiliateTagOff — Ron, 2026-12-31)
 //   contributorNudgeDue() — the nudge (Ron, 2026-12-31: "Option 1 please"): a local copy of the dev code — where a
@@ -40,7 +40,8 @@
 //                           that says none of switchValue's words), asks once (readerwrangler.js, the strip under the
 //                           menus; the bookmarklet's menu asks on Amazon's page)
 //   answerContributorNudge(isMe) — its answer, kept in the SAME note: [Set flag] 'true', [Not me] 'false'
-// (The switch that sets the contributor flag — ?contributor=true / =false — is read by the app page, readerwrangler.html.
+// (The query parameter that sets the contributor flag — ?contributor=true / =false — is applied by the app page,
+// readerwrangler.html, through copy-rules.js applyQueryParameters.
 // isTestingTraffic() went in 7.41.0: the counts' label is copy-rules.js countLabel(codeSet(), countsAsContributor()).)
 const CONTRIBUTOR_KEY = 'readerwrangler-contributor';
 function isLocalServer() { var h = location.hostname; return h === 'localhost' || h === '127.0.0.1' || /^(10|192\.168)\./.test(h); }

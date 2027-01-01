@@ -14,8 +14,8 @@ const { test, done } = require('./harness');
 // Channel ID's short form, the product) come from logkit-settings.js — combined here exactly as the pages combine them,
 // so every assertion below is unchanged.
 const K = require('../logkit/logger.js');
-// 7.41.0 (the switch rule — Ron, 2027-01-01) - the pages load copy-rules.js first; its switchValue is the host's one reader
-// of a switch's word (logkit-settings.js hands it to the kit), so it is loaded here the same way, as a page global.
+// 7.41.0 (the rule for anything set by hand — Ron, 2027-01-01) - the pages load copy-rules.js first; its switchValue is
+// the host's one reader of a word (a query parameter's or a remembered one's) (logkit-settings.js hands it to the kit), so it is loaded here the same way, as a page global.
 require('vm').runInThisContext(require('fs').readFileSync(require('path').join(__dirname, '..', 'copy-rules.js'), 'utf8'));
 const S = require('../logkit-settings.js');
 const L = {
@@ -280,24 +280,49 @@ test('LOG-020', 'a critical message is shown to EVERY user — whatever the swit
     assert.deepStrictEqual(w.alerts[1], ['critical', 'STORE-02'], 'one alert kind for critical, either way');
 });
 
-test('LOG-021', 'the address: ?errorBanner= and ?logDetail= applied, remembered, and taken OUT of the address', () => {
+// 7.41.0 (Ron, 2027-01-01: ONE routine for every query parameter) - the kit's two query parameters go through the host's
+// routine (settings.applyQueryParameters — ReaderWrangler's: copy-rules.js, its own table COPYRULES-010–012), which reads
+// the address, takes out what it recognized with one history.replaceState and returns what it applied. A page stand-in.
+function addressOf(address) {
+    const u = new URL(address);
+    const r = { calls: [], warned: [] };
+    r.page = { location: { pathname: u.pathname, search: u.search, hash: u.hash },
+               history: { state: null, replaceState: (state, title, url) => r.calls.push(url) },
+               console: { warn: (text) => r.warned.push(text) } };
+    return r;
+}
+
+test('LOG-021', 'the query parameters ?errorBanner= and ?logDetail=: applied, remembered, and taken OUT of the address; an unknown word kept, with a console line', () => {
     const w = alertWorld();
-    assert.strictEqual(w.log.applyAddress('?errorBanner=true&logDetail=true&x=1'), '?x=1');
+    let a = addressOf('https://rw.test/readerwrangler.html?errorBanner=true&logDetail=true&x=1');
+    assert.deepStrictEqual(w.log.applyAddress(a.page), { errorBanner: true, logDetail: true });
+    assert.deepStrictEqual(a.calls, ['/readerwrangler.html?x=1'], 'taken out, the rest kept — one replaceState');
     assert.deepStrictEqual(w.log.switches(), { errorBanner: true, logDetail: true });
-    assert.strictEqual(w.log.applyAddress('?logDetail=false'), '', 'the only parameter: nothing left');
+    a = addressOf('https://rw.test/readerwrangler.html?logDetail=false');
+    w.log.applyAddress(a.page);
+    assert.deepStrictEqual(a.calls, ['/readerwrangler.html'], 'the only parameter: nothing left');
     assert.deepStrictEqual(w.log.switches(), { errorBanner: true, logDetail: false }, 'one at a time');
-    assert.strictEqual(w.log.applyAddress('?x=1'), null, 'neither — leave the address alone');
-    assert.strictEqual(w.log.applyAddress('?errorBanner=loud'), '', 'an unknown value is still removed…');
+    a = addressOf('https://rw.test/readerwrangler.html?x=1');
+    assert.deepStrictEqual(w.log.applyAddress(a.page), {}, 'neither');
+    assert.deepStrictEqual(a.calls, [], '— the address left alone');
+    a = addressOf('https://rw.test/readerwrangler.html?errorBanner=loud');
+    assert.deepStrictEqual(w.log.applyAddress(a.page), {});
+    assert.deepStrictEqual(a.calls, [], 'an unknown word is KEPT in the address (as every query parameter does)…');
+    assert.ok(a.warned.length === 1 && a.warned[0].includes('?errorBanner=loud') && a.warned[0].includes('true, on, set or yes'),
+              `…with one console line naming the words: ${a.warned}`);
     assert.deepStrictEqual(w.log.switches(), { errorBanner: true, logDetail: false }, '…and changes nothing');
-    assert.strictEqual(w.log.applyAddress('?log=debug'), null, 'the old ?log= is no longer read');
+    a = addressOf('https://rw.test/readerwrangler.html?log=debug');
+    assert.deepStrictEqual(w.log.applyAddress(a.page), {}, 'the old ?log= is no longer read');
 });
 
-// 7.41.0 (the switch rule — Ron, 2027-01-01): the switches' words, on the address and remembered (typed by hand), are read by
-// the host's one reader (copy-rules.js switchValue — its full table: COPYRULES-007); the kit keeps no word list of its own.
-test('LOG-052', "the switches read any of switchValue's words (address and remembered, any case; an old on/off note too) — and a host with no reader reads none", () => {
+// 7.41.0 (the rule — Ron, 2027-01-01): the kit's words, on the address and remembered (typed by hand), are the host's
+// (copy-rules.js switchValue — its full table: COPYRULES-007); the kit keeps no word list and no address code of its own.
+test('LOG-052', "the query parameters and remembered values take any of switchValue's words (any case; an old on/off note too) — and a host that hands in no routine or reader gets none", () => {
     const w = alertWorld();
     for (const [word, on] of [['ON', true], ['no', false], ['Set', true], ['reset', false], ['YES', true], ['off', false]]) {
-        assert.strictEqual(w.log.applyAddress(`?errorBanner=${word}`), '', `?errorBanner=${word} leaves the address`);
+        const a = addressOf(`https://rw.test/readerwrangler.html?errorBanner=${word}`);
+        w.log.applyAddress(a.page);
+        assert.deepStrictEqual(a.calls, ['/readerwrangler.html'], `?errorBanner=${word} leaves the address`);
         assert.strictEqual(w.log.switches().errorBanner, on, `?errorBanner=${word}`);
         assert.strictEqual(w.store.get('readerwrangler-log-banner'), on ? 'true' : 'false', `?errorBanner=${word} remembered as true/false`);
     }
@@ -305,9 +330,13 @@ test('LOG-052', "the switches read any of switchValue's words (address and remem
         const again = alertWorld({ storage: { getItem: k => (k === 'readerwrangler-log-detail' ? stored : null), setItem: () => {} } });
         assert.strictEqual(again.log.switches().logDetail, on, `a remembered ${JSON.stringify(stored)}`);
     }
-    const bare = K.createLogger({ ...S.settings, switchValue: undefined,
+    const bare = K.createLogger({ ...S.settings, switchValue: undefined, applyQueryParameters: undefined,
         storage: { getItem: () => 'true', setItem: () => {} }, console: { log() {}, info() {}, warn() {}, error() {}, debug() {} } });
     assert.deepStrictEqual(bare.switches(), { errorBanner: false, logDetail: false }, 'no reader: nothing read, the defaults');
+    const a = addressOf('https://rw.test/readerwrangler.html?errorBanner=true');
+    assert.strictEqual(bare.applyAddress(a.page), null, 'no routine: nothing applied');
+    assert.deepStrictEqual(a.calls, [], '— and the address left alone');
+    assert.deepStrictEqual(bare.switches(), { errorBanner: false, logDetail: false });
 });
 
 test('LOG-031', 'one short form for a Channel ID — first 8 … last 4, as Relay Setup shows it — so old and new keys differ', () => {

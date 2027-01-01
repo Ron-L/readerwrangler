@@ -127,7 +127,7 @@ http://localhost:8000/readerwrangler.html?contributor=true
 ```
 
 The setting is saved in that browser (for that address and port) and the `?contributor=true` disappears from the
-address bar. `?contributor=false` turns it off (and stays off: the question below isn't asked again). **Every switch you
+address bar. `?contributor=false` turns it off (and stays off: the question below isn't asked again). **Every query parameter you
 type takes true/false — and on/off, yes/no, set/reset, in any case, work too** (one rule for anything set by hand, the
 same for a value typed into Local storage: `copy-rules.js` `switchValue`); a word it doesn't know changes nothing and the
 console says which words it takes. **It works on every site** (since 7.41.0), and each site keeps its own:
@@ -142,7 +142,7 @@ it, **[Not me]** is remembered (in the same note) so a tester on the dev code is
 **Contributor mode means:** every usage count this browser sends on that site starts with `contributor-`
 (`contributor-prod-…` / `contributor-dev-…`, by the code set), so your use never looks like a real person's. **On a local
 server only**, also: developer self-check popups, the console warnings and the red error banner are on, and the test
-switches (e.g. `?test_unreadable_folders=true`) work — never on readerwrangler.com or the dev site, whatever the flag says.
+query parameters (e.g. `?test_unreadable_folders=true`) work — never on readerwrangler.com or the dev site, whatever the flag says.
 Links to Amazon that you open carry no affiliate tag — with contributor mode on a local copy, or on any copy of the dev
 code — so test clicks aren't counted as referrals (links you share or copy for someone else keep it). It **no longer**
 picks the relay, the bookmarklets or the look — the code set does (above). The labels and how to read them in
@@ -209,7 +209,7 @@ node test/overlayRegistry.test.js
 - `codeset.js`, `copy-rules.js`, `environment.js` — loaded first by every page: which code set this copy runs (serve.py
   answers it locally), the rules every copy shares (the cloud server for a code set — the bookmarklet's menu loads it
   too), and the answers built on them (local server, dev site, code set, contributor mode, the look).
-- `readerwrangler.html` — the page; its startup script reads the switches (`?contributor=true` …) before any app code
+- `readerwrangler.html` — the page; its startup script applies the query parameters (`?contributor=true` …, through copy-rules.js applyQueryParameters) before any app code
   loads.
 - `readerwrangler.js` — the desktop app (React, compiled in the browser). `readerwrangler.css` — styles.
 - `mobile.js` — the phone app (loaded on phone-width screens).

@@ -11,7 +11,7 @@
 // answer serve.py would give, then environment.js). The cloud server and the bookmarklets' own screens are tested in
 // test/ui/test_code_set.py; the rule that reads the remotes in test/test_serve.py (SERVE-010–012).
 // TODO "Every count says who and which copy" (id 20261230-1925; Ron, 2026-12-31): the flag is saved on every site now, and
-// there it labels the counts (countsAsContributor — CODESET-008) while the developer aids and test switches stay local
+// there it labels the counts (countsAsContributor — CODESET-008) while the developer aids and test query parameters stay local
 // (isContributor, CODESET-006); the nudge that asks about a missing flag once (CODESET-009; its screen: test/ui/test_counts.py).
 'use strict';
 const assert = require('assert');

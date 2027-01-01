@@ -47,7 +47,7 @@ async function fetchAmazonCollections() {
     const FETCH_DELAY_MS = 0; // 0ms - network RTT (~400ms) provides natural throttling
 
     // Demo whitelist — filter to specific ASINs for tutorial video recording
-    // v3.0.3 (the switch rule — Ron, 2027-01-01): the setting is typed in by hand, so it's read by copy-rules.js switchValue
+    // v3.0.3 (the rule for anything set by hand — Ron, 2027-01-01): the setting is typed in by hand, so it's read by copy-rules.js switchValue
     // (true/on/set/yes, any case), which the bookmarklet's menu loads before any fetcher (run without the menu: not read)
     let whitelistASINs = null;
     if (typeof switchValue === 'function' && switchValue(localStorage.getItem('readerwrangler-demo-whitelist-enabled')) === true) {

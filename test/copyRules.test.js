@@ -69,13 +69,14 @@ t('COPYRULES-003', 'ONE routine: the dev cloud server\'s address is written in c
     assert.ok(SOURCE.includes(DEV_SERVER), 'copy-rules.js holds it');
 });
 
-t('COPYRULES-004', 'only functions: loading it defines cloudServerFor, codeSetOfBookmarklet, countLabel, sendCount and the switch words\' three and nothing else, touches no page, and loads twice without an error (Amazon\'s page; a page that already has it)', () => {
+t('COPYRULES-004', 'only functions: loading it defines cloudServerFor, codeSetOfBookmarklet, countLabel, sendCount, the word readers and applyQueryParameters and nothing else, touches no page, and loads twice without an error (Amazon\'s page; a page that already has it)', () => {
     const sandbox = {};
     vm.createContext(sandbox);
     vm.runInContext(SOURCE, sandbox);
     vm.runInContext(SOURCE, sandbox);       // a second load: no `const` / `let` at the top (they'd throw "already declared")
-    assert.deepStrictEqual(Object.keys(sandbox).sort(), ['cloudServerFor', 'codeSetOfBookmarklet', 'countLabel', 'sendCount',
-                                                         'switchValue', 'switchWordLists', 'switchWords']);
+    assert.deepStrictEqual(Object.keys(sandbox).sort(), ['applyQueryParameters', 'cloudServerFor', 'codeSetOfBookmarklet',
+                                                         'countLabel', 'sendCount', 'switchValue', 'switchWordLists',
+                                                         'switchWords', 'wordValue']);
     // no window, document or storage exists in this sandbox: a file that touched one at load would have thrown above
 });
 
@@ -117,7 +118,7 @@ t('COPYRULES-006', 'sendCount: one count is one request to the counter, the labe
 });
 
 // A RULE (Ron, 2027-01-01: "we should do this as a rule"): anything a person or contributor might set by hand — an address
-// switch, or a value typed into Local storage — takes a wide range of words, read by ONE function into true / false.
+// query parameter, or a value typed into Local storage — takes a wide range of words, read by ONE function into true / false.
 // Each word's answer written out (TESTING.md §1: a case with no expected answer fails).
 const SWITCH_TABLE = {
     true: true, on: true, set: true, yes: true,
@@ -143,10 +144,87 @@ t('COPYRULES-007', 'switchValue: true/on/set/yes → true, false/off/reset/no �
     assert.strictEqual(rules.switchValue(false), false);
 });
 
-t('COPYRULES-008', 'switchWords: the words a switch takes, in one sentence built from the same table (for the console line)', () => {
+t('COPYRULES-008', 'switchWords: the words a query parameter or stored value takes, in one sentence built from the same table (for the console line)', () => {
     const words = rules.switchWords();
     for (const word of Object.keys(SWITCH_TABLE)) assert.ok(new RegExp(`\\b${word}\\b`).test(words), `"${word}" missing from: ${words}`);
     assert.strictEqual(words, 'true, on, set or yes to turn it on; false, off, reset or no to turn it off');
+});
+
+// ONE routine for every query parameter (Ron, 2027-01-01): read it from the address, translate its word, save it, take it
+// out of the address — one history.replaceState, the rest of the address kept exactly — and return what it applied. The
+// app, the bookmarklet's menu and the logging kit all call it (their own tests: COUNTS-006, NAVHUB-015, LOG-021/052).
+// (Results are copied out of the file's own sandbox before comparing.) A page stand-in: its address, its history (each replaceState recorded), its console (each warning) and its storage.
+function pageFor(address) {
+    const u = new URL(address);
+    const calls = [], warned = [], store = {};
+    const page = {
+        location: { pathname: u.pathname, search: u.search, hash: u.hash },
+        history: { state: { amazons: 'own' }, replaceState: (state, title, url) => calls.push({ state, url }) },
+        console: { warn: (text) => warned.push(text) },
+        storage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } },
+    };
+    return { page, calls, warned, store };
+}
+const OUTPUT = { paged: ['paged'], continuous: ['continuous', 'scroll'] };   // Ron's example of a custom one (no feature)
+
+t('COPYRULES-009', 'wordValue: a custom word map — each value its words, any case, trimmed; a word in no list → undefined; switchValue is the true/false map read the same way', () => {
+    const WANT = { paged: 'paged', PAGED: 'paged', ' Continuous ': 'continuous', scroll: 'continuous', SCROLL: 'continuous' };
+    for (const [word, key] of Object.entries(WANT)) assert.strictEqual(rules.wordValue(word, OUTPUT), key, `wordValue(${JSON.stringify(word)})`);
+    for (const odd of ['', 'pages', 'on', undefined, null, 3]) assert.strictEqual(rules.wordValue(odd, OUTPUT), undefined, `wordValue(${JSON.stringify(odd)})`);
+    const lists = rules.switchWordLists();
+    for (const w of lists.on) assert.strictEqual(rules.wordValue(w.toUpperCase(), { true: lists.on, false: lists.off }), 'true');
+});
+
+t('COPYRULES-010', 'applyQueryParameters: true/false and custom words (any case, several at once) are saved and returned, taken out with ONE replaceState, the rest of the address kept exactly', () => {
+    const p = pageFor('https://www.amazon.com/hz/list/?ref_=a%2Cb+c&contributor=YES&output=Scroll&x=1&logDetail=off#top');
+    const seen = [];
+    const got = rules.applyQueryParameters([
+        { name: 'contributor', storageKey: 'readerwrangler-contributor' },
+        { name: 'output', storageKey: 'readerwrangler-output', values: OUTPUT },
+        { name: 'logDetail', onValue: (v, def) => seen.push([def.name, v]) },
+        { name: 'absent', storageKey: 'readerwrangler-absent' },
+    ], p.page);
+    assert.deepStrictEqual(Object.assign({}, got), { contributor: true, output: 'continuous', logDetail: false });
+    assert.deepStrictEqual(p.store, { 'readerwrangler-contributor': 'true', 'readerwrangler-output': 'continuous' }, 'saved: true/false, or the custom key');
+    assert.deepStrictEqual(seen, [['logDetail', false]], 'onValue told (a one-start parameter: nothing saved)');
+    assert.strictEqual(p.calls.length, 1, 'ONE replaceState for all of them');
+    assert.strictEqual(p.calls[0].url, '/hz/list/?ref_=a%2Cb+c&x=1#top', "the rest of the address kept exactly (Amazon's own parameters too)");
+    assert.deepStrictEqual(p.calls[0].state, { amazons: 'own' }, "the page's own history state kept");
+    assert.deepStrictEqual(p.warned, []);
+});
+
+t('COPYRULES-011', 'applyQueryParameters: an unknown word changes nothing, stays in the address, and ONE warning names the words it takes; nothing recognized → no replaceState', () => {
+    const p = pageFor('http://localhost:8000/readerwrangler.html?contributor=maybe&output=pages&keep=1');
+    const got = rules.applyQueryParameters([
+        { name: 'contributor', storageKey: 'readerwrangler-contributor' },
+        { name: 'output', storageKey: 'readerwrangler-output', values: OUTPUT },
+    ], p.page);
+    assert.deepStrictEqual(Object.assign({}, got), {});
+    assert.deepStrictEqual(p.store, {});
+    assert.strictEqual(p.calls.length, 0, 'nothing taken out: the address is left alone');
+    assert.strictEqual(p.warned.length, 2, 'one warning each');
+    assert.ok(p.warned[0].includes('?contributor=maybe') && p.warned[0].includes(rules.switchWords()), p.warned[0]);
+    assert.ok(p.warned[1].includes('?output=pages') && p.warned[1].includes('paged') && p.warned[1].includes('continuous or scroll'), p.warned[1]);
+    const mixed = pageFor('http://localhost:8000/readerwrangler.html?contributor=maybe&remove_affiliate_tag=On');
+    rules.applyQueryParameters([{ name: 'contributor', storageKey: 'c' }, { name: 'remove_affiliate_tag', storageKey: 'r' }], mixed.page);
+    assert.strictEqual(mixed.calls[0].url, '/readerwrangler.html?contributor=maybe', 'the known one out, the unknown one kept');
+});
+
+t('COPYRULES-012', 'applyQueryParameters: when() false → taken out of the address but not applied (the test parameters off a local copy); asked in order, so an earlier one can decide a later one', () => {
+    const p = pageFor('http://localhost:8000/readerwrangler.html?contributor=true&test_x=true&test_y=on');
+    let contributor = () => p.store.c === 'true';
+    const got = rules.applyQueryParameters([
+        { name: 'contributor', storageKey: 'c' },
+        { name: 'test_x', when: () => contributor() },
+        { name: 'test_y', when: () => false },
+    ], p.page);
+    assert.deepStrictEqual(Object.assign({}, got), { contributor: true, test_x: true }, 'test_x saw the contributor just saved; test_y not applied');
+    assert.strictEqual(p.calls[0].url, '/readerwrangler.html', 'all three taken out');
+    const broken = pageFor('http://localhost:8000/readerwrangler.html?contributor=off');
+    broken.page.storage.setItem = () => { throw new Error('storage refused'); };
+    assert.deepStrictEqual(Object.assign({}, rules.applyQueryParameters([{ name: 'contributor', storageKey: 'c' }], broken.page)), { contributor: false },
+                           'storage refused: still returned and taken out (applies to this page)');
+    assert.strictEqual(broken.calls.length, 1);
 });
 
 done();

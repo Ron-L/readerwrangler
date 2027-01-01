@@ -208,7 +208,7 @@ with sync_playwright() as p:
          test_copies_say_dev)
 
     # TODO "Every count says who and which copy" (id 20261230-1925; Ron, 2026-12-31 — docs/design/CODE-SET-AND-CONTRIBUTOR.md
-    # §3-4). On Amazon's page our code runs only at the click, so the menu moves the contributor switch from the page's
+    # §3-4). On Amazon's page our code runs only at the click, so the menu moves the contributor query parameter from the page's
     # address into amazon.com's storage; its counts — and every fetcher's, through rwCount — carry countLabel(the
     # bookmarklet's code set, that flag).
     FLAG = "readerwrangler-contributor"
@@ -224,7 +224,7 @@ with sync_playwright() as p:
         check(page2.evaluate(stored) == "true", f"?contributor=true wasn't saved in amazon.com's storage: {page2.evaluate(stored)!r}")
         href = page2.evaluate("() => location.href")
         check(href == collections + "?ref_=a%2Cb+c&x=1#top",
-              f"only the switch should leave the address, the rest of Amazon's kept as it was: {href}")
+              f"only the query parameter should leave the address, the rest of Amazon's kept as it was: {href}")
         check(page2.evaluate("() => window.notReloaded === true"), "the page was reloaded")
         # Ron, 2027-01-01: off means off — it stores 'false' (never asked again); and every word of copy-rules.js switchValue
         for word, want in (("false", "false"), ("YES", "true"), ("off", "false"), ("%20Set%20", "true"), ("Reset", "false"),
@@ -239,12 +239,12 @@ with sync_playwright() as p:
         page2.goto("https://www.amazon.com/yourbooks?contributor=maybe")
         run_menu(page2, "PROD")
         check(page2.evaluate(stored) == "false" and "contributor=maybe" in page2.evaluate("() => location.href"),
-              "a word the switch doesn't know is left alone, in the address and in storage")
+              "a word the query parameter doesn't take is left alone, in the address and in storage")
         check([ln for ln in said if "?contributor=maybe" in ln and "true, on, set or yes" in ln],
-              f"the console should say which words the switch takes: {said}")
+              f"the console should say which words it takes: {said}")
         page2.evaluate(f"() => localStorage.removeItem('{FLAG}')")
     test("NAVHUB-015", "?contributor=true in an Amazon page's address is saved in amazon.com's storage and taken out of the "
-         "address (the rest of it kept, no reload); =false stores 'false'; every switch word works, an unknown one changes "
+         "address (the rest of it kept, no reload); =false stores 'false'; every one of its words works, an unknown one changes "
          "nothing and the console names the words", switch_moved_into_amazon_storage)
 
     def labels_from_the_menu():

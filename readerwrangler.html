@@ -47,8 +47,8 @@
     <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=7.39.0">
     <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=7.39.0">
     <script src="codeset.js?v=7.41.0-alpha.5"></script>
-    <script src="copy-rules.js?v=7.41.0-alpha.7"></script>
-    <script src="environment.js?v=7.41.0-alpha.7"></script>
+    <script src="copy-rules.js?v=7.41.0-alpha.10"></script>
+    <script src="environment.js?v=7.41.0-alpha.10"></script>
     <!-- 7.34.0 - tells the bookmarklet's menu it was opened on ReaderWrangler itself (any address: here, dev, a file) -->
     <meta name="readerwrangler-page" content="app">
     <!-- Google Fonts - Libre Baskerville for title -->
@@ -171,8 +171,8 @@
     <!-- 7.26.0 - THE logging module (window.rwLog; docs/design/LOGGING.md §6) — first of our scripts, so its handlers
          catch an error in anything after it -->
     <!-- 7.28.0 - the module moved into logkit/ ("Logging as its own module"); RW's settings for it load just before it -->
-    <script src="logkit-settings.js?v=7.41.0-alpha.8"></script>
-    <script src="logkit/logger.js?v=7.41.0-alpha.8"></script>
+    <script src="logkit-settings.js?v=7.41.0-alpha.10"></script>
+    <script src="logkit/logger.js?v=7.41.0-alpha.10"></script>
     <!-- 7.29.0 - THE "report a problem" helper (window.RWReport): copy the diagnostics, then Email us / Report on GitHub.
          Plain script, right after the logger, so the "Something went wrong" screen below can use it when the app didn't
          load; the app's Help → Report a problem… uses it too -->
@@ -264,23 +264,25 @@
                 trackEvent(name);
             } catch (e) { /* statistics are best-effort */ }
         }
-        // The switches: open the app once with ?<name>=true (or =false) — saved in THIS browser for this address+port as
-        // 'true' / 'false', then removed from the address bar (anything else in the address stays). 7.35.0 - one list, one
-        // mechanism (was the contributor switch alone). 7.41.0 (A RULE — Ron, 2027-01-01: "we should do this as a rule") -
-        // every switch takes copy-rules.js switchValue's words: true/on/set/yes, false/off/reset/no, any case; a word it
-        // doesn't know changes nothing (it stays in the address) and the console says which words it takes. =false STORES
-        // 'false' (off means off: the contributor question isn't asked again), no longer deletes the note.
+        // The query parameters: open the app once with ?<name>=true (or =false) — saved in THIS browser for this
+        // address+port as 'true' / 'false', then taken out of the address bar (anything else in the address stays). 7.35.0 -
+        // one list, one mechanism (was the contributor one alone). 7.41.0 (Ron, 2027-01-01) - ONE routine for every query
+        // parameter, copy-rules.js applyQueryParameters (the bookmarklet's menu and the logging kit use it too): each takes
+        // switchValue's words — true/on/set/yes, false/off/reset/no, any case; a word it doesn't know changes nothing, stays
+        // in the address, and the console says which words it takes. =false STORES 'false' (off means off: the contributor
+        // question isn't asked again), no longer deletes the note.
         //   contributor          — contributor mode: "who". Since 7.41.0 it picks only that — the cloud server, the
         //                          bookmarklets and the look follow the code set (environment.js codeSet()) — and it is
         //                          saved on EVERY address (TODO 20261230-1925): everywhere it labels the usage counts
         //                          "contributor-"; only on a local server does it also turn on the developer aids and
-        //                          let the test switches run (isContributor).
+        //                          let the test query parameters run (isContributor).
         //   remove_affiliate_tag — no affiliate tag on the links opened in this browser (isAffiliateTagOff; shared and
         //                          copied links keep it). Works on every address: it is
         //                          for the owner's everyday browsers on readerwrangler.com, his computer and his phone.
-        // ...and the TEST switches: ?<name>=true for THIS start only — never saved, removed from the address bar, and only in
-        // contributor mode ON A LOCAL SERVER (isContributor — a test switch wrote over Ron's folders on 2026-12-27: never on
-        // readerwrangler.com, whatever the flag says; ignored anywhere else). isTestSwitchOn(name) answers.
+        // ...and the TEST query parameters: ?<name>=true for THIS start only — never saved, taken out of the address bar,
+        // and only in contributor mode ON A LOCAL SERVER (isContributor — a test one wrote over Ron's folders on 2026-12-27:
+        // never on readerwrangler.com, whatever the flag says; ignored anywhere else). They come after contributor in the
+        // one list, so a contributor=true in the same address counts for them. isTestSwitchOn(name) answers.
         //   test_unreadable_folders — #019 (Ron, 2026-12-25, decided item 4): this start reads the saved organization as if
         //                          it couldn't be read, WITHOUT touching it (uiHelpers.js organizationStore) — the next
         //                          normal start is the real library. For Ron's own run of "saving is paused", and the tests.
@@ -289,45 +291,30 @@
         function isTestSwitchOn(name) { return testSwitchesOn[name] === true; }
         // #018 - ?restore_saved=<file name>: the "Something went wrong" screen's [Save, reset and restore…] reopens the app
         // with it, so the app can ask for the file it just saved by name (readerwrangler.js). This load only; removed from the
-        // address bar; never saved. savedFileToRestore() answers (null: none).
+        // address bar; never saved. savedFileToRestore() answers (null: none). A file name, not a word — so not one of the
+        // routine's query parameters (test/test_switch_rule.py allows it by name).
         var restoreSavedName = null;
         function savedFileToRestore() { return restoreSavedName; }
         (function () {
-            var switches = [    // (7.41.0 - both saved on every address: the contributor switch's "local only" went)
-                { name: 'contributor', key: CONTRIBUTOR_KEY },
-                { name: 'remove_affiliate_tag', key: AFFILIATE_TAG_OFF_KEY }
-            ];
             try {
-                var u = new URL(location.href), seen = false;
-                var saysWhichWords = function (name, p) {
-                    console.warn('ReaderWrangler: ?' + name + '=' + p + ' changed nothing - the switch takes ' + switchWords() + '.');
-                };
-                switches.forEach(function (s) {
-                    var p = u.searchParams.get(s.name);
-                    if (p === null) return;
-                    var on = switchValue(p);
-                    if (on === undefined) { saysWhichWords(s.name, p); return; }
-                    seen = true;
-                    localStorage.setItem(s.key, on ? 'true' : 'false');
-                    u.searchParams.delete(s.name);
-                });
+                var u = new URL(location.href);
                 if (u.searchParams.get('restore_saved') !== null) {
                     restoreSavedName = u.searchParams.get('restore_saved');
                     u.searchParams.delete('restore_saved');
-                    seen = true;
+                    history.replaceState(history.state, '', u.pathname + u.search + u.hash);
                 }
-                TEST_SWITCHES.forEach(function (name) {   // after the contributor switch above: it may be in the same address
-                    var p = u.searchParams.get(name);
-                    if (p === null) return;
-                    seen = true;
-                    if (switchValue(p) === undefined) saysWhichWords(name, p);
-                    if (switchValue(p) === true && isContributor()) testSwitchesOn[name] = true;
-                    u.searchParams.delete(name);
-                });
-                if (seen) history.replaceState(null, '', u.pathname + u.search + u.hash);
-                // (7.39.0 put the look on again here: the contributor switch changed it. 7.41.0 - the look is the code
-                // set's and the address's, which no switch changes, so environment.js's own call at the top stands.)
-            } catch (e) { /* storage blocked: contributor mode stays off (the developer aids with it); the tag stays on */ }
+            } catch (e) { /* no file name to ask for */ }
+            try {
+                var applied = applyQueryParameters([
+                    { name: 'contributor', storageKey: CONTRIBUTOR_KEY },
+                    { name: 'remove_affiliate_tag', storageKey: AFFILIATE_TAG_OFF_KEY }
+                ].concat(TEST_SWITCHES.map(function (name) {
+                    return { name: name, when: function () { return isContributor(); } };
+                })));
+                TEST_SWITCHES.forEach(function (name) { if (applied[name] === true) testSwitchesOn[name] = true; });
+                // (7.39.0 put the look on again here: the contributor one changed it. 7.41.0 - the look is the code set's
+                // and the address's, which no query parameter changes, so environment.js's own call at the top stands.)
+            } catch (e) { /* copy-rules.js missing: no query parameter applied — contributor mode stays as saved; the tag stays */ }
         })();
 
         // 7.33.0 (TODO 20261201-1206; Ron, 2026-12-01: "There should be a single function that decides which mode") -
@@ -341,7 +328,7 @@
             var choice = null;
             try {
                 choice = localStorage.getItem(VIEW_KEY);
-                if (!choice && switchValue(localStorage.getItem('readerwrangler-desktopMode')) === true) {   // the old choice carries over (read by switchValue — the switch rule)
+                if (!choice && switchValue(localStorage.getItem('readerwrangler-desktopMode')) === true) {   // the old choice carries over (read by switchValue — the rule for anything set by hand)
                     choice = 'full';
                     localStorage.setItem(VIEW_KEY, choice);
                     localStorage.removeItem('readerwrangler-desktopMode');

@@ -1,4 +1,4 @@
-# Screen test: every count the app sends says who and which copy; the contributor switch works on every site and, off a
+# Screen test: every count the app sends says who and which copy; the contributor query parameter works on every site and, off a
 # local copy, changes only the labels; and a dev folder's copy asks once about a missing contributor flag.
 # tags: contributor, privacy, environment, tier 2
 # covers: copy-rules.js, environment.js, readerwrangler.html, readerwrangler.js
@@ -8,7 +8,7 @@
 # 2026-12-31 — docs/design/CODE-SET-AND-CONTRIBUTOR.md §3-4). The label is who x which code set (copy-rules.js countLabel):
 # prod- / dev- for a real person, contributor-prod- / contributor-dev- for a contributor. Who is only the contributor flag,
 # now saved on every site by ?contributor=true / =false (on/off, yes/no, set/reset work too); off a local copy it changes nothing but the labels — no developer aids,
-# no test switches (a test switch wrote over Ron's folders on 2026-12-27), the code set's cloud server, bookmarklets and look.
+# no test query parameters (a test one wrote over Ron's folders on 2026-12-27), the code set's cloud server, bookmarklets and look.
 # The nudge: on a local copy of the dev code, a missing flag is asked about once — [Set flag] / [Not me] (Ron's words).
 # readerwrangler.com and the dev site are played by routed addresses answered from our own server (test_code_set.py).
 import os
@@ -109,13 +109,14 @@ with App() as app:
          "contributor-prod- / contributor-dev- once ?contributor=true is saved there (every site now); =false stores "
          "'false'", labels_everywhere)
 
-    # The rule (Ron, 2027-01-01): every switch a person types takes any of copy-rules.js switchValue's words — true/on/set/
-    # yes, false/off/reset/no, any case — and saves 'true' / 'false'; a word it doesn't know changes nothing and the console
-    # says which words it takes. Each switch, each kind of word (the words' full table: COPYRULES-007).
+    # The rule (Ron, 2027-01-01): every query parameter a person types takes any of copy-rules.js switchValue's words —
+    # true/on/set/yes, false/off/reset/no, any case — and saves 'true' / 'false'; a word it doesn't know changes nothing,
+    # stays in the address, and the console says which words it takes. All through ONE routine (applyQueryParameters — its
+    # own table COPYRULES-010–012). Each query parameter, each kind of word (the words' full table: COPYRULES-007).
     WORDS = (("TRUE", "true"), ("on", "true"), ("Set", "true"), ("yes", "true"),
              ("False", "false"), ("OFF", "false"), ("reset", "false"), ("No", "false"))
 
-    def every_switch_through_one_function():
+    def every_query_parameter_through_one_routine():
         app.code_set = "dev"
         ctx = fresh_profile()
         said = []
@@ -141,24 +142,30 @@ with App() as app:
                 check(p.evaluate(stored) == before, f"?{name}=maybe changed the stored value")
                 check(f"{name}=maybe" in p.evaluate("() => location.search"), "an unknown word should stay in the address")
                 check([ln for ln in said if f"?{name}=maybe" in ln and "true, on, set or yes" in ln],
-                      f"?{name}=maybe: the console should say which words the switch takes: {said}")
-            # the one-start test switch: its words too — and still only in contributor mode on a local server
+                      f"?{name}=maybe: the console should say which words it takes: {said}")
+            # the one-start test query parameter: its words too — and still only in contributor mode on a local server
             at("?contributor=yes")
-            for word, on in (("TRUE", True), ("yes", True), ("set", True), ("off", False), ("maybe", False)):
+            for word, on in (("TRUE", True), ("yes", True), ("set", True), ("off", False)):
                 p = at(f"?test_unreadable_folders={word}")
                 check(p.evaluate("() => isTestSwitchOn('test_unreadable_folders')") == on,
                       f"?test_unreadable_folders={word} should {'turn it on' if on else 'leave it off'}")
-                check("test_unreadable_folders" not in p.evaluate("() => location.search"),
-                      "a test switch always leaves the address")
+                check("test_unreadable_folders" not in p.evaluate("() => location.search"), "a known word leaves the address")
+            said.clear()
+            p = at("?test_unreadable_folders=maybe")
+            check(not p.evaluate("() => isTestSwitchOn('test_unreadable_folders')")
+                  and "test_unreadable_folders=maybe" in p.evaluate("() => location.search")
+                  and [ln for ln in said if "?test_unreadable_folders=maybe" in ln],
+                  f"an unknown word: off, kept in the address, said in the console (as every query parameter): {said}")
             at("?contributor=no")
             p = at("?test_unreadable_folders=true")
-            check(not p.evaluate("() => isTestSwitchOn('test_unreadable_folders')"), "a test switch ran without contributor mode")
+            check(not p.evaluate("() => isTestSwitchOn('test_unreadable_folders')"), "a test one ran without contributor mode")
+            check("test_unreadable_folders" not in p.evaluate("() => location.search"), "…but it still leaves the address")
         finally:
             shut(ctx)
             app.code_set = "prod"
-    test("COUNTS-006", "every address switch (contributor, remove_affiliate_tag, the test switches) takes true/on/set/yes "
-         "and false/off/reset/no in any case and stores 'true' / 'false'; an unknown word changes nothing and the console "
-         "names the words", every_switch_through_one_function)
+    test("COUNTS-006", "every query parameter (contributor, remove_affiliate_tag, the test ones) takes true/on/set/yes and "
+         "false/off/reset/no in any case and stores 'true' / 'false'; an unknown word changes nothing, stays in the address, "
+         "and the console names the words", every_query_parameter_through_one_routine)
 
     def hand_set_values_read_the_same():
         ctx = fresh_profile()
@@ -198,7 +205,7 @@ with App() as app:
                 check(p.evaluate("() => countsAsContributor()"), f"{name}: setup — the flag should be saved here")
                 check(after == before, f"{name}: the flag changed more than the labels —\n before {before}\n after  {after}")
                 check(not after["contributor"] and not after["testSwitch"] and after["viewChip"] == 0,
-                      f"{name}: no developer aids and no test switch off a local copy: {after}")
+                      f"{name}: no developer aids and no test query parameter off a local copy: {after}")
                 check(after["server"] is None if name == "readerwrangler.com" else True,
                       f"readerwrangler.com: the production cloud server: {after['server']}")
                 check(after["offered"] == (["PROD"] if name == "readerwrangler.com" else ["DEV"]),
@@ -207,7 +214,7 @@ with App() as app:
             finally:
                 shut(ctx)
     test("COUNTS-002", "?contributor=true on readerwrangler.com or the dev site relabels the app's counts and changes nothing "
-         "else — no developer aids, no test switches, the same cloud server, bookmarklets, look and tab title",
+         "else — no developer aids, no test query parameters, the same cloud server, bookmarklets, look and tab title",
          switch_off_local_relabels_only)
 
     def the_nudge(p):
