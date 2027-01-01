@@ -110,6 +110,14 @@ sentence saying it is fixed, so it can't wait in the TODO (Ron, 2026-11-30, afte
 
 ---
 
+## Anything set by hand → one reader, true or false inside
+
+**Anything a person or contributor sets by hand (an address switch, a stored value) accepts true/on/set/yes and
+false/off/reset/no, any case, read by one shared function; inside the code it's only true or false** (Ron, 2027-01-01).
+The function: `switchValue` in `copy-rules.js`. Design and history: `docs/design/CODE-SET-AND-CONTRIBUTOR.md`.
+
+---
+
 ## Versioning — RW's constants
 
 Follows the generic semver+alpha rules in `../CLAUDE.md`. RW's stamps:
