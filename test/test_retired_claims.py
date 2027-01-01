@@ -106,6 +106,11 @@ RETIRED_CLAIMS = [
     # contributor mode picks only "who" now — the dev relay is the CODE SET's (a copy of the dev code), flag or not
     (r"Contributor mode: this local copy uses the DEV relay", "the code set picks the relay, not contributor mode (7.41.0)"),
     (r"contributor mode share this store", "local copies of the DEV CODE share the dev store, flag or not (7.41.0)"),
+    # Ron's words replaced them (2026-12-31: "approved"; GLOSSARY.md) — "relay" and "this store" said nothing to a person
+    (r"It uses the DEV relay\.", "say 'It keeps its cloud library on the dev cloud server, apart from real people's "
+                                 "libraries.' (Ron, 2026-12-31)"),
+    (r"local copies of the dev code share this store", "say Ron's Data Status line: 'Copies running the dev code … keep "
+                                                      "their cloud library in the dev cloud server's own storage…'"),
 ]
 
 

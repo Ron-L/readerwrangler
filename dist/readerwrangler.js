@@ -168,7 +168,7 @@ var TRI_RIGHT = String.fromCharCode(0x25B6, 0xFE0E);
 // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
 // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
 var POSITION_HINT = 'e.g., 3 or 2.5';
-var ORGANIZER_VERSION = "7.41.0-alpha.3"; // Build version for this file
+var ORGANIZER_VERSION = "7.41.0-alpha.4"; // Build version for this file
 // 7.40.0 (TODO #044 "Restore from Cloud Sync") - the words of a restore from the cloud library that aren't the
 // Restore question's (those are backupCheck.js RESTORE_WORDS.cloud): its windows, its menu item's hint, its refusals.
 // GLOSSARY.md lists them. "Relay" stays on screen until the Cloud Sync rename (its list has these).
@@ -315,13 +315,13 @@ var LOOK = environmentLook();
 document.title = environmentTitle("ReaderWrangler");
 // The header mark's tip, per look (the mark itself: LOOK.chip; orange on the two dev looks).
 // 7.41.0 (TODO 20261231-1640) - the dev-local look is the CODE SET's now (a dev folder's copy, flag or not): its tip
-// says so, and names contributor mode only when it's on — what it still does there: the developer checks.
-// (Provisional words, proposed to Ron with the task.)
+// says so, and names contributor mode only when it's on. The dev looks' words are Ron's (2026-12-31: "approved";
+// GLOSSARY.md). (The "contributor-" counts are built by "Every count says who and which copy", same release.)
 var LOOK_MARK_TIPS = {
   'local': 'This is a local copy — not readerwrangler.com. It uses the normal (production) relay.',
-  'dev-local': 'This is a local copy of the dev code — not readerwrangler.com. It uses the DEV relay.' + (
-  isContributor() ? ' Contributor mode is on: it shows developer checks. To turn it off, open the app once with ?contributor=off' : ''),
-  'dev': 'This is the dev site — test builds, not readerwrangler.com. It uses the DEV relay.'
+  'dev-local': 'This is a local copy of the dev code, not readerwrangler.com. It keeps its cloud library on the dev cloud server, apart from real people\'s libraries.' + (
+  isContributor() ? ' The contributor mode flag is set in this browser: the usage counts sent from here start with "contributor-", and the developer aids are on (the view chip, the error banner, the save check, the test switches). To clear the flag, open the app once with ?contributor=off.' : ''),
+  'dev': 'This is the dev site — test builds, not readerwrangler.com. It keeps its cloud library on the dev cloud server, apart from real people\'s libraries.'
 };
 // Constants and helper functions moved to uiHelpers.js and storage.js (v5.0.0)
 // saveBooksToIndexedDB, saveBooksIfChanged, loadBooksFromIndexedDB, deleteBookStore, onBookStoreGone - see storage.js
@@ -12059,7 +12059,7 @@ function ReaderWrangler() {
         RELAY_IS_DEV && /*#__PURE__*/
         React.createElement("div", { className: "border-b border-gray-200 pb-3" }, /*#__PURE__*/
         React.createElement("p", { className: "text-sm font-medium", style: { color: 'var(--text-accent)' } }, "\uD83D\uDD27 Relay: Dev relay worker + storage"), /*#__PURE__*/
-        React.createElement("p", { className: "text-xs mt-1 text-gray-500" }, "The dev site and local copies of the dev code share this store; prod is separate.")
+        React.createElement("p", { className: "text-xs mt-1 text-gray-500" }, "Copies running the dev code (the dev site, and a local copy of the dev code) keep their cloud library in the dev cloud server's own storage, separate from the production server where real people's libraries live, so testing never mixes with them.")
         ),
 
 

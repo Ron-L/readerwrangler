@@ -244,9 +244,10 @@ def start(port, open_page=False):
         sys.exit(f"serve.py: can't start on port {port} - {e}\n"
                  f"Usually another server (an older one?) is already using port {port}: close it, then start this again.")
     print(f"ReaderWrangler local server: {page_url(port)}")
-    print(f"Code set: {server.code_set} - " + (f"this folder has a remote for the {code_set_rule.DEV_REPO} repo"
+    # Ron's words (2026-12-31, GLOSSARY.md) - a plain hyphen: a Windows console garbles "—"
+    print(f"Code set: {server.code_set} - " + (f"this folder has a git remote for the {code_set_rule.DEV_REPO} repo"
                                               if server.code_set == "dev" else
-                                              f"no remote for the {code_set_rule.DEV_REPO} repo here (production code)"))
+                                              f"no git remote for the {code_set_rule.DEV_REPO} repo here (production code)"))
     print("Serving only what the real site serves (no dot-folders, nothing git ignores, no folder listings).")
     print("Close this window (or press Ctrl+C) to stop.")
     if open_page:

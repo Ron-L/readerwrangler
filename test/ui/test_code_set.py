@@ -23,6 +23,17 @@ PUBLIC = "https://rw-public-address.example"           # a stand-in for readerwr
 DEV_SITE = "https://ron-l.github.io/readerwranglerdev"  # the dev site's real address, answered locally
 DEV_SERVER = "https://readerwrangler-relay-dev.readerwrangler.workers.dev"
 FLAG = "readerwrangler-contributor"
+# The header mark's tip, in Ron's words (2026-12-31: "approved"; GLOSSARY.md) — per look, and the dev folder's with the flag
+DEV_CLOUD = "It keeps its cloud library on the dev cloud server, apart from real people's libraries."
+TIPS = {
+    "prod": None,
+    "dev": "This is the dev site — test builds, not readerwrangler.com. " + DEV_CLOUD,
+    "dev-local": "This is a local copy of the dev code, not readerwrangler.com. " + DEV_CLOUD,
+    "local": "This is a local copy — not readerwrangler.com. It uses the normal (production) relay.",
+}
+FLAG_TIP = (' The contributor mode flag is set in this browser: the usage counts sent from here start with "contributor-", '
+            "and the developer aids are on (the view chip, the error banner, the save check, the test switches). To clear "
+            "the flag, open the app once with ?contributor=off.")
 
 # THE four pages of truth: (base address, the local copy's code set or None for a public address) → what each must pick.
 # (the expected answers written out; the look's names are environment.js's)
@@ -69,6 +80,10 @@ with App(relay=True) as app:
         p.goto(url, timeout=APP_TIMEOUT_MS, wait_until="domcontentloaded")
         return p
 
+    def mark_tip(p):
+        return p.evaluate("""() => { const a = document.querySelector('a[title="Go to ReaderWrangler home page"]');
+            const s = a && a.querySelector('span[title]'); return s ? s.getAttribute('title') : null; }""")
+
     def computer_mark(p):
         return p.evaluate("""() => { const a = document.querySelector('a[title="Go to ReaderWrangler home page"]');
             const s = a && a.querySelector('span[title]'); return s ? s.innerText.trim() : ''; }""")
@@ -92,6 +107,8 @@ with App(relay=True) as app:
                     check(got["look"] == want["look"], f"{where}: the look is {got['look']}, should be {want['look']}")
                     mark, want_mark = computer_mark(p), want.get("flag_mark", want["mark"]) if flag else want["mark"]
                     check(mark == want_mark, f"{where}: the header's mark is {mark!r}, should be {want_mark!r}")
+                    tip = TIPS[want["look"]] and TIPS[want["look"]] + (FLAG_TIP if flag and want["look"] == "dev-local" else "")
+                    check(mark_tip(p) == tip, f"{where}: the mark's tip is {mark_tip(p)!r}, should be {tip!r}")
                 finally:
                     shut(ctx)
         check(not relays, f"no request reached a cloud server: {relays}")

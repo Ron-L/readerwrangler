@@ -423,9 +423,16 @@ def worked_out_once_and_printed():
     check(asked == [serve.ROOT], f"git asked once, at start-up, about this folder: {asked}")
     check(bodies == {b'window._RW_CODESET = "dev";\n'}, f"and every request answered from it: {bodies}")
     lines = out.getvalue().splitlines()
-    check(any("code set: dev" in ln.lower() and "readerwranglerdev" in ln for ln in lines),
-          f"its window says which code set, and why: {lines}")
+    # Ron's words (2026-12-31: "approved"; GLOSSARY.md)
+    check("Code set: dev - this folder has a git remote for the readerwranglerdev repo" in lines,
+          f"its window says which code set, and why, in Ron's words: {lines}")
     check(all(ln.isascii() for ln in lines), f"plain characters (a Windows console garbles '—'): {lines}")
+    serve.code_set_rule.remotes = lambda folder: serve.code_set_rule.parse_remotes(PRIVATE)
+    with contextlib.redirect_stdout(io.StringIO()) as out:
+        server = serve.start(free_port())
+    server.server_close()
+    check("Code set: prod - no git remote for the readerwranglerdev repo here (production code)"
+          in out.getvalue().splitlines(), f"…and a private user's copy, in Ron's words: {out.getvalue()}")
 test("SERVE-012", "the code set is worked out once, at start-up, and printed in serve.py's window",
      worked_out_once_and_printed)
 
