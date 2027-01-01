@@ -168,7 +168,7 @@ var TRI_RIGHT = String.fromCharCode(0x25B6, 0xFE0E);
 // ONE number, so the hint shows one — the old hint's comma invited a list the box silently refused (TODO "A one-day
 // truth-and-safety release…" item 19; test_retired_claims.py). "Set numbers…" takes a list and says so itself.
 var POSITION_HINT = 'e.g., 3 or 2.5';
-var ORGANIZER_VERSION = "7.40.0"; // Build version for this file
+var ORGANIZER_VERSION = "7.41.0-alpha.5"; // Build version for this file
 // 7.40.0 (TODO #044 "Restore from Cloud Sync") - the words of a restore from the cloud library that aren't the
 // Restore question's (those are backupCheck.js RESTORE_WORDS.cloud): its windows, its menu item's hint, its refusals.
 // GLOSSARY.md lists them. "Relay" stays on screen until the Cloud Sync rename (its list has these).
@@ -220,9 +220,14 @@ rwLog.log('info', 'BOOT', `Desktop app ${ORGANIZER_VERSION} running (page ${APP_
 // v7.21.0 - CONTRIBUTOR-based, not "localhost": a self-hoster (local server, no contributor flag) reads the
 // PRODUCTION relay like any user — they used to land on the dev relay. Asks the environment answers defined once in
 // environment.js since 7.39.0 (isContributor / isDevSite); the dev site keeps the dev relay as before.
+// 7.41.0 (TODO 20261231-1640, Ron 2026-12-31) - the CODE SET decides, not contributor mode: ONE routine,
+// cloudServerFor(codeSet()) (copy-rules.js — the phone view and the bookmarklet's menu ask it too), so a dev
+// folder's copy uses the dev relay with or without the flag, and a private user's copy production's. Already set
+// (a test's local relay, the console's escape hatch above) → left as it is.
 (() => {
-  if ((isContributor() || isDevSite()) && window._RW_RELAY_WORKER_URL === undefined) {
-    window._RW_RELAY_WORKER_URL = 'https://readerwrangler-relay-dev.readerwrangler.workers.dev';
+  var server = cloudServerFor(codeSet());
+  if (server && window._RW_RELAY_WORKER_URL === undefined) {
+    window._RW_RELAY_WORKER_URL = server;
     rwLog.log('info', 'BOOT', `This copy uses the dev relay (${window._RW_RELAY_WORKER_URL})`);
   }
 })();
@@ -309,10 +314,14 @@ var amazonRemovalState = (book) => {
 var LOOK = environmentLook();
 document.title = environmentTitle("ReaderWrangler");
 // The header mark's tip, per look (the mark itself: LOOK.chip; orange on the two dev looks).
+// 7.41.0 (TODO 20261231-1640) - the dev-local look is the CODE SET's now (a dev folder's copy, flag or not): its tip
+// says so, and names contributor mode only when it's on. The dev looks' words are Ron's (2026-12-31: "approved";
+// GLOSSARY.md). (The "contributor-" counts are built by "Every count says who and which copy", same release.)
 var LOOK_MARK_TIPS = {
   'local': 'This is a local copy — not readerwrangler.com. It uses the normal (production) relay.',
-  'dev-local': 'Contributor mode: this local copy uses the DEV relay and shows developer checks. To turn it off, open the app once with ?contributor=off',
-  'dev': 'This is the dev site — test builds, not readerwrangler.com. It uses the DEV relay.'
+  'dev-local': 'This is a local copy of the dev code, not readerwrangler.com. It keeps its cloud library on the dev cloud server, apart from real people\'s libraries.' + (
+  isContributor() ? ' The contributor mode flag is set in this browser: the usage counts sent from here start with "contributor-", and the developer aids are on (the view chip, the error banner, the save check, the test switches). To clear the flag, open the app once with ?contributor=off.' : ''),
+  'dev': 'This is the dev site — test builds, not readerwrangler.com. It keeps its cloud library on the dev cloud server, apart from real people\'s libraries.'
 };
 // Constants and helper functions moved to uiHelpers.js and storage.js (v5.0.0)
 // saveBooksToIndexedDB, saveBooksIfChanged, loadBooksFromIndexedDB, deleteBookStore, onBookStoreGone - see storage.js
@@ -6518,6 +6527,7 @@ function ReaderWrangler() {
   // v7.21.0 - which bookmarklets to offer MUST match the relay this copy reads: a contributor reads the dev relay
   // (LOCAL + DEV bookmarklets, which send there — plus PROD); the dev site → DEV; everyone else, INCLUDING a
   // self-hoster on localhost, → PROD (they read the production relay, so a LOCAL/DEV fetch would vanish for them).
+  // 7.41.0 - "a contributor" is now "a dev folder's copy" (the code set): both follow codeSet(), so they still match.
   var generateRelayBookmarklets = (channelId, passphrase) => {
     var creds = `window._RW_RELAY_CHANNEL='${channelId}';window._RW_RELAY_PASSPHRASE='${passphrase}';`;
 
@@ -6526,40 +6536,21 @@ function ReaderWrangler() {
       return `javascript:(function(){window._READERWRANGLER_TARGET_ENV='${env}';${creds}var s=document.createElement('script');s.src='${baseUrl}bookmarklet-nav-hub.js${cb}';s.onerror=function(){var d=document.createElement('div');d.style.cssText='position:fixed;top:10px;right:10px;z-index:999999;background:#fff;border-top:4px solid #dc2626;padding:16px 20px;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.2);max-width:320px;font-family:sans-serif;font-size:14px';var h=document.createElement('div');h.style.cssText='color:#dc2626;font-weight:bold;margin-bottom:6px';h.textContent='ReaderWrangler could not load here';var p=document.createElement('div');p.style.color='#374151';p.textContent='Some sites block bookmarklets — try again from a different tab. If it happens everywhere, check your connection.';var b=document.createElement('button');b.textContent='Close';b.style.cssText='display:block;margin-top:10px;padding:4px 14px;background:#4f46e5;color:white;border:none;border-radius:4px;cursor:pointer;font-size:13px';b.onclick=function(){d.remove()};d.appendChild(h);d.appendChild(p);d.appendChild(b);document.body.appendChild(d)};document.body.appendChild(s);})();`;
     };
 
-    var bookmarklets = [];
-
-    if (isContributor()) {
-      bookmarklets.push({
-        env: 'LOCAL', label: 'LOCAL ReaderWrangler', emoji: '\u26A0\uFE0F',
+    // 7.41.0 (TODO 20261231-1640) - one table of the three, offered as the CODE SET says (environment.js
+    // bookmarkletsOffered: a dev folder all three, the dev site DEV, everyone else PROD) \u2014 no longer contributor
+    // mode. (Was three hand-written branches, the DEV and PROD entries written out twice.)
+    var ALL = {
+      LOCAL: { env: 'LOCAL', label: 'LOCAL ReaderWrangler', emoji: '\u26A0\uFE0F',
         href: makeHref('LOCAL', 'http://localhost:8000/', true),
-        gradient: 'linear-gradient(135deg, #ff6b35, #f7931e)', subtitle: 'localhost:8000'
-      });
-      bookmarklets.push({
-        env: 'DEV', label: 'DEV ReaderWrangler', emoji: '\uD83D\uDD27',
+        gradient: 'linear-gradient(135deg, #ff6b35, #f7931e)', subtitle: 'localhost:8000' },
+      DEV: { env: 'DEV', label: 'DEV ReaderWrangler', emoji: '\uD83D\uDD27',
         href: makeHref('DEV', 'https://ron-l.github.io/readerwranglerdev/', true),
-        gradient: 'linear-gradient(135deg, #1976d2, #1565c0)', subtitle: 'readerwranglerdev repo'
-      });
-      bookmarklets.push({
-        env: 'PROD', label: 'ReaderWrangler', emoji: '\uD83D\uDCDA',
+        gradient: 'linear-gradient(135deg, #1976d2, #1565c0)', subtitle: 'readerwranglerdev repo' },
+      PROD: { env: 'PROD', label: 'ReaderWrangler', emoji: '\uD83D\uDCDA',
         href: makeHref('PROD', 'https://readerwrangler.com/', false),
-        gradient: 'linear-gradient(135deg, #667eea, #764ba2)', subtitle: 'Production'
-      });
-    } else if (isDevSite()) {
-      bookmarklets.push({
-        env: 'DEV', label: 'DEV ReaderWrangler', emoji: '\uD83D\uDD27',
-        href: makeHref('DEV', 'https://ron-l.github.io/readerwranglerdev/', true),
-        gradient: 'linear-gradient(135deg, #1976d2, #1565c0)', subtitle: 'readerwranglerdev repo'
-      });
-    } else {
-      // Production (readerwrangler.com or ron-l.github.io/readerwrangler)
-      bookmarklets.push({
-        env: 'PROD', label: 'ReaderWrangler', emoji: '\uD83D\uDCDA',
-        href: makeHref('PROD', 'https://readerwrangler.com/', false),
-        gradient: 'linear-gradient(135deg, #667eea, #764ba2)', subtitle: 'Production'
-      });
-    }
-
-    return bookmarklets;
+        gradient: 'linear-gradient(135deg, #667eea, #764ba2)', subtitle: 'Production' }
+    };
+    return bookmarkletsOffered().map((env) => ALL[env]);
   };
 
   // v6.19.0 - Relay write redesign Phase 1: a backup restore is delivered to the relay as a
@@ -10299,6 +10290,8 @@ function ReaderWrangler() {
 
 
 
+
+
     LOOK.chip && /*#__PURE__*/
     React.createElement("span", { title: LOOK_MARK_TIPS[LOOK.name],
       style: {
@@ -12066,7 +12059,7 @@ function ReaderWrangler() {
         RELAY_IS_DEV && /*#__PURE__*/
         React.createElement("div", { className: "border-b border-gray-200 pb-3" }, /*#__PURE__*/
         React.createElement("p", { className: "text-sm font-medium", style: { color: 'var(--text-accent)' } }, "\uD83D\uDD27 Relay: Dev relay worker + storage"), /*#__PURE__*/
-        React.createElement("p", { className: "text-xs mt-1 text-gray-500" }, "The dev site and contributor mode share this store; prod is separate.")
+        React.createElement("p", { className: "text-xs mt-1 text-gray-500" }, "Copies running the dev code (the dev site, and a local copy of the dev code) keep their cloud library in the dev cloud server's own storage, separate from the production server where real people's libraries live, so testing never mixes with them.")
         ),
 
 
@@ -12475,6 +12468,7 @@ function ReaderWrangler() {
       var bookmarklets = hasCreds ? generateRelayBookmarklets(stored.channelId, stored.passphrase) : [];
       // v7.21.0 - (local isLocalhost / isDevRepo copies removed: the dev-mode note and the pairing QR ask
       // isContributor() / isDevSite() — so a self-hoster pairs their phone with readerwrangler.com.)
+      // 7.41.0 - both ask the CODE SET now (the bookmarklets offered; codeSet()), not contributor mode.
       // 'none' = user explicitly collapsed all; null = modal just opened (auto-open default)
       // null = nothing open (modal just opened or user closed all); 'none' also maps to null
       var activeSection = relaySetupSection === 'none' || relaySetupSection === null ? null : relaySetupSection;
@@ -12702,7 +12696,7 @@ function ReaderWrangler() {
       React.createElement('img', { src: `images/bookmarklet-install.gif?v=${ORGANIZER_VERSION}`, alt: 'Drag bookmarklet to bookmarks bar', style: { maxWidth: '100%', height: 'auto', borderRadius: '6px', border: '1px solid var(--border-default)' } })
       ),
       React.createElement('p', { className: 'text-xs mt-2', style: { color: 'var(--text-muted)' } }, 'Your credentials are baked into the bookmarklet. If you regenerate credentials, you must drag the new bookmarklet to your bookmarks bar to replace the old one.'),
-      isContributor() && React.createElement('p', { className: 'text-xs', style: { color: 'var(--text-muted)', fontStyle: 'italic' } }, 'Developer mode: showing all 3 environments.'),
+      bookmarklets.length > 1 && React.createElement('p', { className: 'text-xs', style: { color: 'var(--text-muted)', fontStyle: 'italic' } }, 'Developer mode: showing all 3 environments.'),
       React.createElement('div', { className: 'mt-3 p-3 rounded text-sm', style: { background: 'var(--bg-surface)', border: '1px solid var(--border-default)' } },
       React.createElement('p', { className: 'font-semibold text-xs mb-1' }, 'How to use:'),
       React.createElement('ul', { className: 'text-xs', style: { color: 'var(--text-secondary)', paddingLeft: '16px', margin: 0, lineHeight: '1.6', listStyleType: 'disc' } },
@@ -12728,7 +12722,7 @@ function ReaderWrangler() {
       React.createElement('div', {
         ref: (el) => {
           if (el && !el.querySelector('canvas') && !el.querySelector('img') && window.QRCode) {
-            var baseUrl = isContributor() || isDevSite() ? /* v7.21.0 - pair the phone with the relay this copy reads */'https://ron-l.github.io/readerwranglerdev' : 'https://readerwrangler.com';
+            var baseUrl = codeSet() === 'dev' ? /* v7.21.0 - pair the phone with the relay this copy reads (7.41.0: its code set's) */'https://ron-l.github.io/readerwranglerdev' : 'https://readerwrangler.com';
             var creds = btoa(JSON.stringify({ channelId: stored.channelId, passphrase: stored.passphrase }));
             var pairingUrl = `${baseUrl}/readerwrangler.html#pair=${creds}`;
             new window.QRCode(el, { text: pairingUrl, width: 200, height: 200, colorDark: '#000000', colorLight: '#ffffff', correctLevel: window.QRCode.CorrectLevel.L });

@@ -1,6 +1,6 @@
 # Tests for tools/merge_branches.py — task branches merged into main-prime by a script.
 # tags: merge-branches, tooling, tier 1
-# covers: tools/merge_branches.py, tools/copies.py, git-hooks/check-toc.js
+# covers: tools/merge_branches.py, tools/copies.py, tools/code_set.py, git-hooks/check-toc.js
 # heavy: yes — ~350 processes a run: real git merges in throwaway repositories, the stand-in tools (counted 2026-11-17)
 # Run: python test/test_merge_branches.py
 #
@@ -20,6 +20,7 @@ from harness import check, done, remove_tree, said_nothing, test, wait_until   #
 
 MERGE = os.path.join(ROOT, "tools", "merge_branches.py")
 COPIES = os.path.join(ROOT, "tools", "copies.py")      # the merge fetches a branch from a working copy (MERGE-006)
+CODE_SET = os.path.join(ROOT, "tools", "code_set.py")  # …and copies.py loads the code-set rule beside it
 # git's own variables (GIT_DIR, GIT_INDEX_FILE…) point every git command at THIS repository while the commit hook runs
 # (RUN-044) — everything here runs without them.
 CLEAN_ENV = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
@@ -108,6 +109,7 @@ class Repo:
         self.dir = d = os.path.join(self.tmp, "RW")
         files = {"tools/merge_branches.py": open(MERGE, encoding="utf-8").read(),
                  "tools/copies.py": open(COPIES, encoding="utf-8").read(), "tools/build.py": BUILD,
+                 "tools/code_set.py": open(CODE_SET, encoding="utf-8").read(),     # copies.py reads it (2026-12-31)
                  "tools/message_codes.py": CODES, "tools/run_tests.py": RUNNER, "readerwrangler.js": APP,
                  "mobile.js": MOBILE, "readerwrangler.html": PAGE, "storage.js": "// storage\n",
                  "readerwrangler.css": "/* css */\n", ".gitignore": "__pycache__/\n",

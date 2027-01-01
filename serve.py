@@ -32,8 +32,15 @@ press gains nothing (the utilities project's decision, 2026-10-31).
 Usage:  py serve.py [port] [--open]   (default 8000; Windows: double-click it if .py files open with Python, and a
                                        shortcut to it in the Startup folder — Win+R -> shell:startup — starts it at logon)
         python serve.py [port] [--open]   (elsewhere)
+It ANSWERS ONE FILE ITSELF (2026-12-31, TODO "The code set decides the cloud server, the bookmarklets and the look — not
+contributor mode"): every page loads codeset.js first, and the committed file gives no answer — what readerwrangler.com
+and the dev site serve, where the address decides. Here the answer is this folder's code set, one line:
+`window._RW_CODESET = "dev";` when one of its git remotes points at the readerwranglerdev repo (a contributor's code is
+always some version of dev), else "prod" (a private user's copy has only the readerwrangler repo) — tools/code_set.py,
+the one rule. Worked out once, at start-up, and printed in its window: nothing to set or remember.
+
 Needs git on the PATH (it asks git what's ignored); exits with a clear message if git isn't there.
-Tested by test/test_serve.py (SERVE-001–007).
+Tested by test/test_serve.py (SERVE-001–012).
 """
 import functools
 import http.client
@@ -66,6 +73,11 @@ STYLES = f"{build.OUT_DIR}/{build.STYLES}"
 _spec = importlib.util.spec_from_file_location("rw_setup_check", os.path.join(ROOT, "tools", "setup_check.py"))
 setup_check = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(setup_check)
+# 2026-12-31: which code set this folder runs, from its git remotes (the one rule — tools/copies.py reads it too)
+_spec = importlib.util.spec_from_file_location("rw_code_set", os.path.join(ROOT, "tools", "code_set.py"))
+code_set_rule = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(code_set_rule)
+CODESET = "codeset.js"        # the address serve.py answers itself (the committed file: no answer — the address decides)
 
 
 def git_available():
@@ -108,6 +120,11 @@ class Server(http.server.ThreadingHTTPServer):
     # 2026-12-22: AFFTAG-006's "ECONNREFUSED" in a full tier 2; SERVE-008).
     request_queue_size = 128
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Which code set this folder runs — asked of git once, here at start-up, and answered at every /codeset.js
+        self.code_set = code_set_rule.code_set(code_set_rule.remotes(ROOT))
+
 
 class Handler(http.server.SimpleHTTPRequestHandler):
     # Keep each connection open for the next file (2026-12-30, TODO "Test runs use up Windows' connection ports"):
@@ -128,6 +145,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.send_error(404, "File not found")
             return None
         rel = urllib.parse.unquote(urllib.parse.urlsplit(self.path).path).lstrip("/")
+        if rel == CODESET:            # 2026-12-31: this folder's code set, worked out at start-up (Server)
+            return self.send_script(f"window._RW_CODESET = {json.dumps(self.server.code_set)};\n")
         if rel in BUILT:
             try:
                 if build.build_if_stale(BUILT[rel]):
@@ -169,7 +188,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         """A source that doesn't compile: serve a one-line script that throws the compiler's message, so the page's
         load-error screen shows it (never a stale copy that hides the mistake)."""
         self.log_message("BUILD FAILED %s", message.replace("\n", " | ")[:300])
-        body = f"throw new Error({json.dumps(message)});\n".encode("utf-8")
+        return self.send_script(f"throw new Error({json.dumps(message)});\n")
+
+    def send_script(self, text):
+        """A script made here, not a file: its length said (HTTP/1.1 keeps the connection open — SERVE-009), never kept by
+        the browser (it can change at the next start, or the next build)."""
+        body = text.encode("utf-8")
         self.send_response(200)
         self.send_header("Content-Type", "text/javascript; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
@@ -220,6 +244,10 @@ def start(port, open_page=False):
         sys.exit(f"serve.py: can't start on port {port} - {e}\n"
                  f"Usually another server (an older one?) is already using port {port}: close it, then start this again.")
     print(f"ReaderWrangler local server: {page_url(port)}")
+    # Ron's words (2026-12-31, GLOSSARY.md) - a plain hyphen: a Windows console garbles "—"
+    print(f"Code set: {server.code_set} - " + (f"this folder has a git remote for the {code_set_rule.DEV_REPO} repo"
+                                              if server.code_set == "dev" else
+                                              f"no git remote for the {code_set_rule.DEV_REPO} repo here (production code)"))
     print("Serving only what the real site serves (no dot-folders, nothing git ignores, no folder listings).")
     print("Close this window (or press Ctrl+C) to stop.")
     if open_page:

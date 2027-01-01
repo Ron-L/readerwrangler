@@ -2,7 +2,7 @@
 # local copy — on every page: the tab title, the icons, the install file Chrome really reads and its app id, the title-bar
 # colour; and the app's header marks the dev looks (environment.js, chosen at the top of each page's head).
 # tags: icons, environment, contributor, tier 2
-# covers: environment.js, readerwrangler.html, readerwrangler.js, mobile.js, index.html, features.html, tutorials.html, changelog.html, security.html, reset.html, manifest.json, manifest-dev.json, manifest-local.json, manifest-dev-local.json
+# covers: environment.js, codeset.js, copy-rules.js, readerwrangler.html, readerwrangler.js, mobile.js, index.html, features.html, tutorials.html, changelog.html, security.html, reset.html, manifest.json, manifest-dev.json, manifest-local.json, manifest-dev-local.json
 # Run: py tools/run_tests.py --tier 2     (or directly with the venv's Python)
 #
 # 7.39.0 — the logo task (TODO id 20261228-2010; plan docs/design/plans/sprint-16/plan-logo.md, its decided box: Ron,
@@ -10,6 +10,9 @@
 # requests are answered from our own local server, so the page sees the real address and picks its look by it. What
 # Chrome reads is asked of Chrome itself: Page.getAppManifest (the install file it resolved — a link a script changed
 # early is followed, measured by the planner) and Page.getAppId.
+# 7.41.0 (TODO "The code set decides the cloud server, the bookmarklets and the look — not contributor mode", Ron
+# 2026-12-31): a local copy's look is its CODE SET's — a dev folder's copy (codeset.js answers "dev": app.code_set) wears
+# DEV LOCAL, a private user's ("prod") LOCAL — and the contributor flag changes nothing of it (LOOK-001).
 import json
 import os
 import re
@@ -101,20 +104,33 @@ with App() as app:
                 wears(look_name, base, name, origin)
         return run
 
-    # The contributor switch first, on the app page itself: the very load that turns it on already wears the look
-    # (readerwrangler.html calls applyEnvironmentLook() again after reading the switch).
-    def switch_on_first_load():
+    # 7.41.0 - the contributor switch no longer changes the look (it was the only switch that could, 7.21.0–7.40.0): the
+    # code set does. Turned on in a private user's copy: still LOCAL; turned off in a dev folder's copy: still DEV LOCAL.
+    def the_flag_changes_no_look():
+        app.code_set = "prod"
         open_page(local, "readerwrangler.html", "?contributor=on")
+        check(page.evaluate("() => isContributor()"), "setup: contributor mode didn't turn on")
+        wears("local", local, "readerwrangler.html", local)
+        open_page(local, "readerwrangler.html")                          # and on the next load
+        wears("local", local, "readerwrangler.html", local)
+        app.code_set = "dev"
+        open_page(local, "readerwrangler.html", "?contributor=off")
+        check(not page.evaluate("() => isContributor()"), "setup: contributor mode didn't turn off")
         wears("dev-local", local, "readerwrangler.html", local)
-    test("LOOK-001", "the load that turns contributor mode on (?contributor=on) already wears the contributor's look — "
-         "its install file, id, icons and tab title", switch_on_first_load)
-    PAGES.insert(0, PAGES.pop(PAGES.index("readerwrangler.html")))   # the app first: its switch is read there
+    test("LOOK-001", "the contributor flag changes no look: on in a private user's copy, still LOCAL; off in a dev "
+         "folder's copy, still DEV LOCAL — the code set decides", the_flag_changes_no_look)
 
-    test("LOOK-002", "a contributor's local copy: every page wears DEV LOCAL — tab title, icons; the app its install "
-         "file (RW DEV LOCAL), light-peach title bar and its own app id", every_page("dev-local", local, local))
-    test("LOOK-003", "a plain local copy (a self-hoster): every page wears LOCAL — and the app a different id from the "
-         "contributor's, so the two installs are two apps",
-         every_page("local", local, local, first_query="?contributor=off"))
+    def in_code_set(code_set, run):
+        def go():
+            app.code_set = code_set
+            run()
+        return go
+    test("LOOK-002", "a dev folder's local copy (the dev code set): every page wears DEV LOCAL — tab title, icons; the app "
+         "its install file (RW DEV LOCAL), light-peach title bar and its own app id",
+         in_code_set("dev", every_page("dev-local", local, local)))
+    test("LOOK-003", "a private user's local copy (the prod code set): every page wears LOCAL — and the app a different "
+         "id from the dev folder's, so the two installs are two apps",
+         in_code_set("prod", every_page("local", local, local)))
     test("LOOK-004", "the dev site: every page wears DEV — and the app keeps the id its installs have today",
          every_page("dev", DEV_SITE, "https://ron-l.github.io"))
     test("LOOK-005", "readerwrangler.com: every page is production — no prefix, production's icons, manifest.json, "
@@ -135,16 +151,16 @@ with App() as app:
 
     def headers():
         cases = [("prod", PUBLIC, "", False), ("dev", DEV_SITE, "DEV", True), ("local", local, "LOCAL", False),
-                 ("dev-local", local, "LOCAL · CONTRIBUTOR", True)]
+                 ("dev-local", local, "DEV LOCAL", True)]       # (+ " · CONTRIBUTOR" only with the flag: CODESET-007)
         for look_name, base, mark, orange in cases:
-            query = "?contributor=on" if look_name == "dev-local" else "?contributor=off" if base == local else ""
-            open_page(base, "readerwrangler.html", query)
+            app.code_set = "dev" if look_name == "dev-local" else "prod"     # (the stand-ins answer by their address)
+            open_page(base, "readerwrangler.html")
             h = computer_header()
             check(h["mark"] == mark, f"{look_name}: the computer's header mark is {h['mark']!r}, should be {mark!r}")
             check((h["line"] == ORANGE) == orange, f"{look_name}: the computer's header line is {h['line']} "
                                                    f"({'should' if orange else 'should not'} be orange)")
             if look_name == "dev":
-                check(h["markColour"] == ORANGE, f"the DEV mark should be orange, like LOCAL · CONTRIBUTOR: {h}")
+                check(h["markColour"] == ORANGE, f"the DEV mark should be orange, like DEV LOCAL: {h}")
             page.evaluate("() => localStorage.setItem('readerwrangler-view', 'compact')")
             page.goto(f"{base}/readerwrangler.html", timeout=APP_TIMEOUT_MS, wait_until="domcontentloaded")
             skip = page.get_by_text("Skip — use local data only")   # an unpaired phone asks to pair first
@@ -156,8 +172,8 @@ with App() as app:
             check((p["line"] == ORANGE) == orange, f"{look_name}: the phone's header line is {p['line']} "
                                                    f"({'should' if orange else 'should not'} be orange)")
             page.evaluate("() => localStorage.removeItem('readerwrangler-view')")
-    test("LOOK-006", "the headers: the dev site's computer header shows an orange DEV mark (LOCAL and LOCAL · "
-         "CONTRIBUTOR as before, none on production); both dev looks draw an orange line along the bottom of the "
+    test("LOOK-006", "the headers: the dev site's computer header shows an orange DEV mark (LOCAL and, on a dev "
+         "folder's copy, DEV LOCAL; none on production); both dev looks draw an orange line along the bottom of the "
          "computer's and the phone's header — the other two don't", headers)
 
     test("LOOK-007", "no request to a relay or to Amazon, and nothing unexpected in the console",

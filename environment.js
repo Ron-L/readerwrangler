@@ -8,18 +8,37 @@
 //
 // THE environment answers (contributor mode — spec in TODO.md, Ron 2026-10-06; moved here from readerwrangler.html in
 // 7.39.0 so every page can ask them). Defined ONCE, before any app code loads (desktop app, mobile.js, storage.js all run
-// after this); everything else ASKS these — nothing re-reads the address bar or the flag. Two kinds of local-server
-// users: SELF-HOSTERS get production behavior, silently; CONTRIBUTORS (local server AND this browser's flag) get all dev
-// behavior. The badge ("LOCAL · CONTRIBUTOR" vs "LOCAL") is the fail-safe that shows which you are.
-//   isLocalServer()    — this PC or a phone on the home network hitting it (localhost / 127.0.0.1 / 10.x / 192.168.x)
-//   isDevSite()        — the readerwranglerdev GitHub Pages site
-//   isContributor()    — local server AND readerwrangler-contributor = on (always false elsewhere)
-//   isTestingTraffic() — contributor OR dev site: labels usage statistics "dev-" instead of "prod-"
-// (The switch that sets the contributor flag — ?contributor=on / off — is read by the app page, readerwrangler.html,
-// which then calls applyEnvironmentLook() again.)
+// after this); everything else ASKS these — nothing re-reads the address bar or the flag.
+// TWO QUESTIONS, each answered once (TODO "The code set decides the cloud server, the bookmarklets and the look — not
+// contributor mode", id 20261231-1640; Ron, 2026-12-31 — until then contributor mode answered both on a local server):
+//   WHICH CODE SET — prod or dev — decides the cloud server (copy-rules.js cloudServerFor), the bookmarklets on offer and
+//     the look. readerwrangler.com → prod; the dev site → dev; a local server → what serve.py answered in codeset.js (dev
+//     when the folder has a remote for the readerwranglerdev repo — a contributor's code is always some version of dev;
+//     prod for a private user's copy, which has only the readerwrangler repo, and when nothing answered).
+//   WHO — contributor or not — picks only the developer aids (the self-check pop-ups, the console warning, the error
+//     banner) and the test switches; in the next task, the counts' label too.
+//   isLocalServer()       — this PC or a phone on the home network hitting it (localhost / 127.0.0.1 / 10.x / 192.168.x)
+//   isDevSite()           — the readerwranglerdev GitHub Pages site
+//   codeSet()             — 'dev' | 'prod', as above
+//   bookmarkletsOffered() — the copies whose bookmarklets Relay Setup offers: a dev folder all three (LOCAL, DEV, PROD),
+//                           the dev site DEV, readerwrangler.com and a private user's copy PROD
+//   isContributor()       — local server AND readerwrangler-contributor = on (always false elsewhere)
+//   isTestingTraffic()    — contributor OR dev site: labels usage statistics "dev-" instead of "prod-" (the next task
+//                           relabels the counts). The affiliate tag is left off by the dev code set OR contributor mode
+//                           (readerwrangler.html isAffiliateTagOff — Ron, 2026-12-31)
+// (The switch that sets the contributor flag — ?contributor=on / off — is read by the app page, readerwrangler.html.)
 const CONTRIBUTOR_KEY = 'readerwrangler-contributor';
 function isLocalServer() { var h = location.hostname; return h === 'localhost' || h === '127.0.0.1' || /^(10|192\.168)\./.test(h); }
 function isDevSite() { return location.hostname === 'ron-l.github.io' && location.pathname.indexOf('/readerwranglerdev') === 0; }
+function codeSet() {
+    if (isDevSite()) return 'dev';
+    if (!isLocalServer()) return 'prod';
+    return window._RW_CODESET === 'dev' ? 'dev' : 'prod';     // serve.py's answer (codeset.js); none → production
+}
+function bookmarkletsOffered() {
+    if (isLocalServer() && codeSet() === 'dev') return ['LOCAL', 'DEV', 'PROD'];
+    return codeSet() === 'dev' ? ['DEV'] : ['PROD'];
+}
 function isContributor() {
     if (!isLocalServer()) return false;
     try { return localStorage.getItem(CONTRIBUTOR_KEY) === 'on'; } catch (e) { return false; }
@@ -37,18 +56,22 @@ var ENVIRONMENT_LOOKS = /* LOOKS-BEGIN */ {
     "prod":      { "folder": "",          "manifest": "manifest.json",           "appName": "ReaderWrangler", "tabPrefix": "",             "titleBar": "#dbeafe", "appId": "/readerwrangler.html",                   "dev": false, "banner": null,    "chip": null },
     "dev":       { "folder": "dev",       "manifest": "manifest-dev.json",       "appName": "RW DEV",         "tabPrefix": "DEV · ",       "titleBar": "#ffedd5", "appId": "/readerwranglerdev/readerwrangler.html", "dev": true,  "banner": "DEV",   "chip": "DEV" },
     "local":     { "folder": "local",     "manifest": "manifest-local.json",     "appName": "RW LOCAL",       "tabPrefix": "LOCAL · ",     "titleBar": "#dbeafe", "appId": "/readerwrangler.html",                   "dev": false, "banner": "LOCAL", "chip": "LOCAL" },
-    "dev-local": { "folder": "dev-local", "manifest": "manifest-dev-local.json", "appName": "RW DEV LOCAL",   "tabPrefix": "DEV LOCAL · ", "titleBar": "#ffedd5", "appId": "/readerwrangler.html?dev-local",         "dev": true,  "banner": "LOCAL", "chip": "LOCAL · CONTRIBUTOR" }
+    "dev-local": { "folder": "dev-local", "manifest": "manifest-dev-local.json", "appName": "RW DEV LOCAL",   "tabPrefix": "DEV LOCAL · ", "titleBar": "#ffedd5", "appId": "/readerwrangler.html?dev-local",         "dev": true,  "banner": "LOCAL", "chip": "DEV LOCAL" }
 } /* LOOKS-END */;
 // The looks' own colours: the dev looks' orange (frame, DEV banner, the header's line and mark) and the LOCAL banner's
 // yellow. Read by make_icons.py too.
 var ENVIRONMENT_COLOURS = /* COLOURS-BEGIN */ { "orange": "#ea580c", "yellow": "#facc15" } /* COLOURS-END */;
 
 // Which look this page wears: the table's entry, with its own name added (look.name: 'prod' | 'dev' | 'local' |
-// 'dev-local'). A contributor's copy is the dev look at home; a plain local server is a self-hoster's — LOCAL, not dev.
+// 'dev-local'). Two axes, both the code set's and the address's — never the contributor flag (2026-12-31): Dev vs Prod
+// (the orange) and Local vs not (LOCAL). A dev folder's copy is the dev look at home; a private user's is LOCAL, not dev.
+// The one exception, the header's mark (Ron, 2026-12-31): a dev folder's copy says "DEV LOCAL", and "DEV LOCAL ·
+// CONTRIBUTOR" when the contributor flag is set there — the computer's header and the phone's chip both read look.chip.
 function environmentLook() {
-    var name = isContributor() ? 'dev-local' : isLocalServer() ? 'local' : isDevSite() ? 'dev' : 'prod';
+    var name = isDevSite() ? 'dev' : !isLocalServer() ? 'prod' : codeSet() === 'dev' ? 'dev-local' : 'local';
     var look = { name: name };
     for (var k in ENVIRONMENT_LOOKS[name]) look[k] = ENVIRONMENT_LOOKS[name][k];
+    if (name === 'dev-local' && isContributor()) look.chip += ' · CONTRIBUTOR';
     return look;
 }
 

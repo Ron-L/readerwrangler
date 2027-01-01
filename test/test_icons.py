@@ -1,7 +1,7 @@
 # Tests for the logo pictures, the four install files and the pages' icon links (7.39.0, the logo task — TODO id
 # 20261228-2010; plan docs/design/plans/sprint-16/plan-logo.md §4, its decided box Ron's, 2026-12-29).
 # tags: icons, environment, tier 1
-# covers: tools/logo/make_icons.py, tools/logo/built.json, tools/logo/og-words.png, tools/logo/rope-paths.json, environment.js, manifest.json, manifest-dev.json, manifest-local.json, manifest-dev-local.json, index.html, features.html, tutorials.html, changelog.html, security.html, readerwrangler.html, reset.html, icons/favicon.ico, icons/og-image.png, icons/logo-transparent.png
+# covers: tools/logo/make_icons.py, tools/logo/built.json, tools/logo/og-words.png, tools/logo/rope-paths.json, environment.js, codeset.js, copy-rules.js, manifest.json, manifest-dev.json, manifest-local.json, manifest-dev-local.json, index.html, features.html, tutorials.html, changelog.html, security.html, readerwrangler.html, reset.html, icons/favicon.ico, icons/og-image.png, icons/logo-transparent.png
 # Run: python test/test_icons.py
 #
 # Every picture is drawn by tools/logo/make_icons.py from the art and from the table of the four looks in environment.js
@@ -184,8 +184,14 @@ def page_heads_identical():
                                       ("favicon.ico", "favicon-32.png", "favicon-16.png", "apple-touch-icon.png"))
               and len(stamps) == 1 and all("?v=" in h for h in hrefs),
               f"the block links production's four icons, all with one ?v= (the merge moves it with the files): {hrefs}")
+        # 7.41.0 (TODO 20261231-1640) - its scripts, in order: which code set (codeset.js — serve.py answers it on a local
+        # server), the rules it follows (copy-rules.js), then environment.js, which reads both
+        scripts = re.findall(r'<script src="([^"?]+)\?v=[^"]+"></script>', first)
+        check(scripts == ["codeset.js", "copy-rules.js", "environment.js"],
+              f"the block's scripts: codeset.js, copy-rules.js, then environment.js: {scripts}")
 test("ICON-007", "all seven pages carry the identical icon block — production's icons by default, every ?v= the same, "
-     "then environment.js — after the title; the app page alone links the install file", page_heads_identical)
+     "then codeset.js, copy-rules.js and environment.js — after the title; the app page alone links the install file",
+     page_heads_identical)
 
 
 def manifests_from_table():

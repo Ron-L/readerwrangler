@@ -32,8 +32,9 @@ organization back through the relay for the phone to read.
 2. **Dev site:** https://ron-l.github.io/readerwranglerdev/ — for testing; it runs changes before production does.
 3. **Your local copy:** http://localhost:8000 (see "Getting set up").
 
-Each has its own relay: production uses the production relay; the dev site and a local copy in contributor mode use
-the **dev** relay, so testing never touches real data.
+Each has its own relay: production uses the production relay; the dev site and a local copy of the **dev code** (a
+clone with the readerwranglerdev repo as a remote — see "Which code set your copy runs") use the **dev** relay, so
+testing never touches real data.
 
 ---
 
@@ -104,10 +105,23 @@ screen shows the compiler's message (a style build that fails shows a red line a
 
 Then open http://localhost:8000/readerwrangler.html.
 
+**Which code set your copy runs.** Every page loads `codeset.js` first. On readerwrangler.com and the dev site it says
+nothing and the address decides (production code; dev code). On your local server, `serve.py` answers it itself — worked
+out once at start-up from the folder's git remotes and printed in its window (`Code set: dev - …`):
+
+1. **dev** — one of the folder's remotes points at the **readerwranglerdev** repo. A contributor's code is always some
+   version of dev, so add that remote when you clone (`git remote add dev https://github.com/Ron-L/readerwranglerdev.git`).
+2. **prod** — no such remote: a private user's copy, which has only the readerwrangler repo.
+
+The code set decides the **cloud server** (dev code → the dev relay), the **bookmarklets** Relay Setup offers (dev code →
+LOCAL, DEV and PROD), and the **look** (dev code → the orange **DEV LOCAL** look; prod code → **LOCAL**). Nothing to set
+or remember. (Working copies made by `tools/copies.py` get the main folder's dev remote, so they run the dev code too.)
+The design, its reasons and history: docs/design/CODE-SET-AND-CONTRIBUTOR.md
+
 ### 3. Turn on contributor mode (once per browser)
 
-A local copy behaves like the real site by default — that's right for anyone who simply self-hosts. For developer
-behavior, open the app once with:
+Contributor mode says **who** is using the copy — a contributor, not a real user. For the developer aids, open the app
+once with:
 
 ```
 http://localhost:8000/readerwrangler.html?contributor=on
@@ -117,25 +131,24 @@ The setting is saved in that browser (for that address and port) and the `?contr
 address bar. `?contributor=off` turns it off. It only works on a local server — readerwrangler.com and the dev site
 ignore it. A phone needs it only if it opens the app from your PC's server.
 
-**Contributor mode means:** the app uses the **dev relay** (separate from production data); Relay Setup offers the
-LOCAL and DEV bookmarklets (both send to the dev relay); developer self-check popups are on; usage statistics are
-labeled `dev-` so they don't count as real use; links to Amazon that you open carry no affiliate tag, so test clicks
-aren't counted as referrals (links you share or copy for someone else keep it).
+**Contributor mode means:** developer self-check popups, the console warnings and the red error banner are on; the
+test switches (e.g. `?test_unreadable_folders=on`) work; usage statistics are labeled `dev-` so they don't count as real
+use. Links to Amazon that you open carry no affiliate tag — with contributor mode on, or on any copy of the dev code —
+so test clicks aren't counted as referrals (links you share or copy for someone else keep it). It **no longer** picks the relay, the bookmarklets or the look — the code set does
+(above).
 
-**The badge is your check.** With contributor mode on, the header shows **LOCAL · CONTRIBUTOR** in orange (and the
-tab title says "local · contributor"). Plain **LOCAL** means it's off — you're behaving like a self-hoster.
+**The badge shows your code set.** A copy of the dev code shows **DEV LOCAL** in orange (tab title
+"DEV LOCAL · ReaderWrangler") — **DEV LOCAL · CONTRIBUTOR** when the flag is on; plain **LOCAL** means the prod code — `serve.py` found no
+readerwranglerdev remote (its window says so).
 
-**If the flag is ever lost** (cleared browser data, a different browser or port), symptoms: the badge loses
-"CONTRIBUTOR"; fetches from the LOCAL/DEV bookmarklets seem to vanish (they still go to the dev relay, but the app
-now reads production) — Import says nothing new; Import shows production data instead of your dev test data; local
-test changes and test Restores sync to the **production** relay; Relay Setup shows production storage; the phone
-pairing code points at readerwrangler.com; developer self-check popups go silent. Fix: open once with
-`?contributor=on`.
+**If the flag is ever lost** (cleared browser data, a different browser or port): the developer self-check popups and
+the red banner go silent, and your use counts as real use. The relay, the bookmarklets and the phone pairing code stay
+on the dev side — they follow the code set. Fix: open once with `?contributor=on`.
 
 ### 4. Get the bookmarklets
 
-Open **File → Relay Setup** in the app and drag the bookmarklet(s) it offers to your bookmarks bar. In contributor
-mode it offers:
+Open **File → Relay Setup** in the app and drag the bookmarklet(s) it offers to your bookmarks bar. A copy of the dev
+code offers (besides PROD):
 
 1. **LOCAL** — loads the fetcher code from your `localhost:8000` (always fresh): test your own fetcher changes.
 2. **DEV** — loads it from the dev site: test what's been pushed there.
@@ -181,8 +194,11 @@ node test/overlayRegistry.test.js
 ### Files
 
 **The app**
-- `readerwrangler.html` — the page; its startup script answers "where am I running?" once (local server, dev site,
-  contributor mode) before any app code loads.
+- `codeset.js`, `copy-rules.js`, `environment.js` — loaded first by every page: which code set this copy runs (serve.py
+  answers it locally), the rules every copy shares (the cloud server for a code set — the bookmarklet's menu loads it
+  too), and the answers built on them (local server, dev site, code set, contributor mode, the look).
+- `readerwrangler.html` — the page; its startup script reads the switches (`?contributor=on` …) before any app code
+  loads.
 - `readerwrangler.js` — the desktop app (React, compiled in the browser). `readerwrangler.css` — styles.
 - `mobile.js` — the phone app (loaded on phone-width screens).
 - Shared modules loaded by the page: `uiHelpers.js`, `bookFields.js` (the one table of book fields), `bookMerge.js`

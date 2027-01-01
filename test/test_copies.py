@@ -1,6 +1,6 @@
 # Tests for tools/copies.py — working copies of the folder (each its own local clone, with the tools linked in).
 # tags: copies, tooling, tier 1
-# covers: tools/copies.py, tools/run_tests.py, git-hooks/private_values.py, test/ui/rw.py, .claude/hooks/gate-check.py
+# covers: tools/copies.py, tools/code_set.py, tools/run_tests.py, git-hooks/private_values.py, test/ui/rw.py, .claude/hooks/gate-check.py
 # heavy: yes — ~400 processes a run, up to 9 at once: git clones, submodules, their hooks' shells (counted 2026-11-17)
 # Run: python test/test_copies.py
 #
@@ -30,6 +30,9 @@ CLEAN_ENV = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
 for _k in [k for k in os.environ if k.startswith("GIT_")]:
     del os.environ[_k]
 FAKE_URL = "https://invalid.example/pytools.git"     # never reachable: the submodule must come from the main folder
+# The main folder's two GitHub remotes, as on Ron's PC — named only, never fetched or pushed (COPY-015)
+DEV_URL = "https://github.com/Ron-L/readerwranglerdev.git"
+PROD_URL = "https://github.com/Ron-L/readerwrangler.git"
 
 # The stand-in runner: tier 1 "passes" only if the linked .venv is reachable from the copy; --stamp is never proven.
 RUNNER = '''import os, sys
@@ -86,6 +89,8 @@ class World:
         m = self.main
         write(os.path.join(m, ".gitignore"), ".venv/\nnode_modules/\n__pycache__/\n")
         write(os.path.join(m, "tools", "copies.py"), open(COPIES, encoding="utf-8").read())
+        write(os.path.join(m, "tools", "code_set.py"),                    # the code-set rule copies.py reads (COPY-015)
+              open(os.path.join(ROOT, "tools", "code_set.py"), encoding="utf-8").read())
         write(os.path.join(m, "tools", "run_tests.py"), RUNNER)
         write(os.path.join(m, "tools", "build", "compile.js"), "// x\n")
         write(os.path.join(m, "relay", "relay-worker.js"), "// x\n")
@@ -97,10 +102,13 @@ class World:
         git(m, "submodule", "add", "-q", sub, "pytools")
         git(m, "config", "-f", ".gitmodules", "submodule.pytools.url", FAKE_URL)
         git(m, "config", "submodule.pytools.url", FAKE_URL)        # as on Ron's PC: the real address, here unreachable
-        git(m, "add", ".gitignore", ".gitmodules", "tools/copies.py", "tools/run_tests.py", "tools/build/compile.js",
+        git(m, "add", ".gitignore", ".gitmodules", "tools/copies.py", "tools/code_set.py", "tools/run_tests.py",
+            "tools/build/compile.js",
             "relay/relay-worker.js", "git-hooks/pre-commit", "git-hooks/shipped_paths.py", "app.js")
         git(m, "commit", "-q", "-m", "start")
         git(m, "config", "core.hooksPath", "git-hooks")
+        git(m, "remote", "add", "dev", DEV_URL)          # as on Ron's PC (never fetched: COPY-015 reads the names only)
+        git(m, "remote", "add", "prod", PROD_URL)
         # the main folder's own settings a copy must get too (as on Ron's PC: his name in this repository, an ignore list)
         git(m, "config", "user.name", "Main Folder")
         git(m, "config", "user.email", "main@example.invalid")
@@ -681,5 +689,35 @@ def older_worktree_copies_still_work():
               f"its test-run records kept in the archive: {kept}")
 test("COPY-014", "copies made before the clones (git worktrees) are still listed, guarded and removed — links first, "
      "records kept, the branch kept", older_worktree_copies_still_work)
+
+
+def a_copy_gets_the_dev_remote():
+    # 2026-12-31 (TODO "The code set decides the cloud server, the bookmarklets and the look — not contributor mode",
+    # decided item 3): serve.py answers the code set from the folder's remotes (tools/code_set.py) — a clone's only
+    # remote was the main folder, so every copy would run as production. Now `new` gives it the main folder's dev remote:
+    # same name, same address; nothing fetched, and no other remote (prod's isn't the code set's business).
+    spec = importlib.util.spec_from_file_location("code_set_rule", os.path.join(ROOT, "tools", "code_set.py"))
+    rule = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(rule)
+    with World() as w:
+        code, out = w.copies("new", "one")
+        c = w.copy("one")
+        check(code == 0, f"(setup: new says READY: {out})")
+        got = rule.remotes(c)
+        same = lambda u: os.path.normcase(os.path.normpath(u))   # noqa: E731 — the clone may spell the folder its own way
+        check(sorted((n, u if n == "dev" else same(u)) for n, u in got) == [("dev", DEV_URL), ("main-folder", same(w.main))],
+              f"the copy's remotes: the main folder and its dev remote, same name and address (prod's not copied): {got}")
+        check(rule.code_set(got) == "dev", f"so serve.py in the copy answers dev: {rule.code_set(got)}")
+        check(git(c, "for-each-ref", "refs/remotes/dev").stdout.strip() == "", "nothing fetched from it")
+        check("dev" in out and DEV_URL in out, f"new says so: {out}")
+        git(w.main, "remote", "remove", "dev")             # a main folder with no dev remote (a private user's)
+        code, out = w.copies("new", "two")
+        got = rule.remotes(w.copy("two"))
+        check(code == 0 and [n for n, _u in got] == ["main-folder"] and rule.code_set(got) == "prod",
+              f"…and a copy of a folder without one gets none — production, like its main folder: {got} {out}")
+        for name in ("one", "two"):
+            w.copies("remove", name, "--force")
+test("COPY-015", "new: the copy gets the main folder's dev remote (same name and address, nothing fetched) — so serve.py "
+     "there answers the dev code set; a main folder without one: none", a_copy_gets_the_dev_remote)
 
 done()
