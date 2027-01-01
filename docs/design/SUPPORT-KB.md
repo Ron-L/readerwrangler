@@ -853,7 +853,7 @@ like readerwrangler.com: a self-hosted copy behaves like the real site (badge **
 the tabs apart). Before 7.21.0 a self-hosted copy quietly used the developers' test relay and its phone-pairing code
 pointed at the test site — if a self-hoster's sync ever "lost" data across that update, that's why. People working *on*
 ReaderWrangler run a copy of the **dev code** — a clone with the readerwranglerdev repo as a remote; its server window
-says "Code set: dev" (7.41.0) — which uses the test relay and wears the badge **LOCAL · CONTRIBUTOR** (orange); they turn
+says "Code set: dev" (7.41.0) — which uses the test relay and wears the badge **DEV LOCAL** (orange; **DEV LOCAL · CONTRIBUTOR** with contributor mode on); they turn
 on **contributor mode** for the developer checks (before 7.41.0 contributor mode also picked the test relay). Setup is in
 CONTRIBUTING.md. Since 7.31.0 contributor mode also turns on the red bar (Help →
 Diagnostics, **Show a banner when something goes wrong**), so a contributor sees every error the moment it happens; turn

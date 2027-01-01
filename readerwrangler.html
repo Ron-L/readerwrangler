@@ -48,7 +48,7 @@
     <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=7.39.0">
     <script src="codeset.js?v=7.41.0-alpha.1"></script>
     <script src="copy-rules.js?v=7.41.0-alpha.1"></script>
-    <script src="environment.js?v=7.41.0-alpha.1"></script>
+    <script src="environment.js?v=7.41.0-alpha.3"></script>
     <!-- 7.34.0 - tells the bookmarklet's menu it was opened on ReaderWrangler itself (any address: here, dev, a file) -->
     <meta name="readerwrangler-page" content="app">
     <!-- Google Fonts - Libre Baskerville for title -->
@@ -223,7 +223,8 @@
         // v7.21.0 - THE environment answers (contributor mode — spec in TODO.md, Ron 2026-10-06): isLocalServer(),
         // isDevSite(), codeSet(), isContributor(), isTestingTraffic() and CONTRIBUTOR_KEY — since 7.39.0 in environment.js (loaded in
         // the head, before any app code), so every page can ask them; everything else ASKS them. Here, the app's own:
-        //   isAffiliateTagOff() — testing traffic OR this browser's readerwrangler-remove-affiliate-tag = on (7.35.0): the
+        //   isAffiliateTagOff() — the dev code set OR contributor mode (7.41.0; was "testing traffic") OR this browser's
+        //                         readerwrangler-remove-affiliate-tag = on (7.35.0): the
         //                         Amazon links the person opens carry no affiliate tag (uiHelpers.js getAmazonUrl asks it at
         //                         every link); links shared or copied for someone else keep it (getAmazonShareUrl)
         // 7.35.0 (TODO 20261021-1401, decided Ron + Claude 2026-10-21, widened 2026-11-20) - no affiliate tag on the test
@@ -232,9 +233,12 @@
         // through the tag (Associates pays nothing on them, and they muddy its statistics). 7.35.0-alpha.2 (Ron on Q-051,
         // 2026-12-09: "Keep on share and copy") - it governs only the links the person opens: a link shared or copied for
         // someone else keeps the tag here too, since a friend who buys through it is a real referral.
+        // 7.41.0 (Ron, 2026-12-31) - "the test rig" is now the dev CODE SET (a copy of the dev code, the dev site) OR the
+        // contributor flag: test clicks never earn referrals, even in a contributor's browser without the flag. (The usage
+        // counts' own label, isTestingTraffic, is the next task's.)
         const AFFILIATE_TAG_OFF_KEY = 'readerwrangler-remove-affiliate-tag';
         function isAffiliateTagOff() {
-            if (isTestingTraffic()) return true;
+            if (codeSet() === 'dev' || isContributor()) return true;
             try { return localStorage.getItem(AFFILIATE_TAG_OFF_KEY) === 'on'; } catch (e) { return false; }
         }
         // v7.21.0 (Ron) - THE usage-statistics event: every app event goes through here, labeled "prod-" (real use:

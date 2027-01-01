@@ -23,8 +23,9 @@
 //   bookmarkletsOffered() — the copies whose bookmarklets Relay Setup offers: a dev folder all three (LOCAL, DEV, PROD),
 //                           the dev site DEV, readerwrangler.com and a private user's copy PROD
 //   isContributor()       — local server AND readerwrangler-contributor = on (always false elsewhere)
-//   isTestingTraffic()    — contributor OR dev site: labels usage statistics "dev-" instead of "prod-" (and leaves the
-//                           affiliate tag off — readerwrangler.html isAffiliateTagOff; the next task relabels the counts)
+//   isTestingTraffic()    — contributor OR dev site: labels usage statistics "dev-" instead of "prod-" (the next task
+//                           relabels the counts). The affiliate tag is left off by the dev code set OR contributor mode
+//                           (readerwrangler.html isAffiliateTagOff — Ron, 2026-12-31)
 // (The switch that sets the contributor flag — ?contributor=on / off — is read by the app page, readerwrangler.html.)
 const CONTRIBUTOR_KEY = 'readerwrangler-contributor';
 function isLocalServer() { var h = location.hostname; return h === 'localhost' || h === '127.0.0.1' || /^(10|192\.168)\./.test(h); }
@@ -55,7 +56,7 @@ var ENVIRONMENT_LOOKS = /* LOOKS-BEGIN */ {
     "prod":      { "folder": "",          "manifest": "manifest.json",           "appName": "ReaderWrangler", "tabPrefix": "",             "titleBar": "#dbeafe", "appId": "/readerwrangler.html",                   "dev": false, "banner": null,    "chip": null },
     "dev":       { "folder": "dev",       "manifest": "manifest-dev.json",       "appName": "RW DEV",         "tabPrefix": "DEV · ",       "titleBar": "#ffedd5", "appId": "/readerwranglerdev/readerwrangler.html", "dev": true,  "banner": "DEV",   "chip": "DEV" },
     "local":     { "folder": "local",     "manifest": "manifest-local.json",     "appName": "RW LOCAL",       "tabPrefix": "LOCAL · ",     "titleBar": "#dbeafe", "appId": "/readerwrangler.html",                   "dev": false, "banner": "LOCAL", "chip": "LOCAL" },
-    "dev-local": { "folder": "dev-local", "manifest": "manifest-dev-local.json", "appName": "RW DEV LOCAL",   "tabPrefix": "DEV LOCAL · ", "titleBar": "#ffedd5", "appId": "/readerwrangler.html?dev-local",         "dev": true,  "banner": "LOCAL", "chip": "LOCAL · CONTRIBUTOR" }
+    "dev-local": { "folder": "dev-local", "manifest": "manifest-dev-local.json", "appName": "RW DEV LOCAL",   "tabPrefix": "DEV LOCAL · ", "titleBar": "#ffedd5", "appId": "/readerwrangler.html?dev-local",         "dev": true,  "banner": "LOCAL", "chip": "DEV LOCAL" }
 } /* LOOKS-END */;
 // The looks' own colours: the dev looks' orange (frame, DEV banner, the header's line and mark) and the LOCAL banner's
 // yellow. Read by make_icons.py too.
@@ -64,10 +65,13 @@ var ENVIRONMENT_COLOURS = /* COLOURS-BEGIN */ { "orange": "#ea580c", "yellow": "
 // Which look this page wears: the table's entry, with its own name added (look.name: 'prod' | 'dev' | 'local' |
 // 'dev-local'). Two axes, both the code set's and the address's — never the contributor flag (2026-12-31): Dev vs Prod
 // (the orange) and Local vs not (LOCAL). A dev folder's copy is the dev look at home; a private user's is LOCAL, not dev.
+// The one exception, the header's mark (Ron, 2026-12-31): a dev folder's copy says "DEV LOCAL", and "DEV LOCAL ·
+// CONTRIBUTOR" when the contributor flag is set there — the computer's header and the phone's chip both read look.chip.
 function environmentLook() {
     var name = isDevSite() ? 'dev' : !isLocalServer() ? 'prod' : codeSet() === 'dev' ? 'dev-local' : 'local';
     var look = { name: name };
     for (var k in ENVIRONMENT_LOOKS[name]) look[k] = ENVIRONMENT_LOOKS[name][k];
+    if (name === 'dev-local' && isContributor()) look.chip += ' · CONTRIBUTOR';
     return look;
 }
 

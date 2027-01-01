@@ -1,7 +1,7 @@
 # Screen test: the affiliate tag on Amazon links — the app's own tag for everyone, left off on the test rig and in the
 # owner's own browsers, the real page's answer (readerwrangler.html isAffiliateTagOff, asked by uiHelpers.js getAmazonUrl).
 # tags: amazon, links, contributor, tier 2
-# covers: readerwrangler.html, uiHelpers.js
+# covers: readerwrangler.html, uiHelpers.js, environment.js, codeset.js
 # Run: py tools/run_tests.py --tier 2     (or directly with the venv's Python)
 #
 # 7.35.0 — TODO "Leave the affiliate tag off Amazon links on the test rig" (20261021-1401) and "Switch the affiliate tag
@@ -87,6 +87,24 @@ with App() as app:
         open_at(app, base + "?contributor=off&remove_affiliate_tag=off")
     test("AFFTAG-005", "both switches in one address are both remembered and both leave it; anything else in the "
          "address stays", both_switches_at_once)
+
+    # Ron, 2026-12-31 (TODO "The code set decides the cloud server, the bookmarklets and the look"): test clicks shouldn't
+    # earn referrals — the tag is off whenever the code set is dev (a copy of the dev code, the dev site) OR the contributor
+    # flag is set; a private user's copy (the prod code set, rw.App's default) keeps it (AFFTAG-001).
+    def dev_code_set():
+        app.code_set = "dev"
+        try:
+            open_at(app, base)
+            check(page.evaluate("() => codeSet() === 'dev' && !isContributor()"),
+                  "setup: a copy of the dev code, the contributor flag off")
+            check(page.evaluate(SAVED) is None, "setup: the per-browser setting should be off")
+            check(page.evaluate(LINK) == PLAIN, f"a copy of the dev code still puts the tag on: {page.evaluate(LINK)}")
+        finally:
+            app.code_set = "prod"
+            open_at(app, base)
+        check(page.evaluate(LINK) == TAGGED, f"back on the prod code set, the tag should be back: {page.evaluate(LINK)}")
+    test("AFFTAG-009", "a copy of the dev code leaves the tag off with the contributor flag off (test clicks earn no "
+         "referrals); a private user's copy keeps it", dev_code_set)
 
     # --- shared and copied links keep the tag in a tag-off browser; opened links don't (Q-051) -------------------------
     BOOK, BOOK_ASIN = "Good Omens", "TST0000005"               # test/fixtures/make-small-fixture.js

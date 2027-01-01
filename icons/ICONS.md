@@ -28,8 +28,8 @@ The table is in `environment.js` (the pages read it; the generator reads the sam
 | Name under the icon | ReaderWrangler | RW DEV | RW LOCAL | RW DEV LOCAL |
 | Phone title bar | pale blue `#dbeafe` | light peach `#ffedd5` | pale blue | light peach |
 | Tab title | ReaderWrangler | DEV · ReaderWrangler | LOCAL · ReaderWrangler | DEV LOCAL · ReaderWrangler |
-| App header (computer) | as before | orange line + orange DEV mark | LOCAL mark | orange line + LOCAL · CONTRIBUTOR mark |
-| App header (phone) | as before | orange line (DEV chip as before) | as before (LOCAL chip) | orange line (LOCAL · CONTRIBUTOR chip) |
+| App header (computer) | as before | orange line + orange DEV mark | LOCAL mark | orange line + DEV LOCAL mark (DEV LOCAL · CONTRIBUTOR with the flag — 2026-12-31) |
+| App header (phone) | as before | orange line (DEV chip as before) | as before (LOCAL chip) | orange line (DEV LOCAL chip; · CONTRIBUTOR with the flag) |
 | App id | `/readerwrangler.html` | `/readerwranglerdev/readerwrangler.html` | `/readerwrangler.html` | `/readerwrangler.html?dev-local` |
 
 The band's word shows from 48 pixels up; at 16 and 32 it is a plain stripe (the letters are a smear there). On the

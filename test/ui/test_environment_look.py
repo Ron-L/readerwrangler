@@ -151,7 +151,7 @@ with App() as app:
 
     def headers():
         cases = [("prod", PUBLIC, "", False), ("dev", DEV_SITE, "DEV", True), ("local", local, "LOCAL", False),
-                 ("dev-local", local, "LOCAL · CONTRIBUTOR", True)]
+                 ("dev-local", local, "DEV LOCAL", True)]       # (+ " · CONTRIBUTOR" only with the flag: CODESET-007)
         for look_name, base, mark, orange in cases:
             app.code_set = "dev" if look_name == "dev-local" else "prod"     # (the stand-ins answer by their address)
             open_page(base, "readerwrangler.html")
@@ -160,7 +160,7 @@ with App() as app:
             check((h["line"] == ORANGE) == orange, f"{look_name}: the computer's header line is {h['line']} "
                                                    f"({'should' if orange else 'should not'} be orange)")
             if look_name == "dev":
-                check(h["markColour"] == ORANGE, f"the DEV mark should be orange, like LOCAL · CONTRIBUTOR: {h}")
+                check(h["markColour"] == ORANGE, f"the DEV mark should be orange, like DEV LOCAL: {h}")
             page.evaluate("() => localStorage.setItem('readerwrangler-view', 'compact')")
             page.goto(f"{base}/readerwrangler.html", timeout=APP_TIMEOUT_MS, wait_until="domcontentloaded")
             skip = page.get_by_text("Skip — use local data only")   # an unpaired phone asks to pair first
@@ -172,8 +172,8 @@ with App() as app:
             check((p["line"] == ORANGE) == orange, f"{look_name}: the phone's header line is {p['line']} "
                                                    f"({'should' if orange else 'should not'} be orange)")
             page.evaluate("() => localStorage.removeItem('readerwrangler-view')")
-    test("LOOK-006", "the headers: the dev site's computer header shows an orange DEV mark (LOCAL and LOCAL · "
-         "CONTRIBUTOR as before, none on production); both dev looks draw an orange line along the bottom of the "
+    test("LOOK-006", "the headers: the dev site's computer header shows an orange DEV mark (LOCAL and, on a dev "
+         "folder's copy, DEV LOCAL; none on production); both dev looks draw an orange line along the bottom of the "
          "computer's and the phone's header — the other two don't", headers)
 
     test("LOOK-007", "no request to a relay or to Amazon, and nothing unexpected in the console",

@@ -133,12 +133,12 @@ ignore it. A phone needs it only if it opens the app from your PC's server.
 
 **Contributor mode means:** developer self-check popups, the console warnings and the red error banner are on; the
 test switches (e.g. `?test_unreadable_folders=on`) work; usage statistics are labeled `dev-` so they don't count as real
-use; links to Amazon that you open carry no affiliate tag, so test clicks aren't counted as referrals (links you share or
-copy for someone else keep it). It **no longer** picks the relay, the bookmarklets or the look — the code set does
+use. Links to Amazon that you open carry no affiliate tag — with contributor mode on, or on any copy of the dev code —
+so test clicks aren't counted as referrals (links you share or copy for someone else keep it). It **no longer** picks the relay, the bookmarklets or the look — the code set does
 (above).
 
-**The badge shows your code set.** A copy of the dev code shows **LOCAL · CONTRIBUTOR** in orange (tab title
-"DEV LOCAL · ReaderWrangler"), whether or not the flag is on; plain **LOCAL** means the prod code — `serve.py` found no
+**The badge shows your code set.** A copy of the dev code shows **DEV LOCAL** in orange (tab title
+"DEV LOCAL · ReaderWrangler") — **DEV LOCAL · CONTRIBUTOR** when the flag is on; plain **LOCAL** means the prod code — `serve.py` found no
 readerwranglerdev remote (its window says so).
 
 **If the flag is ever lost** (cleared browser data, a different browser or port): the developer self-check popups and

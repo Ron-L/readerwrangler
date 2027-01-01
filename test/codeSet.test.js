@@ -113,4 +113,20 @@ t('CODESET-006', 'contributor keeps only "who": isContributor() is the flag on a
     }
 });
 
+// Ron, 2026-12-31: a local copy of the dev code is marked "DEV LOCAL" (the computer's header and the phone's chip, one
+// answer — environmentLook().chip); " · CONTRIBUTOR" is added only when the contributor flag is set there.
+t('CODESET-007', 'the mark: a dev folder "DEV LOCAL", + " · CONTRIBUTOR" only with the flag; a private user\'s folder "LOCAL"; the dev site "DEV"; readerwrangler.com none — flag or not elsewhere', () => {
+    const MARKS = {
+        'readerwrangler.com': [null, null], 'the dev site': ['DEV', 'DEV'],
+        'a dev folder': ['DEV LOCAL', 'DEV LOCAL · CONTRIBUTOR'], "a private user's folder": ['LOCAL', 'LOCAL'],
+    };
+    for (const [name, p] of Object.entries(PAGES)) {
+        assert.ok(MARKS[name], `${name}: no expected mark written — add it`);
+        [false, true].forEach((flag, i) => {
+            assert.strictEqual(pageAt(p.href, p.answer, flag).environmentLook().chip, MARKS[name][i],
+                               `${name}, contributor flag ${flag ? 'on' : 'off'}`);
+        });
+    }
+});
+
 done();

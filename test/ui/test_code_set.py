@@ -30,7 +30,7 @@ PAGES = {
     "readerwrangler.com":      dict(base=PUBLIC, code_set=None, server=None, look="prod", mark=""),
     "the dev site":            dict(base=DEV_SITE, code_set=None, server=DEV_SERVER, look="dev", mark="DEV"),
     "a dev folder":            dict(base="LOCAL", code_set="dev", server=DEV_SERVER, look="dev-local",
-                                    mark="LOCAL · CONTRIBUTOR"),
+                                    mark="DEV LOCAL", flag_mark="DEV LOCAL · CONTRIBUTOR"),   # Ron, 2026-12-31
     "a private user's folder": dict(base="LOCAL", code_set="prod", server=None, look="local", mark="LOCAL"),
 }
 
@@ -90,8 +90,8 @@ with App(relay=True) as app:
                     check(got["server"] == want["server"], f"{where}: the cloud server is {got['server']}, should be "
                                                            f"{want['server'] or 'production (none set)'}")
                     check(got["look"] == want["look"], f"{where}: the look is {got['look']}, should be {want['look']}")
-                    mark = computer_mark(p)
-                    check(mark == want["mark"], f"{where}: the header's mark is {mark!r}, should be {want['mark']!r}")
+                    mark, want_mark = computer_mark(p), want.get("flag_mark", want["mark"]) if flag else want["mark"]
+                    check(mark == want_mark, f"{where}: the header's mark is {mark!r}, should be {want_mark!r}")
                 finally:
                     shut(ctx)
         check(not relays, f"no request reached a cloud server: {relays}")
@@ -129,9 +129,10 @@ with App(relay=True) as app:
          "private user's folder PROD — the contributor flag on or off", bookmarklets_follow_the_code_set)
 
     def phone():
-        for code_set, server, chip, orange in (("dev", DEV_SERVER, "LOCAL · CONTRIBUTOR", True),
-                                               ("prod", None, "LOCAL", False)):
+        for code_set, server, chips, orange in (("dev", DEV_SERVER, ("DEV LOCAL", "DEV LOCAL · CONTRIBUTOR"), True),
+                                                ("prod", None, ("LOCAL", "LOCAL"), False)):
             for flag in (False, True):
+                chip = chips[flag]
                 app.code_set = code_set
                 ctx = fresh_profile(touch=True)
                 try:
@@ -149,8 +150,8 @@ with App(relay=True) as app:
                     shut(ctx)
         check(not relays, f"no request reached a cloud server: {relays}")
     test("CODESET-012", "the phone view follows the code set too: a dev folder's phone the dev cloud server and the orange "
-         "LOCAL · CONTRIBUTOR chip, a private user's production and LOCAL — flag or not; About names contributor mode only "
-         "when it's on", phone)
+         "DEV LOCAL chip (+ · CONTRIBUTOR only with the flag — Ron, 2026-12-31), a private user's production and LOCAL; "
+         "About names contributor mode only when it's on", phone)
 
     test("CODESET-013", "no request to a real relay or to Amazon, and nothing unexpected in the console",
          lambda: check(not app.violations and not app.unexpected_console(),
