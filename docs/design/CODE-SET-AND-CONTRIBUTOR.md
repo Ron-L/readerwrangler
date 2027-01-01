@@ -85,7 +85,7 @@ before it ships). The scripts never talk to the app's server; they talk to Amazo
 
 ## 3. Who — the contributor flag
 
-- **Set by an address switch:** add `?contributor=on` (or `=off`) to the address once; the page saves it as
+- **Set by A query parameter:** add `?contributor=on` (or `=off`) to the address once; the page saves it as
   `readerwrangler-contributor` in that site's Local storage and removes it from the address (`history.replaceState` —
   no reload). Every Local storage name of ours starts with `readerwrangler-` (a site's storage is shared by everything
   on it — on amazon.com, Amazon's own entries sit beside ours). The other saved switch works the same way:
@@ -151,7 +151,7 @@ Amazon's page before the fetchers, so a count's code set is the very one its clo
 
 ## 6. Considered and turned down
 
-- **An address switch for the code set** (`?codeset=dev`): Ron — "a recipe for confusion. Forgetting to set (or reset)
+- **A query parameter for the code set** (`?codeset=dev`): Ron — "a recipe for confusion. Forgetting to set (or reset)
   it will lead to wrong results." The remotes decide instead.
 - **A hand-set git value** (`git config readerwrangler.codeset dev`): a developer would have to know to run it. The
   remotes already say it.
