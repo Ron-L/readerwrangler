@@ -159,6 +159,9 @@ with App() as app:
                         unlisted.add(f"{lb!r} (seen open with {s.name})")
             except Exception as e:      # noqa: BLE001 — one surface that won't open is reported, the rest still measured
                 problems.append(f"{s.name}: couldn't open or measure it — {str(e).splitlines()[0][:200]}")
+                # 2027-01-01 - the failing step may be in a second browser (the states of their own): show THAT one —
+                # its screenshot and console — not only the test tab's (surfaces.side_evidence; SIDE-001)
+                problems += [f"    {ln}" for ln in surfaces.side_evidence(ctx, f"{theme_name}-{s.name}")]
                 rs = None
             try:
                 if s.after:
@@ -199,7 +202,8 @@ with App() as app:
                                     f"told apart — {said}, needs {EDGE_NEED}")
         ctx.close_sides()       # the side browsers this cell opened (the phone's, the states') — none outlives its cell
         table.extend(f"{theme_name:<20} PROBLEM {p}" for p in problems)     # the whole list (a failure shows its first few)
-        check(not problems, f"{len(problems)} surface(s) in {theme_name}:\n" + "\n".join(problems))
+        check(not problems, f"{sum(1 for p in problems if not p.startswith('    '))} surface(s) in {theme_name}:\n"
+              + "\n".join(problems))      # (the indented lines are a failure's evidence, not more surfaces)
 
     # READ-020–023 (#138 phase 2 item 2, Q-057: "quieter hovers, judged on sight"): every item of every menu, the pointer
     # on it — the hover colour behind red, blue and grey words. (An item that opens a sub-menu is skipped: pointing at it

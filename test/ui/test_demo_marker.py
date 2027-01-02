@@ -348,7 +348,12 @@ with App(relay=True) as app:
          "Key", demo_backup_is_a_demo_file)
 
     def own_backup_unmarked_then_demo_backup_restored():
+        c0 = len(app.console)
         check("23 books restored" in app.restore(FIXTURE), "the fixture didn't restore")
+        # 2027-01-01: this Restore sends the ordinary library to the cloud AFTER it says "restored" — pieces, then the
+        # pointer last. Under a full run's load that last pointer write landed inside the demo's watch window below and
+        # was counted as the demo's (the only write caught: one PUT /pointer, no pieces). Wait for that send to end first.
+        app.wait_console(r"SYNC · Restore pushed to relay|SYNC-07", LIMIT_S, since=c0)
         check(mark() is None, "a normal Restore left the demo's mark")
         own = json.loads(save_backup())
         check("demo" not in own, 'a backup of your own library says "demo"')

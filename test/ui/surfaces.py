@@ -30,6 +30,7 @@ A surface:
     again    the same surface as another entry, in another state (the book menu with two books chosen) — not a second
              place in the code, so the completeness check doesn't count it
 """
+import os
 import re
 
 # ── the finders: where in the code a surface of each kind lives ─────────────────────────────────────────────────────────
@@ -571,6 +572,7 @@ class Ctx:
         self.app, self.fixture, self.tabs = app, fixture, []
         # side browsers (sprint 16's second half), and the phone's tabs in two of them (one without a key, one with)
         self.sides, self.phone, self.phone_key = [], None, None
+        self.side_logs = {}      # id(side browser) -> its console lines and page errors (side_evidence)
 
     def close_sides(self):
         while self.sides:
@@ -644,6 +646,9 @@ def _side_context(app, ctx, copy=True, touch=False, init=""):
     size = {"width": 390, "height": 844} if touch else {"width": 1400, "height": 900}
     c = app.browser.new_context(viewport=size, is_mobile=touch, has_touch=touch, storage_state=state)
     c.set_default_timeout(SIDE_LIMIT_MS)          # every click and wait in a side browser (see SIDE_LIMIT_MS)
+    logs = ctx.side_logs.setdefault(id(c), [])     # 2027-01-01: kept for side_evidence, below
+    c.on("page", lambda pg: (pg.on("console", lambda m: logs.append(f"{m.type}: {m.text}")),
+                               pg.on("pageerror", lambda e: logs.append(f"page error: {e}"))))
     c.route(lambda u: "goatcounter" in u or "gc.zgo.at" in u, lambda r: r.fulfill(status=204, body=""))
     c.route(lambda u: bool(OUTSIDE.search(u.split("/")[2] if "://" in u else "")), lambda r: r.abort("blockedbyclient"))
     # the view the test tab never chose is left to the screen (a phone is compact by itself); the theme is the cell's
@@ -651,6 +656,34 @@ def _side_context(app, ctx, copy=True, touch=False, init=""):
                       f"{theme!r}); }} catch (e) {{}}" + init)
     ctx.sides.append(c)
     return c
+
+
+def side_evidence(ctx, label):
+    """What each open side browser shows, for a failure (2027-01-01 — the readability test's "state of its own" checks
+    failed four times, and every failure screenshot showed the TEST TAB, which was fine: the side browser where the step
+    failed was never photographed, and its console never kept). Saves a screenshot of every page in every open side
+    browser and returns lines to print under the failure: each picture's path and that browser's last console lines.
+    Never raises — evidence is a help, never a second failure."""
+    from rw import ARTIFACTS     # (here, not at the top: rw is the harness that loads this file's callers)
+    out = []
+    slug = re.sub(r"[^\w.-]+", "_", label)[:80]
+    for i, c in enumerate(list(ctx.sides), 1):
+        try:
+            pages = list(c.pages)
+        except Exception:       # noqa: BLE001 — already closed
+            continue
+        for j, pg in enumerate(pages, 1):
+            try:
+                os.makedirs(ARTIFACTS, exist_ok=True)
+                path = os.path.join(ARTIFACTS, f"side-{slug}-{i}-{j}.png")
+                pg.screenshot(path=path)
+                out.append(f"second browser {i}, page {j} ({pg.url}): screenshot: {path}")
+            except Exception as e:  # noqa: BLE001
+                out.append(f"second browser {i}, page {j}: no screenshot ({str(e).splitlines()[0][:120]})")
+        tail = ctx.side_logs.get(id(c), [])[-15:]
+        out.append(f"second browser {i}: its last {len(tail)} console line(s)" + (":" if tail else ""))
+        out += [f"    {ln[:200]}" for ln in tail]
+    return out
 
 
 def _side_app(app, ctx, init="", query="", copy=True):

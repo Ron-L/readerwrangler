@@ -164,6 +164,18 @@ CONTRAST = """(el) => {
 WCAG_AA = 4.5
 
 
+def answer_route(route, abort=False, **kw):
+    """Answer a stand-in route (fulfill with **kw, or abort) — and leave alone a request whose page is already gone
+    (2027-01-01: a test closed a page while its codeset.js request still waited for the stand-in; answering it then made
+    Playwright say "Route is already handled!" in the NEXT test — EMERG-014, EMERG-017). Any other error still raises."""
+    try:
+        route.abort() if abort else route.fulfill(**kw)
+    except PlaywrightError as e:
+        if "already handled" in str(e) or "has been closed" in str(e) or "Target closed" in str(e):
+            return
+        raise
+
+
 class App:
     def __init__(self, headed=None, relay=False, zoom=1.0, size=(1400, 900), log=True, before_load=None, touch=False,
                  code_set="prod"):
@@ -278,7 +290,7 @@ class App:
         ctx = self.browser.new_context(viewport={"width": round(w / self.zoom), "height": round(h / self.zoom)},
                                        device_scale_factor=self.zoom, is_mobile=self.touch, has_touch=self.touch)
         ctx.route(lambda u: "goatcounter" in u or "gc.zgo.at" in u,
-                  lambda r: r.fulfill(status=204, body=""))
+                  lambda r: answer_route(r, status=204, body=""))
         # Ron's rule — screen tests never touch Amazon or a real relay — is ENFORCED here, not just recorded
         # (2026-11-10: a real library's cover addresses were fetched from Amazon's image server during load timing).
         # A cover gets a small stand-in image (so the cover cache fills as it does for a person); anything else to those
@@ -544,10 +556,10 @@ class App:
     def _block(route):
         url = route.request.url.split("?")[0].lower()
         if route.request.resource_type == "image" or url.endswith((".jpg", ".jpeg", ".png", ".gif", ".webp")):
-            route.fulfill(status=200, content_type="image/png", body=App.STAND_IN_COVER,
-                          headers={"Access-Control-Allow-Origin": "*"})
+            answer_route(route, status=200, content_type="image/png", body=App.STAND_IN_COVER,
+                         headers={"Access-Control-Allow-Origin": "*"})
         else:
-            route.abort()
+            answer_route(route, abort=True)
 
     def _is_local_codeset(self, url):
         """A request for a local server's codeset.js (this session's serve.py or another local one), while the test chooses
@@ -558,7 +570,7 @@ class App:
         return u.hostname in ("localhost", "127.0.0.1") and u.path == "/codeset.js"
 
     def _answer_code_set(self, route):
-        route.fulfill(status=200, content_type="text/javascript", headers={"Cache-Control": "no-store"},
+        answer_route(route, status=200, content_type="text/javascript", headers={"Cache-Control": "no-store"},
                       body=f"window._RW_CODESET = {json.dumps(self.code_set)};\n")
 
     def _watch_request(self, req):
@@ -892,7 +904,7 @@ class App:
             page.route(*route)
         else:
             page.route(lambda u: "/dist/readerwrangler.js" in u,
-                       lambda r: r.fulfill(status=200, content_type="application/javascript", body=body))
+                       lambda r: answer_route(r, status=200, content_type="application/javascript", body=body))
         page.clock.install()
         # "load" waits for every script to arrive (or fail) before the clock moves; a script that never answers holds
         # the load forever, so that case passes wait_until="domcontentloaded" (EMERG-015)

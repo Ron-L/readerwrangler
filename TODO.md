@@ -6654,6 +6654,15 @@ seconds. The fix (2026-12-29): one 2-minute limit for everything in a side brows
 SIDE_LIMIT_MS); the next full run passed 108/108. If one fails again → the structural remedy: open the side-browser cells
 one at a time, after the rest (the same family as EMERG-012, below).
 
+**It failed again — four times since** (2026-12-30: READ-029 the books-waiting window, READ-030 Data Status ▸ Review;
+2027-01-01: READ-029 Data Status ▸ Review again, READ-031 a new folder while a search hides it — that one's wait for the
+app to finish starting ran the full 3 minutes). The port fix ("Test runs use up Windows' connection ports") didn't end
+it. **Why we couldn't see the cause** (found 2027-01-01, a 30-minute look): every failure screenshot showed the test's
+main tab, which was fine — the second browser where the step failed was never photographed, its console never kept.
+**Fixed first** (Ron: "fix the screenshot bug, then test again"): a failing step now leaves that second browser's
+screenshot and last console lines under the failure (surfaces.side_evidence; SIDE-001). **Next failure:** read that
+evidence, then fix the cause — or take the structural remedy above.
+
 ### A screen test that failed twice in a day under load: EMERG-012 (Save, reset and restore… never clickable)
 <!-- id 20261229-0830 -->
 
@@ -7057,3 +7066,6 @@ connections.
    PC's trouble, look in Windows' system log for Tcpip 4231 / 4266 at that time.
 3. **Only then**, if failures remain: a retry with random, increasing delays as a backstop (the runner already reruns a
    file once, alone, after the machine's trouble). Not needed while runs pass.
+
+**Linked from** (Ron, 2026-12-30: every link runs both ways): "The readability test's side browsers starved under load…"
+— its second-browser failures went on after this fix (2027-01-01), so ports weren't their whole cause.
