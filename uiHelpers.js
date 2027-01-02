@@ -162,7 +162,7 @@ const foldersNotLoadedText = ({ parts, withBooks }) => ({
 });
 
 // Where the saved organization is read from: the browser's storage — or, for ONE start with the contributor's test switch
-// ?test_unreadable_folders=on (#019, Ron 2026-12-25, decided item 4; readerwrangler.html isTestSwitchOn), a stand-in over
+// ?test_unreadable_folders=true (#019, Ron 2026-12-25, decided item 4; readerwrangler.html isTestSwitchOn), a stand-in over
 // it that reads the saved organization CUT SHORT, as if it couldn't be read, without touching it: nothing is written to it
 // (saving is paused, and the set-aside copy is only pretended), and once something saves the organization again (a Restore
 // Backup) it reads what was saved. Everything else passes through. The next normal start reads the real library.

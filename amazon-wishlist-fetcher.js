@@ -23,10 +23,21 @@
 //
 // Re-run: After pasting once, you can re-run with: addToWishlist()
 
+// v2.2.0 (TODO "Every count says who and which copy", id 20261230-1925; Ron, 2026-12-31) - every count from this script
+// goes through here: the bookmarklet's menu labels it (window._RW_COUNT — who, the contributor flag on amazon.com, x which
+// code set, the bookmarklet clicked: copy-rules.js countLabel). Run without the menu, a count says "unlabeled-". The same
+// few lines in each script the menu loads, and this file's only count address (test/test_counted_events.py EVENTS-003).
+function rwCount(name) {
+    try {
+        if (typeof window._RW_COUNT === 'function') window._RW_COUNT(name);
+        else new Image().src = 'https://readerwrangler.goatcounter.com/count?p=/event/unlabeled-' + name;
+    } catch (e) { /* counts are best-effort */ }
+}
+
 async function addToWishlist() {
     'use strict';
 
-    const FETCHER_VERSION = 'v2.1.1';
+    const FETCHER_VERSION = 'v2.2.0';   // v2.2.0 - its counts through rwCount (labelled by the menu)
     const SCHEMA_VERSION = '2.1';
 
     // v2.0.2 (onWishlist retirement, item 0) - wishlist truth = ownershipType only; this fetcher
@@ -709,7 +720,7 @@ async function addToWishlist() {
                     `No new books to add.<br>You already own all ${skippedOwned} books in <strong>${seriesName}</strong>!`,
                     15000
                 );
-                new Image().src = 'https://readerwrangler.goatcounter.com/count?p=/event/wishlist-fetcher-completed';
+                rwCount('wishlist-fetcher-completed');
                 console.log('========================================');
                 console.log('✅ NO BOOKS TO ADD');
                 console.log(`   You already own all ${skippedOwned} books in "${seriesName}"`);
@@ -747,7 +758,7 @@ async function addToWishlist() {
                     `All ${skippedOwned + skippedDuplicate} books ${reason}`,
                     15000
                 );
-                new Image().src = 'https://readerwrangler.goatcounter.com/count?p=/event/wishlist-fetcher-completed';
+                rwCount('wishlist-fetcher-completed');
                 console.log('========================================');
                 console.log('ℹ️ NO NEW BOOKS TO ADD');
                 console.log(`   All books already in library (${reason})`);
@@ -761,7 +772,7 @@ async function addToWishlist() {
             await sendWishlistRun(newBooks);
             ageCapCheck(known);
             for (let i = 0; i < newBooks.length; i++) {
-                new Image().src = 'https://readerwrangler.goatcounter.com/count?p=/event/wishlist-item-added';
+                rwCount('wishlist-item-added');
             }
 
             // Success!
@@ -789,7 +800,7 @@ async function addToWishlist() {
                 skipSummary,
                 15000
             );
-            new Image().src = 'https://readerwrangler.goatcounter.com/count?p=/event/wishlist-fetcher-completed';
+            rwCount('wishlist-fetcher-completed');
 
         } else if (isProduct) {
             console.log('   ✅ Detected: Product page\n');
@@ -825,7 +836,7 @@ async function addToWishlist() {
                 console.log('========================================\n');
 
                 progressUI.showInfo(`<strong>${book.title}</strong><br>${label}`);
-                new Image().src = 'https://readerwrangler.goatcounter.com/count?p=/event/wishlist-duplicate-skipped';
+                rwCount('wishlist-duplicate-skipped');
                 return;
             }
 
@@ -834,7 +845,7 @@ async function addToWishlist() {
             console.log('[5] Sending book...');
             await sendWishlistRun([book]);
             ageCapCheck(known);
-            new Image().src = 'https://readerwrangler.goatcounter.com/count?p=/event/wishlist-item-added';
+            rwCount('wishlist-item-added');
 
             // Success!
             console.log('========================================');
@@ -846,7 +857,7 @@ async function addToWishlist() {
             console.log('========================================\n');
 
             progressUI.showComplete(`<strong>${book.title}</strong><br>by ${book.authors}`);
-            new Image().src = 'https://readerwrangler.goatcounter.com/count?p=/event/wishlist-fetcher-completed';
+            rwCount('wishlist-fetcher-completed');
 
         } else {
             throw new Error('Could not detect page type. Please navigate to a book product page or series page.');

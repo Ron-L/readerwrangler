@@ -47,8 +47,8 @@
     <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=7.39.0">
     <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=7.39.0">
     <script src="codeset.js?v=7.41.0-alpha.5"></script>
-    <script src="copy-rules.js?v=7.41.0-alpha.5"></script>
-    <script src="environment.js?v=7.41.0-alpha.5"></script>
+    <script src="copy-rules.js?v=7.41.0-alpha.11"></script>
+    <script src="environment.js?v=7.41.0-alpha.11"></script>
     <!-- 7.34.0 - tells the bookmarklet's menu it was opened on ReaderWrangler itself (any address: here, dev, a file) -->
     <meta name="readerwrangler-page" content="app">
     <!-- Google Fonts - Libre Baskerville for title -->
@@ -68,7 +68,7 @@
             }
         })();
     </script>
-    <link rel="stylesheet" href="readerwrangler.css?v=7.40.0">
+    <link rel="stylesheet" href="readerwrangler.css?v=7.41.0-alpha.11">
     <!-- v5.5.11 - Splash screen styles (no Tailwind dependency) -->
     <style>
         @keyframes splash-spin {
@@ -171,8 +171,8 @@
     <!-- 7.26.0 - THE logging module (window.rwLog; docs/design/LOGGING.md §6) — first of our scripts, so its handlers
          catch an error in anything after it -->
     <!-- 7.28.0 - the module moved into logkit/ ("Logging as its own module"); RW's settings for it load just before it -->
-    <script src="logkit-settings.js?v=7.39.0"></script>
-    <script src="logkit/logger.js?v=7.38.1"></script>
+    <script src="logkit-settings.js?v=7.41.0-alpha.11"></script>
+    <script src="logkit/logger.js?v=7.41.0-alpha.11"></script>
     <!-- 7.29.0 - THE "report a problem" helper (window.RWReport): copy the diagnostics, then Email us / Report on GitHub.
          Plain script, right after the logger, so the "Something went wrong" screen below can use it when the app didn't
          load; the app's Help → Report a problem… uses it too -->
@@ -180,7 +180,7 @@
     <!-- 7.28.0 - the logging kit's Diagnostics window (JSX, built ahead of time like the app: tools/build.py) — before
          the app, which shows it -->
     <script src="dist/logkit/diagnostics-window.js?v=7.29.1"></script>
-    <script src="uiHelpers.js?v=7.40.0"></script>
+    <script src="uiHelpers.js?v=7.41.0-alpha.11"></script>
     <script src="sendToComputer.js?v=7.36.0"></script> <!-- 7.32.0 - "Send this link to my computer" on the phone's first screen (one implementation with the landing page); 7.36.0 - the words too (SEND_TO_COMPUTER_WORDS, every send button — Q-063) -->
     <!-- v7.17.0 - The ONE book-field table (merge classes + wire mapping) + serialize/deserialize; node-unit-tested; loads before bookMerge/storage -->
     <script src="bookFields.js?v=7.19.0"></script>
@@ -218,13 +218,14 @@
         // a year with no changes is skipped (a range like 2025–2030 would claim the gap years too), and nothing is
         // claimed for years the code sat still. The commit check (git-hooks/version-guard.py) refuses a commit that
         // changes shipped code in a year that isn't the LAST one listed — append it (", 2027") in that commit.
-        const COPYRIGHT_YEARS = "2025, 2026";
+        const COPYRIGHT_YEARS = "2025, 2026, 2027";
 
         // v7.21.0 - THE environment answers (contributor mode — spec in TODO.md, Ron 2026-10-06): isLocalServer(),
-        // isDevSite(), codeSet(), isContributor(), isTestingTraffic() and CONTRIBUTOR_KEY — since 7.39.0 in environment.js (loaded in
-        // the head, before any app code), so every page can ask them; everything else ASKS them. Here, the app's own:
+        // isDevSite(), codeSet(), countsAsContributor(), isContributor() and CONTRIBUTOR_KEY — since 7.39.0 in environment.js
+        // (loaded in the head, before any app code), so every page can ask them; everything else ASKS them. Here, the app's own:
         //   isAffiliateTagOff() — the dev code set OR contributor mode (7.41.0; was "testing traffic") OR this browser's
-        //                         readerwrangler-remove-affiliate-tag = on (7.35.0): the
+        //                         readerwrangler-remove-affiliate-tag set (7.35.0; read by savedSwitch — any of
+        //                         copy-rules.js switchValue's words, 2027-01-01): the
         //                         Amazon links the person opens carry no affiliate tag (uiHelpers.js getAmazonUrl asks it at
         //                         every link); links shared or copied for someone else keep it (getAmazonShareUrl)
         // 7.35.0 (TODO 20261021-1401, decided Ron + Claude 2026-10-21, widened 2026-11-20) - no affiliate tag on the test
@@ -234,19 +235,23 @@
         // 2026-12-09: "Keep on share and copy") - it governs only the links the person opens: a link shared or copied for
         // someone else keeps the tag here too, since a friend who buys through it is a real referral.
         // 7.41.0 (Ron, 2026-12-31) - "the test rig" is now the dev CODE SET (a copy of the dev code, the dev site) OR the
-        // contributor flag: test clicks never earn referrals, even in a contributor's browser without the flag. (The usage
-        // counts' own label, isTestingTraffic, is the next task's.)
+        // contributor flag: test clicks never earn referrals, even in a contributor's browser without the flag. (The flag
+        // counts here only on a local server — isContributor: off a local copy it changes nothing but the counts' label.)
         const AFFILIATE_TAG_OFF_KEY = 'readerwrangler-remove-affiliate-tag';
         function isAffiliateTagOff() {
             if (codeSet() === 'dev' || isContributor()) return true;
-            try { return localStorage.getItem(AFFILIATE_TAG_OFF_KEY) === 'on'; } catch (e) { return false; }
+            return savedSwitch(AFFILIATE_TAG_OFF_KEY) === true;
         }
-        // v7.21.0 (Ron) - THE usage-statistics event: every app event goes through here, labeled "prod-" (real use:
-        // readerwrangler.com AND self-hosters) or "dev-" (testing: contributor mode or the dev site). Unlabeled events in
-        // the history are pre-7.21.0 and mixed — read them as such. (Page views are separate: GoatCounter's script
+        // v7.21.0 (Ron) - THE usage-statistics event: every app event goes through here. 7.41.0 (TODO "Every count says who
+        // and which copy", id 20261230-1925; Ron, 2026-12-31) - its label says both questions, decided by copy-rules.js
+        // countLabel (the same rule the bookmarklet's counts follow): who — the contributor flag saved on this site — and
+        // which code set: "prod-" (real use of the production code: readerwrangler.com, a private user's copy), "dev-" (a
+        // real person on the dev code: the dev site, a copy of the dev code), "contributor-prod-" / "contributor-dev-". The
+        // flag is read at each count, so setting it counts at once. Before 7.41.0 "dev-" meant contributor mode or the dev
+        // site, and before 7.21.0 nothing had a label — read those as mixed. (Page views are separate: GoatCounter's script
         // already ignores local addresses, and the dev site records under its own /readerwranglerdev/ path.)
         function trackEvent(name) {
-            try { new Image().src = 'https://readerwrangler.goatcounter.com/count?p=/event/' + (isTestingTraffic() ? 'dev-' : 'prod-') + name; }
+            try { sendCount(countLabel(codeSet(), countsAsContributor()), name); }
             catch (e) { /* statistics are best-effort */ }
         }
         // 7.33.3 (outside review 4 item 10; Ron 2026-12-04) - a count sent once per browser: a newcomer's road (the Welcome
@@ -259,17 +264,25 @@
                 trackEvent(name);
             } catch (e) { /* statistics are best-effort */ }
         }
-        // The switches: open the app once with ?<name>=on (or =off) — saved in THIS browser for this address+port, then
-        // removed from the address bar (anything else in the address stays). 7.35.0 - one list, one mechanism (was the
-        // contributor switch alone):
-        //   contributor          — contributor mode. Ignored anywhere but a local server. Since 7.41.0 it picks only "who":
-        //                          the developer aids and the test switches — the cloud server, the bookmarklets and the
-        //                          look follow the code set (environment.js codeSet()).
+        // The query parameters: open the app once with ?<name>=true (or =false) — saved in THIS browser for this
+        // address+port as 'true' / 'false', then taken out of the address bar (anything else in the address stays). 7.35.0 -
+        // one list, one mechanism (was the contributor one alone). 7.41.0 (Ron, 2027-01-01) - ONE routine for every query
+        // parameter, copy-rules.js applyQueryParameters (the bookmarklet's menu and the logging kit use it too): each takes
+        // switchValue's words — true/on/set/yes, false/off/reset/no, any case; a word it doesn't know changes nothing, stays
+        // in the address, and the console says which words it takes. =false STORES 'false' (off means off: the contributor
+        // question isn't asked again), no longer deletes the note.
+        //   contributor          — contributor mode: "who". Since 7.41.0 it picks only that — the cloud server, the
+        //                          bookmarklets and the look follow the code set (environment.js codeSet()) — and it is
+        //                          saved on EVERY address (TODO 20261230-1925): everywhere it labels the usage counts
+        //                          "contributor-"; only on a local server does it also turn on the developer aids and
+        //                          let the test query parameters run (isContributor).
         //   remove_affiliate_tag — no affiliate tag on the links opened in this browser (isAffiliateTagOff; shared and
         //                          copied links keep it). Works on every address: it is
         //                          for the owner's everyday browsers on readerwrangler.com, his computer and his phone.
-        // ...and the TEST switches: ?<name>=on for THIS start only — never saved, removed from the address bar, and only in
-        // contributor mode (a local server AND the contributor flag; ignored anywhere else). isTestSwitchOn(name) answers.
+        // ...and the TEST query parameters: ?<name>=true for THIS start only — never saved, taken out of the address bar,
+        // and only in contributor mode ON A LOCAL SERVER (isContributor — a test one wrote over Ron's folders on 2026-12-27:
+        // never on readerwrangler.com, whatever the flag says; ignored anywhere else). They come after contributor in the
+        // one list, so a contributor=true in the same address counts for them. isTestSwitchOn(name) answers.
         //   test_unreadable_folders — #019 (Ron, 2026-12-25, decided item 4): this start reads the saved organization as if
         //                          it couldn't be read, WITHOUT touching it (uiHelpers.js organizationStore) — the next
         //                          normal start is the real library. For Ron's own run of "saving is paused", and the tests.
@@ -278,41 +291,30 @@
         function isTestSwitchOn(name) { return testSwitchesOn[name] === true; }
         // #018 - ?restore_saved=<file name>: the "Something went wrong" screen's [Save, reset and restore…] reopens the app
         // with it, so the app can ask for the file it just saved by name (readerwrangler.js). This load only; removed from the
-        // address bar; never saved. savedFileToRestore() answers (null: none).
+        // address bar; never saved. savedFileToRestore() answers (null: none). A file name, not a word — so not one of the
+        // routine's query parameters (test/test_switch_rule.py allows it by name).
         var restoreSavedName = null;
         function savedFileToRestore() { return restoreSavedName; }
         (function () {
-            var switches = [
-                { name: 'contributor', key: CONTRIBUTOR_KEY, localOnly: true },
-                { name: 'remove_affiliate_tag', key: AFFILIATE_TAG_OFF_KEY, localOnly: false }
-            ];
             try {
-                var u = new URL(location.href), seen = false;
-                switches.forEach(function (s) {
-                    var p = u.searchParams.get(s.name);
-                    if (p !== 'on' && p !== 'off') return;
-                    seen = true;
-                    if (!s.localOnly || isLocalServer()) {
-                        if (p === 'on') localStorage.setItem(s.key, 'on'); else localStorage.removeItem(s.key);
-                    }
-                    u.searchParams.delete(s.name);
-                });
+                var u = new URL(location.href);
                 if (u.searchParams.get('restore_saved') !== null) {
                     restoreSavedName = u.searchParams.get('restore_saved');
                     u.searchParams.delete('restore_saved');
-                    seen = true;
+                    history.replaceState(history.state, '', u.pathname + u.search + u.hash);
                 }
-                TEST_SWITCHES.forEach(function (name) {   // after the contributor switch above: it may be in the same address
-                    var p = u.searchParams.get(name);
-                    if (p === null) return;
-                    seen = true;
-                    if (p === 'on' && isContributor()) testSwitchesOn[name] = true;
-                    u.searchParams.delete(name);
-                });
-                if (seen) history.replaceState(null, '', u.pathname + u.search + u.hash);
-                // (7.39.0 put the look on again here: the contributor switch changed it. 7.41.0 - the look is the code
-                // set's and the address's, which no switch changes, so environment.js's own call at the top stands.)
-            } catch (e) { /* storage blocked: contributor mode stays off (the developer aids with it); the tag stays on */ }
+            } catch (e) { /* no file name to ask for */ }
+            try {
+                var applied = applyQueryParameters([
+                    { name: 'contributor', storageKey: CONTRIBUTOR_KEY },
+                    { name: 'remove_affiliate_tag', storageKey: AFFILIATE_TAG_OFF_KEY }
+                ].concat(TEST_SWITCHES.map(function (name) {
+                    return { name: name, when: function () { return isContributor(); } };
+                })));
+                TEST_SWITCHES.forEach(function (name) { if (applied[name] === true) testSwitchesOn[name] = true; });
+                // (7.39.0 put the look on again here: the contributor one changed it. 7.41.0 - the look is the code set's
+                // and the address's, which no query parameter changes, so environment.js's own call at the top stands.)
+            } catch (e) { /* copy-rules.js missing: no query parameter applied — contributor mode stays as saved; the tag stays */ }
         })();
 
         // 7.33.0 (TODO 20261201-1206; Ron, 2026-12-01: "There should be a single function that decides which mode") -
@@ -326,7 +328,7 @@
             var choice = null;
             try {
                 choice = localStorage.getItem(VIEW_KEY);
-                if (!choice && localStorage.getItem('readerwrangler-desktopMode') === 'true') {   // the old choice carries over
+                if (!choice && switchValue(localStorage.getItem('readerwrangler-desktopMode')) === true) {   // the old choice carries over (read by switchValue — the rule for anything set by hand)
                     choice = 'full';
                     localStorage.setItem(VIEW_KEY, choice);
                     localStorage.removeItem('readerwrangler-desktopMode');

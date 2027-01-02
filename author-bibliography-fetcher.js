@@ -26,10 +26,21 @@ function seriesFromBibliographyProduct(product) {
     return { series: info?.seriesTitle || null, seriesPosition: raw === 0 ? 0 : (raw || null) };
 }
 
+// v2.2.0 (TODO "Every count says who and which copy", id 20261230-1925; Ron, 2026-12-31) - every count from this script
+// goes through here: the bookmarklet's menu labels it (window._RW_COUNT — who, the contributor flag on amazon.com, x which
+// code set, the bookmarklet clicked: copy-rules.js countLabel). Run without the menu, a count says "unlabeled-". The same
+// few lines in each script the menu loads, and this file's only count address (test/test_counted_events.py EVENTS-003).
+function rwCount(name) {
+    try {
+        if (typeof window._RW_COUNT === 'function') window._RW_COUNT(name);
+        else new Image().src = 'https://readerwrangler.goatcounter.com/count?p=/event/unlabeled-' + name;
+    } catch (e) { /* counts are best-effort */ }
+}
+
 async function importBibliography() {
     'use strict';
 
-    const FETCHER_VERSION = 'v2.1.1';
+    const FETCHER_VERSION = 'v2.2.0';   // v2.2.0 - its counts through rwCount (labelled by the menu)
     const SCHEMA_VERSION = '2.1';
     const PAGE_SIZE = 16;      // Amazon sends book details for only the first 16 books of a page (probed 2026-10-16)
     const MAX_PAGES = 60;      // safety stop: 960 books per language
@@ -640,7 +651,7 @@ async function importBibliography() {
         progressUI.showComplete(summaryMessage, 20000);
 
         // Analytics
-        new Image().src = 'https://readerwrangler.goatcounter.com/count?p=/event/bibliography-import-completed';
+        rwCount('bibliography-import-completed');
 
     } catch (error) {
         console.error('\n========================================');

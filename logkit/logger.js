@@ -83,14 +83,21 @@ function createLogger(opts = {}) {
     // may know its answer only after this file loads; ReaderWrangler's: contributor mode turns the banner on), while a
     // choice made either way wins. No default given: off, as before. One place decides what applies: isOn().
     const SWITCH_DEFAULTS = opts.switchDefaults || {};
+    // ReaderWrangler 7.41.0 (the rule for anything set by hand — Ron, 2027-01-01): a switch's word, in a query parameter or
+    // remembered (a person
+    // may type either by hand), is read by the HOST's one reader, settings.switchValue(text) → true | false | undefined
+    // (ReaderWrangler's: copy-rules.js switchValue — true/on/set/yes, false/off/reset/no, any case). The kit keeps no word
+    // list of its own; without a reader nothing is read (the defaults apply). A choice is remembered as 'true' / 'false'
+    // (an older 'on' / 'off' still reads the same through the host's reader).
+    const switchValue = typeof opts.switchValue === 'function' ? opts.switchValue : () => undefined;
     const readChoice = (name) => {
         try {
-            const v = storage ? storage.getItem(SWITCH_KEYS[name]) : null;
-            return v === 'on' ? true : v === 'off' ? false : null;
+            const v = switchValue(storage ? storage.getItem(SWITCH_KEYS[name]) : null);
+            return v === undefined ? null : v;
         } catch (e) { return null; }
     };
     const writeSwitch = (name, on) => {
-        try { if (storage) storage.setItem(SWITCH_KEYS[name], on ? 'on' : 'off'); } catch (e) { /* not remembered: still applies to this page */ }
+        try { if (storage) storage.setItem(SWITCH_KEYS[name], on ? 'true' : 'false'); } catch (e) { /* not remembered: still applies to this page */ }
     };
     const chosen = { errorBanner: readChoice('errorBanner'), logDetail: readChoice('logDetail') };   // true | false | null (never chosen)
     const isOn = (name) => {
@@ -312,20 +319,17 @@ function createLogger(opts = {}) {
         // The app hands over its toast routine: fn(text, { level, x, y, hint }). Until then (or if the app has crashed) a
         // { toast } message still reaches the log and the console.
         setToaster: (fn) => { toaster = typeof fn === 'function' ? fn : null; },
-        // ?errorBanner=on|off and ?logDetail=on|off on the page's address (the ?contributor= pattern): applied, remembered,
-        // and taken out of the address (so they aren't bookmarked or shared). Returns the address's remaining query ('' if
-        // none), or null if neither was there (leave the address alone). An unknown value changes nothing but is removed.
-        applyAddress: (search) => {
-            const params = new URLSearchParams(search || '');
-            const named = Object.keys(SWITCH_KEYS).filter(n => params.has(n));
-            if (named.length === 0) return null;
-            for (const n of named) {
-                const v = params.get(n);
-                if (v === 'on' || v === 'off') setSwitch(n, v === 'on');
-                params.delete(n);
-            }
-            const rest = params.toString();
-            return rest ? '?' + rest : '';
+        // The query parameters ?errorBanner=true|false and ?logDetail=true|false: applied, remembered, and taken out of the
+        // address (so they aren't bookmarked or shared). ReaderWrangler 7.41.0 (Ron, 2027-01-01: ONE routine for every query
+        // parameter) - the kit keeps no address code of its own: the HOST's routine does the reading, the words, the taking
+        // out (one history.replaceState, the rest of the address kept) and the console line for a word it doesn't know
+        // (kept in the address, changing nothing) — settings.applyQueryParameters(definitions, page), ReaderWrangler's
+        // copy-rules.js one. The kit says what its two are and remembers them itself (setSwitch). Returns what the routine
+        // applied ({ errorBanner: true, … }); with no routine handed in, nothing is applied (null). `page` — the host
+        // routine's stand-in page for tests; the page's own by default.
+        applyAddress: (page) => {
+            if (typeof opts.applyQueryParameters !== 'function') return null;
+            return opts.applyQueryParameters(Object.keys(SWITCH_KEYS).map(n => ({ name: n, onValue: (v) => setSwitch(n, v) })), page);
         },
         // 2026-11-09 (Ron, option 1) - A dialog logs what it showed, at info, in the area its CALLER named — the one place a
         // code isn't written literally, so the commit check verifies each dialog call's area instead (LOGGING.md §6), and
@@ -457,12 +461,9 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     const pageLog = createLogger({ ...S, console: window.console, storage: pageStorage,
         secrets: typeof S.secrets === 'function' ? S.secrets : () => [],
         onAlert: (kind, entry) => (kind === 'critical' ? showCritical(entry) : showBanner(entry)) });
-    // ?errorBanner= / ?logDetail= on the address: applied, remembered, and removed from the address bar
-    const remaining = pageLog.applyAddress(window.location.search);
-    if (remaining !== null) {
-        try { window.history.replaceState(window.history.state, '', window.location.pathname + remaining + window.location.hash); }
-        catch (e) { /* the address stays; the choice still applies */ }
-    }
+    // the query parameters ?errorBanner= / ?logDetail=: applied, remembered, and taken out of the address bar (the host's
+    // routine — above, applyAddress)
+    pageLog.applyAddress();
     pageLog.installGlobalHandlers(window);
     window.addEventListener('pagehide', () => pageLog.flush());
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') pageLog.flush(); });

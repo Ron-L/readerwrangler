@@ -2,8 +2,8 @@
 
 _Design of record, 2026-12-31 (Ron + Claude). Being built in two tasks, in order: "The code set decides the cloud
 server, the bookmarklets and the look — not contributor mode", then "Every count says who and which copy" (TODO,
-Current sprint; build plan: `plans/sprint-16/plan-counts.md`). Until both ship, the code still works the old way
-(section 5)._
+Current sprint; build plan: `plans/sprint-16/plan-counts.md`). Both are built for 7.41.0 (the second from
+7.41.0-alpha.6); until 7.41.0 ships, production still works the old way (section 5)._
 
 ## 0. Why we want to know
 
@@ -88,12 +88,18 @@ before it ships). The scripts never talk to the app's server; they talk to Amazo
 - **Set by a query parameter:** add `?contributor=true` (or `=false`) to the address once; the page saves it as
   `readerwrangler-contributor` in that site's Local storage and removes it from the address (`history.replaceState` —
   no reload). Every Local storage name of ours starts with `readerwrangler-` (a site's storage is shared by everything
-  on it — on amazon.com, Amazon's own entries sit beside ours). The other saved switch works the same way:
-  `?remove_affiliate_tag=on` → `readerwrangler-remove-affiliate-tag`.
+  on it — on amazon.com, Amazon's own entries sit beside ours). The other saved query parameter works the same way:
+  `?remove_affiliate_tag=true` → `readerwrangler-remove-affiliate-tag`.
+- **One rule for anything set by hand** (Ron, 2027-01-01: "we should do this as a rule"): every query parameter, and a value typed
+  into Local storage by hand, takes true/on/set/yes and false/off/reset/no in any case, read by one function
+  (`copy-rules.js` `switchValue`) into true / false; a word it doesn't know changes nothing, and the console says which
+  words it takes. Values are stored `'true'` / `'false'` (an older `'on'` still reads as set).
+- **Three states** (Ron, 2027-01-01): `'true'` (set), `'false'` (asked and answered, or turned off — never asked again),
+  no note (never asked). `=false` stores `'false'`, so off means off and the nudge doesn't come back.
 - **Saved per site, per browser:** each site keeps its own Local storage, so the flag is set once in each place a
   contributor uses — the local app, readerwrangler.com, the dev site, and Amazon (one setting covers every Amazon page).
 - **On Amazon's page** our code runs only when the bookmarklet is clicked, so the menu does the moving: it reads
-  `?contributor=on` from the Amazon page's address at the click, saves it in amazon.com's Local storage, and removes it
+  `?contributor=true` from the Amazon page's address at the click, saves it in amazon.com's Local storage, and removes it
   from the address. (Amazon keeps such an addition in the address — Ron tried it, 2026-12-31.)
 - **What it changes:** off a local server, only the count labels. On a local server, also the developer aids
   (self-check pop-ups, the console warning, the error banner). **The test switches stay local-only** whatever the flag
@@ -132,7 +138,7 @@ Amazon's page before the fetchers, so a count's code set is the very one its clo
   touches production data. At that time every local server used the dev server too.
 - **2026-10-13 (7.21.0) — contributor mode.** A private user running their own copy was sent to the dev server and saw
   developer behaviour. 7.21.0 sent private users to production and added contributor mode (`?contributor=on`, local
-  servers only) for Ron's copy. With only one switch available, **contributor mode also picked the code set**: the dev
+  servers only) for Ron's copy. With only one setting available, **contributor mode also picked the code set**: the dev
   server, the LOCAL / DEV bookmarklets, the orange look — and the app's counts became `prod-` / `dev-` (contributor or
   the dev site → `dev-`), one label for two questions.
 - **2026-10-18 (7.22.0):** the relay worker labels its own counts `prod-` / `dev-` by which server it is.
@@ -147,7 +153,7 @@ Amazon's page before the fetchers, so a count's code set is the very one its clo
   dev site while Ron on production counted as a stranger.
 - **2026-12-31 — this design** (Ron + Claude, in conversation): separate "who" from "which code set"; Ron's reasoning
   that local code is always dev; serve.py answering `codeset.js` from the folder's remotes; one shared decision; the
-  Amazon-page switch; the nudge.
+  query parameter on Amazon's page; the nudge.
 
 ## 6. Considered and turned down
 
@@ -160,7 +166,7 @@ Amazon's page before the fetchers, so a count's code set is the very one its clo
 - **"A LOCAL bookmarklet means a contributor"** (Claude's first idea for Amazon's page): LOCAL only means local code —
   Ron: "Only the Contributor flag says it is contributor."
 - **A contributor mark inside the bookmarklet's link** (a sub-task of the rename, 2026-12-30, dropped 2026-12-31): the
-  Amazon-page switch does the job without changing any bookmarklet link.
+  query parameter on Amazon's page does the job without changing any bookmarklet link.
 - **Storing the bookmarklet's code set in Local storage:** the v2.2.2 lesson — a stored value lingers between clicks.
 - **The installer copying the shared function into the bookmarklet's link:** every change to it would mean everyone
   dragging a new bookmarklet; the menu loads the shared file from the site instead.

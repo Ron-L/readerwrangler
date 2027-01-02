@@ -15,7 +15,7 @@
 //         by pressing Up Arrow (to recall the function call) or typing: fetchAmazonCollections()
 
 async function fetchAmazonCollections() {
-    const FETCHER_VERSION = 'v3.0.2';
+    const FETCHER_VERSION = 'v3.0.3';   // v3.0.3 - the demo filter's setting read by switchValue (any of its words)
     // Minimum latency floor between Amazon API calls (adopted from the 2026-08 external
     // review, item 4): today's politeness is EMERGENT — it comes from Amazon's backend
     // RTT (~400ms), which is their engineering decision and can change without notice.
@@ -47,8 +47,10 @@ async function fetchAmazonCollections() {
     const FETCH_DELAY_MS = 0; // 0ms - network RTT (~400ms) provides natural throttling
 
     // Demo whitelist — filter to specific ASINs for tutorial video recording
+    // v3.0.3 (the rule for anything set by hand — Ron, 2027-01-01): the setting is typed in by hand, so it's read by copy-rules.js switchValue
+    // (true/on/set/yes, any case), which the bookmarklet's menu loads before any fetcher (run without the menu: not read)
     let whitelistASINs = null;
-    if (localStorage.getItem('readerwrangler-demo-whitelist-enabled') === 'true') {
+    if (typeof switchValue === 'function' && switchValue(localStorage.getItem('readerwrangler-demo-whitelist-enabled')) === true) {
         try {
             const asinList = JSON.parse(localStorage.getItem('readerwrangler-demo-whitelist') || '[]');
             if (asinList.length > 0) {

@@ -15,18 +15,34 @@
 //     the look. readerwrangler.com → prod; the dev site → dev; a local server → what serve.py answered in codeset.js (dev
 //     when the folder has a remote for the readerwranglerdev repo — a contributor's code is always some version of dev;
 //     prod for a private user's copy, which has only the readerwrangler repo, and when nothing answered).
-//   WHO — contributor or not — picks only the developer aids (the self-check pop-ups, the console warning, the error
-//     banner) and the test switches; in the next task, the counts' label too.
+//   WHO — contributor or not — is ONLY the readerwrangler-contributor flag in this site's Local storage, set by
+//     ?contributor=true / =false in the address (TODO "Every count says who and which copy", id 20261230-1925; Ron,
+//     2026-12-31) — saved on EVERY site now. Everywhere it labels the usage counts (copy-rules.js countLabel); on a local
+//     server it also turns on the developer aids (the self-check pop-ups, the console warning, the error banner) and lets
+//     the test query parameters run — never elsewhere (a test one wrote over Ron's folders on 2026-12-27).
+//     THREE states (Ron, 2027-01-01): 'true' (set), 'false' (asked and answered, or turned off — never asked again), no
+//     note (never asked). Read through copy-rules.js switchValue (the rule: a value a contributor might type by hand takes
+//     true/on/set/yes and false/off/reset/no, any case — an older 'on' note reads as set), written 'true' / 'false'.
 //   isLocalServer()       — this PC or a phone on the home network hitting it (localhost / 127.0.0.1 / 10.x / 192.168.x)
 //   isDevSite()           — the readerwranglerdev GitHub Pages site
 //   codeSet()             — 'dev' | 'prod', as above
 //   bookmarkletsOffered() — the copies whose bookmarklets Relay Setup offers: a dev folder all three (LOCAL, DEV, PROD),
 //                           the dev site DEV, readerwrangler.com and a private user's copy PROD
-//   isContributor()       — local server AND readerwrangler-contributor = on (always false elsewhere)
-//   isTestingTraffic()    — contributor OR dev site: labels usage statistics "dev-" instead of "prod-" (the next task
-//                           relabels the counts). The affiliate tag is left off by the dev code set OR contributor mode
-//                           (readerwrangler.html isAffiliateTagOff — Ron, 2026-12-31)
-// (The switch that sets the contributor flag — ?contributor=on / off — is read by the app page, readerwrangler.html.)
+//   savedSwitch(key)      — a value saved in this site's Local storage, read by switchValue: true | false | undefined
+//                           (no note, a word it doesn't know, or storage refused). Also readerwrangler.html's
+//                           isAffiliateTagOff.
+//   countsAsContributor() — the flag set, on THIS site (any site): the usage counts say "contributor-"
+//   isContributor()       — local server AND the flag set (always false elsewhere): the developer aids and the test query parameters.
+//                           The affiliate tag is left off by the dev code set OR this (readerwrangler.html
+//                           isAffiliateTagOff — Ron, 2026-12-31)
+//   contributorNudgeDue() — the nudge (Ron, 2026-12-31: "Option 1 please"): a local copy of the dev code — where a
+//                           contributor goes first in a new browser — with no answer in this browser (no note, or one
+//                           that says none of switchValue's words), asks once (readerwrangler.js, the strip under the
+//                           menus; the bookmarklet's menu asks on Amazon's page)
+//   answerContributorNudge(isMe) — its answer, kept in the SAME note: [Set flag] 'true', [Not me] 'false'
+// (The query parameter that sets the contributor flag — ?contributor=true / =false — is applied by the app page,
+// readerwrangler.html, through copy-rules.js applyQueryParameters.
+// isTestingTraffic() went in 7.41.0: the counts' label is copy-rules.js countLabel(codeSet(), countsAsContributor()).)
 const CONTRIBUTOR_KEY = 'readerwrangler-contributor';
 function isLocalServer() { var h = location.hostname; return h === 'localhost' || h === '127.0.0.1' || /^(10|192\.168)\./.test(h); }
 function isDevSite() { return location.hostname === 'ron-l.github.io' && location.pathname.indexOf('/readerwranglerdev') === 0; }
@@ -39,11 +55,19 @@ function bookmarkletsOffered() {
     if (isLocalServer() && codeSet() === 'dev') return ['LOCAL', 'DEV', 'PROD'];
     return codeSet() === 'dev' ? ['DEV'] : ['PROD'];
 }
-function isContributor() {
-    if (!isLocalServer()) return false;
-    try { return localStorage.getItem(CONTRIBUTOR_KEY) === 'on'; } catch (e) { return false; }
+function savedSwitch(key) {
+    try { return switchValue(localStorage.getItem(key)); } catch (e) { return undefined; }
 }
-function isTestingTraffic() { return isContributor() || isDevSite(); }
+function countsAsContributor() { return savedSwitch(CONTRIBUTOR_KEY) === true; }
+function isContributor() { return isLocalServer() && countsAsContributor(); }
+function contributorNudgeDue() {
+    if (!isLocalServer() || codeSet() !== 'dev') return false;
+    try { localStorage.getItem(CONTRIBUTOR_KEY); } catch (e) { return false; }   // can't keep an answer: never ask
+    return savedSwitch(CONTRIBUTOR_KEY) === undefined;
+}
+function answerContributorNudge(isMe) {
+    try { localStorage.setItem(CONTRIBUTOR_KEY, isMe ? 'true' : 'false'); } catch (e) { /* not kept: asked again next time */ }
+}
 
 // THE four looks (decided item 6). tools/logo/make_icons.py reads this same table — keep it plain JSON between the two
 // marker comments — to draw each look's icons and write its install file, so an icon, an install file and a page can't

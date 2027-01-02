@@ -118,24 +118,35 @@ LOCAL, DEV and PROD), and the **look** (dev code → the orange **DEV LOCAL** lo
 or remember. (Working copies made by `tools/copies.py` get the main folder's dev remote, so they run the dev code too.)
 The design, its reasons and history: docs/design/CODE-SET-AND-CONTRIBUTOR.md
 
-### 3. Turn on contributor mode (once per browser)
+### 3. Turn on contributor mode (once per browser, on each site you use)
 
-Contributor mode says **who** is using the copy — a contributor, not a real user. For the developer aids, open the app
-once with:
+Contributor mode says **who** is using the copy — a contributor, not a real user. Open the app once with:
 
 ```
-http://localhost:8000/readerwrangler.html?contributor=on
+http://localhost:8000/readerwrangler.html?contributor=true
 ```
 
-The setting is saved in that browser (for that address and port) and the `?contributor=on` disappears from the
-address bar. `?contributor=off` turns it off. It only works on a local server — readerwrangler.com and the dev site
-ignore it. A phone needs it only if it opens the app from your PC's server.
+The setting is saved in that browser (for that address and port) and the `?contributor=true` disappears from the
+address bar. `?contributor=false` turns it off (and stays off: the question below isn't asked again). **Every query parameter you
+type takes true/false — and on/off, yes/no, set/reset, in any case, work too** (one rule for anything set by hand, the
+same for a value typed into Local storage: `copy-rules.js` `switchValue`); a word it doesn't know changes nothing and the
+console says which words it takes. **It works on every site** (since 7.41.0), and each site keeps its own:
+set it once on your local copy, on readerwrangler.com, on the dev site — and on Amazon: add `?contributor=true` to any
+Amazon page's address, then click the bookmarklet (the menu saves it in amazon.com's storage and takes it out of the
+address; one setting covers every Amazon page). A phone needs it only if it opens the app from your PC's server.
 
-**Contributor mode means:** developer self-check popups, the console warnings and the red error banner are on; the
-test switches (e.g. `?test_unreadable_folders=on`) work; usage statistics are labeled `dev-` so they don't count as real
-use. Links to Amazon that you open carry no affiliate tag — with contributor mode on, or on any copy of the dev code —
-so test clicks aren't counted as referrals (links you share or copy for someone else keep it). It **no longer** picks the relay, the bookmarklets or the look — the code set does
-(above).
+**You're asked once.** On a local copy of the dev code, and in the menu of a LOCAL or DEV bookmarklet, a browser with no
+answer asks: *"This copy runs development code. Set the contributor mode flag in this browser?"* — **[Set flag]** sets
+it, **[Not me]** is remembered (in the same note) so a tester on the dev code is asked only once.
+
+**Contributor mode means:** every usage count this browser sends on that site starts with `contributor-`
+(`contributor-prod-…` / `contributor-dev-…`, by the code set), so your use never looks like a real person's. **On a local
+server only**, also: developer self-check popups, the console warnings and the red error banner are on, and the test
+query parameters (e.g. `?test_unreadable_folders=true`) work — never on readerwrangler.com or the dev site, whatever the flag says.
+Links to Amazon that you open carry no affiliate tag — with contributor mode on a local copy, or on any copy of the dev
+code — so test clicks aren't counted as referrals (links you share or copy for someone else keep it). It **no longer**
+picks the relay, the bookmarklets or the look — the code set does (above). The labels and how to read them in
+GoatCounter: docs/reference/SECURITY.md, "The label on every count".
 
 **The badge shows your code set.** A copy of the dev code shows **DEV LOCAL** in orange (tab title
 "DEV LOCAL · ReaderWrangler") — **DEV LOCAL · CONTRIBUTOR** when the flag is on; plain **LOCAL** means the prod code — `serve.py` found no
@@ -143,7 +154,8 @@ readerwranglerdev remote (its window says so).
 
 **If the flag is ever lost** (cleared browser data, a different browser or port): the developer self-check popups and
 the red banner go silent, and your use counts as real use. The relay, the bookmarklets and the phone pairing code stay
-on the dev side — they follow the code set. Fix: open once with `?contributor=on`.
+on the dev side — they follow the code set. Fix: open once with `?contributor=true` (a local copy of the dev code asks
+you again by itself).
 
 ### 4. Get the bookmarklets
 
@@ -197,7 +209,7 @@ node test/overlayRegistry.test.js
 - `codeset.js`, `copy-rules.js`, `environment.js` — loaded first by every page: which code set this copy runs (serve.py
   answers it locally), the rules every copy shares (the cloud server for a code set — the bookmarklet's menu loads it
   too), and the answers built on them (local server, dev site, code set, contributor mode, the look).
-- `readerwrangler.html` — the page; its startup script reads the switches (`?contributor=on` …) before any app code
+- `readerwrangler.html` — the page; its startup script applies the query parameters (`?contributor=true` …, through copy-rules.js applyQueryParameters) before any app code
   loads.
 - `readerwrangler.js` — the desktop app (React, compiled in the browser). `readerwrangler.css` — styles.
 - `mobile.js` — the phone app (loaded on phone-width screens).
